@@ -60,7 +60,8 @@ if($mode==='features'){
     foreach($list as $c)if(!is_string($c)||preg_match('/^App\\\\[A-Za-z0-9_\\\\]{1,200}$/D',$c)!==1)$fail('APP_CHECK_ARGUMENTS');
     $newClasses=array_values($list);$routeName=$arg2;$expectedOrigin=$arg3;
     // The source markers (key => [path under the tree, needle]) of B1155 and of B1154: read as text, never executed. The names of the report routes (arg6) are only looked up in the router.
-    $markers=$checkMarkers(is_string($arg4)?json_decode($arg4,true,4):null);$markers154=$checkMarkers(is_string($arg5)?json_decode($arg5,true,4):null);if($markers===[]||$markers154===[])$fail('APP_CHECK_ARGUMENTS');
+    // B1161 ships no source file, so the new-marker list (arg4) may be exactly [] ; the prior markers (arg5) stay mandatory.
+    $m4=is_string($arg4)?json_decode($arg4,true,4):null;$markers=$m4===[]?[]:$checkMarkers($m4);$markers154=$checkMarkers(is_string($arg5)?json_decode($arg5,true,4):null);if(!is_array($m4)||($m4!==[]&&$markers===[])||$markers154===[])$fail('APP_CHECK_ARGUMENTS');
     $reportRoutes=is_string($arg6)?json_decode($arg6,true,4):null;if(!is_array($reportRoutes)||count($reportRoutes)>64)$fail('APP_CHECK_ARGUMENTS');foreach($reportRoutes as $n)if(!is_string($n)||preg_match('/^[a-z0-9._-]{1,80}$/D',$n)!==1)$fail('APP_CHECK_ARGUMENTS');
 }
 if(is_file($base.'/bootstrap/cache/config.php'))$fail('APP_CHECK_CONFIG_CACHED');
