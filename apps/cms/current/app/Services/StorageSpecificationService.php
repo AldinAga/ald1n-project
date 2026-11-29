@@ -241,7 +241,7 @@ final class StorageSpecificationService
 
     private function cut(string $value, int $length): string
     {
-        return function_exists('mb_substr') ? mb_substr($value, 0, $length) : substr($value, 0, $length);
+        return mb_substr($value, 0, $length);
     }
 
     private function normalizeCapacity(mixed $value): ?int

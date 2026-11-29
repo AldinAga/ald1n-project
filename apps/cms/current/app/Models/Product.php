@@ -55,16 +55,11 @@ final class Product extends Model
     public function brand(): BelongsTo { return $this->belongsTo(Brand::class); }
     public function line(): BelongsTo { return $this->belongsTo(ProductLine::class, 'product_line_id'); }
     public function type(): BelongsTo { return $this->belongsTo(ProductType::class, 'product_type_id'); }
-    public function sourceProduct(): BelongsTo { return $this->belongsTo(self::class, 'source_product_id'); }
     public function categories(): BelongsToMany { return $this->belongsToMany(Category::class, 'product_categories'); }
     public function images(): HasMany { return $this->hasMany(ProductImage::class)->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id'); }
-    public function allImages(): HasMany { return $this->hasMany(ProductImage::class)->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id'); }
     public function primaryImage(): HasOne { return $this->hasOne(ProductImage::class)->where('is_primary', true)->orderBy('sort_order'); }
     public function presentationImage(): HasOne { return $this->hasOne(ProductImage::class)->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id'); }
     public function specificationValues(): HasMany { return $this->hasMany(ProductSpecValue::class); }
-    public function stockMovements(): HasMany { return $this->hasMany(StockMovement::class); }
-    public function stockReceiptItems(): HasMany { return $this->hasMany(StockReceiptItem::class); }
-    public function inventoryCountItems(): HasMany { return $this->hasMany(InventoryCountItem::class); }
     public function warrantyRules(): HasMany { return $this->hasMany(WarrantyRule::class); }
     public function warranties(): HasMany { return $this->hasMany(ProductWarranty::class); }
 }
