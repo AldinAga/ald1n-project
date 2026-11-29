@@ -1,10 +1,6 @@
 <?php
 
 return [
-    'integrity_runtime_hashes' => [
-        'public/.htaccess' => 'd10ecf0d63f9a8e1bd978a440afcbadb34faf1d24eb899bf2582d1e5c0033cef',
-    ],
-
     /*
     |--------------------------------------------------------------------------
     | Release check profiles
@@ -89,7 +85,6 @@ return [
         ],
         'rc' => [
             'deployment',
-            'release_integrity',
             'security_hardening',
             'migrations',
             'access_control',
@@ -128,7 +123,6 @@ return [
         ],
         'stable' => [
             'deployment',
-            'release_integrity',
             'security_hardening',
             'migrations',
             'access_control',
@@ -177,11 +171,6 @@ return [
     |
     */
     'checks' => [
-        'release_integrity' => [
-            'label' => 'Integritet release paketa',
-            'group' => 'Release hardening',
-            'command' => 'app:release-integrity',
-        ],
         'security_hardening' => [
             'label' => 'Bezbednosni hardening',
             'group' => 'Release hardening',

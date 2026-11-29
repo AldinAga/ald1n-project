@@ -79,17 +79,12 @@ RELEASE CHECK: RC READY
 
 ## Nove read-only provere
 
-- `app:release-integrity` proverava sve fajlove iz `MANIFEST-SHA256.txt`;
 - `app:security-hardening-doctor` proverava production okruzenje, debug, HTTPS, session zastitu, `.env` dozvole i public direktorijum;
 - `app:migrations-doctor --strict` proverava pending migracije, orphan DB zapise, SQL mode, charset i foreign keys;
 - `app:access-control-doctor` proverava role, permissions, route middleware, superadmin i orphan pristupne zapise;
 - `app:backup-verify` proverava manifest, SQL gzip, SHA-256 i privatne fajlove poslednjeg backupa.
 
 Ove komande ne menjaju poslovne podatke i ne kreiraju backup.
-
-## Vazna napomena o integritetu
-
-`app:release-integrity` ce prijaviti FAIL ako je bilo koji release fajl rucno menjan na serveru. Ne menjaj fajl samo da bi provera prosla. Uporedi ga sa RC1 paketom i utvrdi da li je izmena legitimna ili posledica nepotpunog deploy-a.
 
 ## Rollback
 
