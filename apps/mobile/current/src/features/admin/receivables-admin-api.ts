@@ -306,7 +306,7 @@ export async function shareAdminReceivablesCsv(): Promise<void> {
 
   const file = new File(Paths.cache, `admin-receivables-${Date.now()}.csv`);
   file.create({ overwrite: true, intermediates: true });
-  file.write(response.bytes);
+  await file.write(response.bytes);
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();
     throw new Error('CSV izvoz nije moguće bezbedno sačuvati u privremeni prostor aplikacije.');

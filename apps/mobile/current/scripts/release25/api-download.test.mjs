@@ -1,7 +1,7 @@
 // Exercise the real private-file callers and transport; native I/O and HTTP stay synthetic.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
@@ -18,7 +18,8 @@ function fixture(options = {}) {
   class File {
     constructor(parent, name) { this.uri = parent + '/' + name; this.name = name; this.exists = false; this.size = 0; files.push(this); }
     create(settings) { this.settings = settings; this.exists = true; }
-    write(bytes) { this.bytes = [...bytes]; this.size = options.badWrite ? 0 : bytes.length; }
+    // expo-file-system 58 File.write() is async: finish on a later tick so a missing await fails.
+    write(bytes) { return new Promise(resolve => setImmediate(() => { this.bytes = [...bytes]; this.size = options.badWrite ? 0 : bytes.length; resolve(); })); }
     delete() { this.deleted = true; this.exists = false; }
   }
   const native = {
@@ -224,6 +225,19 @@ test('malformed PDF and mismatched sizes never reach sharing', async () => {
   const h = fixture();
   await assert.rejects(h.load('@/features/after-sales/attachment-download').downloadAfterSalesAttachment({ ...attachment(), size_bytes: 999 }));
   assert.equal(h.files.length, 0);
+});
+
+test('every expo-file-system write() in src is awaited (SDK 58 write is async)', () => {
+  const root = new URL('../../src/', import.meta.url);
+  const sources = readdirSync(root, { recursive: true }).filter(f => /\.tsx?$/.test(f));
+  const bare = [];
+  for (const f of sources) {
+    const text = readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8');
+    if (!text.includes("from 'expo-file-system'") && !text.includes('SaveFolderFile')) continue;
+    text.split('\n').forEach((line, i) => { if (/\.write\(/.test(line) && !/\bawait\b/.test(line) && !/^\s*(\/\/|\*)/.test(line) && !/write\(bytes: Uint8Array\)/.test(line)) bare.push(f + ':' + (i + 1)); });
+  }
+  assert.ok(sources.length > 0);
+  assert.deepEqual(bare, []);
 });
 
 test('failed native writes are deleted and never shared', async () => {

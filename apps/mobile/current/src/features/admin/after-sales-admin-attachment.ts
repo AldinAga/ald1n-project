@@ -63,7 +63,7 @@ export async function openAdminAfterSalesAttachment(
     `admin-after-sales-${attachment.id}-${safeBaseName(attachment.original_name)}.${extensionForMime(mime)}`,
   );
   file.create({ overwrite: true, intermediates: true });
-  file.write(response.bytes);
+  await file.write(response.bytes);
 
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();
