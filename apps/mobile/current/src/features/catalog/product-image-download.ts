@@ -149,7 +149,8 @@ async function fetchOriginalToCache(input: ProductImageDownloadInput, forSharing
     file.create({ overwrite: forSharing });
     discard ??= () => file.delete();
     stage = 'write';
-    file.write(bytes);
+    // expo-file-system 58: write() is async; the readback must wait for it.
+    await file.write(bytes);
     stage = 'readback';
     readBytes = (await file.bytes()).byteLength;
     if (readBytes !== bytes.byteLength) {

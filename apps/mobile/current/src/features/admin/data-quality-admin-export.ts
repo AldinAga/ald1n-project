@@ -21,7 +21,7 @@ export async function openAdminDataQualityExport(): Promise<void> {
 
   const file = new File(Paths.cache, `data-quality-${Date.now()}.json`);
   file.create({ overwrite: true, intermediates: true });
-  file.write(response.bytes);
+  await file.write(response.bytes);
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();
     throw new Error('Data Quality JSON nije moguće bezbedno sačuvati u privremeni prostor aplikacije.');

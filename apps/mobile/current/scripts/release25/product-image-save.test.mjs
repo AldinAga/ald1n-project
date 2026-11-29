@@ -29,6 +29,9 @@ function loadModule(source,globals={}){
 assert.ok(!/^import /m.test(flowSource),'flow module stays free of RN/Expo imports');
 const flow=loadModule(flowSource);
 
+// expo-file-system 58 File.write() is async: the fakes finish on a later tick, so a missing await fails.
+const later=fn=>new Promise((resolve,reject)=>setImmediate(()=>{try{fn();resolve();}catch(error){reject(error);}}));
+
 function downloadWorld({status=200,headers={},body=[1,2,3],truncateWrite=false}={}){
  const cacheRoot='file:///cache';
  const cache=new Map([[cacheRoot,new Map()]]);
@@ -48,7 +51,7 @@ function downloadWorld({status=200,headers={},body=[1,2,3],truncateWrite=false}=
   }
   delete(){cache.delete(this.uri);}
   createFile(name,mime){
-   return {write(bytes){saved.push({name,mime,bytes:[...bytes]});}};
+   return {write(bytes){return later(()=>saved.push({name,mime,bytes:[...bytes]}));}};
   }
  }
  class File {
@@ -59,7 +62,7 @@ function downloadWorld({status=200,headers={},body=[1,2,3],truncateWrite=false}=
   get exists(){return this.files.has(this.name);}
   get size(){return 0;} // Metadata may still describe the empty file.
   create(){this.files.set(this.name,new Uint8Array());}
-  write(bytes){this.files.set(this.name,truncateWrite?bytes.slice(0,-1):bytes);}
+  write(bytes){return later(()=>this.files.set(this.name,truncateWrite?bytes.slice(0,-1):bytes));}
   async bytes(){return this.files.get(this.name);}
  }
  const modules={
@@ -133,7 +136,7 @@ function world({stored=null,folders={},picks=[],online=true,storeThrows=false,fe
  const state={stored,files:[]};
  const folder=(uri,{createFails=false,writeFails=false}={})=>({uri,createFile(name,mime){
   if(createFails) throw new Error('permission denied');
-  const f={uri,name,mime,bytes:null,deleted:false,write(b){if(writeFails) throw new Error('ENOSPC');f.bytes=b;},delete(){f.deleted=true;log.push('delete:'+name);}};
+  const f={uri,name,mime,bytes:null,deleted:false,write(b){return later(()=>{if(writeFails) throw new Error('ENOSPC');f.bytes=b;});},delete(){f.deleted=true;log.push('delete:'+name);}};
   state.files.push(f);return f;
  }});
  const deps={

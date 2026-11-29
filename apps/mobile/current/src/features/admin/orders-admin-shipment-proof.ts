@@ -90,7 +90,7 @@ export async function openAdminOrderShipmentProof(orderId: number, originalName 
   const extension = extensionFromMime(mime);
   const file = new File(Paths.cache, `admin-order-${orderId}-${safeBase}.${extension}`);
   file.create({ overwrite: true, intermediates: true });
-  file.write(response.bytes);
+  await file.write(response.bytes);
 
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();

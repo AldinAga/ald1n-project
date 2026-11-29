@@ -68,7 +68,7 @@ async function openPdfPath(path: string, cacheName: string, dialogTitle: string)
   const safeName = sanitizeFileName(cacheName);
   const file = new File(Paths.cache, `admin-order-${safeName}`);
   file.create({ overwrite: true, intermediates: true });
-  file.write(response.bytes);
+  await file.write(response.bytes);
 
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();

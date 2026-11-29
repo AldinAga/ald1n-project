@@ -57,7 +57,7 @@ export async function openAdminOperationalReportExport(
   const name = `${label(kind)}-${Date.now()}.${ext}`;
   const file = new File(Paths.cache, `admin-operational-report-${name}`);
   file.create({ overwrite: true, intermediates: true });
-  file.write(response.bytes);
+  await file.write(response.bytes);
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();
     throw new Error('Operativni izveštaj nije moguće bezbedno sačuvati u privremeni prostor.');

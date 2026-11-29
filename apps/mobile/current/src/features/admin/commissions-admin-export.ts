@@ -44,7 +44,7 @@ export async function openAdminCommissionExport(
 
   const file = new File(Paths.cache, `admin-provizije-${Date.now()}.${format}`);
   file.create({ overwrite: true, intermediates: true });
-  file.write(response.bytes);
+  await file.write(response.bytes);
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();
     throw new Error('Izvoz nije moguće bezbedno sačuvati u privremeni prostor aplikacije.');

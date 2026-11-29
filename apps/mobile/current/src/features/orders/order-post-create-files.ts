@@ -166,7 +166,7 @@ async function downloadPrivateFile({
     overwrite: true,
     intermediates: true,
   });
-  file.write(response.bytes);
+  await file.write(response.bytes);
 
   if (!file.exists || file.size !== response.bytes.byteLength) {
     if (file.exists) file.delete();
