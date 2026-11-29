@@ -2,7 +2,7 @@
 
 Monorepo (public repository on GitHub; never commit secrets) for the Ald1n business platform. The repository contains the Laravel CMS/backend, the Expo/React Native mobile application, shared API contracts, design-system packages, release evidence, and operational tooling used to run the production system.
 
-> **Status:** active internal production project. This repository is proprietary and is not intended for public redistribution.
+> **Status:** active production project. The repository is public on GitHub, so everything committed is world-readable. The code is not open source: all rights are reserved (see License).
 
 ## Current baseline
 
@@ -10,21 +10,21 @@ Monorepo (public repository on GitHub; never commit secrets) for the Ald1n busin
 | --- | --- |
 | Mobile app | `1.0.0` |
 | Mobile runtime | `1.0.0-m17-sdk58-play3` (no default runtime; config fails closed) |
-| Expo | SDK 58 |
-| React Native | 0.88.x |
+| Expo | SDK 58 (`expo ~58.1.0`) |
+| React Native | 0.88.1 |
 | CMS | Laravel 13 / PHP 8.4 |
+| Public storefront | ON (live since 2026-11-10, SuperAdministrator switch in the CMS settings) |
 | Production API | `https://cms.ald1n.com/api/v1` |
 | Android package | `com.ald1n.mobile` |
 | OTA | EAS Update, production channel |
 
-Verified closeout snapshot on **2026-09-12**:
+Gate status:
 
-- CMS static gate: **983 / 983 passed, 0 failed**
-- Mobile TypeScript: **PASS**
-- Mobile project validator: **0 failures**
+- CMS static gate: **977 checks, 0 failed** (run on `main` b75f0d45, 2026-11-29)
+- Mobile TypeScript and project validator: must pass before every release (not re-run for this documentation change)
 - OpenAPI: **3 copies byte-identical**
 - Product Variants: **fully decommissioned from active runtime**
-- Current release line: **Build17-compatible production runtime**
+- Current release line: **SDK 58 production runtime `1.0.0-m17-sdk58-play3`**
 
 ## Repository layout
 
@@ -36,10 +36,14 @@ ald1n-project/
 ├── packages/
 │   ├── api-contract/       # Canonical OpenAPI contract
 │   ├── design-tokens/      # Shared Ald1n design tokens
+│   ├── icon-system/        # Icon set (ald1n-icons.json)
+│   ├── tokens/             # Kobalt palette tokens and generator (storefront, CMS admin, Android)
 │   ├── ui-tamagui/         # Shared mobile UI definitions/documentation
 │   └── web-theme/          # Generated Laravel/web theme tokens
 ├── docs/
 │   └── operations/         # Batch reports, release evidence and operational history
+├── tools/                  # Operator sources and storefront installer packages
+├── .github/                # CI workflows and scripts
 ├── releases/               # Release-oriented repository artifacts
 └── scripts/                # Repository automation and validation helpers
 ```
@@ -113,8 +117,8 @@ apps/cms/current
 
 ### Mobile
 
-- Expo SDK 58
-- React Native 0.88.x
+- Expo SDK 58 (`expo ~58.1.0`)
+- React Native 0.88.1
 - TypeScript
 - Expo Router
 - TanStack Query
@@ -156,10 +160,10 @@ From `apps/cms/current`:
 php bin/static-check.php
 ```
 
-The current certified baseline is:
+The current baseline (`main` b75f0d45, 2026-11-29) is:
 
 ```text
-Ukupno: 983, neuspešno: 0
+Ukupno: 977, neuspešno: 0
 ```
 
 ### Mobile
@@ -244,4 +248,4 @@ These reports document source authority, release gates, OTA/build decisions, phy
 
 Copyright © Ald1n. All rights reserved.
 
-This is proprietary software for internal use. No permission is granted to copy, redistribute, sublicense or publish the source code without explicit authorization.
+The source is publicly readable but is not open source. No permission is granted to copy, redistribute, sublicense or republish the source code without explicit authorization.
