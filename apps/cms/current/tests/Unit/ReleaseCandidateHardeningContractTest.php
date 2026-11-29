@@ -16,7 +16,7 @@ final class ReleaseCandidateHardeningContractTest extends TestCase
 
         self::assertSame('deployment', $profile[0] ?? null);
         self::assertSame('system_health', $profile[count($profile) - 1] ?? null);
-        foreach (['release_integrity', 'security_hardening', 'migrations', 'access_control', 'backup_verify', 'detail_pages'] as $key) {
+        foreach (['security_hardening', 'migrations', 'access_control', 'backup_verify', 'detail_pages'] as $key) {
             self::assertContains($key, $profile);
             self::assertArrayHasKey($key, $config['checks']);
         }
@@ -29,7 +29,6 @@ final class ReleaseCandidateHardeningContractTest extends TestCase
             'SecurityHardeningDoctorCommand.php',
             'MigrationsDoctorCommand.php',
             'AccessControlDoctorCommand.php',
-            'ReleaseIntegrityCommand.php',
             'BackupVerifyCommand.php',
         ];
 
@@ -51,16 +50,6 @@ final class ReleaseCandidateHardeningContractTest extends TestCase
         self::assertStringContainsString('CREATE TABLE', $source);
         self::assertStringContainsString("hash_file('sha256', \$targetPath)", $source);
         self::assertStringContainsString('BACKUP_PATH', $source);
-    }
-
-    public function test_release_integrity_rejects_path_traversal_and_hash_mismatch(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Console/Commands/ReleaseIntegrityCommand.php');
-
-        self::assertStringContainsString("str_contains('/'.\$relative.'/', '/../')", $source);
-        self::assertStringContainsString("hash_file('sha256', \$path)", $source);
-        self::assertStringContainsString('hash_equals($expected, $actual)', $source);
-        self::assertStringContainsString('is_link($path)', $source);
     }
 
     public function test_rc_has_no_new_database_migration(): void

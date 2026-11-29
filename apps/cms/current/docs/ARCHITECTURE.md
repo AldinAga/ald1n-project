@@ -193,7 +193,6 @@ Garancijski rok se računa deterministički: prvo `duration_months` sa `addMonth
 
 Release Candidate uvodi assurance sloj iznad postojecih module doctor komandi:
 
-- package assurance: `ReleaseIntegrityCommand`;
 - environment assurance: `SecurityHardeningDoctorCommand`;
 - schema assurance: `MigrationsDoctorCommand`;
 - authorization assurance: `AccessControlDoctorCommand`;
