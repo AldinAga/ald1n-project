@@ -25,7 +25,7 @@ import {
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useAppTheme } from '@/theme/app-theme';
-import { formatDecimal } from '@/lib/formatters';
+import { formatDateTime, formatDecimal } from '@/lib/formatters';
 
 function asRecord(value: AdminOrderDetailValue | undefined): AdminOrderDetailRecord | null {
   if (value === null || value === undefined || Array.isArray(value) || typeof value !== 'object') {
@@ -61,13 +61,6 @@ function numberValue(record: AdminOrderDetailRecord | null, key: string): number
 
 function boolValue(record: AdminOrderDetailRecord | null, key: string): boolean {
   return record?.[key] === true;
-}
-
-function formatDateTime(value: string): string {
-  if (!value || value === '-') return '-';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('sr-RS');
 }
 
 function moneyRsd(value: number | null): string {
@@ -277,7 +270,7 @@ export default function AdminOrdersDetailScreen() {
         <DetailRow label="Nacin placanja" value={text(order, 'payment_method')} styles={styles} />
         <DetailRow label="Ukupno" value={moneyRsd(numberValue(order, 'subtotal_rsd'))} styles={styles} />
         <DetailRow label="Tracking" value={text(order, 'tracking_number')} styles={styles} />
-        <DetailRow label="Kreirana" value={formatDateTime(text(order, 'created_at'))} styles={styles} />
+        <DetailRow label="Kreirana" value={formatDateTime(text(order, 'created_at'), '-')} styles={styles} />
         {boolValue(order, 'is_completed') ? <DetailRow label="Zavrsena" value="Da" styles={styles} /> : null}
       </Card>
 
@@ -323,7 +316,7 @@ export default function AdminOrdersDetailScreen() {
               {canOpenTracking ? <Button variant="secondary" onPress={() => void Linking.openURL(trackingUrl)}>Otvori praćenje</Button> : null}
             </View>
           ) : null}
-          <DetailRow label="Poslato" value={formatDateTime(text(shipment, 'shipped_at'))} styles={styles} />
+          <DetailRow label="Poslato" value={formatDateTime(text(shipment, 'shipped_at'), '-')} styles={styles} />
           <DetailRow label="Napomena" value={text(shipment, 'note')} styles={styles} />
         </Card>
       ) : null}
@@ -335,7 +328,7 @@ export default function AdminOrdersDetailScreen() {
           <DetailRow label="Primalac" value={text(delivery, 'recipient_name')} styles={styles} />
           <DetailRow label="Telefon" value={text(delivery, 'recipient_phone')} styles={styles} />
           <DetailRow label="Referenca" value={text(delivery, 'reference')} styles={styles} />
-          <DetailRow label="Isporuceno" value={formatDateTime(text(delivery, 'delivered_at'))} styles={styles} />
+          <DetailRow label="Isporuceno" value={formatDateTime(text(delivery, 'delivered_at'), '-')} styles={styles} />
           <DetailRow label="Dokaz" value={boolValue(delivery, 'has_proof') ? text(delivery, 'proof_original_name', 'Postoji') : 'Nema'} styles={styles} />
         </Card>
       ) : null}
@@ -348,7 +341,7 @@ export default function AdminOrdersDetailScreen() {
               <View style={styles.flexOne}>
                 <Text style={styles.itemTitle}>{text(payment, 'number', `Uplata ${index + 1}`)}</Text>
                 <Text style={styles.muted}>{text(payment, 'entry_type')} · {text(payment, 'status')}</Text>
-                <Text style={styles.muted}>{formatDateTime(text(payment, 'paid_at'))}</Text>
+                <Text style={styles.muted}>{formatDateTime(text(payment, 'paid_at'), '-')}</Text>
               </View>
               <Text style={styles.itemValue}>{text(payment, 'amount', moneyRsd(numberValue(payment, 'amount_rsd')))}</Text>
             </View>
@@ -373,8 +366,8 @@ export default function AdminOrdersDetailScreen() {
         <Card style={styles.card}>
           <Text style={styles.sectionTitle}>Potrazivanje</Text>
           <DetailRow label="Status" value={text(receivable, 'status')} styles={styles} />
-          <DetailRow label="Sledeca akcija" value={formatDateTime(text(receivable, 'next_action_at'))} styles={styles} />
-          <DetailRow label="Obecano placanje" value={formatDateTime(text(receivable, 'promised_payment_at'))} styles={styles} />
+          <DetailRow label="Sledeca akcija" value={formatDateTime(text(receivable, 'next_action_at'), '-')} styles={styles} />
+          <DetailRow label="Obecano placanje" value={formatDateTime(text(receivable, 'promised_payment_at'), '-')} styles={styles} />
         </Card>
       ) : null}
 
@@ -383,7 +376,7 @@ export default function AdminOrdersDetailScreen() {
           <Text style={styles.sectionTitle}>Provizija</Text>
           <DetailRow label="Status" value={text(commission, 'status')} styles={styles} />
           <DetailRow label="Iznos" value={text(commission, 'total_eur_display', displayScalar(commission.total_eur))} styles={styles} />
-          <DetailRow label="Isplaceno" value={formatDateTime(text(commission, 'paid_at'))} styles={styles} />
+          <DetailRow label="Isplaceno" value={formatDateTime(text(commission, 'paid_at'), '-')} styles={styles} />
         </Card>
       ) : null}
 
@@ -393,7 +386,7 @@ export default function AdminOrdersDetailScreen() {
           {internalNotes.map((note, index) => (
             <View key={`${text(note, 'id', String(index))}-${index}`} style={styles.note}>
               <Text style={styles.body}>{text(note, 'note')}</Text>
-              <Text style={styles.muted}>{text(note, 'user_name', text(note, 'actor'))} · {formatDateTime(text(note, 'created_at'))}</Text>
+              <Text style={styles.muted}>{text(note, 'user_name', text(note, 'actor'))} · {formatDateTime(text(note, 'created_at'), '-')}</Text>
             </View>
           ))}
         </Card>
@@ -406,7 +399,7 @@ export default function AdminOrdersDetailScreen() {
             <View key={`${text(event, 'type', 'event')}-${index}`} style={styles.timelineItem}>
               <Text style={styles.itemTitle}>{text(event, 'title', `Dogadjaj ${index + 1}`)}</Text>
               <Text style={styles.body}>{text(event, 'description')}</Text>
-              <Text style={styles.muted}>{text(event, 'actor')} · {formatDateTime(text(event, 'created_at'))}</Text>
+              <Text style={styles.muted}>{text(event, 'actor')} · {formatDateTime(text(event, 'created_at'), '-')}</Text>
             </View>
           ))}
         </Card>

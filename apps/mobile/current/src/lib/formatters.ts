@@ -26,6 +26,12 @@ export function formatDate(value: string | null | undefined, withTime = false): 
   }).format(date);
 }
 
+export function formatDateTime(value: string | null | undefined, fallback: string): string {
+  if (!value) return fallback;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('sr-RS');
+}
+
 export function initials(name: string | null | undefined): string {
   const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
   return (parts[0]?.[0] ?? 'A') + (parts[1]?.[0] ?? '');
