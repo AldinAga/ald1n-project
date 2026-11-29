@@ -14,7 +14,7 @@ function statusTone(
 ): 'neutral' | 'primary' | 'success' | 'warning' | 'danger' {
   if (['completed', 'delivered', 'paid'].includes(status)) return 'success';
   if (['cancelled', 'rejected'].includes(status)) return 'danger';
-  if (['pending', 'awaiting_payment'].includes(status)) return 'warning';
+  if (status === 'pending') return 'warning';
   return 'primary';
 }
 

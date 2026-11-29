@@ -23,18 +23,12 @@ import {
 } from '@/features/admin/orders-admin-api';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { useAuth } from '@/features/auth/auth-provider';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
 
 function trimmed(value: string): string | undefined {
   const normalized = value.trim();
   return normalized || undefined;
-}
-
-function formatDateTime(value: string | null): string {
-  if (!value) return 'Vreme nije dostupno';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('sr-RS');
 }
 
 function formatMoney(value: number): string {
@@ -427,7 +421,7 @@ function OrderCard({
         ) : null}
       </View>
       <View style={styles.orderFooter}>
-        <Text style={styles.createdAt}>{formatDateTime(item.created_at)}</Text>
+        <Text style={styles.createdAt}>{formatDateTime(item.created_at, 'Vreme nije dostupno')}</Text>
         <Text style={styles.total}>{formatMoney(item.subtotal_rsd)}</Text>
       </View>
     </Card>
