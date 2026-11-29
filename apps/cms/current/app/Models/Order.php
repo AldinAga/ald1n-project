@@ -133,11 +133,6 @@ final class Order extends Model
         return $this->hasOne(OrderShipment::class);
     }
 
-    public function afterSalesCases(): HasMany
-    {
-        return $this->hasMany(AfterSalesCase::class);
-    }
-
     public function warranties(): HasMany
     {
         return $this->hasMany(ProductWarranty::class);

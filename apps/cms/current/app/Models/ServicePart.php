@@ -14,7 +14,6 @@ final class ServicePart extends Model
     protected function casts(): array { return ['stock_quantity' => 'decimal:3', 'reserved_quantity' => 'decimal:3', 'minimum_quantity' => 'decimal:3', 'average_cost_rsd' => 'decimal:2', 'is_active' => 'boolean']; }
     public function preferredSupplier(): BelongsTo { return $this->belongsTo(ServicePartSupplier::class, 'preferred_supplier_id'); }
     public function movements(): HasMany { return $this->hasMany(ServicePartMovement::class); }
-    public function workOrderParts(): HasMany { return $this->hasMany(FieldWorkOrderPart::class); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
     public function updater(): BelongsTo { return $this->belongsTo(User::class, 'updated_by'); }
     public function availableQuantity(): float { return max(0.0, round((float) $this->stock_quantity - (float) $this->reserved_quantity, 3)); }

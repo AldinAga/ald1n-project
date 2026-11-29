@@ -32,11 +32,6 @@ final class UserLoginSession extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function revoker(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'revoked_by');
-    }
-
     public function isActive(): bool
     {
         return $this->revoked_at === null && $this->logged_out_at === null;
