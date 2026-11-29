@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- X-Mobile-Client header nosi stvarnu verziju aplikacije umjesto hardkodiranog 0.4.0 (MOB-06);
+
 ## 0.3.0 — 2026-08-07
 
 ### Added

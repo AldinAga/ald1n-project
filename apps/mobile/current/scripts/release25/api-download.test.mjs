@@ -23,6 +23,7 @@ function fixture(options = {}) {
   }
   const native = {
     'expo-constants': { __esModule: true, default: { expoConfig: { extra: { apiUrl: options.extra ?? base } } } },
+    'expo-application': { nativeApplicationVersion: '1.0.0' },
     'expo/fetch': { fetch: () => { throw new Error('Unexpected multipart transport'); } },
     '@/lib/storage': { tokenStore: { get: async () => options.token === undefined ? 'synthetic-token' : options.token } },
     'expo-file-system': { File, Paths: { cache: 'file:///synthetic-cache' } },
@@ -78,7 +79,7 @@ function fixture(options = {}) {
     assert.equal(calls[0].init.method, 'GET');
     assert.equal(calls[0].init.headers.get('authorization'), 'Bearer synthetic-token');
     assert.equal(calls[0].init.headers.get('accept'), 'application/octet-stream');
-    assert.equal(calls[0].init.headers.get('x-mobile-client'), 'ald1n-mobile/0.4.0');
+    assert.equal(calls[0].init.headers.get('x-mobile-client'), 'ald1n-mobile/1.0.0');
     assert.ok(calls[0].init.signal instanceof AbortSignal);
     assert.equal(timers.size, 0);
   }
