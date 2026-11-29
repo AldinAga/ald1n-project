@@ -62,7 +62,7 @@ test('order flow contract (PR 203/205): one-step confirm, required cancel reason
   assert.match(actions, /Razlog otkazivanja je obavezan/);
   assert.match(actions, /idempotency_key: paymentIdempotencyKey/);
   assert.match(actions, /function openPaymentEntry[\s\S]*Crypto\.randomUUID\(\)/);
-  assert.doesNotMatch(api, /randomUUID/);
+  assert.match(api, /idempotency_key: input\.idempotency_key \?\? Crypto\.randomUUID\(\)/);
   assert.match(endpoints, /cancel: async \(id: number, reason: string\)[\s\S]*body: \{ reason \}/);
   assert.doesNotMatch(endpoints, /note: note \|\| null/);
   assert.match(customer, /Unesi razlog otkazivanja/);
