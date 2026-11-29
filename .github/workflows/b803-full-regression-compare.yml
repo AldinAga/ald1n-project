@@ -81,16 +81,7 @@ jobs:
           vendor/bin/phpunit -c phpunit.mysql.xml --log-junit "$RUNNER_TEMP/b803-evidence/baseline-junit.xml" > "$RUNNER_TEMP/b803-evidence/baseline-tests.log" 2>&1 || rc=$?
           printf '%s\n' "$rc" > "$RUNNER_TEMP/b803-evidence/baseline-rc.txt"
           tail -n 10 "$RUNNER_TEMP/b803-evidence/baseline-tests.log"
-      - name: Complete candidate suite and compare every failure by test identity
-        working-directory: apps/cms/current
-        run: |
-          set -euo pipefail
-          composer install --no-interaction --prefer-dist --no-progress --no-scripts
-          rc=0
-          vendor/bin/phpunit -c phpunit.mysql.xml --log-junit "$RUNNER_TEMP/b803-evidence/candidate-junit.xml" > "$RUNNER_TEMP/b803-evidence/candidate-tests.log" 2>&1 || rc=$?
-          printf '%s\n' "$rc" > "$RUNNER_TEMP/b803-evidence/candidate-rc.txt"
-          tail -n 10 "$RUNNER_TEMP/b803-evidence/candidate-tests.log"
-          php tests/Support/compare-b803-full-suite.php "$RUNNER_TEMP/b803-evidence"
+      # OPS-02: candidate suite run removed; cms-full-verification runs the same suite on the PR head and must exit 0.
       - name: Preserve actual suite results and runtime hashes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
