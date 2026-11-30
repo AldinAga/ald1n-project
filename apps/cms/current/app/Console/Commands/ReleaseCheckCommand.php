@@ -18,7 +18,7 @@ final class ReleaseCheckCommand extends Command
         {--repair : Pokreni bezbedne migracije/seed i module koji imaju eksplicitnu repair normalizaciju}
         {--render : Uključi Blade/PDF/detail render provere}
         {--snapshot : Sačuvaj app:system-health snapshot u bazi}
-        {--strict : Uključi stroge legacy grant provere i tretiraj WARN kao neuspeh}
+        {--strict : Uključi stroge provere i tretiraj WARN kao neuspeh}
         {--list : Samo prikaži plan bez izvršavanja}
         {--no-report : Nemoj čuvati JSON izveštaj}
         {--report= : Naziv JSON izveštaja unutar storage/app/release-check}';

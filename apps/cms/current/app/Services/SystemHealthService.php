@@ -112,27 +112,6 @@ final class SystemHealthService
         }
         $add('backup_path', 'Backup lokacija', $backupPathStatus, $backupPathMessage);
 
-        $legacyStatus = 'healthy';
-        $legacyMessage = 'Legacy konekcija je dostupna i sesija je read-only.';
-        try {
-            $legacy = DB::connection('legacy');
-            $legacy->getPdo();
-            $row = null;
-            try {
-                $row = $legacy->selectOne('SELECT @@session.transaction_read_only AS read_only');
-            } catch (Throwable) {
-                $row = $legacy->selectOne('SELECT @@session.tx_read_only AS read_only');
-            }
-            if ((int) (($row->read_only ?? 0)) !== 1) {
-                $legacyStatus = 'critical';
-                $legacyMessage = 'Legacy MySQL sesija nije read-only.';
-            }
-        } catch (Throwable $exception) {
-            $legacyStatus = 'warning';
-            $legacyMessage = 'Legacy konekcija nije dostupna: '.$exception->getMessage();
-        }
-        $add('legacy', 'Legacy read-only', $legacyStatus, $legacyMessage);
-
         $free = @disk_free_space(storage_path());
         $total = @disk_total_space(storage_path());
         $disk = DiskSpaceHealthPolicy::evaluate($free, $total, (array) config('system_health.disk', []));
