@@ -3,8 +3,7 @@
 ## Izvori podataka
 
 - `mysql` / `icaffeco_lrvl`: jedini READ/WRITE produkcioni izvor za Laravel katalog, nove porudžbine, provizije i lager;
-- `legacy` / `icaffeco_cms`: istorijski izvor, read-only kroz DB session i SQL guard;
-- sinhronizacija podržanih podataka ostaje jednosmerna `legacy → Laravel`.
+- stara baza `icaffeco_cms` je ukinuta; Laravel ne drži konekciju ka njoj. Ostaju samo istorijski medijski fajlovi artikala (disk `legacy`), porudžbine sa `source_system = 'legacy'` i tabela `legacy_audit_logs`.
 
 ## Production Orders & Inventory
 
@@ -51,14 +50,6 @@ Login redosled je:
 ## Repair šema
 
 Migracija `000008` popravlja core tabele i kolone potrebne za login, settings, password reset i Sanctum bez brisanja podataka. Deployment repair zatim pokreće `CoreAccessSeeder`.
-
-## Legacy zaštita
-
-Zaštita ima tri preporučena sloja:
-
-1. poseban MySQL korisnik sa `SELECT`/`SHOW VIEW` grantovima;
-2. PDO init `SET SESSION TRANSACTION READ ONLY`;
-3. `LegacyReadOnlyGuard` kroz `beforeExecuting`.
 
 ## UI
 

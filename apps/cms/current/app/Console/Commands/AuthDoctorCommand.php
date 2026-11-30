@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Http\Controllers\DashboardController;
 use App\Models\User;
-use App\Services\LegacyUserRecoveryService;
 use App\Services\UserLoginResolver;
 use Illuminate\Console\Command;
 use Illuminate\Http\Request;
@@ -23,7 +22,7 @@ final class AuthDoctorCommand extends Command
         {--render-dashboard : Renderuj isti dashboard koji se otvara odmah nakon prijave}';
     protected $description = 'Proveri korisnike i uslove za prijavu bez prikazivanja lozinki ili hash vrednosti';
 
-    public function handle(UserLoginResolver $users, LegacyUserRecoveryService $recovery): int
+    public function handle(UserLoginResolver $users): int
     {
         $failed = false;
 
@@ -47,14 +46,6 @@ final class AuthDoctorCommand extends Command
         } catch (Throwable $exception) {
             $this->failLine('Laravel baza nije dostupna: '.$exception->getMessage());
             return self::FAILURE;
-        }
-
-        try {
-            $legacyCount = DB::connection('legacy')->table('users')->count();
-            $this->pass('Legacy baza dostupna; korisnika: '.$legacyCount);
-        } catch (Throwable $exception) {
-            $this->failLine('Legacy baza nije dostupna: '.$exception->getMessage());
-            $failed = true;
         }
 
         $login = trim((string) ($this->argument('login') ?? ''));
@@ -150,24 +141,6 @@ final class AuthDoctorCommand extends Command
                 $this->failLine('Nalog nije aktivan; trenutni status je '.$target->status.'.');
                 $failed = true;
             }
-        }
-
-        try {
-            $legacy = $recovery->findLegacy($login);
-            if ($legacy === null) {
-                $this->warn('Nalog nije pronađen u legacy bazi.');
-            } else {
-                $this->pass(sprintf(
-                    'Legacy nalog #%d: %s <%s>, status=%s',
-                    (int) ($legacy['id'] ?? 0),
-                    (string) ($legacy['username'] ?? ''),
-                    (string) ($legacy['email'] ?? ''),
-                    (string) ($legacy['status'] ?? ''),
-                ));
-            }
-        } catch (Throwable $exception) {
-            $this->failLine('Legacy provera naloga nije uspela: '.$exception->getMessage());
-            $failed = true;
         }
 
         if ($target !== null && $this->option('render-dashboard')) {

@@ -32,7 +32,7 @@ Podrazumevani profil. Proverava platformu, katalog, porudžbine, lager, izvešta
 php artisan app:release-check --profile=full --render
 ```
 
-Dodaje legacy proveru, legacy medijske fajlove i regresiju pojedinačnih stranica. Opcija `--render` uključuje Blade, Dashboard, PDF i detail-page render provere.
+Dodaje legacy medijske fajlove i regresiju pojedinačnih stranica. Opcija `--render` uključuje Blade, Dashboard, PDF i detail-page render provere.
 
 ### RC
 
@@ -55,7 +55,7 @@ Opcije:
 - `--repair` — pokreće postojeći `app:deployment-check --repair`, a zatim normalizacije Smart Products, Product Variants i Management Reports modula;
 - `--render` — renderuje ključne Blade stranice i PDF izveštaje;
 - `--snapshot` — čuva System Health snapshot u bazi;
-- `--strict` — uključuje strogu proveru legacy grantova i svaki `WARN` tretira kao neuspeh;
+- `--strict` — uključuje stroge provere i svaki `WARN` tretira kao neuspeh;
 - `--list` — prikazuje plan bez izvršavanja;
 - `--no-report` — ne čuva JSON izveštaj;
 - `--report=naziv.json` — zadaje bezbedan naziv izveštaja unutar release-check direktorijuma.
@@ -120,7 +120,7 @@ Izveštaj sadrži:
 php artisan app:release-check --profile=rc --render --strict --snapshot
 ```
 
-Koristi se za RC acceptance i pre Stable verzije. U ovom režimu širi legacy grantovi i svaki jasan `WARN` zaustavljaju release. Za redovan beta deploy nije obavezno koristiti `--strict`, ali sva upozorenja treba pregledati.
+Koristi se za RC acceptance i pre Stable verzije. U ovom režimu svaki jasan `WARN` zaustavljaju release. Za redovan beta deploy nije obavezno koristiti `--strict`, ali sva upozorenja treba pregledati.
 
 ## Dodatna statička provera
 

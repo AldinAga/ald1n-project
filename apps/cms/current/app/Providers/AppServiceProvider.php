@@ -7,7 +7,6 @@ namespace App\Providers;
 use App\Models\RestoreCredential;
 use App\Models\User;
 use App\Services\ExchangeRateService;
-use App\Services\LegacyReadOnlyGuard;
 use App\Services\SettingsService;
 use App\Services\SiteAssetUrlService;
 use App\Services\TurnstileService;
@@ -43,17 +42,6 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        try {
-            $legacy = DB::connection('legacy');
-            if (method_exists($legacy, 'beforeExecuting')) {
-                $legacy->beforeExecuting(static function (string $query): void {
-                    app(LegacyReadOnlyGuard::class)->assertQueryAllowed($query);
-                });
-            }
-        } catch (Throwable) {
-            // Konekcija se proverava eksplicitno kroz legacy:check i deployment check.
-        }
-
         // Lets resources/views/vendor/mail override the notification mail layout parts (the header carries the site logo).
         $this->callAfterResolving(\Illuminate\Mail\Markdown::class, static function (\Illuminate\Mail\Markdown $markdown): void {
             $markdown->loadComponentsFrom([resource_path('views/vendor/mail')]);

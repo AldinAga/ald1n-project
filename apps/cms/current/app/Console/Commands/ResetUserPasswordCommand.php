@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Services\LegacyUserRecoveryService;
 use App\Services\UserLoginResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -20,42 +19,17 @@ use Throwable;
 final class ResetUserPasswordCommand extends Command
 {
     protected $signature = 'app:reset-user-password
-        {login : Korisničko ime ili e-mail}
-        {--no-legacy-recovery : Ne pokušavaj kontrolisani oporavak korisnika iz legacy baze}';
+        {login : Korisničko ime ili e-mail}';
 
-    protected $description = 'Pronađi ili oporavi korisnika iz legacy baze i bezbedno postavi novu lozinku';
+    protected $description = 'Pronađi korisnika i bezbedno postavi novu lozinku';
 
-    public function handle(UserLoginResolver $users, LegacyUserRecoveryService $recovery): int
+    public function handle(UserLoginResolver $users): int
     {
         $login = trim((string) $this->argument('login'));
         $user = $users->find($login);
 
-        if ($user === null && !$this->option('no-legacy-recovery')) {
-            try {
-                $legacy = $recovery->findLegacy($login);
-            } catch (Throwable $exception) {
-                $this->error('Legacy provera nije uspela: '.$exception->getMessage());
-                return self::FAILURE;
-            }
-
-            if ($legacy !== null) {
-                $this->warn('Korisnik nije pronađen u Laravel bazi, ali postoji u legacy bazi.');
-                if (!$this->confirm('Da li da ga bezbedno uvezem u Laravel bazu?', true)) {
-                    return self::FAILURE;
-                }
-
-                try {
-                    $user = $recovery->recover($login);
-                    $this->info('Korisnik je oporavljen iz legacy baze.');
-                } catch (Throwable $exception) {
-                    $this->error('Oporavak korisnika nije uspeo: '.$exception->getMessage());
-                    return self::FAILURE;
-                }
-            }
-        }
-
         if ($user === null) {
-            $this->error('Korisnik nije pronađen ni u Laravel ni u legacy bazi.');
+            $this->error('Korisnik nije pronađen u Laravel bazi.');
             $this->line('Pokreni: php artisan app:auth-doctor '.escapeshellarg($login));
             return self::FAILURE;
         }
