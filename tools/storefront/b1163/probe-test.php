@@ -81,7 +81,9 @@ $check(str_contains($plan['source'],"'restart_pending'")&&str_contains($plan['so
 $dir=sys_get_temp_dir().'/b1163-probe-test-'.bin2hex(random_bytes(6));mkdir($dir,0700);$page=$dir.'/probe.php';
 file_put_contents($page,B1163OverlayProbe::source($id,hash('sha256',$token),time()+600,[$path],'/x/storage/framework/views'));
 $runner=$dir.'/run.php';file_put_contents($runner,'<?php $_SERVER["REQUEST_METHOD"]="GET";$_SERVER["HTTP_HOST"]="cms.ald1n.com";$_SERVER["HTTP_X_ALD1N_RELEASE_PROBE"]=$argv[2];$_SERVER["DOCUMENT_ROOT"]=dirname($argv[1]);require $argv[1];');
-$out=(string)shell_exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($runner).' '.escapeshellarg($page).' '.escapeshellarg($token));
+// The child gets this process's OPcache CLI switch, so the workflow's two runs (enable_cli=1 and =0) reach both branches of the page.
+$opcacheOn=extension_loaded('Zend OPcache')&&in_array(strtolower((string)ini_get('opcache.enable_cli')),['1','on','yes','true'],true)?'1':'0';
+$out=(string)shell_exec(escapeshellarg(PHP_BINARY).' -d opcache.enable_cli='.$opcacheOn.' '.escapeshellarg($runner).' '.escapeshellarg($page).' '.escapeshellarg($token));
 $j=json_decode($out,true);
 $check(is_array($j)&&($j['kind']??null)===B1163OverlayProbe::KIND,'PAGE_ANSWERS_WITH_ITS_KIND_'.substr($out,0,200));
 if(is_array($j)){

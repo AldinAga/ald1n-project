@@ -198,8 +198,10 @@ jobs:
           test "$(sha256sum < tools/storefront/b1146/OverlayProbe.php | cut -d' ' -f1)" = abcc9c64c6b9918d180afd387ec917a4924e1ce28c0099c0bbdae500e811c01f
           php -d opcache.enable_cli=1 tools/storefront/b1163/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-on.txt"
           grep -qx 'B1163_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-on.txt"
+          grep -q '^PAGE_OPCACHE=.*"statusAccess":true' "$RUNNER_TEMP/probe-test-opcache-on.txt"
           php -d opcache.enable_cli=0 tools/storefront/b1163/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-off.txt"
           grep -qx 'B1163_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-off.txt"
+          grep -q '^PAGE_OPCACHE=.*"statusAccess":false' "$RUNNER_TEMP/probe-test-opcache-off.txt"
       - name: PAYLOAD GATE - the code base and the payload source are read from the B1163_PAYLOAD block of Payload.php, which must be exactly what generate.php writes for that source
         id: payload
         continue-on-error: false
