@@ -2,6 +2,11 @@
 declare(strict_types=1);
 
 /**
+ * B1163 copy of the B1146 OverlayProbe (own class and KIND; tools/storefront/b1146/OverlayProbe.php stays pinned and unchanged). Added: the page
+ * also reports restart_pending, restart_in_progress and cache_full of opcache_get_status(), and assess() returns OVERLAY_OPCACHE_RESTARTING
+ * (not _UNAVAILABLE) when OPcache is configured on, loaded and its status readable while a restart is pending or in progress
+ * (Report1129: B1162 was rolled back on _UNAVAILABLE). The values carry statusAccess, opcacheLoaded and opcacheIniEnabled, so a report tells
+ * "status false" from "not running". restartOnly() tells the coordinator when waiting and probing again is allowed.
  * B1146 temporary web probe for an explicit list of CMS files (the replaced and new PHP sources, the route cache file when
  * present) plus one directory (the real compiled-views directory). Token-header-gated, GET-only, Host-checked, expiring.
  * On request it calls opcache_invalidate($file,true) for each listed file that OPcache holds and for each cached compiled
@@ -15,6 +20,7 @@ final class B1163OverlayProbe
 {
     public const KIND='B1163_OVERLAY_PROBE';
     public const MAX_TARGETS=40;
+    public const RESTARTING='OVERLAY_OPCACHE_RESTARTING';
 
     /** $targets: absolute path => expected sha256 (null = the file must be absent). */
     public static function plan(string $id,array $targets,string $viewsDirectory,?int $now=null):array
@@ -38,6 +44,7 @@ if(time()>__EXPIRES__||($_SERVER['REQUEST_METHOD']??'')!=='GET'||($_SERVER['HTTP
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store, max-age=0');header('X-Robots-Tag: noindex, nofollow, noarchive');header("Content-Security-Policy: default-src 'none'");
 $paths=__PATHS__;$views=__VIEWS__;$docroot=realpath((string)($_SERVER['DOCUMENT_ROOT']??''));$here=realpath(__DIR__);$self=realpath(__FILE__);
 $status=function_exists('opcache_get_status')?@opcache_get_status(true):false;$enabled=is_array($status)&&!empty($status['opcache_enabled']);$scripts=is_array($status)&&is_array($status['scripts']??null)?$status['scripts']:null;
+$restartPending=is_array($status)?($status['restart_pending']??null)===true:null;$restartInProgress=is_array($status)?($status['restart_in_progress']??null)===true:null;$cacheFull=is_array($status)?($status['cache_full']??null)===true:null;
 $cache=[];if($scripts!==null)foreach($scripts as $key=>$info){$path=is_array($info)&&is_string($info['full_path']??null)?$info['full_path']:(is_string($key)?$key:'');if($path!=='')$cache[$path]=is_int($info['timestamp']??null)?$info['timestamp']:null;}
 $invalidate=($_SERVER['HTTP_X_ALD1N_RELEASE_INVALIDATE']??'')==='YES';$invalidated=0;$failed=0;$vanished=0;$viewInvalidated=0;
 if($invalidate&&$enabled){
@@ -54,7 +61,7 @@ foreach($paths as $path){
     $files[$path]=['sha256'=>$exists?hash_file('sha256',$path):null,'cached'=>$cached,'stale'=>$stale,'awaitingRecompile'=>$cached===true&&$stamp===0];
 }
 $ini=strtolower(trim((string)ini_get('opcache.enable')));$realpathTtl=ini_get('realpath_cache_ttl');$realpathSize=ini_get('realpath_cache_size');
-echo json_encode(['kind'=>__KIND__,'id'=>__ID__,'php'=>PHP_VERSION,'sapi'=>PHP_SAPI,'euid'=>function_exists('posix_geteuid')?posix_geteuid():null,'docrootMatches'=>$docroot!==false&&$here!==false&&hash_equals($docroot,$here),'opcacheLoaded'=>extension_loaded('Zend OPcache'),'opcacheIniEnabled'=>in_array($ini,['1','on','yes','true'],true),'opcacheEnabled'=>$enabled,'statusAccess'=>is_array($status),'scriptsListed'=>$scripts!==null,'fileCacheOnly'=>(int)ini_get('opcache.file_cache_only')===1,'validateTimestamps'=>(int)ini_get('opcache.validate_timestamps'),'revalidateFreq'=>(int)ini_get('opcache.revalidate_freq'),'realpathCacheTtl'=>is_string($realpathTtl)?$realpathTtl:null,'realpathCacheSize'=>is_string($realpathSize)?$realpathSize:null,'invalidationRequested'=>$invalidate,'invalidated'=>$invalidated,'compiledViewsInvalidated'=>$viewInvalidated,'invalidationFailed'=>$failed,'vanishedCachedScripts'=>$vanished,'globalReset'=>false,'files'=>$files],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+echo json_encode(['kind'=>__KIND__,'id'=>__ID__,'php'=>PHP_VERSION,'sapi'=>PHP_SAPI,'euid'=>function_exists('posix_geteuid')?posix_geteuid():null,'docrootMatches'=>$docroot!==false&&$here!==false&&hash_equals($docroot,$here),'opcacheLoaded'=>extension_loaded('Zend OPcache'),'opcacheIniEnabled'=>in_array($ini,['1','on','yes','true'],true),'opcacheEnabled'=>$enabled,'statusAccess'=>is_array($status),'restartPending'=>$restartPending,'restartInProgress'=>$restartInProgress,'cacheFull'=>$cacheFull,'scriptsListed'=>$scripts!==null,'fileCacheOnly'=>(int)ini_get('opcache.file_cache_only')===1,'validateTimestamps'=>(int)ini_get('opcache.validate_timestamps'),'revalidateFreq'=>(int)ini_get('opcache.revalidate_freq'),'realpathCacheTtl'=>is_string($realpathTtl)?$realpathTtl:null,'realpathCacheSize'=>is_string($realpathSize)?$realpathSize:null,'invalidationRequested'=>$invalidate,'invalidated'=>$invalidated,'compiledViewsInvalidated'=>$viewInvalidated,'invalidationFailed'=>$failed,'vanishedCachedScripts'=>$vanished,'globalReset'=>false,'files'=>$files],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
 PROBE;
         return strtr($template,$replace)."\n";
     }
@@ -72,7 +79,9 @@ PROBE;
         $g['sapi']=in_array($r['sapi']??null,$allowedSapis,true)?null:'OVERLAY_PROBE_SAPI';
         $g['php84']=is_string($r['php']??null)&&str_starts_with($r['php'],'8.4.')?null:'OVERLAY_PROBE_PHP';
         $g['docroot']=($r['docrootMatches']??null)===true?null:'OVERLAY_PROBE_DOCROOT';
-        $g['opcacheStatus']=$ini&&(($r['opcacheLoaded']??null)!==true||($r['statusAccess']??null)!==true||!$enabled)?'OVERLAY_OPCACHE_STATUS_UNAVAILABLE':(!$ini&&$enabled?'OVERLAY_OPCACHE_STATE_AMBIGUOUS':null);
+        $loaded=($r['opcacheLoaded']??null)===true;$statusReadable=($r['statusAccess']??null)===true;$restart=($r['restartPending']??null)===true||($r['restartInProgress']??null)===true;
+        // Configured on, loaded, status readable and a restart pending or in progress: a transient state the coordinator may wait out (never with status false or the extension missing).
+        $g['opcacheStatus']=$ini&&$loaded&&$statusReadable&&$restart?self::RESTARTING:($ini&&(!$loaded||!$statusReadable||!$enabled)?'OVERLAY_OPCACHE_STATUS_UNAVAILABLE':(!$ini&&$enabled?'OVERLAY_OPCACHE_STATE_AMBIGUOUS':null));
         $g['scriptsListed']=$enabled&&(($r['scriptsListed']??null)!==true||($r['fileCacheOnly']??null)!==false)?'OVERLAY_OPCACHE_SCRIPTS_UNLISTED':null;
         $g['validateTimestamps']=$enabled&&$int('validateTimestamps')!==1?'OVERLAY_OPCACHE_VALIDATE_TIMESTAMPS_OFF':null;
         $frequency=$int('revalidateFreq');$g['revalidateFreq']=$frequency===null||$frequency<0||$frequency>60?'OVERLAY_REVALIDATE_FREQ_UNSUPPORTED':null;
@@ -84,10 +93,14 @@ PROBE;
         foreach($expected as $path=>$sha){$f=$files[$path]??null;if(!is_array($f)||($f['sha256']??null)!==$sha)$content[]=$path;elseif($requireFresh&&($f['stale']??null)!==false)$stale[]=$path;}
         if(count($files)!==count($expected))$content[]='FILE_SET';
         $g['webTreeContent']=$content===[]?null:'OVERLAY_WEB_TREE_CONTENT';$g['fresh']=$stale===[]?null:'OVERLAY_WEB_CODE_STALE';
-        $values=['php'=>is_string($r['php']??null)?$r['php']:null,'sapi'=>is_string($r['sapi']??null)?$r['sapi']:null,'webEuidIsOperator'=>$int('euid')===null?null:$int('euid')===$operatorEuid,'opcacheEnabled'=>$enabled,'validateTimestamps'=>$int('validateTimestamps'),'revalidateFreq'=>$frequency,'realpathCacheTtl'=>$readable?(int)$ttl:null,'realpathCacheSize'=>is_scalar($r['realpathCacheSize']??null)?(string)$r['realpathCacheSize']:null,'holdSeconds'=>$hold,
+        $values=['php'=>is_string($r['php']??null)?$r['php']:null,'sapi'=>is_string($r['sapi']??null)?$r['sapi']:null,'webEuidIsOperator'=>$int('euid')===null?null:$int('euid')===$operatorEuid,'opcacheIniEnabled'=>$ini,'opcacheLoaded'=>$loaded,'statusAccess'=>$statusReadable,'opcacheEnabled'=>$enabled,
+            'restartPending'=>is_bool($r['restartPending']??null)?$r['restartPending']:null,'restartInProgress'=>is_bool($r['restartInProgress']??null)?$r['restartInProgress']:null,'cacheFull'=>is_bool($r['cacheFull']??null)?$r['cacheFull']:null,'validateTimestamps'=>$int('validateTimestamps'),'revalidateFreq'=>$frequency,'realpathCacheTtl'=>$readable?(int)$ttl:null,'realpathCacheSize'=>is_scalar($r['realpathCacheSize']??null)?(string)$r['realpathCacheSize']:null,'holdSeconds'=>$hold,
             'targets'=>count($expected),'targetsCached'=>count(array_filter($files,static fn($f)=>is_array($f)&&($f['cached']??null)===true)),'invalidated'=>$int('invalidated'),'compiledViewsInvalidated'=>$int('compiledViewsInvalidated'),'vanishedCachedScripts'=>$int('vanishedCachedScripts'),'contentMismatches'=>count($content),'staleTargets'=>count($stale),'globalReset'=>false];
         return ['gates'=>$g,'failures'=>array_values(array_filter($g,static fn($c)=>$c!==null)),'values'=>$values];
     }
+
+    /** True only when OVERLAY_OPCACHE_RESTARTING is the one and only failure: then (and only then) the coordinator waits and probes again. */
+    public static function restartOnly(array $failures):bool {return $failures!==[]&&array_unique($failures)===[self::RESTARTING];}
 
     /** Wait after the last rename: every worker's realpath entry expires and OPcache (when enabled) revalidates, plus 5 s. */
     public static function holdSeconds(int $realpathTtl,bool $opcacheEnabled,int $revalidateFreq):int {return max($realpathTtl,$opcacheEnabled?$revalidateFreq:0)+FreshnessProbe::HOLD_MARGIN;}
