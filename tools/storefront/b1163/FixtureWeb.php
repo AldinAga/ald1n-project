@@ -9,7 +9,8 @@ declare(strict_types=1);
  * header removed from edge responses only, the origin route still sends it), dropVaryAll (removed from every response),
  * rogueScript (one extra non-edge script in every HTML page), rate429 (every throttled route answers 429 with Retry-After: 3; the file holds the count left, or ALWAYS),
  * cssWrongType (the admin stylesheet are answered with another content type) and cssTamperBody (their body is changed by a few bytes): the two ways the
- * web-SAPI asset proof of group F must refuse; upFails (every request answered 500, as a dead site would: the injected failure of the immediate liveness smoke after group D).
+ * web-SAPI asset proof of group F must refuse; upFails (every request answered 500, as a dead site would: the injected failure of the immediate liveness smoke after group D);
+ * statusFalse (B1163: the probe answer of a worker whose OPcache status is false; the file holds the count left, or ALWAYS).
  * The ONE special request of the B1163 coordinator (B1163Web): GET /katalog?stock=x with the single header Referer: https://evil.example/x is built here exactly as it is in the coordinator (the shared client refuses that
  * query key) and goes to the real Laravel app, so the validation redirect of the old and of the new code is what is measured; the redirect is never followed.
  * The origin route ($origin=true) is the same loopback server without the edge switches. getHost() sends a forged Host (CI only, for the origin pin proof).
@@ -156,6 +157,10 @@ final class B1163FixtureWeb
         if(!preg_match('/^ald1n-b1144-[a-f0-9]{48}\.php$/D',$name)||!preg_match('/^[a-f0-9]{64}$/D',$token))throw new RuntimeException('FRESHNESS_PROBE_REQUEST_SCOPE');
         file_put_contents($this->secrets,$name."\n".$token."\n",FILE_APPEND);
         $r=self::get($this->port,'/'.$name,array_merge(['X-Ald1n-Release-Probe: '.$token],$invalidate?['X-Ald1n-Release-Invalidate: YES']:[]));
-        if($r['transport']||$r['status']!==200)throw new RuntimeException('FRESHNESS_PROBE_HTTP_UNAVAILABLE');$data=json_decode($r['body'],true,16,JSON_THROW_ON_ERROR);$data['_route']=$this->probeRoute;return $data;
+        if($r['transport']||$r['status']!==200)throw new RuntimeException('FRESHNESS_PROBE_HTTP_UNAVAILABLE');$data=json_decode($r['body'],true,16,JSON_THROW_ON_ERROR);$data['_route']=$this->probeRoute;
+        // B1163 statusFalse (count file, or ALWAYS): the answer of a worker whose opcache_get_status() returned false (extension loaded, ini on): no status, no flags.
+        if($this->on('statusFalse')){$left=trim((string)file_get_contents($this->switches['statusFalse']));
+            if($left==='ALWAYS'||(int)$left>0){if($left!=='ALWAYS')file_put_contents($this->switches['statusFalse'],(string)((int)$left-1));$data=['opcacheEnabled'=>false,'statusAccess'=>false,'scriptsListed'=>false,'restartPending'=>null,'restartInProgress'=>null,'cacheFull'=>null]+$data;}}
+        return $data;
     }
 }

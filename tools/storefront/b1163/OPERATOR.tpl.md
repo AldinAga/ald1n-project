@@ -50,7 +50,11 @@ Druga komanda zaobilazi samo provjeru prozora rezervne kopije i koristi se isklj
 
 ## Izvještaj
 
-Fajl se zove `<broj>-B1163-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/operations`. Broj je najveći postojeći broj izvještaja plus 1 (wrapper ga računa sam, iz `docs/operations` na serveru i iz `origin/main`); očekuje se 1129, osim ako već postoji veći. Uspjeh je `B1163_FINAL=PASS_...` i `EXIT=0`, uz {{TREE}} fajlova i {{ROUTES_AFTER}} ruta.
+Fajl se zove `<broj>-B1163-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/operations`. Broj je najveći postojeći broj izvještaja plus 1 (wrapper ga računa sam, iz `docs/operations` na serveru i iz `origin/main`); očekuje se 1130 (izvještaj 1129 je B1162 HOLD), osim ako već postoji veći. Uspjeh je `B1163_FINAL=PASS_...` i `EXIT=0`, uz {{TREE}} fajlova i {{ROUTES_AFTER}} ruta.
+
+## B1162 i restart OPcache-a
+
+B1162 (isti paket) je vraćen, izvještaj 1129 (`HOLD_ROLLBACK_INCOMPLETE`): proba je dobila `OVERLAY_OPCACHE_STATUS_UNAVAILABLE`, najvjerovatnije zbog restarta OPcache-a na čekanju. B1163 tada vidi `OVERLAY_OPCACHE_RESTARTING`, čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Status `false` ili OPcache koji nije učitan i dalje vraćaju fajlove bez čekanja. Stanje B1162 se prihvata u bilo kojoj fazi dok su svi fajlovi bajtovi iz B1161 i dok B1162 ne radi; izvještaj 1129 nije obavezan.
 
 ## Trajanje i prozor
 
@@ -74,4 +78,4 @@ Otvorite naslovnu, katalog, prijavu i administraciju i provjerite da rade. Pozna
 3. `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`: fajlovi su vraćeni na stanje iz B1161. Pošaljite izvještaj.
 4. `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`: fajlovi su instalirani, a provjera nije završena. Ista komanda ponavlja provjeru.
 5. `HOLD_ROLLBACK_INCOMPLETE`: vraćanje je stalo na pola. Izvještaj ima `RECOVERY_NOTE` i blok komandi za ručno završavanje. Izvršite ga tačno kako je napisan.
-6. Poslije `PASS` nikad ne pokrećete ponovo B1144 do B1163 ni njihova vraćanja.
+6. Poslije `PASS` nikad ne pokrećete ponovo B1144 do B1163 ni njihova vraćanja. To važi i za B1162 instalater i njegov `--rollback`: vratio bi istih {{FILES}} fajlova na stanje iz B1161.

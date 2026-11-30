@@ -46,13 +46,23 @@ bash /home/icaffeco/ald1n-project/incoming/b1163-installer.sh --rollback
 bash /home/icaffeco/ald1n-project/incoming/b1163-installer.sh --rollback --ignore-schedule
 ```
 
-Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj je `docs/operations/<broj>-B1163-INSTALLER-<datum>-<vrijeme>.md`; broj je najveći postojeći plus 1 (očekuje se 1129). Radnik radi odvojeno od SSH sesije, a izvještaj pratite sa `tail -f`. Posljednja linija `EXIT=0` znači uspjeh.
+Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj je `docs/operations/<broj>-B1163-INSTALLER-<datum>-<vrijeme>.md`; broj je najveći postojeći plus 1 (očekuje se 1130, jer na serveru postoji izvještaj 1129 od B1162). Radnik radi odvojeno od SSH sesije, a izvještaj pratite sa `tail -f`. Posljednja linija `EXIT=0` znači uspjeh.
 
 ## Vraćanje
 
 - `--rollback` vraća svih {{FILES}} fajlova na bajtove iz B1161, obrnutim redom.
 - Greška prije kraja instalacije vraća fajlove i završava sa `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`.
 - Prijem koji ne može da se ocijeni (npr. stalni 429) završava sa `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`; ista komanda ponavlja samo prijem.
+
+## B1162 i restart OPcache-a (izvještaj 1129)
+
+B1162 je isti paket. Na produkciji je prijem pao sa `OVERLAY_OPCACHE_STATUS_UNAVAILABLE`, fajlovi su vraćeni, a kraj je bio `B1162_FINAL=HOLD_ROLLBACK_INCOMPLETE` jer je i provjera poslije vraćanja dobila isti odgovor. Najvjerovatniji uzrok je restart OPcache-a koji je u tom trenutku bio na čekanju.
+
+- B1163 koristi svoju probu (`b1163-probe.php`). Ona javlja i `restartPending`, `restartInProgress` i `cacheFull`. Kada je OPcache uključen, učitan i status čitljiv, a restart je na čekanju ili u toku, proba vraća `OVERLAY_OPCACHE_RESTARTING`.
+- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s, linije `OVERLAY_OPCACHE_RESTART_WAIT` i `OVERLAY_OPCACHE_RESTART_RESULT` u izvještaju). Prolazi tek kad OPcache ponovo radi.
+- Status `false`, OPcache koji nije učitan ili bilo koja druga greška vraćaju fajlove kao i ranije, bez čekanja.
+- Stanje `~/.ald1n-b1162-state` se samo čita. Prihvata se bilo koja faza B1162 (i `ROLLBACK_INCOMPLETE`) dok svih {{FILES}} fajlova ima bajtove iz B1161 i dok nijedan B1162 radnik ne drži svoj lock. Izvještaj `1129-B1162-INSTALLER-*.md` nije obavezan; ako postoji, mora biti tačno jedan i njegov posljednji `B1162_FINAL` mora biti `HOLD...`.
+- Poslije B1163 nikad ne pokrećite B1162 instalater ni njegov `--rollback`: B1162 vraćanje bi vratilo istih {{FILES}} fajlova na stanje iz B1161.
 
 ## Poznata ograničenja
 

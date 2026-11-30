@@ -6,9 +6,8 @@
 name: B1163 overlay installer with migrations (NO DEPLOY)
 on:
   push:
-    branches: [codex/b1163-installer-20261129]
+    branches: [codex/b1163-installer-20261130]
     paths: ['.github/workflows/b1163-installer.yml', 'tools/storefront/b1163/**']
-  workflow_dispatch:
 permissions:
   contents: read
   actions: read
@@ -169,13 +168,14 @@ jobs:
           git diff --quiet "$B1158_TOOLING" HEAD -- tools/storefront/b1158
           git diff --quiet "$B1160_TOOLING" HEAD -- tools/storefront/b1160
           git diff --quiet "$B1161_TOOLING" HEAD -- tools/storefront/b1161
-          shipped='tools/storefront/b1163/operator-entry.php tools/storefront/b1163/B1163InstallCoordinator.php tools/storefront/b1163/Payload.php tools/storefront/b1163/AppCheck.php tools/storefront/b1163/operator-wrapper.sh'
+          shipped='tools/storefront/b1163/operator-entry.php tools/storefront/b1163/B1163InstallCoordinator.php tools/storefront/b1163/Payload.php tools/storefront/b1163/AppCheck.php tools/storefront/b1163/OverlayProbe.php tools/storefront/b1163/operator-wrapper.sh'
           if grep -niE '/usr/local/cpanel|uapi|DomainInfo|opcache_reset|php_flag|HostProcessGuard|--seed|migrate:fresh|migrate:rollback|migrate:refresh|migrate:reset|db:wipe|config:cache|view:cache|route:cache|public_storefront_open|Mail::|mail\(|CURLOPT_POST|CURLOPT_CUSTOMREQUEST|->set\(' $shipped; then exit 2; fi
           if grep -n $'\r' $shipped tools/storefront/b1163/README-SR.md; then exit 2; fi
           # The shipped code never names a password endpoint or a reset request (the view file name auth/forgot-password.blade.php in the file list is a path, not a request).
           if grep -nE '/account/password|/me/password|/auth/password|password/email|forgot-password([^.]|$)' $shipped; then exit 2; fi
-          # No numbered operation report newer than Report1128 may ride along: the owner's wrapper would number the live report one higher.
-          if git ls-files docs/operations | grep -E '/(1129|11[3-9][0-9])-'; then exit 2; fi
+          # No numbered operation report newer than Report1128 may ride along (the owner's wrapper would number the live report one higher), except the B1162 HOLD report 1129 (Report1129, rolled back) if it is archived.
+          if git ls-files docs/operations | grep -E '/(1129|11[3-9][0-9])-' | grep -vE '/1129-B1162-INSTALLER(-ROLLBACK)?-[0-9]{8}-[0-9]{6}\.md$'; then exit 2; fi
+          test "$(git ls-files docs/operations | grep -cE '/1129-' || true)" -le 1
           # Report1128 (the B1161 PASS) is the chain predecessor. Its digest and state id are pinned in Payload.php (generate.php --chain-report); while they are not filled in the coordinator HOLDs and the fixture uses its own measured values.
           report="$(git ls-files docs/operations | grep -E '/1128-B1161-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' || true)"
           if test -n "$report"; then
@@ -192,6 +192,14 @@ jobs:
           else
             echo "Report1128 is not archived in docs/operations: the production pins are NOT filled in (the coordinator HOLDs until generate.php is run with --chain-report)"
           fi
+      - name: B1163 probe unit tests - assess() over ini x loaded x status readable x running x restart flags (the Report1129 case is OVERLAY_OPCACHE_RESTARTING), the generated page with OPcache on and off
+        run: |
+          set -euo pipefail
+          test "$(sha256sum < tools/storefront/b1146/OverlayProbe.php | cut -d' ' -f1)" = abcc9c64c6b9918d180afd387ec917a4924e1ce28c0099c0bbdae500e811c01f
+          php -d opcache.enable_cli=1 tools/storefront/b1163/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-on.txt"
+          grep -qx 'B1163_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-on.txt"
+          php -d opcache.enable_cli=0 tools/storefront/b1163/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-off.txt"
+          grep -qx 'B1163_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-off.txt"
       - name: PAYLOAD GATE - the code base and the payload source are read from the B1163_PAYLOAD block of Payload.php, which must be exactly what generate.php writes for that source
         id: payload
         continue-on-error: false
@@ -510,8 +518,10 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/package/b1163-operator.zip" | sort > "$RUNNER_TEMP/members.txt"
           cat "$RUNNER_TEMP/members.txt"
           if grep -vE '^incoming/b1163-[A-Za-z0-9._-]+$' "$RUNNER_TEMP/members.txt"; then exit 2; fi
-          # 9 fixed members (installer.sh, installer.php, coordinator, payload, app-check, README, package.json, provenance.json, package.sha256; the HTTP client is the pinned B1153 LogoCatalogWeb, the web probe is the pinned b1153-load-probe.php and the B1151 to B1155 files are the pinned ones already on the host) plus one payload per step.
-          test "$(wc -l < "$RUNNER_TEMP/members.txt")" = "$((steps + 9))"
+          # 10 fixed members (installer.sh, installer.php, coordinator, payload, app-check, the B1163 web probe b1163-probe.php, README, package.json, provenance.json, package.sha256; the HTTP client is the pinned B1153 LogoCatalogWeb, the web probe is the pinned b1153-load-probe.php and the B1151 to B1155 files are the pinned ones already on the host) plus one payload per step.
+          test "$(wc -l < "$RUNNER_TEMP/members.txt")" = "$((steps + 10))"
+          grep -qx 'incoming/b1163-probe.php' "$RUNNER_TEMP/members.txt"
+          test "$(unzip -p "$RUNNER_TEMP/package/b1163-operator.zip" incoming/b1163-probe.php | sha256sum | cut -d' ' -f1)" = "$(sha256sum < tools/storefront/b1163/OverlayProbe.php | cut -d' ' -f1)"
           test "$(grep -cE '^incoming/b1163-payload-[0-9]{2,4}\.bin$' "$RUNNER_TEMP/members.txt")" = "$steps"
           test "$(wc -l < "$RUNNER_TEMP/package/b1163-digests.tsv")" = "$((steps + 1))"
           cp "$RUNNER_TEMP/package/b1163-digests.tsv" "$RUNNER_TEMP/digests.tsv"
@@ -685,6 +695,8 @@ jobs:
           as mkdir -p /home/icaffeco/.ald1n-stage
           as git -C /home/icaffeco/ald1n-project remote add origin https://github.com/AldinAga/ald1n-project
           as bash -c 'printf "sandbox predecessor\n" > /home/icaffeco/ald1n-project/docs/operations/1128-SANDBOX-PREDECESSOR.md'
+          # The host carries the B1162 HOLD report 1129 (Report1129): the B1163 report is reserved one higher, 1130.
+          as bash -c 'printf "sandbox B1162 hold\nB1162_FINAL=HOLD_ROLLBACK_INCOMPLETE\nEXIT=2\n" > /home/icaffeco/ald1n-project/docs/operations/1129-SANDBOX-B1162-HOLD.md'
           ops=/home/icaffeco/ald1n-project/docs/operations
           for variant in install rollback rollback-ignore-schedule; do
             mode=$variant; ignore=0; arg=(); label=INSTALLER; final_rx='^B1163_PHASE="HOLD_PREFLIGHT_BLOCKED"$'
@@ -694,7 +706,7 @@ jobs:
             out="$(timeout 600 sudo -u icaffeco env -i HOME=/home/icaffeco PATH="/tmp/b1163-shims:$PATH" bash /home/icaffeco/ald1n-project/incoming/b1163-installer.sh "${arg[@]}" 2>&1)"; rc=$?
             set -e
             printf '%s\n' "$out" | tail -n 30
-            report="$(sudo ls "$ops" | grep -E "^1129-B1163-${label}-[0-9]{8}-[0-9]{6}\.md$")"
+            report="$(sudo ls "$ops" | grep -E "^1130-B1163-${label}-[0-9]{8}-[0-9]{6}\.md$")"
             test "$rc" = 2
             body="$(sudo cat "$ops/$report")"
             grep -qx "OPERATOR_MODE=$mode" <<<"$body"
@@ -709,7 +721,7 @@ jobs:
             test ! -e /home/icaffeco/.ald1n-stage/report-sequence.lock
             sudo rm -f "$ops/$report"
           done
-          printf '{"ownerCommandInstall":"REPORT_1129_WORKER_HOLD_EXIT_2","ownerCommandRollback":"REPORT_1129_ROLLBACK_WORKER_HOLD_EXIT_2","ownerCommandRollbackIgnoreSchedule":"REPORT_1129_ROLLBACK_WORKER_HOLD_EXIT_2_OVERRIDE_EXPORTED","modeExported":true,"lockReleased":true}\n' | tee "$RUNNER_TEMP/owner-commands.json"
+          printf '{"ownerCommandInstall":"REPORT_1130_WORKER_HOLD_EXIT_2","ownerCommandRollback":"REPORT_1130_ROLLBACK_WORKER_HOLD_EXIT_2","ownerCommandRollbackIgnoreSchedule":"REPORT_1130_ROLLBACK_WORKER_HOLD_EXIT_2_OVERRIDE_EXPORTED","modeExported":true,"lockReleased":true}\n' | tee "$RUNNER_TEMP/owner-commands.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -740,6 +752,8 @@ jobs:
             ${{ runner.temp }}/mutation.json
             ${{ runner.temp }}/sandbox.json
             ${{ runner.temp }}/owner-commands.json
+            ${{ runner.temp }}/probe-test-opcache-on.txt
+            ${{ runner.temp }}/probe-test-opcache-off.txt
             ${{ runner.temp }}/b1163/server.log
           retention-days: 14
           if-no-files-found: ignore

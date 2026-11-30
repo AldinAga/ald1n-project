@@ -15,7 +15,7 @@ declare(strict_types=1);
 [$self,$tools,$b1161,$b1160,$b1158,$b1157,$b1156,$b1155,$b1154,$b1153,$b1152,$b1151,$b1150,$b1149,$b1148,$b1147,$b1146,$b1145,$b1144,$b1134,$stage,$payloadDir,$directoryDoc,$zip1146,$zip1147,$zip1148,$zip1149,$zip1150,$zip1151,$zip1152,$zip1153,$zip1154,$zip1155,$zip1156,$zip1157,$zip1158,$zip1160,$zip1161,$zipPath]=$argv;
 require $b1134.'/ReleasePrimitives.php';require $b1134.'/InstallFileOps.php';foreach(['LeanGates','FreshnessProbe','LeanWeb'] as $c)require $b1144.'/'.$c.'.php';require $b1145.'/EnvFlags.php';require $b1145.'/MigrateUnclampCoordinator.php';require $b1146.'/OverlayProbe.php';
 foreach(['CatalogWeb','CatalogOverlayCoordinator','FixtureWeb'] as $c)require $b1147.'/'.$c.'.php';foreach(['GlassWeb','GlassOverlayCoordinator'] as $c)require $b1148.'/'.$c.'.php';require $b1149.'/StorefrontInstallCoordinator.php';foreach(['MediaWeb','MediaInstallCoordinator'] as $c)require $b1150.'/'.$c.'.php';require $b1151.'/LegalAccountInstallCoordinator.php';require $b1152.'/OriginPinInstallCoordinator.php';
-require $b1153.'/LoadProbe.php';require $b1153.'/LogoCatalogInstallCoordinator.php';require $b1154.'/AdminShellInstallCoordinator.php';require $b1155.'/DashboardReportsInstallCoordinator.php';require $b1156.'/CommissionsInstallCoordinator.php';require $b1157.'/Payload.php';require $b1157.'/B1157InstallCoordinator.php';require $b1158.'/Payload.php';require $b1158.'/B1158InstallCoordinator.php';require $b1160.'/Payload.php';require $b1160.'/B1160InstallCoordinator.php';require $b1161.'/Payload.php';require $b1161.'/B1161InstallCoordinator.php';require $tools.'/Payload.php';foreach(['B1163InstallCoordinator','FixtureWeb'] as $c)require $tools.'/'.$c.'.php';
+require $b1153.'/LoadProbe.php';require $b1153.'/LogoCatalogInstallCoordinator.php';require $b1154.'/AdminShellInstallCoordinator.php';require $b1155.'/DashboardReportsInstallCoordinator.php';require $b1156.'/CommissionsInstallCoordinator.php';require $b1157.'/Payload.php';require $b1157.'/B1157InstallCoordinator.php';require $b1158.'/Payload.php';require $b1158.'/B1158InstallCoordinator.php';require $b1160.'/Payload.php';require $b1160.'/B1160InstallCoordinator.php';require $b1161.'/Payload.php';require $b1161.'/B1161InstallCoordinator.php';require $tools.'/Payload.php';foreach(['OverlayProbe','B1163InstallCoordinator','FixtureWeb'] as $c)require $tools.'/'.$c.'.php';
 const DB='ald1n_b1163_ci';const DB_PASSWORD='isolated-ci-only';const PORT=8157;
 function check(bool $ok,string $name):void{if(!$ok)throw new RuntimeException('B1163_FIXTURE_'.$name);}
 // The edge-script classifier: only Cloudflare's own two shapes are edge scripts; look-alikes are origin (app) scripts.
@@ -112,21 +112,27 @@ $pdo()->prepare("INSERT INTO users (role_id,username,email,first_name,password_h
 $fingerprintScript=$base.'/fingerprint.php';file_put_contents($fingerprintScript,'<?php chdir($argv[1]);require "vendor/autoload.php";$app=require "bootstrap/app.php";$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();echo $app->make(App\Services\PublicMerchantPolicyService::class)->review()["fingerprint"];');
 $pdo()->prepare("INSERT INTO settings (setting_key,setting_value,created_at,updated_at) VALUES ('public_checkout_approval_digest',?,NOW(),NOW())")->execute([sh(['php','-d','opcache.enable=0',$fingerprintScript,$active])]);$artisan(['cache:clear']);
 
+// B1163, CI only: the auto_prepend file of the server. While the switch file holds a count above 0, a request for a token-gated probe page first calls opcache_reset() (one count per request),
+// so that page runs while the OPcache restart is pending, as the B1162 acceptance probe met it (Report1129). The next request completes the restart.
+$opcacheResetSwitch=$base.'/switch-opcacheReset';$prependFile=$base.'/opcache-reset-prepend.php';
+file_put_contents($prependFile,"<?php\n(static function():void{if(defined('B1163_FIXTURE_PREPEND'))return;define('B1163_FIXTURE_PREPEND',true);\$f=".var_export($opcacheResetSwitch,true).";\$p=(string)parse_url((string)(\$_SERVER['REQUEST_URI']??''),PHP_URL_PATH);\n"
+    ."if(preg_match('~^/ald1n-b1144-[a-f0-9]{48}\\.php\$~D',\$p)!==1||!is_file(\$f))return;\$n=(int)trim((string)file_get_contents(\$f));if(\$n<1)return;file_put_contents(\$f,(string)(\$n-1));file_put_contents(\$f.'.log',\$p.\"\\n\",FILE_APPEND);opcache_reset();})();\n");
+check(str_contains((string)file_get_contents($prependFile),"\\.php\$~D'")&&exec(escapeshellarg(PHP_BINARY).' -l '.escapeshellarg($prependFile).' 2>&1',$lintOut,$lintRc)!==false&&$lintRc===0,'OPCACHE_RESET_PREPEND_WRITTEN_AND_LINTED');
 // Real Laravel behind php -S (cli-server SAPI) with OPcache on; requests carry Host: cms.ald1n.com.
-$server=proc_open([PHP_BINARY,'-d','opcache.enable=1','-d','opcache.enable_cli=1','-d','opcache.validate_timestamps=1','-d','opcache.revalidate_freq=2','-d','opcache.file_update_protection=0','-d','realpath_cache_ttl=10','-S','127.0.0.1:'.PORT,'-t',$active.'/public',$active.'/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'],[0=>['pipe','r'],1=>['file',$base.'/server.log','a'],2=>['file',$base.'/server.log','a']],$pipes,$active.'/public',['PATH'=>getenv('PATH'),'HOME'=>$home]);
+$server=proc_open([PHP_BINARY,'-d','opcache.enable=1','-d','auto_prepend_file='.$prependFile,'-d','opcache.enable_cli=1','-d','opcache.validate_timestamps=1','-d','opcache.revalidate_freq=2','-d','opcache.file_update_protection=0','-d','realpath_cache_ttl=10','-S','127.0.0.1:'.PORT,'-t',$active.'/public',$active.'/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'],[0=>['pipe','r'],1=>['file',$base.'/server.log','a'],2=>['file',$base.'/server.log','a']],$pipes,$active.'/public',['PATH'=>getenv('PATH'),'HOME'=>$home]);
 $status=static fn(string $target):int=>B1163FixtureWeb::get(PORT,$target)['status'];$body=static fn(string $target,array $h=[]):string=>B1163FixtureWeb::get(PORT,$target,$h)['body'];
 $themePost=static fn(string $form):array=>B1163FixtureWeb::get(PORT,'/tema',['Content-Type: application/x-www-form-urlencoded'],$form);
 for($i=0;$i<60&&$status('/up')!==200;$i++)usleep(500000);check($status('/up')===200&&$status('/katalog')===404&&$status('/pravne-informacije')===404,'REAL_LARAVEL_SERVED_PRE_B1146');
 
 $private=$home.'/.ald1n-b1163-state';$private1160=$home.'/.ald1n-b1160-state';$private1161=$home.'/.ald1n-b1161-state';$private1158=$home.'/.ald1n-b1158-state';$private1157=$home.'/.ald1n-b1157-state';$private1156=$home.'/.ald1n-b1156-state';$private1155=$home.'/.ald1n-b1155-state';$private1154=$home.'/.ald1n-b1154-state';$private1153=$home.'/.ald1n-b1153-state';$private1152=$home.'/.ald1n-b1152-state';$private1151=$home.'/.ald1n-b1151-state';$private1150=$home.'/.ald1n-b1150-state';$private1149=$home.'/.ald1n-b1149-state';$private1148=$home.'/.ald1n-b1148-state';$private1147=$home.'/.ald1n-b1147-state';$private1146=$home.'/.ald1n-b1146-state';$secrets=$base.'/probe-secrets';$faultLog=$base.'/faults.log';$stepLog=$base.'/steps.jsonl';$logDir=$retained.'/storage/logs';$configJSON=$base.'/run.json';$safeNow=strtotime('2026-11-11 13:00:00 UTC');
-$switches=[];foreach(['dropCsp','dropJsonLd','dropVaryEdge','dropVaryAll','noHtaccess','rogueScript','rate429','edgeKeepsEmailOff','cssWrongType','cssTamperBody','upFails'] as $k)$switches[$k]=$base.'/switch-'.$k;$busyPidFile=$base.'/busy.pid';$allOutput='';file_put_contents($logDir.'/laravel-'.date('Y-m-d').'.log','',FILE_APPEND);
+$switches=[];foreach(['dropCsp','dropJsonLd','dropVaryEdge','dropVaryAll','noHtaccess','rogueScript','rate429','edgeKeepsEmailOff','cssWrongType','cssTamperBody','upFails','statusFalse','opcacheReset'] as $k)$switches[$k]=$base.'/switch-'.$k;check($switches['opcacheReset']===$opcacheResetSwitch,'OPCACHE_RESET_SWITCH_IS_THE_PREPEND_ONE');$private1162=$home.'/.ald1n-b1162-state';$busyPidFile=$base.'/busy.pid';$allOutput='';file_put_contents($logDir.'/laravel-'.date('Y-m-d').'.log','',FILE_APPEND);
 $common=['php'=>PHP_BINARY,'allowedSapis'=>['cli-server'],'censusSeconds'=>20,'minFreeBytes'=>268435456,'scheduleGate'=>true,'fixedNow'=>$safeNow,'incoming'=>$incoming,'port'=>PORT,'secrets'=>$secrets,'faultLog'=>$faultLog,'logDir'=>$logDir,'root'=>$root,'home'=>$home,'stage'=>$stageDir,'b1146'=>$b1146,'b1145'=>$b1145,'b1144'=>$b1144,'b1134'=>$b1134,'busyPidFile'=>$busyPidFile,'db'=>['mysql:host=127.0.0.1;port=3306;dbname='.DB,'root',DB_PASSWORD]];
 // $pin1150 .. $pin1154: the fixture's own report digests, state ids and route counts of the REAL B1151 to B1155 runs; $pin: the same facts of the REAL B1155 run (Report1121), for B1163 (explicit doubles; production pins its own as constants).
 $pin1150=['report'=>str_repeat('0',64),'state'=>str_repeat('0',32),'routes'=>0];$pin1151=$pin1150;$pin1152=$pin1150;$pin1153=$pin1150;$pin1154=$pin1150;$pin=$pin1150;
 $hostOverrides=[];
-$run=static function(array $actions=[],string $mode='install',array $overrides=[],array $extra=[])use(&$hostOverrides,$configJSON,$tools,$b1161,$b1160,$b1158,$b1157,$b1156,$b1155,$b1154,$b1153,$b1152,$b1151,$b1150,$b1149,$b1148,$b1147,$private,$private1146,$private1147,$private1148,$private1149,$private1150,$private1151,$private1152,$private1153,$private1154,$private1155,$private1156,$private1157,$private1158,$private1160,$private1161,$incoming,$stepLog,$switches,$common,&$allOutput,&$pin):array{
+$run=static function(array $actions=[],string $mode='install',array $overrides=[],array $extra=[])use(&$hostOverrides,$configJSON,$tools,$b1161,$b1160,$b1158,$b1157,$b1156,$b1155,$b1154,$b1153,$b1152,$b1151,$b1150,$b1149,$b1148,$b1147,$private,$private1146,$private1147,$private1148,$private1149,$private1150,$private1151,$private1152,$private1153,$private1154,$private1155,$private1156,$private1157,$private1158,$private1160,$private1161,$private1162,$incoming,$stepLog,$switches,$common,&$allOutput,&$pin):array{
     $overrides=$overrides+$hostOverrides;
-    file_put_contents($configJSON,json_encode($common+['overrides'=>$overrides,'switches'=>$switches,'tools'=>$tools,'b1161'=>$b1161,'b1160'=>$b1160,'b1158'=>$b1158,'b1157'=>$b1157,'b1156'=>$b1156,'b1155'=>$b1155,'b1154'=>$b1154,'b1153'=>$b1153,'b1152'=>$b1152,'b1151'=>$b1151,'b1150'=>$b1150,'b1149'=>$b1149,'b1148'=>$b1148,'b1147'=>$b1147,'base'=>$private,'pointer'=>$private.'/current.json','b1146Base'=>$private1146,'b1147Base'=>$private1147,'b1148Base'=>$private1148,'b1149Base'=>$private1149,'b1150Base'=>$private1150,'b1151Base'=>$private1151,'b1152Base'=>$private1152,'b1153Base'=>$private1153,'b1154Base'=>$private1154,'b1155Base'=>$private1155,'b1156Base'=>$private1156,'b1157Base'=>$private1157,'b1158Base'=>$private1158,'b1160Base'=>$private1160,'b1161Base'=>$private1161,'b1161ReportSHA256'=>$pin['report'],'b1161StateId'=>$pin['state'],'expectedRoutes'=>$pin['routes'],'expectedRoutesAfter'=>$pin['routes']+(B1163Payload::ROUTES_AFTER-B1163Payload::ROUTES),
+    file_put_contents($configJSON,json_encode($common+['overrides'=>$overrides,'switches'=>$switches,'tools'=>$tools,'b1161'=>$b1161,'b1160'=>$b1160,'b1158'=>$b1158,'b1157'=>$b1157,'b1156'=>$b1156,'b1155'=>$b1155,'b1154'=>$b1154,'b1153'=>$b1153,'b1152'=>$b1152,'b1151'=>$b1151,'b1150'=>$b1150,'b1149'=>$b1149,'b1148'=>$b1148,'b1147'=>$b1147,'base'=>$private,'pointer'=>$private.'/current.json','b1146Base'=>$private1146,'b1147Base'=>$private1147,'b1148Base'=>$private1148,'b1149Base'=>$private1149,'b1150Base'=>$private1150,'b1151Base'=>$private1151,'b1152Base'=>$private1152,'b1153Base'=>$private1153,'b1154Base'=>$private1154,'b1155Base'=>$private1155,'b1156Base'=>$private1156,'b1157Base'=>$private1157,'b1158Base'=>$private1158,'b1160Base'=>$private1160,'b1161Base'=>$private1161,'b1162Base'=>$private1162,'b1161ReportSHA256'=>$pin['report'],'b1161StateId'=>$pin['state'],'expectedRoutes'=>$pin['routes'],'expectedRoutesAfter'=>$pin['routes']+(B1163Payload::ROUTES_AFTER-B1163Payload::ROUTES),
         'appStateScript'=>$incoming.'/b1145-app-state.php','routesScript'=>$incoming.'/b1146-app-check.php','featureScript'=>$incoming.'/b1163-app-check.php','mode'=>$mode,'stepLog'=>$stepLog,'actions'=>$actions]+$extra,JSON_UNESCAPED_SLASHES));
     [$rc,$out,$err]=child(['php','-d','opcache.enable=0','-d','opcache.enable_cli=0',$tools.'/fixture-run.php',$configJSON]);
     echo "----- B1163 RUN mode=$mode rc=$rc -----\n".$out.($err!==''?"\nSTDERR=".substr($err,-2000)."\n":'');$allOutput.=$out;return [$rc,$out];
@@ -402,6 +408,21 @@ $results['chain']+=['b1161'=>'REAL_PASS_REPORT1128','fixtureRouteCountB1161'=>$p
 if($hsDiffers1161!==[])$hostOverrides['b1161HostState']=$hs1161;
 $checkPre=static function()use($active):bool{foreach(B1163InstallCoordinator::STEPS as [$p,$kind]){$t=$active.'/'.$p;$pre=B1163InstallCoordinator::DIGESTS[$p][0];$sha=is_file($t)?hash_file('sha256',$t):null;if($sha!==$pre)return false;}return true;};
 check($checkPre(),'AFTER_THE_REAL_B1161_EVERY_PRE_DIGEST_OF_THE_B1163_PLAN_HOLDS_THE_TREE_IS_COMMIT_FFFD817F');
+// B1163: the host shape after the B1162 HOLD (Report1129), as an explicit CI double: ~/.ald1n-b1162-state with its pointer, a state in ROLLBACK_INCOMPLETE, a free
+// operator.lock, and ONE report 1129-B1162-INSTALLER-*.md whose last B1162_FINAL is HOLD_ROLLBACK_INCOMPLETE. The files are the B1161 bytes (checked just above).
+// Every B1163 run of this fixture meets this shape; case 23 changes one part of it at a time.
+$id1162=bin2hex(random_bytes(16));
+$seed1162=static function(string $phase)use($private1162,$id1162):void{
+    if(!is_dir($private1162.'/'.$id1162))mkdir($private1162.'/'.$id1162,0700,true);chmod($private1162,0700);
+    file_put_contents($private1162.'/current.json',json_encode(['schemaVersion'=>1,'kind'=>'B1162','private'=>$private1162.'/'.$id1162,'id'=>$id1162],JSON_UNESCAPED_SLASHES));
+    file_put_contents($private1162.'/'.$id1162.'/state.json',json_encode(['schemaVersion'=>1,'kind'=>'B1162','id'=>$id1162,'phase'=>$phase],JSON_UNESCAPED_SLASHES));
+    if(!is_file($private1162.'/operator.lock'))touch($private1162.'/operator.lock');
+};
+$seed1162('ROLLBACK_INCOMPLETE');
+$report1129=$root.'/docs/operations/1129-B1162-INSTALLER-20261129-213000.md';$report1129Bytes="B1162 fixture report (CI double of the shape of Report1129)\nB1162_PHASE=\"ACCEPTANCE_INTENT\"\nINSTALL_OR_ACCEPTANCE_FAILED=\"OVERLAY_OPCACHE_STATUS_UNAVAILABLE\"\nB1162_PHASE=\"ROLLBACK_INCOMPLETE\"\nB1162_FINAL=HOLD_ROLLBACK_INCOMPLETE\nEXIT=2\n";
+file_put_contents($report1129,$report1129Bytes);
+check(B1163InstallCoordinator::b1162ReportFacts($report1129Bytes)===['final'=>'HOLD_ROLLBACK_INCOMPLETE','phase'=>'ROLLBACK_INCOMPLETE'],'REPORT1129_DOUBLE_IS_A_TERMINAL_HOLD');
+$results['chain']+=['b1162'=>'STATE_ROLLBACK_INCOMPLETE_AND_REPORT1129_HOLD_PRESENT_FOR_EVERY_B1163_RUN'];
 
 // What the plan looks like in the fixture: six groups, three guard groups (D classes, E classes, F assets), the step numbers the cases below name.
 $groups=array_values(array_unique(array_column($plan,'group')));sort($groups);check($groups===array_values(array_unique(array_map(static fn($s)=>$s[2],B1163InstallCoordinator::STEPS))),'GROUPS_ARE_THE_GENERATED_ONES');
@@ -852,6 +873,55 @@ check($rc===0&&lastRaw($o,'B1163_FINAL')===B1163InstallCoordinator::FINAL_PASS&&
 file_put_contents($lockFile,$lockPre);$reset();
 $results['lockAlreadyCurrent']='PASS_UNCHANGED_STEP_ROLLBACK_KEEPS_THE_START_LOCK';
 }
+
+// 22. B1163 (Report1129): an OPcache restart during the acceptance probe. All JSON lines of one key in a run's output:
+$allLines=static function(string $o,string $key):array{preg_match_all('/^'.preg_quote($key,'/').'=(.*)$/m',$o,$m);return array_map(static fn(string $j)=>json_decode($j,true,64,JSON_THROW_ON_ERROR),$m[1]);};
+$failuresOf=static fn(string $o):array=>array_map(static fn(array $p)=>$p['failures'],$allLines($o,'WEB_OVERLAY_PROBE'));
+$restartFixture=['restartWaitSeconds'=>3,'restartRetries'=>3];
+// 22a. The acceptance probe request resets OPcache first (the prepend calls opcache_reset(), so the page runs while the restart is pending): the ONLY failure is
+// OVERLAY_OPCACHE_RESTARTING, the coordinator waits and probes again, the restart has completed, the run PASSES; the B1162 sibling of every run is the host shape.
+[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['opcacheReset:1']],'install',$restartFixture,$extraCfg);
+$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');$sib=lastLine($o,'B1162_SIBLING');
+check($rc===0&&lastRaw($o,'B1163_FINAL')===B1163InstallCoordinator::FINAL_PASS&&$tree()==='INSTALLED','A_RESTART_DURING_THE_ACCEPTANCE_PROBE_IS_WAITED_OUT_AND_THE_RUN_PASSES:'.json_encode([$rc,lastRaw($o,'B1163_FINAL'),$failuresOf($o)]));
+check(in_array([B1163OverlayProbe::RESTARTING],$failuresOf($o),true)&&count($waits)===1&&$waits[0]['label']==='installed-invalidate'&&$waits[0]['restartPending']===true&&$waits[0]['statusAccess']===true,'THE_PROBE_SAW_ONLY_THE_RESTART_AND_THE_COORDINATOR_WAITED_ONCE:'.json_encode([$failuresOf($o),$waits]));
+check(count($res)===1&&$res[0]['reprobes']===1&&$res[0]['failures']===[]&&$res[0]['opcacheRunning']===true&&trim((string)file_get_contents($opcacheResetSwitch))==='0','THE_REPROBE_FOUND_OPCACHE_RUNNING_AGAIN:'.json_encode($res));
+check(is_array($sib)&&$sib['state']['present']===true&&$sib['state']['phase']==='ROLLBACK_INCOMPLETE'&&$sib['report']['final']==='HOLD_ROLLBACK_INCOMPLETE'&&$sib['report']['digestPinned']===false&&$sib['lock']==='FREE','THE_B1162_SIBLING_WAS_THE_ROLLED_BACK_HOST_SHAPE:'.json_encode($sib));
+[$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&lastRaw($o,'B1163_FINAL')===($zero?'PASS_ROLLED_BACK_BY_OWNER':'PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD'),'OWNER_ROLLBACK_AFTER_THE_RESTART_CASE');$reset();
+// 22b. The acceptance probe answers as a worker whose opcache_get_status() is false (the web double, one probe): NOT a restart, so no wait; the run fails and rolls back exactly as before.
+[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['statusFalse:1']],'install',$restartFixture,$extraCfg);
+check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('OVERLAY_OPCACHE_STATUS_UNAVAILABLE')&&!str_contains($o,'OVERLAY_OPCACHE_RESTART_WAIT=')&&!str_contains($o,'OVERLAY_OPCACHE_RESTART_RESULT=')
+    &&lastRaw($o,'B1163_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$tree()==='PRE','STATUS_FALSE_IS_NOT_WAITED_FOR_AND_STILL_ROLLS_BACK:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1163_FINAL'),$failuresOf($o)]));
+$reset();
+// 22c. A restart that never ends inside the bound (every probe request of the acceptance resets OPcache again, 1 + restartRetries of them): the coordinator gives up after restartRetries waits, the run fails and rolls back.
+[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['opcacheReset:'.(1+$restartFixture['restartRetries'])]],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');
+check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode(B1163OverlayProbe::RESTARTING)&&count($waits)===$restartFixture['restartRetries']&&count($res)>=1&&$res[0]['opcacheRunning']===false&&$res[0]['reprobes']===$restartFixture['restartRetries']
+    &&lastRaw($o,'B1163_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$tree()==='PRE','A_RESTART_BEYOND_THE_BOUND_FAILS_AND_ROLLS_BACK:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1163_FINAL'),count($waits),$res]));
+$reset();
+$results['opcacheRestart']=['restartDuringAcceptance'=>'WAITED_ONCE_THEN_PASS','statusFalse'=>'NO_WAIT_ROLLED_BACK','restartBeyondTheBound'=>'GAVE_UP_AFTER_'.$restartFixture['restartRetries'].'_WAITS_ROLLED_BACK'];
+
+// 23. The B1162 sibling, one part of the host shape changed at a time. Refused with nothing changed: a B1162 state whose files are not the B1161 bytes (a run in flight),
+// a B1162 run holding its operator lock, two reports 1129, a report 1129 that is not a terminal HOLD. Accepted (preflight clean, the run is stopped right after it):
+// no B1162 state and no report at all, and a B1162 state in ROLLED_BACK.
+// (the caller puts the changed part back, then resets)
+$blocked=static function(string $code,string $name)use($run,$tree):void{[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');
+    check($rc===2&&lastLine($o,'B1163_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&is_array($p)&&in_array($code,$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()!=='INSTALLED',$name.':'.json_encode($p['blockers']??null));};
+$clean=static function(string $name)use($run,$tree,$reset):array{[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$p=lastLine($o,'PREFLIGHT');
+    check(is_array($p)&&$p['blockers']===[]&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE',$name.':'.json_encode($p['blockers']??null));$s=lastLine($o,'B1162_SIBLING');$reset();return is_array($s)?$s:[];};
+$mods=array_values(array_filter($modifiedSteps,static fn(array $s):bool=>str_ends_with($s['path'],'.php')&&!in_array($s['path'],B1163InstallCoordinator::migrationFiles(),true)));check($mods!==[],'A_MODIFIED_PHP_FILE_FOR_THE_IN_FLIGHT_CASE');
+$seed1162('INSTALL_INTENT');$modFile=$active.'/'.$mods[0]['path'];$modBytes=(string)file_get_contents($modFile);file_put_contents($modFile,$modBytes."\n");
+$blocked('B1162_STATE_INSTALL_INTENT_FILES_ARE_NOT_THE_B1161_BYTES','A_B1162_STATE_WITH_A_CHANGED_FILE_IS_REFUSED');file_put_contents($modFile,$modBytes);check($tree()==='PRE','CHANGED_FILE_PUT_BACK');$seed1162('ROLLBACK_INCOMPLETE');$reset();
+$lockHandle=fopen($private1162.'/operator.lock','c');check($lockHandle!==false&&flock($lockHandle,LOCK_EX|LOCK_NB),'FIXTURE_HOLDS_THE_B1162_LOCK');
+$blocked('B1162_RUN_ACTIVE','A_B1162_RUN_HOLDING_ITS_LOCK_IS_REFUSED');flock($lockHandle,LOCK_UN);fclose($lockHandle);$reset();
+$second=$root.'/docs/operations/1129-B1162-INSTALLER-ROLLBACK-20261129-220000.md';file_put_contents($second,$report1129Bytes);
+$blocked('B1162_REPORT1129_AMBIGUOUS','TWO_REPORTS_1129_ARE_REFUSED');unlink($second);$reset();
+file_put_contents($report1129,"B1162 fixture report\nB1162_PHASE=\"INSTALLED_PASS\"\nB1162_FINAL=PASS_INSTALLED_B1162\nEXIT=0\n");
+$blocked('B1162_REPORT_NOT_A_TERMINAL_HOLD','A_REPORT_1129_THAT_IS_NOT_A_HOLD_IS_REFUSED');file_put_contents($report1129,$report1129Bytes);$reset();
+rename($private1162,$private1162.'.parked');rename($report1129,$report1129.'.parked');
+$s=$clean('NO_B1162_STATE_AND_NO_REPORT_1129_IS_ACCEPTED');check(($s['state']['present']??null)===false&&array_key_exists('report',$s)&&$s['report']===null,'THE_SIBLING_RECORDS_B1162_ABSENT:'.json_encode($s));
+rename($private1162.'.parked',$private1162);rename($report1129.'.parked',$report1129);
+$seed1162('ROLLED_BACK');$s=$clean('A_B1162_STATE_ROLLED_BACK_IS_ACCEPTED');check(($s['state']['phase']??null)==='ROLLED_BACK'&&$s['filesAreTheB1161Bytes']===true,'THE_SIBLING_RECORDS_ROLLED_BACK:'.json_encode($s));
+$seed1162('ROLLBACK_INCOMPLETE');
+$results['b1162Sibling']=['refused'=>['STATE_WITH_A_CHANGED_FILE','LOCK_HELD','TWO_REPORTS_1129','REPORT_1129_NOT_A_HOLD'],'accepted'=>['ROLLBACK_INCOMPLETE_WITH_REPORT_1129_HOLD(EVERY_RUN)','ABSENT','ROLLED_BACK']];
 
 // Final: after every case the live tree is the B1155 tree again and the schema is the d2c07f62 one.
 check($tree()==='PRE'&&$schemaOld()&&$orphanOk(),'THE_FIXTURE_ENDS_AT_THE_B1156_TREE_AND_THE_OLD_SCHEMA');

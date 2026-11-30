@@ -13,6 +13,8 @@ declare(strict_types=1);
  * (a real POST /login, its password comes from the config file and is never printed) at EVERY point, and at every GROUP_DONE_* point the markup of the dashboard (old, then the new one after group E), the navigation dropdown,
  * the registration page, the sub-agent report and its CSV (404 before the routes of group F, 200 after), the management report with its new link (group G), and at the last group the logout.
  * The hard login gate of the fixture is the environment variable AUTHENTICATED_HTTP=1, set by the parent only after a real login, an authenticated GET and a logout were proven over real HTTP; without it this runner refuses to start.
+ * B1163: opcacheReset:<n> = the next n probe requests call opcache_reset() before the probe page runs (auto_prepend file of the fixture server), statusFalse[:<n>] = the web double answers
+ * the next n probes (or every probe) as a worker whose opcache_get_status() is false.
  * Usage: php fixture-run.php <config.json>
  * @author Ald1n <https://ald1n.com>
  */
@@ -28,13 +30,13 @@ require $cfg['b1149'].'/StorefrontInstallCoordinator.php';
 foreach(['MediaWeb','MediaInstallCoordinator'] as $c)require $cfg['b1150'].'/'.$c.'.php';
 require $cfg['b1151'].'/LegalAccountInstallCoordinator.php';require $cfg['b1152'].'/OriginPinInstallCoordinator.php';
 require $cfg['b1153'].'/LoadProbe.php';require $cfg['b1153'].'/LogoCatalogInstallCoordinator.php';require $cfg['b1154'].'/AdminShellInstallCoordinator.php';require $cfg['b1155'].'/DashboardReportsInstallCoordinator.php';require $cfg['b1156'].'/CommissionsInstallCoordinator.php';require $cfg['b1157'].'/Payload.php';require $cfg['b1157'].'/B1157InstallCoordinator.php';require $cfg['b1158'].'/Payload.php';require $cfg['b1158'].'/B1158InstallCoordinator.php';require $cfg['b1160'].'/Payload.php';require $cfg['b1160'].'/B1160InstallCoordinator.php';require $cfg['b1161'].'/Payload.php';require $cfg['b1161'].'/B1161InstallCoordinator.php';require $cfg['tools'].'/Payload.php';
-foreach(['B1163InstallCoordinator','FixtureWeb'] as $c)require $cfg['tools'].'/'.$c.'.php';
+foreach(['OverlayProbe','B1163InstallCoordinator','FixtureWeb'] as $c)require $cfg['tools'].'/'.$c.'.php';
 
 date_default_timezone_set('UTC');
 $package=json_decode((string)file_get_contents($cfg['incoming'].'/b1163-package.json'),true,64,JSON_THROW_ON_ERROR);
 $o=(new ReflectionClass(B1163InstallCoordinator::class))->newInstanceWithoutConstructor();
 $set=static function(string $name,mixed $value)use($o):void{(new ReflectionProperty($o,$name))->setValue($o,$value);};
-foreach(['root','home','base','pointer','stage','b1146Base','b1147Base','b1148Base','b1149Base','b1150Base','b1151Base','b1152Base','b1153Base','b1154Base','b1155Base','b1156Base','b1157Base','b1158Base','b1160Base','b1161Base','appStateScript','routesScript','featureScript','php','allowedSapis','censusSeconds','minFreeBytes','scheduleGate','fixedNow','incoming','mode','b1161ReportSHA256','b1161StateId','expectedRoutes','expectedRoutesAfter'] as $key)$set($key,$cfg[$key]);
+foreach(['root','home','base','pointer','stage','b1146Base','b1147Base','b1148Base','b1149Base','b1150Base','b1151Base','b1152Base','b1153Base','b1154Base','b1155Base','b1156Base','b1157Base','b1158Base','b1160Base','b1161Base','b1162Base','appStateScript','routesScript','featureScript','php','allowedSapis','censusSeconds','minFreeBytes','scheduleGate','fixedNow','incoming','mode','b1161ReportSHA256','b1161StateId','expectedRoutes','expectedRoutesAfter'] as $key)$set($key,$cfg[$key]);
 // Explicit doubles for CI time only, scaled down but run through the real logic: request pacing, whole-batch 429 pause and
 // per-batch 429 budget (production: 0.7 s, 65 s, 120 s; the fixture answers Retry-After: 3, so the 7 s budget allows two waits).
 $set('ignoreSchedule',false);$set('backupTimeout',600);$set('verifyTimeout',300);$set('migrateTimeout',300);$set('paceMicros',150000);$set('rateLimitPauseSeconds',3);$set('rateLimitCapSeconds',7);(new ReflectionMethod($o,'load'))->invoke($o,$package,$cfg['incoming']);foreach((array)($cfg['overrides']??[]) as $key=>$value)if($key!=='probeRoute')$set($key,$value);
@@ -135,6 +137,9 @@ $set('fault',static function(string $point)use($actions,$cfg,$stepSmoke,$busy,$c
             'dropCsp','dropJsonLd','dropVaryEdge','dropVaryAll','noHtaccess','rogueScript','edgeKeepsEmailOff','cssWrongType','cssTamperBody','upFails'=>touch($sw[$name]),
             'rateLimit2'=>file_put_contents($sw['rate429'],'2'),
             'rateLimitAlways'=>file_put_contents($sw['rate429'],'ALWAYS'),
+            // B1163: the next <n> probe requests reset OPcache first (the server's auto_prepend file of the fixture), or answer as a worker whose opcache_get_status() is false.
+            'opcacheReset'=>file_put_contents($sw['opcacheReset'],(string)max(1,(int)$arg)),
+            'statusFalse'=>file_put_contents($sw['statusFalse'],$arg===''?'ALWAYS':(string)max(1,(int)$arg)),
             'shopOff'=>$shopOff(),
             'mkBroken'=>file_put_contents($active.'/resources/views/zz-b1163-broken.blade.php',"<?php if( ?>\n"),
             'rmBroken'=>@unlink($active.'/resources/views/zz-b1163-broken.blade.php'),
