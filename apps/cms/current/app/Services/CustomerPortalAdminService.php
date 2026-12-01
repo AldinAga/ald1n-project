@@ -139,7 +139,6 @@ final class CustomerPortalAdminService
         $this->assertCustomer($customer);
         $currentOrder = Order::query()->findOrFail($orderId);
         // Pre provere confirm_reassign: 422 ne sme da otkrije vlasnika tuđe porudžbine.
-        $this->orderAccess->authorizeManage($currentOrder, $actor);
         // Porudžbina bez vlasnika nema od koga da se prenese, pa potvrda nije potrebna.
         if ($currentOrder->user_id !== null && (int) $currentOrder->user_id !== (int) $customer->id && !$confirmReassign) {
             throw ValidationException::withMessages([
@@ -155,7 +154,6 @@ final class CustomerPortalAdminService
             $actor,
         ): array {
             $order = Order::query()->lockForUpdate()->findOrFail($orderId);
-            $this->orderAccess->authorizeManage($order, $actor);
             // NULL ostaje NULL: from_user_id ima strani ključ na users.id, a 0 nije korisnik.
             $previousUserId = $order->user_id !== null ? (int) $order->user_id : null;
             if ($previousUserId === (int) $customer->id) {
