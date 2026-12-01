@@ -20,6 +20,8 @@ on:
       - 'apps/cms/current/tests/Browser/lib-inpage-menu.cjs'
       - 'apps/cms/current/tests/Browser/lib-inpage-words.cjs'
       - 'apps/cms/current/tests/Browser/seed-admin-visual-qa.php'
+      - 'apps/cms/current/tests/Browser/seed-admin-confirm-qa.php'
+      - 'apps/cms/current/tests/Browser/admin-confirm-browser.cjs'
   push:
     branches:
       - main
@@ -33,6 +35,8 @@ on:
       - 'apps/cms/current/tests/Browser/lib-inpage-menu.cjs'
       - 'apps/cms/current/tests/Browser/lib-inpage-words.cjs'
       - 'apps/cms/current/tests/Browser/seed-admin-visual-qa.php'
+      - 'apps/cms/current/tests/Browser/seed-admin-confirm-qa.php'
+      - 'apps/cms/current/tests/Browser/admin-confirm-browser.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -126,6 +130,8 @@ jobs:
           node --check tests/Browser/lib-inpage-contrast.cjs
           node --check tests/Browser/lib-inpage-menu.cjs
           node --check tests/Browser/lib-inpage-words.cjs
+          php -l tests/Browser/seed-admin-confirm-qa.php
+          node --check tests/Browser/admin-confirm-browser.cjs
       - name: Cache Playwright browser download
         uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
@@ -172,6 +178,11 @@ jobs:
           RC=0
           node tests/Browser/admin-visual-qa.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
           tail -n 40 "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$ADMIN_VISUAL_BROWSER.log" || true
+          # Confirm-dialog test for this engine on the same server: the visual run is finished, so the extra rows seeded
+          # here never reach a baseline. POSTs are intercepted in the browser, nothing is mutated. Fails this shard.
+          php tests/Browser/seed-admin-confirm-qa.php || RC=1
+          node tests/Browser/admin-confirm-browser.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
+          cat "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" || true
           exit "$RC"
       - name: Save screenshots
         if: always()
