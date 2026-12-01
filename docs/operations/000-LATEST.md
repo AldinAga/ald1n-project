@@ -1,4 +1,14 @@
-# CURRENT 2026-11-13 — B1152 APP URL ORIGIN PIN AND PDF LOGO RASTER GUARD INSTALLED (REPORT 1118); B1151 LEGAL E-MAIL, MERCHANT DRAFT AND PASSWORD THROTTLE INSTALLED (REPORT 1117); B1150 PRODUCT MEDIA ROUTE (1116); B1149 ROLLOUT (1115); REPORT 1114 PREFLIGHT HOLD
+# CURRENT 2026-12-01 — B1163 INSTALLED (REPORT 1131 PASS); B1161 INSTALLED (1128); B1162 ROLLED BACK BY ITSELF (1129, 1130); GOOGLE PLAY BUILD 31 AND OTA GROUP 7bb0622b PUBLISHED
+
+Production CMS: B1163 installed, Report1131 PASS. Payload source main `0958f2f2`, tree 8666, 602 routes, 80 migrations. B1161 (Report1128, Symfony vendor pins, `composer.lock` 24591d62) is installed underneath it. B1162 rolled itself back: Report1129 `HOLD_ROLLBACK_INCOMPLETE`, rerun Report1130 `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`, because the web probe returned `OVERLAY_OPCACHE_STATUS_UNAVAILABLE` (shared-account OPcache, `max_accelerated_files` 10000, many WordPress sites). B1163 waits up to about 200 s for `OVERLAY_OPCACHE_RESTARTING`. Do not rerun B1161 to B1163. The legacy database `icaffeco_cms` was dumped and dropped on 2026-12-01; the legacy cluster code was removed in PR 297.
+
+Mobile: Google Play Build 31 (versionCode 31) is published. OTA group `7bb0622b-f4dd-4498-bee8-f29a089e4ce6` (runtime `1.0.0-m17-sdk58-play3`, commit `97bfb635`) fixes `expo-file-system` `File.write`: in SDK 58 it is async, so every `.write(` must be awaited (a static test enforces it). Product image save keeps the folder picker, with no `expo-media-library` and no media permissions (a test forbids `MediaLibrary`).
+
+Host inode cleanup of 2026-11-30 freed 162,845 inodes through reviewed dry-run-first scripts. Standing host rules are in `AGENTS.md`, section "Host operations rules".
+
+---
+
+# PREVIOUS 2026-11-13 — B1152 APP URL ORIGIN PIN AND PDF LOGO RASTER GUARD INSTALLED (REPORT 1118); B1151 LEGAL E-MAIL, MERCHANT DRAFT AND PASSWORD THROTTLE INSTALLED (REPORT 1117); B1150 PRODUCT MEDIA ROUTE (1116); B1149 ROLLOUT (1115); REPORT 1114 PREFLIGHT HOLD
 
 Report1118 (B1152): `B1152_FINAL=PASS_INSTALLED_APP_URL_ORIGIN_PIN_PDF_LOGO_RASTER_SHOP_STATE_UNCHANGED`, EXIT=0. Overlay of 9 files (2 new, 7 modified): the application URL is pinned to the origin https://cms.ald1n.com, and the PDF logo raster guard and the new classes are loaded. Shop switch, SMTP settings, route count (568), migrations, composer, env and config unchanged. The installer did not call a password endpoint, did not request a reset and did not generate a PDF. Queue restarted. Owner next steps are in the report: log in on the web and in the Android app and check you stay on cms.ald1n.com; request one password reset for your own account and check the link starts with https://cms.ald1n.com; open one PDF document and check the logo. Do not rerun B1144 to B1151. Rollback: `--rollback` (shop may stay on). [Report1118](1118-B1152-INSTALLER-20261113-193458.md)
 

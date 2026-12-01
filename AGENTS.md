@@ -6,12 +6,13 @@ Its purpose is practical: prevent repeated recovery batches caused by known Clou
 
 **Read this file before preparing or executing any batch.** If a historical operation report conflicts with this file, first determine whether the report documents a newer intentional change. Do not silently override a newer approved rule.
 
-Last consolidated: **2026-11-29** (dated batch logs B809 to B1139 retired from this file; every standing rule kept; full history stays in Git and in `docs/operations/`).
+Last consolidated: **2026-12-01** (current state and host rules refreshed; dated batch logs B809 to B1139 retired from this file; every standing rule kept; full history stays in Git and in `docs/operations/`).
 
 ## Current state (verify against `main` and `docs/operations/000-LATEST.md` before relying on it)
 
-- Public Storefront is **ON** (live since 2026-11-10, B1144 to B1148 installed). It is controlled by the SuperAdministrator switch at `/admin/settings/public-storefront`; reuse that control, never build a duplicate switch. Earlier "Storefront OFF" sequencing, OPcache/LSAPI recovery and uncached-profile notes are retired.
-- Mobile: Expo SDK 58, React Native 0.88, runtime `1.0.0-m17-sdk58-play3`, Android package `com.ald1n.mobile`, EAS CLI `eas-cli@27.11.0`. Exact versions live in `apps/mobile/current/package.json`, `app.config.js` and `eas.json`.
+- Production CMS: **B1163 installed** (Report 1131 PASS; payload source main `0958f2f2`, tree 8666, 602 routes, 80 migrations). B1161 is installed (Report 1128, Symfony vendor pins, `composer.lock` 24591d62). B1162 rolled itself back (Report 1129 `HOLD_ROLLBACK_INCOMPLETE`, rerun 1130 `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`): its web probe returned `OVERLAY_OPCACHE_STATUS_UNAVAILABLE` on the shared account OPcache (`max_accelerated_files` 10000, many WordPress sites). B1163 adds a bounded wait (about 200 s) for `OVERLAY_OPCACHE_RESTARTING`. Do not rerun B1161 to B1163. The legacy database `icaffeco_cms` was dumped and dropped on 2026-12-01 and the legacy cluster code is gone (PR 297); `MANIFEST-SHA256.txt` and `app:release-integrity` are removed (PR 289).
+- Public Storefront is **ON** (live since 2026-11-10). It is controlled by the SuperAdministrator switch at `/admin/settings/public-storefront`; reuse that control, never build a duplicate switch.
+- Mobile: Expo SDK 58, React Native 0.88, runtime `1.0.0-m17-sdk58-play3`, Android package `com.ald1n.mobile`, EAS CLI `eas-cli@27.11.0`, Google Play Build 31 (versionCode 31) published. Latest OTA group `7bb0622b-f4dd-4498-bee8-f29a089e4ce6` (commit `97bfb635`) fixed `expo-file-system` `File.write`: SDK 58 `write` is async, so every `.write(` must be awaited (a static test enforces it). Product image save keeps the folder picker: no `expo-media-library`, no media permissions (a test forbids `MediaLibrary`). Exact versions live in `apps/mobile/current/package.json`, `app.config.js` and `eas.json`.
 - The repository is **public** on GitHub: everything committed is world-readable, and the owner does not want it made private (free CI).
 
 ## Standing owner rules (retained from retired dated sections 0ZG to 0)
@@ -39,6 +40,12 @@ Last consolidated: **2026-11-29** (dated batch logs B809 to B1139 retired from t
   - Operations that complete write exactly one final atomic report; a failure before the trusted report path ends in an explicit terminal HOLD. Never infer QA schema emptiness from an absent process or a `RUNNING` placeholder. No new hosting script merely to rerun known probes: write independent negative tests first (scope wildcard, zero-source fingerprint, interrupted process, bad paths, missing extensions, reporting failure, hostile roles). Do not rerun completed B1057 to B1064 or B1068 audits, and never rerun B1065 against a possibly nonempty QA schema; never run `REVOKED-DO-NOT-RUN-*` scripts.
   - Never waive, disable, filter or edit safety-denied B805/B809/B815 tests to turn CI green, and do not report a scoped PASS as global approval. A subset of failing identities is never added to a superset (56 historical B803 identities are part of the larger failing set).
   - Always verify the real refs of any Draft PR before a batch and never treat a Draft head as merged or deployed.
+- **Host operations rules (2026-11-28 to 2026-12-01).**
+  - Never delete `~/.ald1n-stage`: `~/.ald1n-stage/b1131-ef3f927.6hh7mU` and `~/.ald1n-stage/report-sequence.lock` are required by every installer.
+  - Never delete `~/ald1n-project/incoming` or any `docs/operations` file pinned by an installer. The operator report number is the highest existing number plus 1 (the host had 1128 to 1131). Host scratch output in `docs/operations` must not start with a number.
+  - Host inode cleanup runs only through reviewed, dry-run-first scripts (2026-11-30: 162,845 inodes freed). WordPress sites on the account are never touched.
+  - The web CAGEFS shell has no `/dev/fd` (no process substitution). The cPanel terminal in the in-app browser accepts keys but not typed text.
+  - Installer rollback or HOLD state: rerun the same command once to retry verification, never a second time.
 - **Documentation rule (0Q).** Every `000-LATEST.md` update keeps its first line in the existing format `# CURRENT YYYY-MM-DD — B<batch-number> ...` (or `# CURRENT B<batch-number> ...`); three Release25 tests check it. Preflight that line before publishing; never weaken a test or change EAS/release settings to fix a heading.
 - **Pending audit.** The final Cloudflare security-audit-skill pass (reviewed upstream `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8`, SKILL blob `92178dad304d3f63e37582a297026a7874e12c62`) has not yet run; keep GitHub-only execution rules and enforce the skill's isolation requirements when it starts.
 
@@ -72,7 +79,7 @@ Expo project ID: d43b3866-6838-4217-a23e-3dc7f2cc76cc
 Android package: com.ald1n.mobile
 Production API:  https://cms.ald1n.com/api/v1
 App version:     1.0.0
-Current runtime: 1.0.0-m17-sdk58-play3 (EAS profile m17-sdk58-play-rc, Expo SDK 58, live Play versionCode 30; the earlier play2 runtime was versionCode 29)
+Current runtime: 1.0.0-m17-sdk58-play3 (EAS profile m17-sdk58-play-rc, Expo SDK 58, live Play versionCode 31 since 2026-12-01; the earlier play2 runtime was versionCode 29)
 No default runtime exists: app.config.js throws HOLD_RUNTIME_IDENTITY_NOT_APPROVED without an approved identity.
 ```
 
@@ -148,7 +155,7 @@ This is an entrypoint rule for EVERY NEW Ald1n chat and operator batch, not an o
 - For CloudLinux-related failures, prefer **one consolidated host audit/recovery batch**, record actual observed versions, paths, RCs and blockers. Do not chain speculative workaround batches.
 - **2026-10-21 Report784 recovery — isolated Expo checkout:** `eas whoami` may PASS before app dependencies exist, while `eas project:info` FAILS loading `expo-router` in `app.config.js`. In a **fresh isolated clone** requiring later TypeScript/validator/Android export, run the approved exact Node22/npm10 **lockfile install `npm ci` before any project-scoped EAS command that loads Expo config plugins**. First perform static source/ref/config checks, then install already-required QA dependencies, then run EAS `project:info` and remote-version reads from the isolated app root. Do not run `eas project:info` on the pristine checkout before dependency install and do not re-clone/re-fetch on a recovery that can safely reuse an exact-SHA clean isolate. Do not install packages merely for an unrelated read-only compatibility query. Keep the isolated checkout under `$HOME` **outside** `/home/icaffeco/ald1n-project`; never create `.ald1n-v15-isolated-*` inside the production repo. Report784 already proved EAS account login and exact source SHA; preserve that evidence and resume at the failed stage.
 
-- Production Android baseline until re-attested: app 1.0.0, versionCode 30 (live on Google Play, Expo SDK 58, EAS profile m17-sdk58-play-rc, 16 KB alignment done), runtime 1.0.0-m17-sdk58-play3, production channel, com.ald1n.mobile. The latest OTA group and deployed source must always be reverified before mutation. iOS stays deferred by owner.
+- Production Android baseline until re-attested: app 1.0.0, versionCode 31 (live on Google Play, Expo SDK 58, EAS profile m17-sdk58-play-rc, 16 KB alignment done), runtime 1.0.0-m17-sdk58-play3, production channel, com.ald1n.mobile. The latest OTA group and deployed source must always be reverified before mutation. iOS stays deferred by owner.
 - The user expects these rules to be retrieved from GitHub `AGENTS.md` at the **start** of every new Ald1n project chat/batch, together with `docs/operations/000-LATEST.md` and recent reports.
 
 ---
