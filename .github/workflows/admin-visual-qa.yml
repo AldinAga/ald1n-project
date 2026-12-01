@@ -20,6 +20,8 @@ on:
       - 'apps/cms/current/tests/Browser/lib-inpage-menu.cjs'
       - 'apps/cms/current/tests/Browser/lib-inpage-words.cjs'
       - 'apps/cms/current/tests/Browser/seed-admin-visual-qa.php'
+      - 'apps/cms/current/tests/Browser/seed-admin-confirm-qa.php'
+      - 'apps/cms/current/tests/Browser/admin-confirm-browser.cjs'
   push:
     branches:
       - main
@@ -33,6 +35,8 @@ on:
       - 'apps/cms/current/tests/Browser/lib-inpage-menu.cjs'
       - 'apps/cms/current/tests/Browser/lib-inpage-words.cjs'
       - 'apps/cms/current/tests/Browser/seed-admin-visual-qa.php'
+      - 'apps/cms/current/tests/Browser/seed-admin-confirm-qa.php'
+      - 'apps/cms/current/tests/Browser/admin-confirm-browser.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -117,6 +121,8 @@ jobs:
           node --check tests/Browser/lib-inpage-contrast.cjs
           node --check tests/Browser/lib-inpage-menu.cjs
           node --check tests/Browser/lib-inpage-words.cjs
+          php -l tests/Browser/seed-admin-confirm-qa.php
+          node --check tests/Browser/admin-confirm-browser.cjs
       - name: Install disposable Chromium and WebKit outside repository
         shell: bash
         env:
@@ -166,6 +172,17 @@ jobs:
           tail -n 40 "$RUNNER_TEMP/admin-visual-webkit.log" || true
           cp "$RUNNER_TEMP"/admin-visual-*.log "$ADMIN_VISUAL_ARTIFACT_DIR"/ || true
           node tests/Browser/admin-visual-qa-report.cjs "$ADMIN_VISUAL_ARTIFACT_DIR" || RC=1
+          # Confirm-dialog test on the same server and login: the visual run is finished, so the extra rows seeded here never reach a baseline.
+          # POSTs are intercepted in the browser, nothing is mutated, so both engines can run in parallel again.
+          php tests/Browser/seed-admin-confirm-qa.php || RC=1
+          ADMIN_VISUAL_BROWSER=chromium node tests/Browser/admin-confirm-browser.cjs > "$RUNNER_TEMP/admin-confirm-chromium.log" 2>&1 &
+          PID_CC=$!
+          ADMIN_VISUAL_BROWSER=webkit node tests/Browser/admin-confirm-browser.cjs > "$RUNNER_TEMP/admin-confirm-webkit.log" 2>&1 &
+          PID_CW=$!
+          wait "$PID_CC" || RC=1
+          wait "$PID_CW" || RC=1
+          cat "$RUNNER_TEMP/admin-confirm-chromium.log" "$RUNNER_TEMP/admin-confirm-webkit.log" || true
+          cp "$RUNNER_TEMP"/admin-confirm-*.log "$ADMIN_VISUAL_ARTIFACT_DIR"/ || true
           exit "$RC"
       - name: Save screenshots
         if: always()
