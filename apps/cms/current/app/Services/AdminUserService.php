@@ -6,14 +6,17 @@ namespace App\Services;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserGroup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 // MOBILE_V0_8_COMPLETE_USER_MANAGEMENT_BATCH12
 final class AdminUserService
 {
     private const DELEGATED_ONLY = 'Naloge Administratora i ulogu Administratora može da menja samo SuperAdministrator.';
+    private const RESERVED_GROUP = 'U ovu grupu naloge dodaje samo SuperAdministrator.';
 
     public function __construct(private readonly AuditLogger $audit)
     {
@@ -25,10 +28,12 @@ final class AdminUserService
         $this->authorize($actor);
 
         $this->guardSuperAdminRole($actor, (int) $data['role_id']);
+        $roleSlug = (string) Role::query()->whereKey((int) $data['role_id'])->value('slug');
+        abort_unless($this->mayAssignRole($actor, $roleSlug), 403, self::DELEGATED_ONLY);
         abort_unless(
-            $this->mayAssignRole($actor, (string) Role::query()->whereKey((int) $data['role_id'])->value('slug')),
+            $this->mayAssignGroup($actor, $roleSlug === 'customer' ? null : $this->groupId($data)),
             403,
-            self::DELEGATED_ONLY,
+            self::RESERVED_GROUP,
         );
 
         return DB::transaction(function () use ($data, $actor): User {
@@ -88,18 +93,27 @@ final class AdminUserService
             $this->guardSuperAdminRole($actor, (int) $newRole->getKey());
             $nextStatus = (string) $data['status'];
             // system.manage_users is role-wide (every Administrator has it), so the target decides, not the permission.
+            $roleChanges = (int) $newRole->getKey() !== (int) $locked->role_id;
+            $currentGroupId = $locked->user_group_id !== null ? (int) $locked->user_group_id : null;
+            $nextGroupId = $newRole->slug === 'customer' ? null : $this->groupId($data);
             if ((int) $locked->getKey() === (int) $actor->getAuthIdentifier()) {
                 abort_if(
                     !$actor->hasRole('superadmin')
-                        && ((int) $newRole->getKey() !== (int) $locked->role_id || $nextStatus !== (string) $locked->status),
+                        && ($roleChanges || $nextStatus !== (string) $locked->status || $nextGroupId !== $currentGroupId),
                     403,
-                    'Sopstvenu ulogu i status može da promeni samo SuperAdministrator.',
+                    'Sopstvenu ulogu, grupu i status može da promeni samo SuperAdministrator.',
                 );
             } else {
+                // Each rule is asked only about what actually changes, so an unchanged role or group never refuses an edit.
                 abort_unless(
-                    $this->canManage($actor, $locked) && $this->mayAssignRole($actor, (string) $newRole->slug),
+                    $this->canManage($actor, $locked) && (!$roleChanges || $this->mayAssignRole($actor, (string) $newRole->slug)),
                     403,
                     self::DELEGATED_ONLY,
+                );
+                abort_unless(
+                    $nextGroupId === $currentGroupId || $this->mayAssignGroup($actor, $nextGroupId),
+                    403,
+                    self::RESERVED_GROUP,
                 );
             }
             if ($newRole->slug === 'customer') $data['user_group_id'] = null;
@@ -148,6 +162,20 @@ final class AdminUserService
                 // Same as PasswordResetService: a new password also ends web sessions and the remember cookie.
                 $locked->forceFill(['remember_token' => Str::random(60)])->save();
                 app(PortalSessionService::class)->revokeAll($locked, $actor);
+                // The signed-out phone must not stay linked: no push destination, no token link, no restore credential.
+                if (Schema::hasTable('mobile_devices')) {
+                    $locked->mobileDevices()->update([
+                        'personal_access_token_id' => null,
+                        'push_token' => null,
+                        'push_token_hash' => null,
+                        'notifications_enabled' => false,
+                        'revoked_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+                if (Schema::hasTable('restore_credentials')) {
+                    DB::table('restore_credentials')->where('user_id', (int) $locked->getKey())->delete();
+                }
             }
 
             $locked->clearResolvedAccessCache();
@@ -182,6 +210,20 @@ final class AdminUserService
     public function mayAssignRole(User $actor, string $roleSlug): bool
     {
         return $actor->hasRole('superadmin') || in_array($roleSlug, ['user', 'customer'], true);
+    }
+
+    /** May the actor place an account into this group? Groups with reserved permissions are handed out by the SuperAdmin. */
+    public function mayAssignGroup(User $actor, ?int $groupId): bool
+    {
+        $group = $groupId !== null ? UserGroup::query()->find($groupId) : null;
+
+        return $group === null || app(UserGroupAdminService::class)->canManage($actor, $group);
+    }
+
+    /** @param array<string,mixed> $data */
+    private function groupId(array $data): ?int
+    {
+        return ($data['user_group_id'] ?? null) !== null ? (int) $data['user_group_id'] : null;
     }
 
     /** May the actor edit this account at all? Own account: yes (role and status stay fixed, see update()). */

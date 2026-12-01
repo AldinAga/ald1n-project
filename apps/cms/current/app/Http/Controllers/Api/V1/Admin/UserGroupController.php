@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminUserGroupRequest;
 use App\Models\Category;
 use App\Models\Permission;
+use App\Models\User;
 use App\Models\UserGroup;
 use App\Services\UserGroupAdminService;
 use Illuminate\Http\JsonResponse;
@@ -43,19 +44,19 @@ final class UserGroupController extends Controller
         }
 
         return $this->jsonNoStore([
-            'data' => $query->get()->map(fn (UserGroup $group): array => $this->present($group))->values()->all(),
-            'options' => $this->options(),
+            'data' => $query->get()->map(fn (UserGroup $group): array => $this->present($group, $request->user()))->values()->all(),
+            'options' => $this->options($request->user()),
             'capabilities' => $this->capabilities(),
         ]);
     }
 
     public function store(AdminUserGroupRequest $request, UserGroupAdminService $groups): JsonResponse
     {
-        $group = $groups->create($request->payload());
+        $group = $groups->create($request->payload(), $request->user());
 
         return $this->jsonNoStore([
             'message' => 'Grupa pristupa je kreirana.',
-            'data' => $this->present($group),
+            'data' => $this->present($group, $request->user()),
         ], 201);
     }
 
@@ -64,18 +65,18 @@ final class UserGroupController extends Controller
         UserGroup $userGroup,
         UserGroupAdminService $groups,
     ): JsonResponse {
-        $group = $groups->update($userGroup, $request->payload());
+        $group = $groups->update($userGroup, $request->payload(), $request->user());
 
         return $this->jsonNoStore([
             'message' => 'Grupa pristupa je izmenjena.',
-            'data' => $this->present($group),
+            'data' => $this->present($group, $request->user()),
         ]);
     }
 
     public function destroy(Request $request, UserGroup $userGroup, UserGroupAdminService $groups): JsonResponse
     {
         $this->authorizeActor($request);
-        $groups->delete($userGroup);
+        $groups->delete($userGroup, $request->user());
 
         return $this->jsonNoStore(['message' => 'Grupa pristupa je obrisana.']);
     }
@@ -86,10 +87,12 @@ final class UserGroupController extends Controller
     }
 
     /** @return array<string,mixed> */
-    private function options(): array
+    private function options(User $actor): array
     {
         return [
+            // Only permissions the actor may hand out (UserGroupAdminService enforces it).
             'permissions' => Permission::query()->orderBy('sort_order')->orderBy('name')->get()
+                ->filter(static fn (Permission $permission): bool => app(UserGroupAdminService::class)->mayGrantPermission($actor, (string) $permission->slug))
                 ->map(static fn (Permission $permission): array => [
                     'id' => (int) $permission->id,
                     'name' => (string) $permission->name,
@@ -124,7 +127,7 @@ final class UserGroupController extends Controller
     }
 
     /** @return array<string,mixed> */
-    private function present(UserGroup $group): array
+    private function present(UserGroup $group, User $actor): array
     {
         $group->loadMissing(['permissions', 'categories']);
         if (!isset($group->users_count)) {
@@ -141,7 +144,7 @@ final class UserGroupController extends Controller
             'include_uncategorized' => (bool) $group->include_uncategorized,
             'sort_order' => (int) $group->sort_order,
             'users_count' => (int) $group->users_count,
-            'can_delete' => (int) $group->users_count === 0,
+            'can_delete' => (int) $group->users_count === 0 && app(UserGroupAdminService::class)->canManage($actor, $group),
             'permissions' => $group->permissions->map(static fn (Permission $permission): array => [
                 'id' => (int) $permission->id,
                 'name' => (string) $permission->name,

@@ -132,6 +132,7 @@
                         <select class="a1-select" name="user_group_id">
                             <option value="">Bez grupe</option>
                             @foreach($groups as $group)
+                                @continue(!in_array($group->id, $assignableGroupIds, true))
                                 <option value="{{ $group->id }}" @selected((int) old('user_group_id') === (int) $group->id)>{{ $group->name }}</option>
                             @endforeach
                         </select>
@@ -254,9 +255,10 @@
                                         @if($ownFixedAccess)
                                             <input type="hidden" name="role_id" value="{{ $user->role_id }}">
                                             <input type="hidden" name="status" value="{{ $status }}">
+                                            <input type="hidden" name="user_group_id" value="{{ $user->user_group_id }}">
                                             <div class="a1-field">
-                                                <span class="a1-label">Uloga i status</span>
-                                                <p class="a1-help">{{ $roleName }} · {{ $statusLabel }}. Sopstvenu ulogu i status menja samo SuperAdministrator.</p>
+                                                <span class="a1-label">Uloga, grupa i status</span>
+                                                <p class="a1-help">{{ $roleName }} · {{ $group?->name ?? 'Bez grupe' }} · {{ $statusLabel }}. Sopstvenu ulogu, grupu i status menja samo SuperAdministrator.</p>
                                             </div>
                                         @else
                                         <label class="a1-field">
@@ -268,16 +270,17 @@
                                             </select>
                                         </label>
                                         @endif
+                                        @unless($ownFixedAccess)
                                         <label class="a1-field">
                                             <span class="a1-label">Grupa pristupa</span>
                                             <select class="a1-select" name="user_group_id">
                                                 <option value="">Bez grupe</option>
                                                 @foreach($groups as $availableGroup)
+                                                    @continue(!in_array($availableGroup->id, $assignableGroupIds, true) && (int) $user->user_group_id !== (int) $availableGroup->id)
                                                     <option value="{{ $availableGroup->id }}" @selected((int) $user->user_group_id === (int) $availableGroup->id)>{{ $availableGroup->name }}</option>
                                                 @endforeach
                                             </select>
                                         </label>
-                                        @unless($ownFixedAccess)
                                         <label class="a1-field">
                                             <span class="a1-label">Status</span>
                                             <select class="a1-select" name="status">

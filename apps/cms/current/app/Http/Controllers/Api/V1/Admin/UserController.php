@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Services\AdminUserService;
+use App\Services\UserGroupAdminService;
 use App\Services\UserRetirementService;
 use DateTimeInterface;
 use Illuminate\Http\JsonResponse;
@@ -167,6 +168,7 @@ final class UserController extends Controller
                     'slug' => (string) $role->slug,
                 ])->values()->all(),
             'groups' => UserGroup::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'slug', 'status'])
+                ->filter(static fn (UserGroup $group): bool => app(UserGroupAdminService::class)->canManage($actor, $group))
                 ->map(static fn (UserGroup $group): array => [
                     'id' => (int) $group->id,
                     'name' => (string) $group->name,

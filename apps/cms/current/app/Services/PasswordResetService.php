@@ -122,6 +122,10 @@ final class PasswordResetService
                     'updated_at' => now(),
                 ]);
             }
+            // A restore credential signs a phone back in without the password, so it goes with the old password.
+            if (Schema::hasTable('restore_credentials')) {
+                DB::table('restore_credentials')->where('user_id', $user->id)->delete();
+            }
 
             DB::table('password_reset_tokens')
                 ->where('user_id', $user->id)

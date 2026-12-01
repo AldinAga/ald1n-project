@@ -1,7 +1,8 @@
 ## Upravljanje korisnicima 01.12.2026
 
 - naloge Administratora i ulogu Administrator uređuje SuperAdmin; Administrator upravlja subagentima i kupcima, a na svom nalogu mijenja sve osim uloge i statusa;
-- promjena lozinke iz administracije korisnika odjavljuje API tokene, web sesije i "zapamti me" kolačić tog naloga.
+- dozvole za korisnike, sistemska podešavanja, backup i automatizaciju grupi dodjeljuje SuperAdmin; grupu koja ih nosi on uređuje i on u nju dodaje naloge. Sopstvenu grupu, kao i ulogu i status, mijenja samo SuperAdmin;
+- promjena lozinke iz administracije korisnika odjavljuje API tokene, web sesije i "zapamti me" kolačić tog naloga, odvezuje njegove telefone i briše restore credentials; reset lozinke takođe briše restore credentials.
 
 ## Audit 23.11.2026 - naknadne ispravke
 
