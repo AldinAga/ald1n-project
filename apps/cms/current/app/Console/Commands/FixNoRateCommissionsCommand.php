@@ -486,7 +486,7 @@ final class FixNoRateCommissionsCommand extends Command
         fwrite($handle, "\xEF\xBB\xBF");
         fputcsv($handle, self::HEADERS, ',', '"', '');
         foreach ($this->rows as $row) {
-            fputcsv($handle, $row, ',', '"', '');
+            fputcsv($handle, \App\Support\CsvSafe::row($row), ',', '"', '');
         }
         foreach ($paid as [$number, $orderId, $id, $total]) {
             fputcsv($handle, [$number, $orderId, $id, '', 'paid', '', $total, '', '', '', 'već isplaćena: samo pregled, ne menja se'], ',', '"', '');
