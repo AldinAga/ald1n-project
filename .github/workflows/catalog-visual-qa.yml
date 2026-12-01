@@ -127,7 +127,7 @@ jobs:
         uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-1.56.1-${{ runner.os }}-chromium-webkit
+          key: playwright-1.56.1-ubuntu-24.04-chromium-webkit
       - name: Install disposable Chromium outside repository
         run: |
           set -euo pipefail
