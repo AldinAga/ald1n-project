@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserGroup;
 use App\Models\UserLoginSession;
+use App\Notifications\ResetPasswordNotification;
+use App\Services\PasswordResetService;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,35 +55,86 @@ final class AdminUserScopeTest extends TestCase
         return ['web' => ['web'], 'api' => ['api']];
     }
 
-    #[DataProvider('transports')]
-    public function test_an_administrator_cannot_edit_block_demote_or_reset_another_administrator(string $transport): void
+    /**
+     * One change per row. Every row except "demote" keeps role_id, so only the target rule (canManage) can refuse
+     * it; "demote" asks for an assignable role, so the role rule cannot refuse it either.
+     *
+     * @return array<string,array{string,string}>
+     */
+    public static function changesToAnotherAdministrator(): array
+    {
+        $rows = [];
+        foreach (['web', 'api'] as $transport) {
+            foreach (['demote', 'block', 'email', 'password', 'group'] as $change) {
+                $rows[$transport.' '.$change] = [$transport, $change];
+            }
+        }
+
+        return $rows;
+    }
+
+    #[DataProvider('changesToAnotherAdministrator')]
+    public function test_an_administrator_cannot_change_another_administrator(string $transport, string $change): void
     {
         $actor = $this->user('scope-admin', 'admin');
-        $victim = $this->user('scope-victim', 'admin');
-        $before = $this->snapshot($victim);
-
-        $attempts = [
-            'email takeover' => ['email' => 'attacker@example.test'],
-            'password reset' => ['password' => self::NEW_PASSWORD],
-            'block' => ['status' => 'blocked'],
+        $other = $this->user('scope-other', 'admin');
+        $before = $this->snapshot($other);
+        $override = [
             'demote' => ['role_id' => $this->roleId('user'), 'user_group_id' => 1],
-        ];
-        foreach ($attempts as $label => $override) {
-            $this->send($transport, $actor, $victim, $this->payload($victim, $override))->assertForbidden();
-            $this->assertSame($before, $this->snapshot($victim), $label.' must leave the other Administrator untouched');
+            'block' => ['status' => 'blocked'],
+            'email' => ['email' => 'changed@example.test'],
+            'password' => ['password' => self::NEW_PASSWORD],
+            'group' => ['user_group_id' => 1],
+        ][$change];
+
+        $this->send($transport, $actor, $other, $this->payload($other, $override))->assertForbidden();
+        $this->assertSame($before, $this->snapshot($other));
+    }
+
+    #[DataProvider('transports')]
+    public function test_an_administrator_cannot_promote_a_subagent_or_a_buyer_to_administrator(string $transport): void
+    {
+        $actor = $this->user('scope-admin', 'admin');
+
+        foreach (['user', 'customer'] as $role) {
+            $target = $this->user('scope-target-'.$role, $role);
+            $before = $this->snapshot($target);
+
+            $this->send($transport, $actor, $target, $this->payload($target, ['role_id' => $this->roleId('admin'), 'user_group_id' => null]))
+                ->assertForbidden();
+            $this->assertSame($before, $this->snapshot($target), $role);
         }
     }
 
     #[DataProvider('transports')]
-    public function test_an_administrator_cannot_promote_a_subagent_to_administrator(string $transport): void
+    public function test_a_subagent_with_group_granted_user_management_follows_the_same_rules(string $transport): void
     {
-        $actor = $this->user('scope-admin', 'admin');
+        $managers = UserGroup::query()->create([
+            'name' => 'Scope managers', 'slug' => 'scope-managers', 'status' => 'active',
+            'category_access_mode' => 'all', 'include_uncategorized' => true, 'sort_order' => 50,
+        ]);
+        $managers->permissions()->sync(Permission::query()->where('slug', 'system.manage_users')->pluck('id')->all());
+        $actor = $this->user('scope-manager', 'user');
+        $actor->forceFill(['user_group_id' => $managers->id])->save();
+        $admin = $this->user('scope-admin', 'admin');
         $agent = $this->user('scope-agent', 'user');
-        $before = $this->snapshot($agent);
 
-        $this->send($transport, $actor, $agent, $this->payload($agent, ['role_id' => $this->roleId('admin'), 'user_group_id' => null]))
+        // Control: the permission is live, so the refusals below come from the scope rules.
+        $this->send($transport, $actor, $agent, $this->payload($agent, ['first_name' => 'Izmenjeno']))->assertSuccessfulOrRedirect();
+        $this->assertSame('Izmenjeno', $agent->fresh()->first_name);
+
+        $before = $this->snapshot($admin);
+        $this->send($transport, $actor, $admin, $this->payload($admin, ['role_id' => $this->roleId('user'), 'user_group_id' => 1]))
             ->assertForbidden();
-        $this->assertSame($before, $this->snapshot($agent));
+        $this->assertSame($before, $this->snapshot($admin));
+
+        $this->send($transport, $actor, null, $this->newAccount('scope-new-admin', 'admin'))->assertForbidden();
+        $this->assertSame(0, User::query()->where('username', 'scope-new-admin')->count());
+
+        $own = $this->snapshot($actor);
+        $this->send($transport, $actor, $actor, $this->payload($actor, ['role_id' => $this->roleId('admin'), 'user_group_id' => null]))
+            ->assertForbidden();
+        $this->assertSame($own, $this->snapshot($actor));
     }
 
     #[DataProvider('transports')]
@@ -125,6 +182,23 @@ final class AdminUserScopeTest extends TestCase
         $this->send($transport, $actor, $actor, $this->payload($actor, ['role_id' => $this->roleId('user'), 'user_group_id' => 1]))
             ->assertForbidden();
         $this->assertSame($before, $this->snapshot($actor), 'own role');
+        $this->send($transport, $actor, $actor, $this->payload($actor, ['user_group_id' => 1]))->assertForbidden();
+        $this->assertSame($before, $this->snapshot($actor), 'own group');
+    }
+
+    #[DataProvider('transports')]
+    public function test_a_super_administrator_can_change_his_own_role_and_status_while_another_one_stays_active(string $transport): void
+    {
+        $this->user('scope-super-stays', 'superadmin');
+        $demoted = $this->user('scope-super-demoted', 'superadmin');
+        $blocked = $this->user('scope-super-blocked', 'superadmin');
+
+        $this->send($transport, $demoted, $demoted, $this->payload($demoted, ['role_id' => $this->roleId('admin')]))
+            ->assertSuccessfulOrRedirect();
+        $this->assertSame('admin', $demoted->fresh()->role->slug);
+
+        $this->send($transport, $blocked, $blocked, $this->payload($blocked, ['status' => 'blocked']))->assertSuccessfulOrRedirect();
+        $this->assertSame('blocked', $blocked->fresh()->status);
     }
 
     #[DataProvider('transports')]
@@ -147,22 +221,26 @@ final class AdminUserScopeTest extends TestCase
     }
 
     #[DataProvider('transports')]
-    public function test_a_password_change_revokes_web_sessions_remember_cookie_and_api_tokens(string $transport): void
+    public function test_a_password_change_by_an_administrator_signs_the_account_out_everywhere(string $transport): void
     {
-        $super = $this->user('scope-super', 'superadmin');
+        $super = $this->user('scope-admin', 'admin');
         $agent = $this->user('scope-agent', 'user');
         $agent->forceFill(['remember_token' => 'old-remember-token'])->save();
-        $agent->createToken('old-api-token');
+        $token = $agent->createToken('old-api-token');
         $session = UserLoginSession::query()->create([
             'user_id' => $agent->id, 'session_hash' => hash('sha256', 'scope-browser'),
             'logged_in_at' => now(), 'last_seen_at' => now(), 'remembered' => true,
         ]);
+        $device = $this->mobileDevice($agent, (int) $token->accessToken->id);
+        $this->restoreCredential($agent);
 
         // Control: an edit without a new password signs nobody out.
         $this->send($transport, $super, $agent, $this->payload($agent, ['first_name' => 'Bez lozinke']))->assertSuccessfulOrRedirect();
         $this->assertNull($session->fresh()->revoked_at);
         $this->assertSame('old-remember-token', $agent->fresh()->remember_token);
         $this->assertSame(1, $agent->tokens()->count());
+        $this->assertNull(DB::table('mobile_devices')->where('id', $device)->value('revoked_at'));
+        $this->assertSame(1, DB::table('restore_credentials')->where('user_id', $agent->id)->count());
 
         $this->send($transport, $super, $agent, $this->payload($agent, ['password' => self::NEW_PASSWORD]))->assertSuccessfulOrRedirect();
         $fresh = $agent->fresh();
@@ -172,6 +250,34 @@ final class AdminUserScopeTest extends TestCase
         $this->assertNotSame('old-remember-token', $fresh->remember_token);
         $this->assertSame(60, strlen((string) $fresh->remember_token));
         $this->assertSame(0, $agent->tokens()->count());
+        $phone = DB::table('mobile_devices')->where('id', $device)->first();
+        $this->assertNotNull($phone->revoked_at, 'the phone must not stay linked');
+        $this->assertNull($phone->push_token);
+        $this->assertNull($phone->push_token_hash);
+        $this->assertNull($phone->personal_access_token_id);
+        $this->assertSame(0, (int) $phone->notifications_enabled);
+        $this->assertSame(0, DB::table('restore_credentials')->where('user_id', $agent->id)->count());
+    }
+
+    public function test_a_password_reset_also_removes_restore_credentials(): void
+    {
+        Notification::fake();
+        $agent = $this->user('scope-agent', 'user');
+        $this->restoreCredential($agent);
+        $other = $this->user('scope-other-agent', 'user');
+        $this->restoreCredential($other);
+
+        app(PasswordResetService::class)->sendResetLink((string) $agent->email);
+        $token = '';
+        Notification::assertSentTo($agent, ResetPasswordNotification::class, static function (ResetPasswordNotification $notice) use (&$token): bool {
+            $token = $notice->token;
+
+            return true;
+        });
+        $this->assertTrue(app(PasswordResetService::class)->resetPassword($token, self::NEW_PASSWORD));
+
+        $this->assertSame(0, DB::table('restore_credentials')->where('user_id', $agent->id)->count());
+        $this->assertSame(1, DB::table('restore_credentials')->where('user_id', $other->id)->count(), 'other accounts keep theirs');
     }
 
     public function test_api_locks_other_administrators_and_offers_an_administrator_only_delegated_roles(): void
@@ -251,6 +357,25 @@ final class AdminUserScopeTest extends TestCase
             'first_name' => ucfirst($username),
             'password_hash' => Hash::make('Secret123!'),
             'status' => 'active',
+        ]);
+    }
+
+    private function mobileDevice(User $user, int $tokenId): int
+    {
+        return (int) DB::table('mobile_devices')->insertGetId([
+            'user_id' => $user->id, 'personal_access_token_id' => $tokenId,
+            'installation_id' => 'a79c7e9b-d248-4f64-8c80-4cf964be313f',
+            'platform' => 'android', 'push_provider' => 'expo',
+            'push_token' => 'test-push-only', 'push_token_hash' => hash('sha256', 'test-push-only'),
+            'notifications_enabled' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function restoreCredential(User $user): void
+    {
+        DB::table('restore_credentials')->insert([
+            'user_id' => $user->id, 'name' => 'Test phone', 'credential_id' => 'scope-credential-'.$user->id,
+            'credential' => '{}', 'created_at' => now(), 'updated_at' => now(),
         ]);
     }
 
