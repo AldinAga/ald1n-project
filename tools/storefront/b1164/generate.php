@@ -2,6 +2,7 @@
 declare(strict_types=1);
 /**
  * B1164 payload generator: ONE command from a target commit to everything that depends on it.
+ *   (B1164: --chain-report docs/operations/1131-B1163-INSTALLER-*.md --exclude config/database.php --exclude config/release.php; the predecessor Payload.php defaults to ../b1163)
  *   php tools/storefront/b1164/generate.php <target sha> [--repo <dir>] [--chain-report <report of the installed predecessor>] [--base <sha>] [--prev-payload <Payload.php>] [--routes-after <n>] [--pin <path>=<A-F>] [--host-state <tsv>] [--exclude <path>] [--check]
  * --exclude <path> (B1164: config/release.php) keeps one changed path of the diff OFF the payload (the host keeps its bytes); it is recorded in EXCLUDED_FILES and must be a path of the diff.
  * Reads git only (never a working tree). The overlay is `git diff --no-renames --name-status <previous payload source> <target>` restricted to apps/cms/current, minus tests/ and docs/:
@@ -12,7 +13,7 @@ declare(strict_types=1);
  * The route count after is an ESTIMATE (added minus removed Route:: declarations) unless --routes-after is given; the CI fixture measures the real count and fails on a difference.
  * @author Ald1n <https://ald1n.com>
  */
-$args=array_slice($argv,1);$target=null;$repo=dirname(__DIR__,3);$reportFile=null;$baseArg=null;$prevPayload=__DIR__.'/../b1161/Payload.php';$routesAfterArg=null;$pins=[];$check=false;$hostFile=null;$excludeArg=[];
+$args=array_slice($argv,1);$target=null;$repo=dirname(__DIR__,3);$reportFile=null;$baseArg=null;$prevPayload=__DIR__.'/../b1163/Payload.php';$routesAfterArg=null;$pins=[];$check=false;$hostFile=null;$excludeArg=[];
 for($i=0;$i<count($args);$i++){$a=$args[$i];
     if($a==='--repo')$repo=$args[++$i];elseif($a==='--report'||$a==='--chain-report')$reportFile=$args[++$i];elseif($a==='--base')$baseArg=$args[++$i];elseif($a==='--prev-payload')$prevPayload=$args[++$i];elseif($a==='--routes-after')$routesAfterArg=(int)$args[++$i];elseif($a==='--check')$check=true;elseif($a==='--host-state')$hostFile=$args[++$i];elseif($a==='--exclude'){$x=$args[++$i];if(preg_match('~^[A-Za-z0-9_./-]+$~D',$x)!==1||str_contains($x,'..'))throw new RuntimeException('GENERATE_EXCLUDE');$excludeArg[$x]=true;}
     elseif($a==='--pin'){[$p,$g]=explode('=',$args[++$i],2)+[1=>''];if(!preg_match('/^[A-F]$/D',$g))throw new RuntimeException('GENERATE_PIN');$pins[$p]=$g;}
@@ -210,8 +211,11 @@ $dir=__DIR__;
 if($check){if(!is_file($dir.'/Payload.php')||file_get_contents($dir.'/Payload.php')!==$out)throw new RuntimeException('GENERATE_CHECK_PAYLOAD_PHP_IS_NOT_THE_GENERATED_ONE');echo "OK payload matches ".$src."\n";exit(0);}
 file_put_contents($dir.'/Payload.php',$out);
 $tpl=$dir.'/README-SR.tpl.md';
+// The report number the owner's wrapper is expected to reserve: one above the highest number of the chain report and of the reports under docs/operations of the target (the wrapper counts the host directory itself).
+$chainReport=0;if($reportFile!==null&&preg_match('/^(\d+)-/',basename($reportFile),$nm)===1)$chainReport=(int)$nm[1];$nextReport=$chainReport;
+foreach(explode("\n",trim((string)$git(['ls-tree','--name-only',$src,'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);$nextReport++;
 if(is_file($tpl)){$groupsCount=array_count_values(array_column($steps,2));ksort($groupsCount);$gl=implode(' ',array_map(static fn($g,$n)=>$g.$n,array_keys($groupsCount),$groupsCount));
     $map=['{{SRC8}}'=>substr($src,0,8),'{{SRC}}'=>$src,'{{FILES}}'=>(string)count($steps),'{{NEW}}'=>(string)$newFiles,'{{MOD}}'=>(string)(count($steps)-$newFiles),'{{ORPHANS}}'=>(string)count($orph),'{{ORPHAN_LIST}}'=>$orph===[]?'nema':implode(', ',array_map(static fn($p)=>'`'.$p.'`',array_keys($orph))),
-        '{{TREE}}'=>(string)$treeAfter,'{{ROUTES_AFTER}}'=>(string)$routesAfter,'{{ROUTE_DELTA}}'=>(string)($routesAfter-$B_ROUTES),'{{MIGRATIONS}}'=>$migNames===[]?'nema':implode(', ',array_map(static fn($m)=>'`'.$m.'`',$migNames)),'{{RAN_AFTER}}'=>(string)($B_RAN+count($migNames)),'{{VIEWS}}'=>(string)count($viewChecks),'{{GROUPS}}'=>$gl,'{{HOST_FILES}}'=>(string)count($hostState)];
+        '{{TREE}}'=>(string)$treeAfter,'{{ROUTES_AFTER}}'=>(string)$routesAfter,'{{ROUTE_DELTA}}'=>(string)($routesAfter-$B_ROUTES),'{{MIGRATIONS}}'=>$migNames===[]?'nema':implode(', ',array_map(static fn($m)=>'`'.$m.'`',$migNames)),'{{RAN_AFTER}}'=>(string)($B_RAN+count($migNames)),'{{VIEWS}}'=>(string)count($viewChecks),'{{GROUPS}}'=>$gl,'{{HOST_FILES}}'=>(string)count($hostState),'{{CHAIN_REPORT}}'=>(string)$chainReport,'{{NEXT_REPORT}}'=>(string)$nextReport];
     file_put_contents($dir.'/README-SR.md',strtr((string)file_get_contents($tpl),$map));}
 echo json_encode(['target'=>$src,'files'=>count($steps),'new'=>$newFiles,'modified'=>count($steps)-$newFiles,'orphans'=>count($orph),'groups'=>array_count_values(array_column($steps,2)),'migrations'=>$migNames,'tables'=>$tables,'columns'=>$cols,'routesAfter'=>$routesAfter,'routesEstimate'=>$routesAfterArg===null,'newWebRoutes'=>count($newWeb),'markers'=>count($markers),'treeAfter'=>$treeAfter,'guards'=>$guards,'proofClasses'=>count($proof),'bindings'=>$bindings],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES).PHP_EOL;

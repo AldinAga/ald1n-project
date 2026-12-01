@@ -29,8 +29,10 @@ $za=new ZipArchive();$za->open($out.'/b1164-operator.zip');$provJson=json_decode
 $hz=$provJson['orderHazards']??[];$tight=B1164Payload::TIGHT_ORDER;
 $hazards=($hz===[]&&$tight===[])?'nema.':implode(' ',array_map(static fn($x)=>$x.'.',$hz)).($tight===[]?'':' Servisi koji uklanjaju i dodaju javne metode su ubačeni u grupu C između starih i novih pozivalaca: '.json_encode($tight,JSON_UNESCAPED_SLASHES).'.');
 $tpl=(string)file_get_contents($here.'/OPERATOR.tpl.md');
+// The report number the wrapper is expected to reserve: one above the highest numbered report in docs/operations of the run's commit (the archived chain report included).
+$nextReport=0;foreach(explode("\n",trim($sh(['git','-C',$repo,'ls-tree','--name-only',$info['headSha'],'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);$nextReport++;
 $map=['{{SRC8}}'=>substr(B1164Payload::SOURCE_COMMIT,0,8),'{{FILES}}'=>(string)B1164Payload::FILES,'{{NEW}}'=>(string)B1164Payload::NEW_FILES,'{{MOD}}'=>(string)B1164Payload::MODIFIED_FILES,'{{MIGRATIONS}}'=>B1164Payload::NEW_MIGRATIONS===[]?'nema':implode(', ',array_map(static fn($x)=>'`'.$x.'`',B1164Payload::NEW_MIGRATIONS)),'{{TREE}}'=>(string)B1164Payload::TREE_FILES_AFTER,'{{ROUTES_AFTER}}'=>(string)B1164Payload::ROUTES_AFTER,
-    '{{BRANCH}}'=>$info['headBranch'],'{{PR}}'=>$pr,'{{RUN}}'=>$run,'{{ZIP_BYTES}}'=>(string)filesize($out.'/b1164-operator.zip'),'{{ZIP_SHA}}'=>$zipSha,'{{SHA_FILE_BYTES}}'=>(string)strlen($shaFile),'{{HAZARDS}}'=>$hazards,'{{VIEWS}}'=>(string)count(B1164Payload::VIEW_CHECKS),'{{VIEW_SECONDS}}'=>$viewSeconds];
+    '{{BRANCH}}'=>$info['headBranch'],'{{PR}}'=>$pr,'{{RUN}}'=>$run,'{{ZIP_BYTES}}'=>(string)filesize($out.'/b1164-operator.zip'),'{{ZIP_SHA}}'=>$zipSha,'{{SHA_FILE_BYTES}}'=>(string)strlen($shaFile),'{{HAZARDS}}'=>$hazards,'{{VIEWS}}'=>(string)count(B1164Payload::VIEW_CHECKS),'{{VIEW_SECONDS}}'=>$viewSeconds,'{{NEXT_REPORT}}'=>(string)$nextReport];
 file_put_contents($out.'/OPERATOR.md',strtr($tpl,$map));
 foreach(glob($tmp.'/*')?:[] as $f)unlink($f);rmdir($tmp);
 echo json_encode(['out'=>$out,'run'=>$run,'zipSHA256'=>$zipSha,'zipBytes'=>filesize($out.'/b1164-operator.zip'),'source'=>B1164Payload::SOURCE_COMMIT],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES).PHP_EOL;
