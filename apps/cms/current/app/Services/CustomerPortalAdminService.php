@@ -26,6 +26,7 @@ final class CustomerPortalAdminService
         private readonly CustomerActivationService $activations,
         private readonly PortalSessionService $sessions,
         private readonly AuditLogger $audit,
+        private readonly OrderAccessService $orderAccess,
     ) {
     }
 
@@ -126,7 +127,7 @@ final class CustomerPortalAdminService
             return $note;
         }, 3);
     }
-    /** @return array{order:Order,previous_user_id:int,warranties_updated:int,conversations_updated:int,changed:bool} */
+    /** @return array{order:Order,previous_user_id:?int,warranties_updated:int,conversations_updated:int,changed:bool} */
     public function linkOrder(
         User $customer,
         int $orderId,
@@ -137,7 +138,10 @@ final class CustomerPortalAdminService
     ): array {
         $this->assertCustomer($customer);
         $currentOrder = Order::query()->findOrFail($orderId);
-        if ((int) $currentOrder->user_id !== (int) $customer->id && !$confirmReassign) {
+        // Pre provere confirm_reassign: 422 ne sme da otkrije vlasnika tuđe porudžbine.
+        $this->orderAccess->authorizeManage($currentOrder, $actor);
+        // Porudžbina bez vlasnika nema od koga da se prenese, pa potvrda nije potrebna.
+        if ($currentOrder->user_id !== null && (int) $currentOrder->user_id !== (int) $customer->id && !$confirmReassign) {
             throw ValidationException::withMessages([
                 'confirm_reassign' => ['Porudžbina je već povezana sa drugim korisnikom. Potvrdite prenos vlasništva.'],
             ]);
@@ -151,7 +155,9 @@ final class CustomerPortalAdminService
             $actor,
         ): array {
             $order = Order::query()->lockForUpdate()->findOrFail($orderId);
-            $previousUserId = (int) $order->user_id;
+            $this->orderAccess->authorizeManage($order, $actor);
+            // NULL ostaje NULL: from_user_id ima strani ključ na users.id, a 0 nije korisnik.
+            $previousUserId = $order->user_id !== null ? (int) $order->user_id : null;
             if ($previousUserId === (int) $customer->id) {
                 return [
                     'order' => $order,

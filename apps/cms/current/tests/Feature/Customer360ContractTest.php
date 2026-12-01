@@ -39,6 +39,7 @@ final class Customer360ContractTest extends TestCase
 
     private User $customer;
     private User $admin;
+    private User $super;
 
     protected function setUp(): void
     {
@@ -46,6 +47,8 @@ final class Customer360ContractTest extends TestCase
         $this->seed(CoreAccessSeeder::class);
         $this->customer = $this->makeUser('c360-main', 'user');
         $this->admin = $this->makeUser('c360-admin', 'admin');
+        // Reads are supplier scoped; the aggregate contract is asserted as the SuperAdministrator, who sees every order.
+        $this->super = $this->makeUser('c360-super', 'superadmin');
     }
 
     private function makeUser(string $username, string $role): User
@@ -141,7 +144,7 @@ final class Customer360ContractTest extends TestCase
         self::assertTrue(method_exists(CustomerPortalAdminService::class, 'appendCrmNote'));
         self::assertTrue(method_exists(CustomerPortalController::class, 'storeCrmNote'));
         self::assertTrue(method_exists(CustomerPortalController::class, 'unlinkedBuyers'));
-        self::assertStringContainsString("'customer_360' => \$customer360->build(\$user)", $controllerSource);
+        self::assertStringContainsString("'customer_360' => \$customer360->build(\$user, \$request->user())", $controllerSource);
         foreach (["'customer' =>", "'orders' =>", "'order_search' =>", "'active_web_sessions' =>", "'conversations' =>", "'status_labels' =>"] as $legacyKey) {
             self::assertStringContainsString($legacyKey, $controllerSource, 'legacy detail key '.$legacyKey);
         }
@@ -260,7 +263,7 @@ final class Customer360ContractTest extends TestCase
     public function test_build_summary_aggregates_and_timeline(): void
     {
         $this->seedAggregateFixture();
-        $result = (new Customer360Service())->build($this->customer);
+        $result = (new Customer360Service())->build($this->customer, $this->super);
         $summary = $result['summary'];
 
         self::assertSame(2, $summary['orders_count'], 'excludes cancelled and archived orders');
@@ -291,7 +294,7 @@ final class Customer360ContractTest extends TestCase
 
     public function test_build_for_customer_without_orders_is_zeroed(): void
     {
-        $empty = (new Customer360Service())->build($this->makeUser('c360-empty', 'user'))['summary'];
+        $empty = (new Customer360Service())->build($this->makeUser('c360-empty', 'user'), $this->super)['summary'];
 
         self::assertSame(0, $empty['orders_count']);
         self::assertEqualsWithDelta(0.0, (float) $empty['average_order_value_rsd'], 0.001);
@@ -303,7 +306,7 @@ final class Customer360ContractTest extends TestCase
     {
         $fixture = $this->seedAggregateFixture();
 
-        $candidates = (new Customer360Service())->unlinkedBuyers('C360', 50);
+        $candidates = (new Customer360Service())->unlinkedBuyers($this->super, 'C360', 50);
         $ids = $candidates->pluck('id')->map(static fn ($id): int => (int) $id);
 
         self::assertTrue($ids->contains((int) $fixture['unlinked']->id), 'includes operational user_id null order');
