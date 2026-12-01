@@ -240,6 +240,13 @@ final class AdminUserScopeTest extends TestCase
         $device = $this->mobileDevice($agent, (int) $token->accessToken->id);
         $this->restoreCredential($agent);
         $this->pendingTokens($agent);
+        // History stays: a used reset link and an accepted invitation are records, not open doors.
+        DB::table('password_reset_tokens')->insert([
+            'user_id' => $agent->id, 'token_hash' => hash('sha256', 'used-reset'), 'expires_at' => now()->addHour(), 'used_at' => now(),
+        ]);
+        DB::table('user_activation_tokens')->insert([
+            'user_id' => $agent->id, 'token_hash' => hash('sha256', 'accepted-invite'), 'expires_at' => now()->addHour(), 'accepted_at' => now(),
+        ]);
         // A second account with the same kinds of rows: nothing of it may be touched.
         $bystander = $this->user('scope-bystander', 'user');
         $bystanderDevice = $this->mobileDevice($bystander, (int) $bystander->createToken('bystander')->accessToken->id, 'b79c7e9b-d248-4f64-8c80-4cf964be313f');
@@ -269,8 +276,10 @@ final class AdminUserScopeTest extends TestCase
         $this->assertNull($phone->personal_access_token_id);
         $this->assertSame(0, (int) $phone->notifications_enabled);
         $this->assertSame(0, DB::table('restore_credentials')->where('user_id', $agent->id)->count());
-        $this->assertSame(0, DB::table('password_reset_tokens')->where('user_id', $agent->id)->count(), 'open reset links end with the old password');
-        $this->assertSame(0, DB::table('user_activation_tokens')->where('user_id', $agent->id)->count(), 'open invitations end with the old password');
+        $this->assertSame(0, DB::table('password_reset_tokens')->where('user_id', $agent->id)->whereNull('used_at')->count(), 'open reset links end with the old password');
+        $this->assertSame(0, DB::table('user_activation_tokens')->where('user_id', $agent->id)->whereNull('accepted_at')->count(), 'open invitations end with the old password');
+        $this->assertSame(1, DB::table('password_reset_tokens')->where('user_id', $agent->id)->count(), 'the used reset link stays as history');
+        $this->assertSame(1, DB::table('user_activation_tokens')->where('user_id', $agent->id)->count(), 'the accepted invitation stays as history');
 
         $this->assertNull(DB::table('mobile_devices')->where('id', $bystanderDevice)->value('revoked_at'));
         $this->assertSame(1, $bystander->tokens()->count());

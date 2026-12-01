@@ -111,10 +111,11 @@ final class AdminUserService
                     self::DELEGATED_ONLY,
                 );
                 // Membership of a group the actor may not hand out is fixed both ways: he neither puts an account
-                // in nor takes it out, and taking out includes a new role or status for that account.
+                // in nor takes it out, and a new status counts as taking it out. (A role change open to him is the
+                // one to customer, which empties the group and is caught as a group change.)
                 $membershipFixed = !$this->mayAssignGroup($actor, $currentGroupId);
                 abort_if(
-                    $membershipFixed && ($roleChanges || $nextStatus !== (string) $locked->status || $nextGroupId !== $currentGroupId),
+                    $membershipFixed && ($nextStatus !== (string) $locked->status || $nextGroupId !== $currentGroupId),
                     403,
                     self::RESERVED_GROUP,
                 );
@@ -238,7 +239,7 @@ final class AdminUserService
 
         // Ceiling: an account whose group gives it more than the actor holds is not his to change.
         return $target->hasRole('customer') || $target->user_group_id === null
-            || app(UserGroupAdminService::class)->holdsEverythingIn($actor, UserGroup::query()->find((int) $target->user_group_id));
+            || app(UserGroupAdminService::class)->holdsEverythingIn($actor, $target->group);
     }
 
     private function guardSuperAdminRole(User $actor, int $roleId): void
