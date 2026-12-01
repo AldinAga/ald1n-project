@@ -809,10 +809,10 @@ final class ManagementReportService
         foreach ($report['summary'] as $key => $value) fputcsv($handle, [$key, is_float($value) ? number_format($value, 2, '.', '') : $value], ';');
         fputcsv($handle, [], ';');
         fputcsv($handle, ['SEGMENTI', 'Porudžbine', 'Komada', 'Prihod RSD', 'Nabavna vrednost RSD', 'Bruto dobit RSD', 'Bruto marža %', 'Pokrivenost troška %'], ';');
-        foreach ($report['segments'] as $row) fputcsv($handle, [$row['label'], $row['orders_count'], $row['units_count'], $row['revenue_rsd'], $row['cogs_rsd'], $row['gross_profit_rsd'], $row['gross_margin_percent'], $row['cost_coverage_percent']], ';');
+        foreach ($report['segments'] as $row) fputcsv($handle, \App\Support\CsvSafe::row([$row['label'], $row['orders_count'], $row['units_count'], $row['revenue_rsd'], $row['cogs_rsd'], $row['gross_profit_rsd'], $row['gross_margin_percent'], $row['cost_coverage_percent']]), ';');
         fputcsv($handle, [], ';');
         fputcsv($handle, ['TREND', 'Prihod RSD', 'Bruto dobit RSD'], ';');
-        foreach ($report['trend'] as $row) fputcsv($handle, [$row['period'], $row['revenue_rsd'], $row['gross_profit_rsd']], ';');
+        foreach ($report['trend'] as $row) fputcsv($handle, \App\Support\CsvSafe::row([$row['period'], $row['revenue_rsd'], $row['gross_profit_rsd']]), ';');
         fputcsv($handle, [], ';');
         fputcsv($handle, ['LAGER', 'Vrednost'], ';');
         foreach (['items_count', 'units_count', 'value_rsd', 'missing_cost_items', 'slow_items'] as $key) fputcsv($handle, [$key, $report['inventory'][$key]], ';');

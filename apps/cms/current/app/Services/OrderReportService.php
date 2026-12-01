@@ -159,7 +159,7 @@ final class OrderReportService
             ->reorder('orders.id')
             ->chunkById(500, static function (Collection $orders) use ($handle): void {
                 foreach ($orders as $order) {
-                    fputcsv($handle, [
+                    fputcsv($handle, \App\Support\CsvSafe::row([
                         $order->order_number,
                         $order->created_at?->format('d.m.Y H:i'),
                         $order->user?->displayName(),
@@ -170,7 +170,7 @@ final class OrderReportService
                         number_format((float) $order->subtotal_rsd, 2, '.', ''),
                         $order->commission ? number_format((float) $order->commission->total_eur, 2, '.', '') : '0.00',
                         $order->shipping_city,
-                    ], ';');
+                    ]), ';');
                 }
             }, 'orders.id', 'id');
 
@@ -225,7 +225,7 @@ final class OrderReportService
         foreach ($query->cursor() as $order) {
             $total = (float) $order->subtotal_rsd;
             $paid = (float) ($order->paid_total_rsd ?? 0);
-            fputcsv($stream, [
+            fputcsv($stream, \App\Support\CsvSafe::row([
                 $order->order_number,
                 $order->user?->displayName(),
                 $order->sales_channel === 'direct_sale' ? 'Direktna prodaja' : ($order->supplier_name_snapshot ?: $order->supplier?->displayName()),
@@ -234,7 +234,7 @@ final class OrderReportService
                 number_format(max(0, $total - $paid), 2, '.', ''),
                 $order->payment_state ?? $order->payment_status,
                 $order->payment_due_at?->format('Y-m-d H:i'),
-            ], ';');
+            ]), ';');
         }
         rewind($stream);
         $content = stream_get_contents($stream) ?: '';
@@ -249,13 +249,13 @@ final class OrderReportService
         fwrite($stream, "\xEF\xBB\xBF");
         fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status upozorenja'], ';');
         foreach (Product::query()->whereNull('deleted_at')->orderBy('sku')->cursor() as $product) {
-            fputcsv($stream, [
+            fputcsv($stream, \App\Support\CsvSafe::row([
                 $product->sku,
                 $product->name,
                 $product->stock_quantity,
                 $product->low_stock_threshold,
                 $product->stock_quantity <= $product->low_stock_threshold ? 'NIZAK LAGER' : 'OK',
-            ], ';');
+            ]), ';');
         }
         rewind($stream);
         $content = stream_get_contents($stream) ?: '';

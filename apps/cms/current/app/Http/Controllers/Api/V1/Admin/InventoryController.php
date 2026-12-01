@@ -219,14 +219,14 @@ final class InventoryController extends Controller
                     ->cursor() as $product) {
                             $stock = (int) $product->stock_quantity;
                             $threshold = (int) $product->low_stock_threshold;
-                            fputcsv($stream, [
+                            fputcsv($stream, \App\Support\CsvSafe::row([
                                 (string) $product->sku,
                                 (string) $product->name,
                                 $stock,
                                 $threshold,
                                 (string) $product->status,
                                 $stock <= $threshold ? 'NIZAK LAGER' : '',
-                            ], ';');
+                            ]), ';');
                         }
                 fclose($stream);
             },

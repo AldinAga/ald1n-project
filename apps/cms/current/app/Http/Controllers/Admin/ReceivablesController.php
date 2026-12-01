@@ -211,7 +211,7 @@ final class ReceivablesController extends Controller
                 $order = $case->order;
                 if (!$order instanceof Order) continue;
                 $bucket = $service->agingBucket($order);
-                fputcsv($out, [
+                fputcsv($out, \App\Support\CsvSafe::row([
                     $case->case_number,
                     $order->order_number,
                     $order->shipping_full_name ?: $order->user?->displayName(),
@@ -225,7 +225,7 @@ final class ReceivablesController extends Controller
                     $case->assignee?->displayName(),
                     $case->next_action_at?->format('d.m.Y H:i'),
                     $case->promised_payment_at?->format('d.m.Y H:i'),
-                ], ';', '"', '\\');
+                ]), ';', '"', '\\');
             }
             fclose($out);
         }, 'potrazivanja-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
