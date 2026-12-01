@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\AfterSalesCase;
 use App\Models\Order;
+use App\Models\PortalOrderLinkHistory;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -127,6 +130,102 @@ final class CustomerPortalSupplierScopeTest extends TestCase
 
         Sanctum::actingAs($this->super, ['*']);
         self::assertSame(['PSS-A-GUEST', 'PSS-B-GUEST'], $this->numbers($this->getJson($url)->assertOk()->json('data'), 'number'));
+    }
+
+    public function test_another_suppliers_order_is_404_before_the_reassign_confirmation(): void
+    {
+        $own = $this->order($this->otherBuyer, $this->adminA, 'PSS-A-NOCONF');
+        $foreign = $this->order($this->otherBuyer, $this->adminB, 'PSS-B-NOCONF');
+        $url = '/api/v1/admin/customer-portal/users/'.$this->customer->id.'/orders/link';
+        Sanctum::actingAs($this->adminA, ['*']);
+
+        // Positive control: an own order without confirmation reaches the confirmation rule (422).
+        $this->postJson($url, $this->linkPayload($own, false))->assertStatus(422)->assertJsonValidationErrors('confirm_reassign');
+        // The supplier check runs first, so another supplier's order answers 404 and never the 422.
+        $this->postJson($url, $this->linkPayload($foreign, false))->assertNotFound();
+        self::assertSame((int) $this->otherBuyer->id, (int) $foreign->fresh()->user_id);
+    }
+
+    public function test_link_checks_the_supplier_again_on_the_locked_row(): void
+    {
+        $order = $this->order($this->otherBuyer, $this->adminA, 'PSS-A-LOCKED');
+        $orderId = (int) $order->id;
+        $otherSupplierId = (int) $this->adminB->id;
+        $reads = 0;
+        // The supplier changes right after the first read: the in-memory row still passes, the locked row must not.
+        Order::retrieved(static function (Order $read) use (&$reads, $orderId, $otherSupplierId): void {
+            if ((int) $read->id === $orderId && ++$reads === 1) {
+                DB::table('orders')->where('id', $orderId)->update(['supplier_user_id' => $otherSupplierId]);
+            }
+        });
+        Sanctum::actingAs($this->adminA, ['*']);
+
+        $this->postJson('/api/v1/admin/customer-portal/users/'.$this->customer->id.'/orders/link', $this->linkPayload($order))
+            ->assertNotFound();
+        self::assertSame(2, $reads, 'positive control: both the first and the locked read happened');
+        self::assertSame((int) $this->otherBuyer->id, (int) DB::table('orders')->where('id', $orderId)->value('user_id'));
+        $this->assertDatabaseMissing('portal_order_link_history', ['order_id' => $orderId]);
+    }
+
+    public function test_admin_links_own_guest_order_without_reassign_confirmation(): void
+    {
+        $guest = $this->order(null, $this->adminA, 'PSS-A-GUESTLINK');
+        $foreignGuest = $this->order(null, $this->adminB, 'PSS-B-GUESTLINK');
+        $url = '/api/v1/admin/customer-portal/users/'.$this->customer->id.'/orders/link';
+        Sanctum::actingAs($this->adminA, ['*']);
+
+        // An order without an owner has nobody to take it from: no confirmation, and the history keeps NULL as the previous owner.
+        $this->postJson($url, ['order_id' => $guest->id, 'reason' => 'Test povezivanja porudzbine'])
+            ->assertOk()->assertJsonPath('data.changed', true);
+        self::assertSame((int) $this->customer->id, (int) $guest->fresh()->user_id);
+        $this->assertDatabaseHas('portal_order_link_history', ['order_id' => $guest->id, 'from_user_id' => null, 'to_user_id' => $this->customer->id]);
+
+        $this->postJson($url, ['order_id' => $foreignGuest->id, 'reason' => 'Test povezivanja porudzbine'])->assertNotFound();
+        self::assertNull($foreignGuest->fresh()->user_id);
+    }
+
+    public function test_api_customer_360_is_scoped_to_the_supplier(): void
+    {
+        $a = $this->order($this->customer, $this->adminA, 'PSS-A-OWNED', ['subtotal_rsd' => 1000]);
+        $b = $this->order($this->customer, $this->adminB, 'PSS-B-OWNED', ['subtotal_rsd' => 3000]);
+        foreach ([[$a, $this->adminA, 'PSS-CASE-A'], [$b, $this->adminB, 'PSS-CASE-B']] as [$order, $supplier, $caseNumber]) {
+            AfterSalesCase::query()->create([
+                'case_number' => $caseNumber, 'order_id' => $order->id, 'opened_by' => $this->customer->id,
+                'assigned_to' => $supplier->id, 'case_type' => 'complaint', 'priority' => 'normal',
+                'status' => 'open', 'subject' => 'Synthetic case', 'description' => 'Supplier scope fixture',
+            ]);
+            PortalOrderLinkHistory::query()->create([
+                'order_id' => $order->id, 'from_user_id' => null, 'to_user_id' => $this->customer->id,
+                'changed_by' => $supplier->id, 'reason' => 'Supplier scope fixture', 'created_at' => now(),
+            ]);
+        }
+        $url = '/api/v1/admin/customer-portal/users/'.$this->customer->id;
+
+        Sanctum::actingAs($this->adminA, ['*']);
+        $own = $this->getJson($url)->assertOk()->json('data.customer_360');
+        self::assertIsArray($own);
+        self::assertSame(1, $own['summary']['orders_count']);
+        self::assertEqualsWithDelta(1000.0, (float) $own['summary']['lifetime_revenue_rsd'], 0.001);
+        self::assertEqualsWithDelta(1000.0, (float) $own['summary']['outstanding_rsd'], 0.001);
+        self::assertSame(1, $own['summary']['active_after_sales_count']);
+        $ownJson = (string) json_encode($own);
+        // Positive control: the supplier's own order, link and case are all on the timeline.
+        self::assertEqualsCanonicalizing(['order', 'order_link', 'after_sales'], collect($own['timeline'])->pluck('type')->all());
+        self::assertStringContainsString('PSS-A-OWNED', $ownJson);
+        self::assertStringContainsString('PSS-CASE-A', $ownJson);
+        self::assertStringNotContainsString('PSS-B-OWNED', $ownJson);
+        self::assertStringNotContainsString('PSS-CASE-B', $ownJson);
+        self::assertNotContains((int) $b->id, collect($own['timeline'])->pluck('order_id')->map(static fn ($id): int => (int) $id)->all());
+
+        Sanctum::actingAs($this->super, ['*']);
+        $all = $this->getJson($url)->assertOk()->json('data.customer_360');
+        self::assertSame(2, $all['summary']['orders_count']);
+        self::assertEqualsWithDelta(4000.0, (float) $all['summary']['lifetime_revenue_rsd'], 0.001);
+        self::assertSame(2, $all['summary']['active_after_sales_count']);
+        self::assertCount(6, $all['timeline']);
+        $allJson = (string) json_encode($all);
+        self::assertStringContainsString('PSS-B-OWNED', $allJson);
+        self::assertStringContainsString('PSS-CASE-B', $allJson);
     }
 
     private function seedDetailOrders(): void
