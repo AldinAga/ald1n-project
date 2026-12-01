@@ -37,7 +37,7 @@
                         <label class="a1-field"><span class="a1-label">Broj računa</span><input class="a1-input" name="account_number" value="{{ $account->account_number_display }}" required></label>
                         <label class="a1-field"><span class="a1-label">Šifra plaćanja</span><input class="a1-input" name="payment_code" value="{{ $account->payment_code }}" required></label>
                         <label class="a1-check"><input class="a1-check__input" type="checkbox" name="is_active" value="1" @checked($account->is_active)><span class="a1-check__box" aria-hidden="true"></span><span>Aktivan račun</span></label>
-                        <div class="a1-set-actions"><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit">Sačuvaj</button><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" form="delete-account-{{ $account->id }}" data-confirm="Obrisati račun?">Obriši</button></div>
+                        <div class="a1-set-actions"><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit">Sačuvaj</button><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" form="delete-account-{{ $account->id }}" data-confirm-message="Obrisati račun?">Obriši</button></div>
                     </form>
                     <form id="delete-account-{{ $account->id }}" method="post" action="{{ route('admin.settings.bank-accounts.destroy', $account) }}">@csrf @method('delete')</form>
                 </article>

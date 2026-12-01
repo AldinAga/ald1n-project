@@ -22,6 +22,7 @@ import {
   type AdminUserStatus,
 } from '@/features/admin/users-admin-api';
 import { useAuth } from '@/features/auth/auth-provider';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
 
 const PER_PAGE_OPTIONS: Array<{ value: string; label: string }> = [
@@ -40,12 +41,6 @@ function statusTone(status: AdminUserStatus): PillTone {
   if (status === 'active') return 'success';
   if (status === 'pending') return 'warning';
   return 'danger';
-}
-
-function formatDateTime(value: string | null): string {
-  if (!value) return 'Nije evidentirano';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('sr-RS');
 }
 
 // MOBILE_V0_8_COMPLETE_USER_MANAGEMENT_BATCH12
@@ -246,7 +241,7 @@ function UserCard({
         <Text style={styles.body}>Uloga: {user.role?.name ?? 'Bez uloge'}</Text>
         <Text style={styles.muted}>Grupa: {user.group?.name ?? 'Bez grupe'}</Text>
         <Text style={styles.muted}>Telefon: {user.phone ?? 'Nije unet'}</Text>
-        <Text style={styles.muted}>Poslednja prijava: {formatDateTime(user.last_login_at)}</Text>
+        <Text style={styles.muted}>Poslednja prijava: {formatDateTime(user.last_login_at, 'Nije evidentirano')}</Text>
         {user.last_active_superadmin_protected ? (
           <Text style={styles.guard}>Poslednji aktivni SuperAdmin · zaštićen od degradiranja i blokiranja</Text>
         ) : null}

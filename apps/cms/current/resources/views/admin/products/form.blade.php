@@ -2,6 +2,9 @@
 @section('title', $product->exists ? 'Izmeni artikal' : 'Dodaj artikal')
 @section('content')
 @include('admin.products.partials.styles')
+@php
+    $canViewNotes = auth()->user()->can('catalog.view_notes');
+@endphp
 <div class="a1-ops" data-product-edit-ready="1" data-product-exists="{{ $product->exists ? '1' : '0' }}" data-product-id="{{ $product->exists ? $product->id : '' }}" data-initial-product-status="{{ old('status',$product->status) }}" data-name-preview-url="{{ route('admin.products.name-preview') }}" data-duplicate-url="{{ route('admin.products.duplicate-check') }}">
     <nav aria-label="Putanja">
         <ol class="a1-crumbs">
@@ -70,7 +73,7 @@
         </button>
         <button class="a1-pc-task" type="button" data-ux-product-task="description">
             <span class="a1-pc-task__idx">5</span>
-            <span class="a1-pc-task__copy"><strong>Opis</strong><small>opis i interne napomene</small></span>
+            <span class="a1-pc-task__copy"><strong>Opis</strong>@if($canViewNotes)<small>opis i napomene</small>@endif</span>
             <span class="a1-pc-task__state" data-ux-product-task-state>—</span>
         </button>
     </nav>
@@ -394,10 +397,12 @@
                 <section class="a1-card product-description-section" data-form-section aria-labelledby="pe-desc">
                     <div class="a1-pc-sechead">
                         <span class="a1-pc-secnum" aria-hidden="true">4</span>
-                        <div class="a1-card__title"><h2 class="a1-h2" id="pe-desc">Opis i napomene</h2></div>
+                        <div class="a1-card__title"><h2 class="a1-h2" id="pe-desc">{{ $canViewNotes ? 'Opis i napomene' : 'Opis' }}</h2></div>
                     </div>
                     <label class="a1-field"><span class="a1-label">Opis / specifikacije *</span><textarea class="a1-textarea" name="description" rows="10" required>{{ old('description',$product->description) }}</textarea></label>
-                    <label class="a1-field"><span class="a1-label">Interne napomene</span><textarea class="a1-textarea" name="notes" rows="4">{{ old('notes',$product->notes) }}</textarea></label>
+                    @if($canViewNotes)
+                        <label class="a1-field"><span class="a1-label">Napomene</span><textarea class="a1-textarea" name="notes" rows="4">{{ old('notes',$product->notes) }}</textarea></label>
+                    @endif
                 </section>
             </div>
 
@@ -440,7 +445,7 @@
                         @if($product->deleted_at)
                             <button form="restore-product" class="a1-btn" type="submit"><x-icon name="refresh" size="18" /> Opozovi Arhiviranje</button>
                         @else
-                            <button form="archive-product" class="a1-btn" type="submit" data-confirm="Arhivirati artikal {{ $product->sku }}?"><x-icon name="archive" size="18" /> Arhiviraj artikal</button>
+                            <button form="archive-product" class="a1-btn" type="submit" data-confirm-message="Arhivirati artikal {{ $product->sku }}?"><x-icon name="archive" size="18" /> Arhiviraj artikal</button>
                         @endif
 
                         <details class="a1-acc">
@@ -458,7 +463,7 @@
                                     @error('confirmation')<p class="a1-error" id="pe-err-confirmation">{{ $message }}</p>@enderror
                                     <label class="a1-check"><input class="a1-check__input" form="purge-product" type="checkbox" name="delete_images" value="1" checked><i class="a1-check__box" aria-hidden="true"></i><span>Obriši i sve lokalne slike artikla sa servera</span></label>
                                     <small class="a1-help">Legacy read-only slike ne mogu fizički da se brišu sa izvornog servera, ali njihovi CMS zapisi biće uklonjeni.</small>
-                                    <button form="purge-product" class="a1-btn a1-btn--danger" type="submit" data-confirm="Trajno obrisati artikal {{ $product->sku }}? Ovu radnju nije moguće poništiti."><x-icon name="trash" size="18" /> Trajno obriši artikal</button>
+                                    <button form="purge-product" class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Trajno obrisati artikal {{ $product->sku }}? Ovu radnju nije moguće poništiti."><x-icon name="trash" size="18" /> Trajno obriši artikal</button>
                                 @endif
                             </div>
                         </details>
@@ -503,7 +508,7 @@
                                         form="total-purge-product"
                                         class="a1-btn a1-btn--danger"
                                         type="submit"
-                                        data-confirm="POZOR: Total Product Purge za {{ $product->sku }} nema normalan restore. Nastaviti samo ako želiš uklanjanje svih live tragova artikla."
+                                        data-confirm-message="POZOR: Total Product Purge za {{ $product->sku }} nema normalan restore. Nastaviti samo ako želiš uklanjanje svih live tragova artikla."
                                     >
                                         <x-icon name="trash" size="18" /> Trajno obriši SVE live tragove artikla
                                     </button>

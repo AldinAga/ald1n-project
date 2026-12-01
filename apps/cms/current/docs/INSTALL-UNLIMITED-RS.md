@@ -12,10 +12,9 @@ Document Root:    /home/icaffeco/cms.ald1n.com/public
 
 ```text
 mysql  -> icaffeco_lrvl  -> READ/WRITE; produkcione porudžbine i lager
-legacy -> icaffeco_cms   -> isključivo SELECT i SHOW VIEW
 ```
 
-Za legacy konekciju koristiti poseban MySQL nalog sa samo `SELECT` i `SHOW VIEW`. Postojeći korisnik sa `ALL PRIVILEGES` nije DB-level read-only i ne treba ga koristiti u `LEGACY_DB_USERNAME`.
+Stara baza `icaffeco_cms` je ukinuta i Laravel više ne koristi `legacy` konekciju.
 
 ## Upgrade sa beta5 na beta6
 
@@ -32,7 +31,6 @@ composer dump-autoload --optimize --strict-psr
 php artisan optimize:clear
 php artisan app:deployment-check --repair
 php artisan app:auth-doctor Ald1n --render-dashboard
-php artisan legacy:check
 
 php bin/php-lint.php
 php bin/autoload-check.php

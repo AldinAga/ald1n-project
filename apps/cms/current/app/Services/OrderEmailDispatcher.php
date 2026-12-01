@@ -76,7 +76,7 @@ final class OrderEmailDispatcher
 
     private function truncate(string $value, int $length): string
     {
-        return function_exists('mb_substr') ? (string) mb_substr($value, 0, $length, 'UTF-8') : substr($value, 0, $length);
+        return mb_substr($value, 0, $length, 'UTF-8');
     }
 
     /** @param Collection<int,OrderEmailOutbox> $rows

@@ -13,7 +13,6 @@ Raspakuj upgrade paket preko `/home/icaffeco/cms.ald1n.com`. Paket ne sadrži `.
 ```bash
 cd /home/icaffeco/cms.ald1n.com
 composer install
-php artisan app:alpha2-cleanup --force
 php artisan optimize:clear
 php artisan migrate --force
 php artisan db:seed --class=CoreAccessSeeder --force

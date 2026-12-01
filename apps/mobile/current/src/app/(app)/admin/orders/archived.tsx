@@ -19,13 +19,8 @@ import {
   type AdminOrdersPerPage,
 } from '@/features/admin/orders-admin-api';
 import { useAuth } from '@/features/auth/auth-provider';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
-
-function formatDateTime(value: string | null): string {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('sr-RS');
-}
 
 function formatMoney(value: number): string {
   return `${new Intl.NumberFormat('sr-RS', { maximumFractionDigits: 2 }).format(value)} RSD`;
@@ -155,8 +150,8 @@ export default function AdminArchivedOrdersScreen() {
           </View>
           <Text style={styles.body}>{item.customer.name || 'Kupac nije dostupan'}</Text>
           <Text style={styles.muted}>{item.supplier?.name ? `Odgovorno lice: ${item.supplier.name}` : 'Odgovorno lice nije evidentirano'}</Text>
-          <Text style={styles.muted}>Arhivirano: {formatDateTime(item.archived_at)}</Text>
-          <Text style={styles.muted}>Završeno: {formatDateTime(item.completed_at)}</Text>
+          <Text style={styles.muted}>Arhivirano: {formatDateTime(item.archived_at, '—')}</Text>
+          <Text style={styles.muted}>Završeno: {formatDateTime(item.completed_at, '—')}</Text>
           <Text style={styles.body}>Razlog: {item.archive_reason || '—'}</Text>
           <Text style={styles.total}>{formatMoney(item.subtotal_rsd)}</Text>
           <View style={styles.actionsRow}>

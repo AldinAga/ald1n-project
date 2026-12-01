@@ -12,7 +12,7 @@
     <div class="a1-pagehead__text">
         <span class="a1-eyebrow">Produkcija i bezbednost</span>
         <h1 class="a1-title">System Health & Backup</h1>
-        <p class="a1-lead">Centralni pregled baze, migracija, scheduler-a, backupa, storage-a, legacy read-only zaštite i poslednjih grešaka.</p>
+        <p class="a1-lead">Centralni pregled baze, migracija, scheduler-a, backupa, storage-a i poslednjih grešaka.</p>
     </div>
     <div class="a1-pagehead__actions">
         <form method="post" action="{{ route('admin.settings.system-health.run') }}">@csrf<button class="a1-btn a1-btn--primary" type="submit">Pokreni proveru</button></form>

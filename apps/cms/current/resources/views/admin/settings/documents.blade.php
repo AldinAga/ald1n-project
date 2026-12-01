@@ -47,7 +47,7 @@
                     <label class="a1-field"><span class="a1-label">Visina logotipa na PDF-u (pt)</span><input class="a1-input" type="number" name="documents_logo_height" min="16" max="36" step="1" value="{{ old('documents_logo_height', $settings['documents_logo_height']) }}" required aria-describedby="hint-documents_logo_height"><small class="a1-help" id="hint-documents_logo_height">Od 16 do 36 pt (1 pt = 1/72 inča), podrazumevano 26 pt. Širina je najviše 48 pt. Kada je logo prikazan, ime firme se u zaglavlju PDF-a ne ispisuje pored njega.</small>@error('documents_logo_height')<span class="a1-error" role="alert">{{ $message }}</span>@enderror</label>
                     <p class="a1-muted">Podržani su PNG, JPG/JPEG i WebP do 4 MB. Logo se automatski priprema za pouzdano ugrađivanje u PDF. Ako poseban logo nije postavljen, koristi se logo svetle teme sajta.</p>
                     @if(!empty($settings['documents_logo_path']))
-                        <div><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" form="remove-document-logo" data-confirm="Ukloniti poseban PDF logo?">Ukloni PDF logo</button></div>
+                        <div><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" form="remove-document-logo" data-confirm-message="Ukloniti poseban PDF logo?">Ukloni PDF logo</button></div>
                     @endif
                 </div>
             </div>

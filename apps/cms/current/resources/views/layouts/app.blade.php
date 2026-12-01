@@ -1,5 +1,4 @@
 @inject('moduleVisibility', 'App\Services\ModuleVisibilityService')
-{{-- Admin shell: Kobalt tokens + ald1n-admin.css (a1- components). Page content below still uses the old CSS. --}}
 @php
     $headerUser = null;
     try {
@@ -71,26 +70,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', $siteName) · {{ $siteName }}</title>
     @if($siteFaviconUrl)<link rel="icon" href="{{ $siteFaviconUrl }}">@endif
-    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v={{ @filemtime(public_path('assets/css/app.css')) ?: config('app.version') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/ald1n-ui-v2.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-ui-v2.css')) ?: config('app.version') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/ald1n-liquid-glass.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-liquid-glass.css')) ?: config('app.version') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/vendor/liquid-glass-web.css') }}?v={{ @filemtime(public_path('assets/css/vendor/liquid-glass-web.css')) ?: config('app.version') }}">
-    @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/ald1n-ui-refinement.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-ui-refinement.css')) ?: config('app.version') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/ald1n-tokens.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-tokens.css')) ?: config('app.version') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/ald1n-admin.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-admin.css')) ?: config('app.version') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/ald1n-icons.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-icons.css')) ?: config('app.version') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/ald1n-icon-actions.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-icon-actions.css')) ?: config('app.version') }}">
-    <script nonce="{{ request()->attributes->get('_csp_nonce') }}">
-        (() => {
-            const mode = localStorage.getItem('ald1n-theme-mode') || localStorage.getItem('ald1n-theme') || 'auto';
-            const resolved = mode === 'auto'
-                ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-                : mode;
-            document.documentElement.dataset.themeMode = mode;
-            document.documentElement.dataset.theme = resolved;
-        })();
-    </script>
+    @stack('styles')
+    @include('layouts.partials.theme-bootstrap')
     {{-- JavaScript off: no toggle (it would do nothing); the sheet content stays in normal flow so navigation and logout remain reachable on phones. --}}
     <noscript><style>.a1-bell__btn{display:none}@media (max-width:1199px){.a1-menu-btn,.a1-header__theme{display:none}.a1-header__panel{display:grid}.a1-header{position:static}}</style></noscript>
     @stack('head')
@@ -1226,11 +1211,12 @@ const loadProductSearch = async (term) => {
         });
     });
 
-    document.querySelectorAll('[data-confirm]').forEach((button) => button.addEventListener('click', (event) => { if (!confirm(button.dataset.confirm || 'Potvrdi akciju?')) event.preventDefault(); }));
+    // One confirm handler: data-confirm-message on a submit button (wins) or on the form; cancel blocks the submit.
     document.addEventListener('submit', (event) => {
         if (event.defaultPrevented || !(event.target instanceof HTMLFormElement)) return;
-        const message = event.submitter?.dataset.confirmSubmit || event.target.dataset.confirmSubmit;
-        if (message && !confirm(message)) event.preventDefault();
+        const holder = event.submitter?.hasAttribute('data-confirm-message') ? event.submitter : event.target;
+        const message = holder.getAttribute('data-confirm-message');
+        if (message !== null && !confirm(message || 'Potvrdi akciju?')) event.preventDefault();
     }, true);
 </script>
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}" data-global-two-decimal-display-contract>
@@ -1277,7 +1263,6 @@ const loadProductSearch = async (term) => {
 </script>
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}" src="{{ asset('assets/js/cart-ui.js') }}?v={{ @filemtime(public_path('assets/js/cart-ui.js')) ?: config('app.version') }}" defer></script>
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}" src="{{ asset('assets/js/ux-runtime.js') }}?v={{ @filemtime(public_path('assets/js/ux-runtime.js')) ?: config('app.version') }}" defer></script>
-<script nonce="{{ request()->attributes->get('_csp_nonce') }}" type="module" src="{{ asset('assets/js/ald1n-liquid-glass-r3.js') }}?v={{ @filemtime(public_path('assets/js/ald1n-liquid-glass-r3.js')) ?: config('app.version') }}"></script>
 @stack('scripts')
 @include('layouts.partials.back-to-top')
 </body>

@@ -176,11 +176,6 @@ final class User extends Authenticatable implements PasskeyUser
         return $this->hasMany(Order::class);
     }
 
-    public function suppliedOrders(): HasMany
-    {
-        return $this->hasMany(Order::class, 'supplier_user_id');
-    }
-
     public function commissions(): HasMany
     {
         return $this->hasMany(OrderCommission::class);
@@ -221,16 +216,6 @@ final class User extends Authenticatable implements PasskeyUser
         return $this->hasMany(CustomerCrmNote::class, 'user_id')->latest('created_at')->latest('id');
     }
 
-    public function automationRuns(): HasMany
-    {
-        return $this->hasMany(AutomationRun::class, 'triggered_by');
-    }
-
-    public function submittedPayments(): HasMany
-    {
-        return $this->hasMany(OrderPayment::class, 'submitted_by');
-    }
-
     public function getPasskeyDisplayName(): string
     {
         return $this->displayName();
@@ -260,9 +245,7 @@ final class User extends Authenticatable implements PasskeyUser
             return 'A';
         }
 
-        return function_exists('mb_substr')
-            ? (string) mb_substr($name, 0, 1, 'UTF-8')
-            : (string) substr($name, 0, 1);
+        return mb_substr($name, 0, 1, 'UTF-8');
     }
 
     public function roleName(string $fallback = 'Korisnik'): string

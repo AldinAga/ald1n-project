@@ -1,10 +1,6 @@
 <?php
 
 return [
-    'integrity_runtime_hashes' => [
-        'public/.htaccess' => 'd10ecf0d63f9a8e1bd978a440afcbadb34faf1d24eb899bf2582d1e5c0033cef',
-    ],
-
     /*
     |--------------------------------------------------------------------------
     | Release check profiles
@@ -59,7 +55,6 @@ return [
             'cache',
             'mail',
             'backup',
-            'legacy',
             'legacy_media',
             'catalog_correlations',
             'catalog_ownership',
@@ -89,7 +84,6 @@ return [
         ],
         'rc' => [
             'deployment',
-            'release_integrity',
             'security_hardening',
             'migrations',
             'access_control',
@@ -98,7 +92,6 @@ return [
             'mail',
             'backup',
             'backup_verify',
-            'legacy',
             'legacy_media',
             'catalog_correlations',
             'catalog_ownership',
@@ -128,7 +121,6 @@ return [
         ],
         'stable' => [
             'deployment',
-            'release_integrity',
             'security_hardening',
             'migrations',
             'access_control',
@@ -137,7 +129,6 @@ return [
             'mail',
             'backup',
             'backup_verify',
-            'legacy',
             'legacy_media',
             'catalog_correlations',
             'catalog_ownership',
@@ -177,11 +168,6 @@ return [
     |
     */
     'checks' => [
-        'release_integrity' => [
-            'label' => 'Integritet release paketa',
-            'group' => 'Release hardening',
-            'command' => 'app:release-integrity',
-        ],
         'security_hardening' => [
             'label' => 'Bezbednosni hardening',
             'group' => 'Release hardening',
@@ -208,7 +194,6 @@ return [
             'group' => 'Platforma',
             'command' => 'app:deployment-check',
             'repair' => ['--repair' => true],
-            'strict' => ['--strict-legacy-grants' => true],
         ],
         'system_health' => [
             'label' => 'Zdravlje sistema',
@@ -236,12 +221,6 @@ return [
             'label' => 'Backup infrastruktura',
             'group' => 'Platforma',
             'command' => 'app:backup-doctor',
-        ],
-        'legacy' => [
-            'label' => 'Legacy read-only konekcija',
-            'group' => 'Platforma',
-            'command' => 'legacy:check',
-            'strict' => ['--strict-grants' => true],
         ],
         'legacy_media' => [
             'label' => 'Legacy medijski fajlovi',

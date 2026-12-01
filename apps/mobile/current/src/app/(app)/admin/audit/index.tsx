@@ -24,6 +24,7 @@ import {
 import { openAdminAuditExport } from '@/features/admin/audit-admin-export';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { useAuth } from '@/features/auth/auth-provider';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
 
 // MOBILE_V1_0_ADMIN_AUDIT_LIST_UX_REORGANIZATION_BATCH97
@@ -46,13 +47,6 @@ const PER_PAGE_OPTIONS: Array<{ value: string; label: string }> = [
 function trimmed(value: string): string | undefined {
   const normalized = value.trim();
   return normalized || undefined;
-}
-
-function formatDateTime(value: string | null): string {
-  if (!value) return 'Vreme nije dostupno';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('sr-RS');
 }
 
 function severityLabel(value: string): string {
@@ -411,7 +405,7 @@ function AuditEventCard({
         <Text style={styles.cardTitle}>{item.event_type || `Događaj #${item.id}`}</Text>
         <Text style={styles.severity}>{severityLabel(item.severity)}</Text>
       </View>
-      <Text style={styles.muted}>{formatDateTime(item.created_at)}</Text>
+      <Text style={styles.muted}>{formatDateTime(item.created_at, 'Vreme nije dostupno')}</Text>
       <Text style={styles.body}>
         {item.method ?? '-'} · {item.route_name ?? 'Ruta nije dostupna'}
       </Text>

@@ -30,15 +30,7 @@ final class OrderPayment extends Model
     }
 
     public function order(): BelongsTo { return $this->belongsTo(Order::class); }
-    public function afterSalesAction(): BelongsTo { return $this->belongsTo(AfterSalesAction::class); }
     public function receivableAllocations(): HasMany { return $this->hasMany(ReceivablePaymentAllocation::class, 'order_payment_id'); }
     public function submitter(): BelongsTo { return $this->belongsTo(User::class, 'submitted_by'); }
     public function verifier(): BelongsTo { return $this->belongsTo(User::class, 'verified_by'); }
-    public function rejector(): BelongsTo { return $this->belongsTo(User::class, 'rejected_by'); }
-    public function voider(): BelongsTo { return $this->belongsTo(User::class, 'voided_by'); }
-
-    public function signedAmount(): float
-    {
-        return (float) $this->amount_rsd * ($this->entry_type === 'refund' ? -1 : 1);
-    }
 }

@@ -115,9 +115,9 @@ final class OrdersModuleThreeFieldServiceTest extends TestCase
             self::assertSame(1, $this->countForms($forms, '/field-operations/'.$workOrder->id.'/on-site'));
             self::assertSame(1, $this->countForms($forms, '/field-operations/'.$workOrder->id.'/parts/reserve'));
             self::assertSame(1, $this->countForms($forms, '/field-operations/'.$workOrder->id.'/complete', 'enctype="multipart/form-data"'));
-            self::assertSame(1, $this->countForms($forms, '/field-operations/'.$workOrder->id.'/cancel', 'data-confirm="Otkazati radni nalog i povezanu postprodajnu radnju?"'));
+            self::assertSame(1, $this->countForms($forms, '/field-operations/'.$workOrder->id.'/cancel', 'data-confirm-message="Otkazati radni nalog i povezanu postprodajnu radnju?"'));
             self::assertSame(1, $this->countForms($forms, '/field-operations/'.$workOrder->id.'/parts/'.$lineId.'"', 'name="_method" value="DELETE"'));
-            self::assertStringContainsString('data-confirm="Ukloniti deo i osloboditi rezervaciju?"', $html);
+            self::assertStringContainsString('data-confirm-message="Ukloniti deo i osloboditi rezervaciju?"', $html);
             self::assertStringContainsString('aria-label="Ukloni deo Detalj deo sa radnog naloga '.$workOrder->work_order_number.'"', $html);
             self::assertStringContainsString('name="attachments[]"', $html);
             // Part line in the table: quantities with the Serbian number format.
@@ -274,14 +274,14 @@ final class OrdersModuleThreeFieldServiceTest extends TestCase
         foreach ($forms as $form) {
             self::assertStringContainsString('name="_token"', $form);
         }
-        self::assertSame(1, $this->countForms($forms, '/service-part-purchases/'.$purchase->id.'/cancel', 'data-confirm="Otkazati zahtev za nabavku '.$number.'?"'));
+        self::assertSame(1, $this->countForms($forms, '/service-part-purchases/'.$purchase->id.'/cancel', 'data-confirm-message="Otkazati zahtev za nabavku '.$number.'?"'));
 
         // Ordered: the receive form keeps its confirmation.
         $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/submit')->assertRedirect();
         $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/order')->assertRedirect();
         $ordered = $this->root((string) $this->actingAs($admin)->get('/admin/service-part-purchases/'.$purchase->id)->assertOk()->getContent());
         self::assertMatchesRegularExpression('/a1-pill a1-pill--info">Poručeno</', $ordered);
-        self::assertStringContainsString('data-confirm="Potvrditi prijem svih stavki na servisni lager?"', $ordered);
+        self::assertStringContainsString('data-confirm-message="Potvrditi prijem svih stavki na servisni lager?"', $ordered);
         self::assertSame(1, substr_count($ordered, 'a1-btn a1-btn--primary'));
 
         // Received: terminal, no transition forms and no danger zone, the pill says so.
@@ -317,7 +317,7 @@ final class OrdersModuleThreeFieldServiceTest extends TestCase
             self::assertStringContainsString('M3-TIM · Interna ekipa · 0 aktivnih naloga', $html);
             self::assertStringContainsString('aria-label="Deaktiviraj ekipu Ekipa Tri"', $html);
             self::assertStringNotContainsString('aria-label="Deaktiviraj ekipu Ugašena ekipa"', $html);
-            self::assertStringContainsString('data-confirm="Deaktivirati ekipu Ekipa Tri?"', $html);
+            self::assertStringContainsString('data-confirm-message="Deaktivirati ekipu Ekipa Tri?"', $html);
 
             $forms = $this->forms($html);
             foreach ($forms as $form) {

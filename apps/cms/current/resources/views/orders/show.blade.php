@@ -381,7 +381,7 @@
                             <textarea class="a1-textarea" id="oc-cancel-note" name="reason" rows="3" minlength="3" maxlength="1000" required @error('reason') aria-invalid="true" aria-describedby="oc-cancel-note-err" @enderror></textarea>
                             @error('reason')<p class="a1-error" id="oc-cancel-note-err">{{ $message }}</p>@enderror
                         </div>
-                        <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm="Otkazati porudžbinu i vratiti lager?">Otkaži porudžbinu</button></div>
+                        <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Otkazati porudžbinu i vratiti lager?">Otkaži porudžbinu</button></div>
                     </form>
                 </section>
             @endif

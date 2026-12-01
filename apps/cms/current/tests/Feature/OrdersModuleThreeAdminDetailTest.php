@@ -43,7 +43,7 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
 
         self::assertStringContainsString('data-order-detail-ready="1"', $root);
         self::assertSame(1, substr_count($root, '<h1 '));
-        self::assertStringContainsString('<h1 class="a1-title" id="od-title">ODM3-0001</h1>', $root);
+        self::assertStringContainsString('<h1 class="a1-title" id="od-title" title="ODM3-0001">ODM3-0001</h1>', $root);
         self::assertStringContainsString('aria-label="Nazad na vrh"', $html);
         self::assertSame(1, substr_count($root, 'a1-btn--primary'), 'exactly one primary action');
         // Nova porudžbina: glavna akcija je prava forma "Potvrdi porudžbinu" (token svežine + jedan korak), nikad "Preuzmi".
@@ -54,7 +54,7 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
         // Sekundarne akcije u kartici "Sledeći korak": ista potvrda (atribut form), otkazivanje sa obaveznim razlogom i potvrdom.
         self::assertStringContainsString('id="order-confirm"', $root);
         self::assertMatchesRegularExpression('~<textarea class="a1-textarea" id="od-confirm-note" name="note" form="order-confirm-form"~', $root);
-        self::assertMatchesRegularExpression('~<summary id="order-cancel">.*?<form method="post" action="[^"]+/admin/orders/'.$order->id.'/cancel".*?name="reason"[^>]*required.*?data-confirm="Otkazati porudžbinu ODM3-0001\?~s', $root);
+        self::assertMatchesRegularExpression('~<summary id="order-cancel">.*?<form method="post" action="[^"]+/admin/orders/'.$order->id.'/cancel".*?name="reason"[^>]*required.*?data-confirm-message="Otkazati porudžbinu ODM3-0001\?~s', $root);
         self::assertStringContainsString('href="#order-cancel">Otkaži porudžbinu</a>', $root);
         self::assertStringContainsString('Porudžbina čeka potvrdu', $root);
 
@@ -120,8 +120,8 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
         self::assertStringContainsString('data-courier-field', $root);
         self::assertStringContainsString('data-tracking-field', $root);
         self::assertMatchesRegularExpression('~name="tracking_number"[^>]*required~', $root);
-        self::assertStringContainsString('data-confirm="Potvrditi da je pošiljka poslata? Ovo ne potvrđuje isporuku niti naplatu."', $root);
-        self::assertStringContainsString('data-confirm="Potvrditi isporuku? Račun se izdaje automatski, a garancija teče od datuma isporuke."', $root);
+        self::assertStringContainsString('data-confirm-message="Potvrditi da je pošiljka poslata? Ovo ne potvrđuje isporuku niti naplatu."', $root);
+        self::assertStringContainsString('data-confirm-message="Potvrditi isporuku? Račun se izdaje automatski, a garancija teče od datuma isporuke."', $root);
         // Naplata nije uslov isporuke: dugme je ponuđeno i za neplaćenu uplatu na račun, a uz njega je prečica ka uplati.
         self::assertStringContainsString('data-delivery-payment-shortcut', $root);
         self::assertStringContainsString('Uplata nije uslov isporuke.', $root);
@@ -146,7 +146,7 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
 
         // Positive controls: both roles got the full page, the buyer card and the one-step confirm.
         foreach ([$asSuper, $asAdmin] as $page) {
-            self::assertStringContainsString('<h1 class="a1-title" id="od-title">ODM3-0004</h1>', $page);
+            self::assertStringContainsString('<h1 class="a1-title" id="od-title" title="ODM3-0004">ODM3-0004</h1>', $page);
             self::assertStringContainsString('id="order-workspace-customer"', $page);
             self::assertStringContainsString('id="order-confirm-form"', $page);
             self::assertSame(1, substr_count($page, 'a1-btn--primary'));
@@ -177,16 +177,16 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
         $openRoot = $this->root((string) $this->actingAs($super)->get('/admin/orders/'.$open->id)->assertOk()->getContent());
         $closedRoot = $this->root((string) $this->actingAs($super)->get('/admin/orders/'.$closed->id)->assertOk()->getContent());
 
-        self::assertStringContainsString('<h1 class="a1-title" id="od-title">ODM3-0005</h1>', $openRoot);
+        self::assertStringContainsString('<h1 class="a1-title" id="od-title" title="ODM3-0005">ODM3-0005</h1>', $openRoot);
         self::assertStringNotContainsString('id="order-workspace-danger"', $openRoot);
         self::assertStringNotContainsString('data-order-archive-workspace', $openRoot);
 
-        self::assertStringContainsString('<h1 class="a1-title" id="od-title">ODM3-0006</h1>', $closedRoot);
+        self::assertStringContainsString('<h1 class="a1-title" id="od-title" title="ODM3-0006">ODM3-0006</h1>', $closedRoot);
         self::assertStringContainsString('id="order-workspace-danger"', $closedRoot);
         self::assertStringContainsString('Opasne radnje', $closedRoot);
         self::assertStringContainsString('data-order-archive-workspace', $closedRoot);
         self::assertMatchesRegularExpression('~<form method="post" action="[^"]+/admin/orders/'.$closed->id.'/archive" class="a1-form"~', $closedRoot);
-        self::assertStringContainsString('class="a1-btn a1-btn--danger" type="submit" data-confirm="Arhivirati porudžbinu ODM3-0006?', $closedRoot);
+        self::assertStringContainsString('class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Arhivirati porudžbinu ODM3-0006?', $closedRoot);
         self::assertMatchesRegularExpression('~a1-pill a1-pill--danger">Otkazana</span>~', $closedRoot);
         // A cancelled order has no forward step: the single primary action points at the history.
         self::assertSame(1, substr_count($closedRoot, 'a1-btn--primary'));

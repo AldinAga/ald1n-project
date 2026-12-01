@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { fetch as expoFetch } from 'expo/fetch';
 import { tokenStore } from '@/lib/storage';
@@ -5,6 +6,7 @@ import type { ApiErrorEnvelope } from '@/types/api';
 
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL ?? Constants.expoConfig?.extra?.apiUrl;
 export const API_URL = String(configuredUrl ?? '').replace(/\/+$/, '');
+const MOBILE_CLIENT = `ald1n-mobile/${Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.0'}`;
 
 let unauthorizedHandler: (() => void | Promise<void>) | null = null;
 
@@ -57,7 +59,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const token = options.auth === false ? null : await tokenStore.get();
     const headers = new Headers(options.headers);
     headers.set('Accept', 'application/json');
-    headers.set('X-Mobile-Client', 'ald1n-mobile/0.4.0');
+    headers.set('X-Mobile-Client', MOBILE_CLIENT);
     if (token) headers.set('Authorization', `Bearer ${token}`);
 
     let requestBody: RequestInit['body'];
@@ -130,7 +132,7 @@ export async function apiExpoMultipartRequest<T>
     const token = await tokenStore.get();
     const headers = new Headers();
     headers.set('Accept', 'application/json');
-    headers.set('X-Mobile-Client', 'ald1n-mobile/0.4.0');
+    headers.set('X-Mobile-Client', MOBILE_CLIENT);
     if (token) headers.set('Authorization', 'Bearer ' + token);
 
     const response = await expoFetch(API_URL + '/' + path.replace(/^\//, ''), {
@@ -195,7 +197,7 @@ export async function apiDownload(path: string, timeoutMs = 30_000): Promise<Api
     const token = await tokenStore.get();
     const headers = new Headers();
     headers.set('Accept', 'application/octet-stream');
-    headers.set('X-Mobile-Client', 'ald1n-mobile/0.4.0');
+    headers.set('X-Mobile-Client', MOBILE_CLIENT);
     if (token) headers.set('Authorization', `Bearer ${token}`);
 
     const downloadPath = API_URL.endsWith('/api/v1') ? path.replace(/^\/api\/v1\//, '') : path;

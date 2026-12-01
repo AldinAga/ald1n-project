@@ -32,6 +32,7 @@
     <div class="a1-grid a1-grid--kpi">
         <div class="a1-kpi"><p class="a1-kpi__label">Nisu dospele · {{ $summary['not_due_count'] }}</p><p class="a1-kpi__value">{{ $eur($summary['not_due_eur']) }} <span class="a1-kpi__unit">EUR</span></p></div>
         @if((float)$summary['owed_eur'] > 0)<div class="a1-kpi"><p class="a1-kpi__label">Zaduženja posle isplate</p><p class="a1-kpi__value">{{ $eur($summary['owed_eur']) }} <span class="a1-kpi__unit">EUR</span></p></div>@endif
+        @if((float)$summary['credit_eur'] > 0)<div class="a1-kpi"><p class="a1-kpi__label">Krediti agentima</p><p class="a1-kpi__value">{{ $eur($summary['credit_eur']) }} <span class="a1-kpi__unit">EUR</span></p></div>@endif
         <div class="a1-kpi"><p class="a1-kpi__label">Za isplatu · {{ $summary['approved_count'] }}</p><p class="a1-kpi__value">{{ $eur($summary['approved_eur']) }} <span class="a1-kpi__unit">EUR</span></p></div>
         <div class="a1-kpi"><p class="a1-kpi__label">Isplaćeno · {{ $summary['paid_count'] }}</p><p class="a1-kpi__value">{{ $eur($summary['paid_eur']) }} <span class="a1-kpi__unit">EUR</span></p></div>
         <div class="a1-kpi"><p class="a1-kpi__label">Stornirano · {{ $summary['cancelled_count'] }}</p><p class="a1-kpi__value">{{ $eur($summary['cancelled_eur']) }} <span class="a1-kpi__unit">EUR</span></p></div>
@@ -60,7 +61,7 @@
             <form method="post" action="{{ route('admin.commissions.default-percent') }}" class="a1-form" data-disable-on-submit>@csrf
                 <label class="a1-field"><span class="a1-label">Procenat (0–100) od vrednosti artikla po komadu</span><input class="a1-input" name="percent" inputmode="decimal" value="{{ app(\App\Services\SettingsService::class)->get('commission_default_percent', '10') }}" required></label>
                 <p class="a1-help">Važi za nove porudžbine. Postojeće provizije se ne preračunavaju. Ručni iznos po artiklu ostaje.</p>
-                <div><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit" data-confirm="Promeniti podrazumevanu stopu provizije za nove porudžbine?">Sačuvaj stopu</button></div>
+                <div><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit" data-confirm-message="Promeniti podrazumevanu stopu provizije za nove porudžbine?">Sačuvaj stopu</button></div>
             </form>
         </div>
     </section>
@@ -78,8 +79,8 @@
                         <strong>{{ $debit->commission?->order?->order_number }} · {{ $debit->commission?->user?->displayName() }} · {{ $eur($debit->amount_eur) }} EUR</strong>
                         <span class="a1-help">{{ $debit->reason }}</span>
                         <div class="a1-rowact">
-                            <form method="post" action="{{ route('admin.commissions.debits.confirm',$debit) }}" class="a1-rowact__form">@csrf<x-icon-action-pill tone="ok" label="Potvrdi zaduženje" data-confirm="Potvrditi zaduženje od {{ $eur($debit->amount_eur) }} EUR?" /></form>
-                            <form method="post" action="{{ route('admin.commissions.debits.reject',$debit) }}" class="a1-rowact__form">@csrf<label class="a1-sr" for="cm-reject-{{ $debit->id }}">Razlog odbijanja</label><input class="a1-input a1-rowact__reason" id="cm-reject-{{ $debit->id }}" name="note" maxlength="500" placeholder="Razlog" title="Razlog odbijanja (obavezan)" required><x-icon-action-pill tone="danger" label="Odbij predlog zaduženja" data-confirm="Odbiti predlog zaduženja?" /></form>
+                            <form method="post" action="{{ route('admin.commissions.debits.confirm',$debit) }}" class="a1-rowact__form">@csrf<x-icon-action-pill tone="ok" label="Potvrdi zaduženje" data-confirm-message="Potvrditi zaduženje od {{ $eur($debit->amount_eur) }} EUR?" /></form>
+                            <form method="post" action="{{ route('admin.commissions.debits.reject',$debit) }}" class="a1-rowact__form">@csrf<label class="a1-sr" for="cm-reject-{{ $debit->id }}">Razlog odbijanja</label><input class="a1-input a1-rowact__reason" id="cm-reject-{{ $debit->id }}" name="note" maxlength="500" placeholder="Razlog" title="Razlog odbijanja (obavezan)" required><x-icon-action-pill tone="danger" label="Odbij predlog zaduženja" data-confirm-message="Odbiti predlog zaduženja?" /></form>
                         </div>
                     </div>
                 </li>
@@ -101,10 +102,20 @@
             <div class="a1-field"><label class="a1-label" for="cm-bulk-ref">Referenca</label><input class="a1-input" id="cm-bulk-ref" name="payment_reference" form="bulkPayForm" maxlength="190" placeholder="Broj naloga ili interne evidencije"></div>
             <div class="a1-field"><label class="a1-label" for="cm-bulk-note">Napomena</label><input class="a1-input" id="cm-bulk-note" name="note" form="bulkPayForm" maxlength="1000" placeholder="Opciona napomena uz isplatu"></div>
         </div>
-        <div><button class="a1-btn a1-btn--primary" form="bulkPayForm" type="submit" data-confirm="Označiti izabrane provizije za isplatu kao isplaćene? Otvorena zaduženja se oduzimaju od iznosa.">Označi kao isplaćene</button></div>
+        <div><button class="a1-btn a1-btn--primary" form="bulkPayForm" type="submit" data-confirm-message="Označiti izabrane provizije za isplatu kao isplaćene? Otvorena zaduženja se oduzimaju od iznosa.">Označi kao isplaćene</button></div>
     </section>
     @else
     <p class="a1-help">Isplatu provizija radi samo SuperAdministrator. Ovde vidiš provizije svojih porudžbina i možeš da ih storniraš dok nisu isplaćene.</p>
+    @endif
+
+    @if($isSuper)
+    <form class="a1-filters" method="get" action="{{ route('admin.commissions.statement.pdf') }}" target="_blank" aria-label="Mesečni PDF obračun">
+        <div class="a1-filters__fields">
+            <div class="a1-field"><label class="a1-label" for="cm-st-user">SubAgent</label><select class="a1-select" id="cm-st-user" name="user_id" required><option value="">Izaberi</option>@foreach($users as $agent)<option value="{{ $agent->id }}">{{ $agent->displayName() }}</option>@endforeach</select></div>
+            <div class="a1-field"><label class="a1-label" for="cm-st-month">Mesec obračuna</label><input class="a1-input" id="cm-st-month" type="month" name="month" value="{{ now()->format('Y-m') }}" required></div>
+        </div>
+        <div class="a1-filters__actions"><button class="a1-btn" type="submit"><x-icon name="file-text" :size="18" :shell="true" /> PDF obračun</button></div>
+    </form>
     @endif
 
     @if($isSuper && $commissions->isNotEmpty())
@@ -127,7 +138,7 @@
                 <td data-label="Odgovorno lice">{{ $row->order?->supplier_name_snapshot ?: $row->order?->supplier?->displayName() ?: '—' }}</td>
                 <td class="a1-table__num" data-label="Iznos"><strong>{{ $eur($row->total_eur) }} EUR</strong></td>
                 <td data-label="Status"><span class="a1-pill a1-pill--{{ $statePill[$check['state']] }}">{{ $check['state_label'] }}</span><span class="a1-table__sub">{{ $check['reason'] }}</span>@if($row->status_note)<span class="a1-table__sub">{{ $row->status_note }}</span>@endif</td>
-                <td data-label="Isplata">@if($row->status==='paid')<strong>{{ $paymentLabels[$row->payment_method] ?? $row->payment_method ?? '—' }}</strong><span class="a1-table__sub">{{ $row->payment_reference ?: $row->paymentBatch?->batch_number }}</span>@else—@endif</td>
+                <td data-label="Isplata">@if($row->status==='paid')<strong>{{ $paymentLabels[$row->payment_method] ?? $row->payment_method ?? '—' }}</strong><span class="a1-table__sub">{{ $row->payment_reference ?: $row->paymentBatch?->batch_number }}</span>@if($isSuper && $row->payment_batch_id)<a class="a1-link a1-link--inline" target="_blank" rel="noopener" href="{{ route('admin.commissions.payout.pdf', ['batch' => $row->payment_batch_id, 'user_id' => $row->user_id]) }}">PDF potvrda</a>@endif @else—@endif</td>
                 <td data-label="Datum">{{ $row->status_updated_at?->format('d.m.Y H:i') ?: $row->created_at?->format('d.m.Y H:i') }}</td>
                 <td class="a1-table__actions"><button class="a1-btn a1-btn--sm" type="button" data-process-open="process-{{ $row->id }}" aria-label="Obradi proviziju {{ $row->order?->order_number }}">Obradi</button></td>
             </tr>
@@ -153,7 +164,7 @@
                 <label class="a1-field"><span class="a1-label">Način isplate</span><select class="a1-select" name="payment_method" required>@foreach($paymentLabels as $value=>$label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></label>
                 <label class="a1-field"><span class="a1-label">Referenca</span><input class="a1-input" name="payment_reference" maxlength="190"></label>
                 <label class="a1-field"><span class="a1-label">Napomena</span><input class="a1-input" name="note" maxlength="1000"></label>
-                <div><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit" data-confirm="Isplatiti {{ $eur($row->total_eur) }} EUR (bruto)? Otvorena zaduženja korisnika se oduzimaju.">Isplati</button></div>
+                <div><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit" data-confirm-message="Isplatiti {{ $eur($row->total_eur) }} EUR (bruto)? Otvorena zaduženja korisnika se oduzimaju.">Isplati</button></div>
             </form>
             @endif
             @if($row->status==='cancelled' && $isSuper)
@@ -165,14 +176,36 @@
             @if(in_array($row->status,['pending','approved'],true))
             <form method="post" action="{{ route('admin.commissions.transition',$row) }}" class="a1-form">@csrf @method('PATCH')<input type="hidden" name="status" value="cancelled">
                 <label class="a1-field"><span class="a1-label">Razlog storniranja<span class="a1-req" aria-hidden="true">*</span></span><textarea class="a1-textarea" name="note" rows="2" maxlength="1000" required></textarea></label>
-                <div><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm="Stornirati proviziju?">Storniraj</button></div>
+                <div><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm-message="Stornirati proviziju?">Storniraj</button></div>
             </form>
             @endif
             @if($hasAdj && in_array($row->status,['pending','approved'],true) || ($hasAdj && $row->status==='paid' && $isSuper))
             <div><button class="a1-btn a1-btn--danger a1-btn--sm" type="button" data-reverse-open="reverse-{{ $row->id }}">Storniraj proviziju</button></div>
             @endif
             @php $adjustments = $hasAdj ? $row->adjustments : collect(); @endphp
-            @foreach($adjustments->where('status','!=','rejected') as $adj)<p class="a1-help">{{ $adj->kind==='debit' ? ($adj->status==='proposed' ? 'Predlog zaduženja' : 'Zaduženje') : 'Storno' }} -{{ $eur($adj->amount_eur) }} EUR · {{ $adj->reason }}</p>@endforeach
+            @foreach($adjustments->where('status','!=','rejected') as $adj)
+                @php
+                    $adjustmentLabel = match ($adj->kind) {
+                        'credit' => $adj->status === \App\Models\CommissionAdjustment::CREDIT_SETTLED ? 'Isplaćen kredit agentu' : 'Kredit agentu',
+                        'debit' => $adj->status === 'proposed' ? 'Predlog zaduženja' : 'Zaduženje',
+                        default => 'Storno',
+                    };
+                @endphp
+                <p class="a1-help">{{ $adjustmentLabel }} {{ $adj->kind === 'credit' ? '+' : '-' }}{{ $eur($adj->amount_eur) }} EUR · {{ $adj->reason }}</p>
+                @if($isSuper && $adj->kind === 'credit' && $adj->status === 'confirmed' && \App\Support\CommissionMoney::cents($adj->amount_eur) > 0)
+                    <form method="post" action="{{ route('admin.commissions.credits.settle', $adj) }}" class="a1-form"
+                          data-confirm-message="Evidentirati da je kredit od {{ $eur($adj->amount_eur) }} EUR isplaćen?">
+                        @csrf
+                        <input type="hidden" name="amount_eur" value="{{ $adj->amount_eur }}">
+                        <label class="a1-field">
+                            <span class="a1-label">Napomena o isplati (opciono)</span>
+                            <input class="a1-input" name="note" maxlength="500">
+                        </label>
+                        <div><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit"
+                                     aria-label="Kredit isplaćen, {{ $eur($adj->amount_eur) }} EUR, kredit broj {{ $adj->id }}">Kredit isplaćen</button></div>
+                    </form>
+                @endif
+            @endforeach
             <details class="a1-acc"><summary>Istorija</summary>
                 <div class="a1-acc__body">
                     <ul class="a1-timeline">
@@ -203,7 +236,7 @@
                     <select class="a1-select" name="order_item_id"><option value="">Bez artikla</option>@foreach($row->order?->items ?? [] as $item)<option value="{{ $item->id }}">{{ $item->product_name ?? 'Artikal' }} · količina {{ $item->quantity }}</option>@endforeach</select></label>
                 <label class="a1-field"><span class="a1-label">Vraćena količina</span><input class="a1-input" type="number" name="quantity" min="1" value="1"></label>
             </div>
-            <div class="a1-dialog__foot"><button class="a1-btn a1-btn--quiet" type="button" data-reverse-close>Otkaži</button><button class="a1-btn a1-btn--danger" type="submit" data-confirm="Stornirati proviziju? Radnja se ne poništava.">Storniraj</button></div>
+            <div class="a1-dialog__foot"><button class="a1-btn a1-btn--quiet" type="button" data-reverse-close>Otkaži</button><button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Stornirati proviziju? Radnja se ne poništava.">Storniraj</button></div>
         </form>
     </dialog>
     @endif
@@ -236,7 +269,10 @@
         button.addEventListener('click', () => openDialog(button.dataset.reverseOpen, button.closest('dialog')));
     });
     document.querySelectorAll('form[data-disable-on-submit]').forEach((form) => {
-        form.addEventListener('submit', () => form.querySelectorAll('[type="submit"]').forEach((b) => { b.disabled = true; }));
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
+            form.querySelectorAll('[type="submit"]').forEach((b) => { b.disabled = true; });
+        });
     });
     document.querySelectorAll('[data-reverse-close], [data-dialog-close]').forEach((button) => {
         button.addEventListener('click', () => button.closest('dialog')?.close());

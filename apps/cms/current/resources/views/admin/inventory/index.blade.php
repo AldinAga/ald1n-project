@@ -130,7 +130,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="a1-g5-submit"><button class="a1-btn a1-btn--primary" type="submit" data-confirm="Proknjižiti izabrani ulaz robe?">Proknjiži ulaz</button></div>
+                    <div class="a1-g5-submit"><button class="a1-btn a1-btn--primary" type="submit" data-confirm-message="Proknjižiti izabrani ulaz robe?">Proknjiži ulaz</button></div>
                 </form>
             </section>
             @endcan
@@ -177,7 +177,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="a1-g5-submit"><button class="a1-btn a1-btn--primary" type="submit" data-confirm="Zaključiti popis i uskladiti lager?">Zaključi popis</button></div>
+                    <div class="a1-g5-submit"><button class="a1-btn a1-btn--primary" type="submit" data-confirm-message="Zaključiti popis i uskladiti lager?">Zaključi popis</button></div>
                 </form>
             </section>
             @endcan

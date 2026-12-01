@@ -71,16 +71,6 @@ final class SpecificationField extends Model
             || str_contains($needle, 'hdd');
     }
 
-    public function storageSourceField(): BelongsTo
-    {
-        return $this->belongsTo(self::class, 'storage_source_field_id');
-    }
-
-    public function storageTotalFields(): HasMany
-    {
-        return $this->hasMany(self::class, 'storage_source_field_id');
-    }
-
     public function productTypes(): BelongsToMany
     {
         return $this->belongsToMany(ProductType::class, 'product_type_fields', 'field_id', 'product_type_id')->withPivot(['is_required', 'is_filterable', 'show_in_summary', 'sort_order', 'default_value', 'default_detail', 'completeness_weight', 'include_in_name']);
@@ -89,11 +79,6 @@ final class SpecificationField extends Model
     public function parentField(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_field_id');
-    }
-
-    public function childFields(): HasMany
-    {
-        return $this->hasMany(self::class, 'parent_field_id');
     }
 
     public function options(): HasMany

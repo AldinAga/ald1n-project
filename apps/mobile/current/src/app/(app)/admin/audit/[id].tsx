@@ -14,14 +14,8 @@ import {
 } from '@/features/admin/audit-admin-api';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { useAuth } from '@/features/auth/auth-provider';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
-
-function formatDateTime(value: string | null): string {
-  if (!value) return 'Vreme nije dostupno';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('sr-RS');
-}
 
 function displayContext(value: AdminAuditContextValue): string {
   if (value === null) return 'Nema dodatnog sanitizovanog konteksta.';
@@ -84,7 +78,7 @@ export default function AdminAuditDetailScreen() {
       <Card style={styles.card}>
         <DetailRow label="ID" value={String(item.id)} styles={styles} />
         <DetailRow label="Nivo" value={item.severity || '-'} styles={styles} />
-        <DetailRow label="Datum" value={formatDateTime(item.created_at)} styles={styles} />
+        <DetailRow label="Datum" value={formatDateTime(item.created_at, 'Vreme nije dostupno')} styles={styles} />
         <DetailRow label="Korisnik" value={item.user?.name ?? 'Gost / sistem'} styles={styles} />
         <DetailRow label="Username" value={item.user?.username ?? '-'} styles={styles} />
         <DetailRow label="Metod" value={item.method ?? '-'} styles={styles} />

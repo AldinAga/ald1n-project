@@ -1,7 +1,8 @@
 // Pure save flow for product photos (no React Native or Expo imports, so the release25 test
 // can run it against fakes). The Expo wiring lives in product-image-download.ts.
 
-export type SaveFolderFile = { write(bytes: Uint8Array): void; delete(): void };
+// expo-file-system 58 File.write() returns a Promise; it is awaited before counting a save.
+export type SaveFolderFile = { write(bytes: Uint8Array): Promise<void> | void; delete(): void };
 
 export type SaveFolder = { uri: string; createFile(name: string, mimeType: string): SaveFolderFile };
 
@@ -91,7 +92,7 @@ export async function runProductImageSave<I>(inputs: I[], deps: SaveFlowDeps<I>)
         }
       }
       try {
-        target.write(original.bytes);
+        await target.write(original.bytes);
         result.saved += 1;
       } catch {
         // Disk full or I/O error: the folder is fine, only drop the partial 0 B file.

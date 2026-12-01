@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\LegacyReadOnlyGuard;
 use App\Services\MailRuntimeConfigurator;
 use App\Services\TurnstileService;
 use Database\Seeders\CoreAccessSeeder;
@@ -12,7 +11,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use LogicException;
 use Throwable;
 
 final class DeploymentCheckCommand extends Command
@@ -226,11 +224,11 @@ final class DeploymentCheckCommand extends Command
 
     protected $signature = 'app:deployment-check
         {--repair : Pokreni migracije i CoreAccessSeeder pre provere}
-        {--strict-legacy-grants : Tretiraj šire legacy DB grantove kao FAIL umesto WARN}';
+        {--strict-legacy-grants : Zastarelo, ignoriše se (stari config/release.php ga još prosleđuje)}';
 
     protected $description = 'Proveri i po potrebi bezbedno popravi produkcionu konfiguraciju za cms.ald1n.com';
 
-    public function handle(LegacyReadOnlyGuard $legacyGuard, TurnstileService $turnstile): int
+    public function handle(TurnstileService $turnstile): int
     {
         $repairFailed = false;
         if ($this->option('repair')) {
@@ -265,7 +263,6 @@ final class DeploymentCheckCommand extends Command
             'compiled view directory writable' => $this->directoryIsWritable(storage_path('framework/views')),
             'log directory writable' => $this->directoryIsWritable(storage_path('logs')),
             'public storage link' => is_link(public_path('storage')) || is_dir(public_path('storage')),
-            'legacy database defined' => (string) config('database.connections.legacy.database') === 'icaffeco_cms',
             'target database defined' => (string) config('database.connections.mysql.database') === 'icaffeco_lrvl',
             'mail transport' => in_array((string) config('mail.default'), ['smtp', 'sendmail'], true),
             'mail from address' => filter_var((string) config('mail.from.address'), FILTER_VALIDATE_EMAIL) !== false,
@@ -350,36 +347,6 @@ final class DeploymentCheckCommand extends Command
             $this->warn('Laravel DB provera: '.$exception->getMessage());
         }
 
-        $legacyGrantWarnings = [];
-        try {
-            $legacy = DB::connection('legacy');
-            $legacy->getPdo();
-            $checks['legacy database'] = true;
-
-            $checks['legacy session read-only'] = $this->legacySessionIsReadOnly($legacy);
-            $checks['legacy SQL guard'] = $this->legacyMutationGuardIsActive($legacy);
-
-            $grants = array_map(
-                static fn ($row): string => (string) array_values((array) $row)[0],
-                $legacy->select('SHOW GRANTS FOR CURRENT_USER()'),
-            );
-            $legacyGrantWarnings = $legacyGuard->grantViolations($grants);
-            if ($this->option('strict-legacy-grants')) {
-                $checks['legacy grants least privilege'] = $legacyGrantWarnings === [];
-            }
-        } catch (Throwable $exception) {
-            $checks['legacy database'] = false;
-            $checks['legacy session read-only'] = false;
-            $checks['legacy SQL guard'] = false;
-            if ($this->option('strict-legacy-grants')) {
-                $checks['legacy grants least privilege'] = false;
-            }
-            $this->warn('Legacy DB provera: '.$exception->getMessage());
-        }
-
-        $checks['separate databases'] = (string) config('database.connections.mysql.database') !== ''
-            && (string) config('database.connections.mysql.database') !== (string) config('database.connections.legacy.database');
-
         $failed = $repairFailed;
         foreach ($checks as $label => $ok) {
             $this->line(($ok ? '<fg=green>PASS</>' : '<fg=red>FAIL</>').' '.$label);
@@ -413,16 +380,6 @@ final class DeploymentCheckCommand extends Command
             $this->newLine();
             $this->warn('Nedostaju sistemske dozvole: '.implode(', ', $missingPermissions));
             $this->line('Pokreni: php artisan app:deployment-check --repair');
-        }
-
-        if ($legacyGrantWarnings !== [] && !$this->option('strict-legacy-grants')) {
-            $this->newLine();
-            $this->warn('Legacy nalog ima šire DB grantove od preporučenih SELECT/SHOW VIEW prava.');
-            $this->line('Runtime ostaje blokiran kroz read-only session i SQL guard, zato ovo nije deployment FAIL.');
-            foreach ($legacyGrantWarnings as $warning) {
-                $this->line('  - '.$warning);
-            }
-            $this->line('Za strogu least-privilege proveru: php artisan app:deployment-check --strict-legacy-grants');
         }
 
         return $failed ? self::FAILURE : self::SUCCESS;
@@ -555,36 +512,6 @@ final class DeploymentCheckCommand extends Command
 
         $this->error('Popravka nije kompletna. Pročitaj migracioni/seeder izlaz iznad; aplikacija ostaje u bezbednom fallback režimu umesto da dashboard vrati 500.');
         return false;
-    }
-
-    private function legacySessionIsReadOnly($connection): bool
-    {
-        foreach (['transaction_read_only', 'tx_read_only'] as $variable) {
-            try {
-                $row = $connection->selectOne('SELECT @@SESSION.'.$variable.' AS read_only_value');
-                if ($row !== null) {
-                    return (int) ($row->read_only_value ?? 0) === 1;
-                }
-            } catch (Throwable) {
-                // MySQL i MariaDB koriste različite nazive promenljive.
-            }
-        }
-
-        return false;
-    }
-
-    private function legacyMutationGuardIsActive($connection): bool
-    {
-        try {
-            // Promena session promenljive nema uticaj na podatke. Ako beforeExecuting
-            // guard radi, naredba mora biti blokirana pre slanja MySQL serveru.
-            $connection->statement('SET @ald1n_legacy_guard_probe = 1');
-            return false;
-        } catch (LogicException) {
-            return true;
-        } catch (Throwable) {
-            return false;
-        }
     }
 
     private function deliveryNoteTypeSupported(): bool

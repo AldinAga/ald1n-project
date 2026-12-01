@@ -50,7 +50,7 @@
                     <td class="a1-table__actions">
                         <form method="post" action="{{ route('admin.products.restore', $product) }}" class="a1-ol-inline">
                             @csrf
-                            <button class="a1-btn a1-btn--sm" type="submit" data-confirm="Opozvati arhiviranje artikla {{ $product->sku }} iz arhive?">Opozovi Arhiviranje</button>
+                            <button class="a1-btn a1-btn--sm" type="submit" data-confirm-message="Opozvati arhiviranje artikla {{ $product->sku }} iz arhive?">Opozovi Arhiviranje</button>
                         </form>
                         <a class="a1-btn a1-btn--sm" href="{{ route('admin.products.edit', $product) }}" aria-label="Upravljaj artiklom {{ $product->sku }}">Upravljaj</a>
                     </td>
