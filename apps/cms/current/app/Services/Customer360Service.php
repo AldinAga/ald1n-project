@@ -25,9 +25,9 @@ final class Customer360Service
     private const UNLINKED_BUYERS_MAX_LIMIT = 100;
 
     /** @return array{summary:array<string,int|float|string|null>,timeline:array<int,array<string,mixed>>,crm_notes:array<int,array<string,mixed>>} */
-    public function build(User $customer): array
+    public function build(User $customer, User $actor): array
     {
-        $commercialOrders = $this->commercialOrders($customer);
+        $commercialOrders = $this->commercialOrders($customer, $actor);
         $ordersCount = (int) (clone $commercialOrders)->count();
         $lifetimeRevenue = (float) (clone $commercialOrders)->sum('subtotal_rsd');
         $outstanding = (float) ((clone $commercialOrders)
@@ -42,12 +42,12 @@ final class Customer360Service
                 'average_order_value_rsd' => $ordersCount > 0 ? $lifetimeRevenue / $ordersCount : 0.0,
                 'outstanding_rsd' => $outstanding,
                 'last_purchase_at' => $this->timestamp($lastPurchase),
-                'active_after_sales_count' => $this->activeAfterSalesCount($customer),
-                'active_warranties_count' => $this->activeWarrantiesCount($customer),
+                'active_after_sales_count' => $this->activeAfterSalesCount($customer, $actor),
+                'active_warranties_count' => $this->activeWarrantiesCount($customer, $actor),
                 'open_conversations_count' => $this->openConversationsCount($customer),
                 'unread_staff_messages_count' => $this->unreadStaffMessagesCount($customer),
             ],
-            'timeline' => $this->timeline($customer),
+            'timeline' => $this->timeline($customer, $actor),
             'crm_notes' => $this->crmNotes($customer),
         ];
     }
@@ -58,7 +58,7 @@ final class Customer360Service
         $limit = max(1, min($limit, self::UNLINKED_BUYERS_MAX_LIMIT));
         $emailColumn = Schema::hasColumn('orders', 'shipping_email') ? 'shipping_email' : null;
 
-        $query = app(OrderAccessService::class)->applyManagedScope(Order::query()->operational()->whereNull('user_id'), $actor);
+        $query = $this->managed(Order::query()->operational()->whereNull('user_id'), $actor);
         $search = trim($search);
         if ($search !== '') {
             $query->where(static function (Builder $orders) use ($search, $emailColumn): void {
@@ -90,18 +90,24 @@ final class Customer360Service
             ]);
     }
 
-    private function commercialOrders(User $customer): Builder
+    /** Opseg dobavljača: Administrator vidi samo porudžbine kojima je dobavljač, SuperAdministrator sve. */
+    private function managed(Builder $orders, User $actor): Builder
     {
-        return Order::query()
+        return app(OrderAccessService::class)->applyManagedScope($orders, $actor);
+    }
+
+    private function commercialOrders(User $customer, User $actor): Builder
+    {
+        return $this->managed(Order::query(), $actor)
             ->operational()
             ->where('user_id', $customer->id)
             ->where('status', '!=', 'cancelled');
     }
 
-    private function activeAfterSalesCount(User $customer): int
+    private function activeAfterSalesCount(User $customer, User $actor): int
     {
-        return $this->safeCount('after_sales_cases', static fn (): int => AfterSalesCase::query()
-            ->whereHas('order', static fn (Builder $orders): Builder => $orders
+        return $this->safeCount('after_sales_cases', fn (): int => AfterSalesCase::query()
+            ->whereHas('order', fn (Builder $orders): Builder => $this->managed($orders, $actor)
                 ->operational()
                 ->where('user_id', $customer->id)
                 ->where('status', '!=', 'cancelled'))
@@ -109,11 +115,11 @@ final class Customer360Service
             ->count());
     }
 
-    private function activeWarrantiesCount(User $customer): int
+    private function activeWarrantiesCount(User $customer, User $actor): int
     {
-        return $this->safeCount('product_warranties', static fn (): int => ProductWarranty::query()
+        return $this->safeCount('product_warranties', fn (): int => ProductWarranty::query()
             ->ownedByOrderCustomer((int) $customer->id)
-            ->whereHas('order', static fn (Builder $orders): Builder => $orders
+            ->whereHas('order', fn (Builder $orders): Builder => $this->managed($orders, $actor)
                 ->operational()
                 ->where('status', '!=', 'cancelled'))
             ->where('status', 'active')
@@ -175,12 +181,12 @@ final class Customer360Service
     }
 
     /** @return array<int,array<string,mixed>> */
-    private function timeline(User $customer): array
+    private function timeline(User $customer, User $actor): array
     {
         $events = collect();
 
         try {
-            $this->commercialOrders($customer)->latest('created_at')->limit(self::TIMELINE_LIMIT)->get()
+            $this->commercialOrders($customer, $actor)->latest('created_at')->limit(self::TIMELINE_LIMIT)->get()
                 ->each(function (Order $order) use ($events): void {
                     $events->push($this->event(
                         'order',
@@ -199,6 +205,7 @@ final class Customer360Service
                     ->where(static function (Builder $links) use ($customer): void {
                         $links->where('to_user_id', $customer->id)->orWhere('from_user_id', $customer->id);
                     })
+                    ->whereHas('order', fn (Builder $orders): Builder => $this->managed($orders, $actor))
                     ->with(['order:id,order_number', 'actor:id,first_name,last_name,username'])
                     ->latest('created_at')
                     ->limit(self::TIMELINE_LIMIT)
@@ -242,7 +249,7 @@ final class Customer360Service
         if (Schema::hasTable('after_sales_cases')) {
             try {
                 AfterSalesCase::query()
-                    ->whereHas('order', static fn (Builder $orders): Builder => $orders->operational()->where('user_id', $customer->id))
+                    ->whereHas('order', fn (Builder $orders): Builder => $this->managed($orders, $actor)->operational()->where('user_id', $customer->id))
                     ->latest('updated_at')
                     ->limit(self::TIMELINE_LIMIT)
                     ->get()

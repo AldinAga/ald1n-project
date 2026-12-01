@@ -226,7 +226,9 @@ if (!$serviceExists) {
         ]);
 
         $service = new Customer360Service();
-        $result = $service->build($customer);
+        // Opseg dobavljača: fixture se čita kao SuperAdministrator, koji vidi sve porudžbine.
+        $superActor = User::query()->whereHas('role', static fn ($roles) => $roles->where('slug', 'superadmin'))->firstOrFail();
+        $result = $service->build($customer, $superActor);
         $summary = $result['summary'] ?? [];
         $check(($summary['orders_count'] ?? null) === 2, 'Customer360 excludes cancelled and archived orders');
         $check(abs((float) ($summary['lifetime_revenue_rsd'] ?? -1) - 1500.0) < 0.001, 'Customer360 lifetime revenue sums qualifying subtotal');
@@ -238,7 +240,7 @@ if (!$serviceExists) {
         $check(($summary['open_conversations_count'] ?? null) === 1, 'Customer360 counts open portal conversations');
         $check(($summary['unread_staff_messages_count'] ?? null) === 1, 'Customer360 counts unread customer-originated staff messages');
 
-        $empty = $service->build($emptyCustomer)['summary'] ?? [];
+        $empty = $service->build($emptyCustomer, $superActor)['summary'] ?? [];
         $check(($empty['orders_count'] ?? null) === 0, 'Customer360 no-order customer has zero orders');
         $check(abs((float) ($empty['average_order_value_rsd'] ?? -1)) < 0.001, 'Customer360 no-order customer has zero average order value');
         $check(array_key_exists('last_purchase_at', $empty) && $empty['last_purchase_at'] === null, 'Customer360 no-order customer has null last purchase');
@@ -251,8 +253,6 @@ if (!$serviceExists) {
         $check($timelineTypes->contains('order') && $timelineTypes->contains('order_link') && $timelineTypes->contains('crm_note') && $timelineTypes->contains('after_sales') && $timelineTypes->contains('conversation'), 'Customer360 timeline merges canonical event sources');
         $check(collect($result['crm_notes'] ?? [])->contains(static fn (array $note): bool => str_contains((string) ($note['body'] ?? ''), $token)), 'Customer360 returns internal CRM notes');
 
-        // Opseg dobavljača: fixture se čita kao SuperAdministrator, koji vidi sve porudžbine.
-        $superActor = User::query()->whereHas('role', static fn ($roles) => $roles->where('slug', 'superadmin'))->firstOrFail();
         $candidates = $service->unlinkedBuyers($superActor, $token, 50);
         $candidateIds = $candidates->pluck('id')->map(static fn ($id): int => (int) $id);
         $check($candidateIds->contains((int) $unlinked->id), 'Customer360 unlinked buyers includes operational user_id null order');
@@ -296,7 +296,7 @@ $legacyDetailKeys = ["'customer' =>", "'orders' =>", "'order_search' =>", "'acti
 $check($adminServiceHasAppend, 'CustomerPortalAdminService exposes appendCrmNote');
 $check($controllerHasStore, 'Admin customer portal exposes storeCrmNote action');
 $check($controllerHasUnlinked, 'Admin customer portal exposes unlinkedBuyers action');
-$check(str_contains($controllerSource, "'customer_360' => \$customer360->build(\$user)"), 'Customer detail includes Customer360 payload');
+$check(str_contains($controllerSource, "'customer_360' => \$customer360->build(\$user, \$request->user())"), 'Customer detail includes Customer360 payload');
 $check(collect($legacyDetailKeys)->every(static fn (string $needle): bool => str_contains($controllerSource, $needle)), 'Customer detail preserves legacy payload keys');
 $check($storeBlock !== '' && str_contains($storeBlock, '], 201);'), 'CRM note controller returns HTTP 201');
 $check($noteRoute !== null, 'CRM note POST route exists');

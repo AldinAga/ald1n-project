@@ -164,7 +164,7 @@ final class CustomerPortalController extends Controller
         return response()->json([
             'data' => [
                 'customer' => $this->userSummary($user),
-                'customer_360' => $customer360->build($user),
+                'customer_360' => $customer360->build($user, $request->user()),
                 'orders' => $orders,
                 'order_search' => $orderSearch,
                 'active_web_sessions' => $activeSessions,
