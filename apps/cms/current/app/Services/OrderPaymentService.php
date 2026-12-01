@@ -9,6 +9,7 @@ use App\Models\CommissionAdjustment;
 use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Models\User;
+use App\Support\UploadExtension;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -42,7 +43,7 @@ final class OrderPaymentService
         }
 
         // The stored extension comes from the content-detected MIME, never from the client file name.
-        $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'][(string) $file->getMimeType()] ?? null;
+        $extension = UploadExtension::fromContent($file);
         if ($extension === null) {
             throw ValidationException::withMessages(['proof' => 'Dozvoljeni su samo PDF, JPG, PNG i WEBP fajlovi.']);
         }

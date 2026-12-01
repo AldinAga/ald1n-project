@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\FieldWorkOrder;
 use App\Models\FieldWorkOrderAttachment;
 use App\Models\User;
+use App\Support\UploadExtension;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -206,11 +207,12 @@ final class FieldOperationsService
             if ($upload->getSize() > 10 * 1024 * 1024) {
                 throw ValidationException::withMessages(['attachments' => 'Svaki prilog može imati najviše 10 MB.']);
             }
-            $mime = (string) ($upload->getMimeType() ?: $upload->getClientMimeType());
-            if (!in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true)) {
+            $extension = UploadExtension::fromContent($upload);
+            if ($extension === null) {
                 throw ValidationException::withMessages(['attachments' => 'Dozvoljeni su PDF, JPG, PNG i WebP fajlovi.']);
             }
-            $storedName = Str::uuid().'.'.strtolower((string) ($upload->guessExtension() ?: 'bin'));
+            $mime = strtolower((string) $upload->getMimeType());
+            $storedName = Str::uuid().'.'.$extension;
             $path = $upload->storeAs('field-work-orders/'.$workOrder->id, $storedName, 'local');
             if (!is_string($path) || $path === '') {
                 throw ValidationException::withMessages(['attachments' => 'Prilog nije mogao biti sačuvan.']);
