@@ -307,7 +307,7 @@
                                 @error('reason')<p class="a1-error" id="od-cancel-reason-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror
                             </div>
                             <div class="a1-od-actions">
-                                <button class="a1-btn a1-btn--danger" type="submit" data-confirm="Otkazati porudžbinu {{ $order['order_number'] ?? '' }}? Rezervisani lager se vraća odmah i otkazivanje se ne može poništiti.">Otkaži porudžbinu</button>
+                                <button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Otkazati porudžbinu {{ $order['order_number'] ?? '' }}? Rezervisani lager se vraća odmah i otkazivanje se ne može poništiti.">Otkaži porudžbinu</button>
                             </div>
                         </form>
                     </div>
@@ -450,7 +450,7 @@
                         </div>
                     </div>
                     <div class="a1-od-actions">
-                        <button class="a1-btn" type="submit" data-confirm="Potvrditi da je pošiljka poslata? Ovo ne potvrđuje isporuku niti naplatu."><x-icon name="truck" :size="20" :shell="true" /> Pošiljka je poslata</button>
+                        <button class="a1-btn" type="submit" data-confirm-message="Potvrditi da je pošiljka poslata? Ovo ne potvrđuje isporuku niti naplatu."><x-icon name="truck" :size="20" :shell="true" /> Pošiljka je poslata</button>
                     </div>
                 </form>
             @endif
@@ -506,7 +506,7 @@
                         <p class="a1-help" data-delivery-payment-shortcut>Preostalo za naplatu: <strong>{{ $order['remaining_rsd_display'] ?? '' }}</strong>. Uplata nije uslov isporuke. <a class="a1-link" href="#order-workspace-payments">Evidentiraj uplatu</a></p>
                     @endif
                     <div class="a1-od-actions">
-                        <button class="a1-btn" type="submit" data-confirm="{{ $isCashOnDelivery ? 'Potvrditi isporuku i naplaćen otkup? Račun se izdaje automatski, a garancija teče od datuma isporuke.' : 'Potvrditi isporuku? Račun se izdaje automatski, a garancija teče od datuma isporuke.' }}">
+                        <button class="a1-btn" type="submit" data-confirm-message="{{ $isCashOnDelivery ? 'Potvrditi isporuku i naplaćen otkup? Račun se izdaje automatski, a garancija teče od datuma isporuke.' : 'Potvrditi isporuku? Račun se izdaje automatski, a garancija teče od datuma isporuke.' }}">
                             <x-icon name="check-circle" :size="20" :shell="true" /> Potvrdi isporuku
                         </button>
                     </div>
@@ -526,7 +526,7 @@
                                 @error('reason')<p class="a1-error" id="od-return-reason-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror
                             </div>
                             <div class="a1-od-actions">
-                                <button class="a1-btn" type="submit" data-confirm="Evidentirati povrat pošiljke? Porudžbina se vraća u Potvrđena; posle toga je možeš ponovo poslati ili otkazati.">Evidentiraj povrat</button>
+                                <button class="a1-btn" type="submit" data-confirm-message="Evidentirati povrat pošiljke? Porudžbina se vraća u Potvrđena; posle toga je možeš ponovo poslati ili otkazati.">Evidentiraj povrat</button>
                             </div>
                         </form>
                     </div>
@@ -608,7 +608,7 @@
                                 </div>
                             </div>
                             <div class="a1-od-actions">
-                                <button class="a1-btn" type="submit" data-confirm="Potvrdi korekciju prodajne cene? Izmena ce uskladiti stavku, subtotal i originalnu verifikovanu uplatu.">
+                                <button class="a1-btn" type="submit" data-confirm-message="Potvrdi korekciju prodajne cene? Izmena ce uskladiti stavku, subtotal i originalnu verifikovanu uplatu.">
                                     Koriguj prodajnu cenu
                                 </button>
                             </div>
@@ -734,7 +734,7 @@
                                                     @error('cancellation_reason')<p class="a1-error" id="od-cancel-{{ $document['id'] ?? $loop->index }}-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror
                                                 </div>
                                                 <div class="a1-od-actions">
-                                                    <button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm="Stornirati dokument? Nakon toga možeš izdati novu reviziju.">Potvrdi storniranje</button>
+                                                    <button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm-message="Stornirati dokument? Nakon toga možeš izdati novu reviziju.">Potvrdi storniranje</button>
                                                 </div>
                                             </form>
                                         </div>
@@ -833,7 +833,7 @@
                                 @error('reason')<p class="a1-error" id="od-reassign-reason-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror
                             </div>
                             <div class="a1-od-actions">
-                                <button class="a1-btn" type="submit" data-confirm="Dodeliti porudžbinu drugom Administratoru?">Promeni odgovorno lice</button>
+                                <button class="a1-btn" type="submit" data-confirm-message="Dodeliti porudžbinu drugom Administratoru?">Promeni odgovorno lice</button>
                             </div>
                         </form>
                     </div>
@@ -928,7 +928,7 @@
                                 @if(old('status') !== null)@error('reason')<p class="a1-error" id="od-status-reason-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror @endif
                             </div>
                             <div class="a1-od-actions">
-                                <button class="a1-btn" type="submit" data-confirm="Potvrditi promenu statusa?">Promeni status</button>
+                                <button class="a1-btn" type="submit" data-confirm-message="Potvrditi promenu statusa?">Promeni status</button>
                             </div>
                         </form>
                     </div>
@@ -963,7 +963,7 @@
                                 @error('reason')<p class="a1-error" id="od-reopen-reason-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror
                             </div>
                             <div class="a1-od-actions">
-                                <button class="a1-btn a1-btn--danger" type="submit" data-confirm="Ponovo otvoriti kompletiranu porudžbinu? Plaćanje i dokaz isporuke ostaju sačuvani.">
+                                <button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Ponovo otvoriti kompletiranu porudžbinu? Plaćanje i dokaz isporuke ostaju sačuvani.">
                                     Ponovo otvori za korekciju
                                 </button>
                             </div>
@@ -985,7 +985,7 @@
                                 @error('archive_reason')<p class="a1-error" id="od-archive-reason-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror
                             </div>
                             <div class="a1-od-actions">
-                                <button class="a1-btn a1-btn--danger" type="submit" data-confirm="Arhivirati porudžbinu {{ $order['order_number'] ?? '' }}? Možeš je kasnije vratiti iz odeljka Arhivirane porudžbine.">
+                                <button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Arhivirati porudžbinu {{ $order['order_number'] ?? '' }}? Možeš je kasnije vratiti iz odeljka Arhivirane porudžbine.">
                                     <x-icon name="archive" :size="20" :shell="true" /> Arhiviraj porudžbinu
                                 </button>
                             </div>

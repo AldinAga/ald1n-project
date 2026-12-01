@@ -254,7 +254,7 @@ final class OrdersModuleThreeListsTest extends TestCase
 
         // Restore: POST with CSRF and a confirmation.
         self::assertStringContainsString('action="'.route('admin.orders.restore', ['orderId' => $order->id]).'"', $page);
-        self::assertStringContainsString('data-confirm="Opozvati arhiviranje porudžbine M3L-ARC-001?"', $page);
+        self::assertStringContainsString('data-confirm-message="Opozvati arhiviranje porudžbine M3L-ARC-001?"', $page);
 
         // Purge: opener with the dialog relation, a danger dialog outside the table, DELETE spoof, token and confirmation.
         self::assertStringContainsString('data-order-purge-open="'.$order->id.'"', $page);
@@ -264,7 +264,7 @@ final class OrdersModuleThreeListsTest extends TestCase
         self::assertStringContainsString('action="'.route('admin.orders.purge', ['orderId' => $order->id]).'"', $page);
         self::assertStringContainsString('name="_method" value="DELETE"', $page);
         self::assertSame(2, substr_count($page, 'name="_token"'));
-        self::assertStringContainsString('data-confirm="Trajno ukloniti porudžbinu M3L-ARC-001', $page);
+        self::assertStringContainsString('data-confirm-message="Trajno ukloniti porudžbinu M3L-ARC-001', $page);
         self::assertStringContainsString('name="purge_reason"', $page);
         self::assertStringContainsString('name="confirmation"', $page);
         self::assertStringContainsString('Za potvrdu upiši tačan broj porudžbine: M3L-ARC-001', $page);

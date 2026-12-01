@@ -445,7 +445,7 @@
                         @if($product->deleted_at)
                             <button form="restore-product" class="a1-btn" type="submit"><x-icon name="refresh" size="18" /> Opozovi Arhiviranje</button>
                         @else
-                            <button form="archive-product" class="a1-btn" type="submit" data-confirm="Arhivirati artikal {{ $product->sku }}?"><x-icon name="archive" size="18" /> Arhiviraj artikal</button>
+                            <button form="archive-product" class="a1-btn" type="submit" data-confirm-message="Arhivirati artikal {{ $product->sku }}?"><x-icon name="archive" size="18" /> Arhiviraj artikal</button>
                         @endif
 
                         <details class="a1-acc">
@@ -463,7 +463,7 @@
                                     @error('confirmation')<p class="a1-error" id="pe-err-confirmation">{{ $message }}</p>@enderror
                                     <label class="a1-check"><input class="a1-check__input" form="purge-product" type="checkbox" name="delete_images" value="1" checked><i class="a1-check__box" aria-hidden="true"></i><span>Obriši i sve lokalne slike artikla sa servera</span></label>
                                     <small class="a1-help">Legacy read-only slike ne mogu fizički da se brišu sa izvornog servera, ali njihovi CMS zapisi biće uklonjeni.</small>
-                                    <button form="purge-product" class="a1-btn a1-btn--danger" type="submit" data-confirm="Trajno obrisati artikal {{ $product->sku }}? Ovu radnju nije moguće poništiti."><x-icon name="trash" size="18" /> Trajno obriši artikal</button>
+                                    <button form="purge-product" class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Trajno obrisati artikal {{ $product->sku }}? Ovu radnju nije moguće poništiti."><x-icon name="trash" size="18" /> Trajno obriši artikal</button>
                                 @endif
                             </div>
                         </details>
@@ -508,7 +508,7 @@
                                         form="total-purge-product"
                                         class="a1-btn a1-btn--danger"
                                         type="submit"
-                                        data-confirm="POZOR: Total Product Purge za {{ $product->sku }} nema normalan restore. Nastaviti samo ako želiš uklanjanje svih live tragova artikla."
+                                        data-confirm-message="POZOR: Total Product Purge za {{ $product->sku }} nema normalan restore. Nastaviti samo ako želiš uklanjanje svih live tragova artikla."
                                     >
                                         <x-icon name="trash" size="18" /> Trajno obriši SVE live tragove artikla
                                     </button>

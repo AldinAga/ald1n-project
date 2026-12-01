@@ -768,7 +768,7 @@ async function ordersFlowChecks(page, pg, width, base) {
       primary: q('.a1-btn--primary').filter((e) => e.getClientRects().length > 0).map((e) => (e.textContent || '').trim()),
       confirmToken: confirmForm ? (confirmForm.querySelector('input[name=order_version_token]') || {}).value || '' : null,
       confirmNote: root ? !!root.querySelector('textarea[name=note][form="order-confirm-form"]') : false,
-      cancelReason: cancelForm ? { required: !!cancelForm.querySelector('textarea[name=reason][required]'), confirm: ((cancelForm.querySelector('button[type=submit]') || document.createElement('i')).getAttribute('data-confirm')) || '' } : null,
+      cancelReason: cancelForm ? { required: !!cancelForm.querySelector('textarea[name=reason][required]'), confirm: ((cancelForm.querySelector('button[type=submit]') || document.createElement('i')).getAttribute('data-confirm-message')) || '' } : null,
       pill: (root && root.querySelector('.a1-od-facts .a1-pill')) ? root.querySelector('.a1-od-facts .a1-pill').textContent.trim() : null,
       manualOptions: status ? [...status.options].map((o) => o.value) : null,
     };

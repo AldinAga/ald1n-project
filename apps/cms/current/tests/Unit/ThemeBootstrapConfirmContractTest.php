@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * FE-07 / FE-08: one theme bootstrap partial and one confirm attribute (data-confirm-message).
+ * Author: Ald1n <https://ald1n.com>
+ */
+final class ThemeBootstrapConfirmContractTest extends TestCase
+{
+    private function views(): string
+    {
+        return dirname(__DIR__, 2).'/resources/views';
+    }
+
+    public function test_theme_bootstrap_lives_in_one_guarded_nonce_partial_used_by_every_admin_layout(): void
+    {
+        $partial = (string) file_get_contents($this->views().'/layouts/partials/theme-bootstrap.blade.php');
+        self::assertStringContainsString('<script nonce="{{ request()->attributes->get(\'_csp_nonce\') }}">', $partial);
+        self::assertMatchesRegularExpression('/try \{.*localStorage\.getItem\(.*\} catch \(e\)/s', $partial);
+
+        foreach (['layouts/app', 'layouts/guest', 'errors/minimal'] as $view) {
+            $source = (string) file_get_contents($this->views().'/'.$view.'.blade.php');
+            self::assertStringContainsString("@include('layouts.partials.theme-bootstrap')", $source, $view);
+            self::assertStringNotContainsString("localStorage.getItem('ald1n-theme", $source, $view.' still carries its own bootstrap');
+        }
+    }
+
+    public function test_confirm_uses_a_single_attribute_and_a_single_handler(): void
+    {
+        $legacy = [];
+        $handlers = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->views(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (! str_ends_with((string) $file, '.blade.php')) {
+                continue;
+            }
+            $source = (string) file_get_contents((string) $file);
+            if (preg_match('/data-confirm(?!-message)|data-confirm-submit|onsubmit\s*=|onclick\s*=/', $source) === 1) {
+                $legacy[] = substr((string) $file, strlen($this->views()) + 1);
+            }
+            $handlers += substr_count($source, "getAttribute('data-confirm-message')");
+        }
+
+        self::assertSame([], $legacy);
+        self::assertSame(1, $handlers, 'exactly one data-confirm-message handler (layouts/app.blade.php)');
+    }
+}

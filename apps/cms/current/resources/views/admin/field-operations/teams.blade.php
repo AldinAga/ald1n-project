@@ -59,7 +59,7 @@
                         <div><button class="a1-btn" type="submit">Sačuvaj izmene</button></div>
                     </form>
                     @if($team->is_active)
-                    <form class="a1-ow-inline" method="post" action="{{ route('admin.field-service-teams.destroy',$team) }}">@csrf @method('DELETE')<button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm="Deaktivirati ekipu {{ $team->name }}?" aria-label="Deaktiviraj ekipu {{ $team->name }}">Deaktiviraj</button></form>
+                    <form class="a1-ow-inline" method="post" action="{{ route('admin.field-service-teams.destroy',$team) }}">@csrf @method('DELETE')<button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm-message="Deaktivirati ekipu {{ $team->name }}?" aria-label="Deaktiviraj ekipu {{ $team->name }}">Deaktiviraj</button></form>
                     @endif
                 </div>
             </details>

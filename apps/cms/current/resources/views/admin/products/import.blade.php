@@ -87,7 +87,7 @@
         <div class="a1-actionbar__buttons">
         @if(!empty($analysis))
             <button class="a1-btn" name="mode" value="preview">Osveži pregled</button>
-            <button class="a1-btn a1-btn--primary" name="mode" value="execute" data-confirm-submit="Uvesti {{ $analysis['valid'] }} artikala kao nacrte?">Uvezi artikle</button>
+            <button class="a1-btn a1-btn--primary" name="mode" value="execute" data-confirm-message="Uvesti {{ $analysis['valid'] }} artikala kao nacrte?">Uvezi artikle</button>
         @else
             <button class="a1-btn a1-btn--primary" name="mode" value="preview">Pregledaj uvoz</button>
         @endif

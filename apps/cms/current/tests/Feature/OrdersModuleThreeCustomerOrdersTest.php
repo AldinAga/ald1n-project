@@ -57,7 +57,7 @@ final class OrdersModuleThreeCustomerOrdersTest extends TestCase
         self::assertStringContainsString('href="'.route('orders.documents.confirmation', $order).'"', $html);
         self::assertStringContainsString('data-order-amendment-available', $html);
         self::assertMatchesRegularExpression('/<form class="a1-form" method="post" action="'.preg_quote(route('orders.cancel', $order), '/').'">\s*<input type="hidden" name="_token"/', $html);
-        self::assertStringContainsString('data-confirm="Otkazati porudžbinu i vratiti lager?"', $html);
+        self::assertStringContainsString('data-confirm-message="Otkazati porudžbinu i vratiti lager?"', $html);
         self::assertStringContainsString('class="a1-btn a1-btn--danger"', $html);
 
         // Not yet delivered: no after-sales entry, no proof form for cash on delivery, nothing internal.

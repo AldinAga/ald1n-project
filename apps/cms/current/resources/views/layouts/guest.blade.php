@@ -18,36 +18,7 @@
 
     @stack('styles')
 
-    <script nonce="{{ request()->attributes->get('_csp_nonce') }}">
-        (() => {
-            const mode =
-                localStorage.getItem('ald1n-theme-mode')
-                || localStorage.getItem('ald1n-theme')
-                || 'auto';
-
-            const normalized =
-                ['auto', 'dark', 'light'].includes(mode)
-                    ? mode
-                    : 'auto';
-
-            const resolved =
-                normalized === 'auto'
-                    ? (
-                        window.matchMedia(
-                            '(prefers-color-scheme: light)'
-                        ).matches
-                            ? 'light'
-                            : 'dark'
-                    )
-                    : normalized;
-
-            document.documentElement.dataset.themeMode =
-                normalized;
-
-            document.documentElement.dataset.theme =
-                resolved;
-        })();
-    </script>
+    @include('layouts.partials.theme-bootstrap')
 
     @stack('head')
 </head>

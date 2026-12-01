@@ -468,15 +468,6 @@
             });
         });
     });
-
-    document.querySelectorAll('form[data-confirm-message]').forEach((form) => {
-        form.addEventListener('submit', (event) => {
-            const message = form.dataset.confirmMessage || 'Potvrdi akciju.';
-            if (!window.confirm(message)) {
-                event.preventDefault();
-            }
-        });
-    });
 })();
 </script>
 @endpush

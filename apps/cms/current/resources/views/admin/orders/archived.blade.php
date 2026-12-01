@@ -90,7 +90,7 @@
                                 <div class="a1-ol-actions" role="group" aria-label="Akcije za porudžbinu {{ $order->order_number }}">
                                     <form class="a1-ol-inline" method="post" action="{{ route('admin.orders.restore', ['orderId' => $order->id]) }}">
                                         @csrf
-                                        <button class="a1-btn a1-btn--sm" type="submit" aria-label="Opozovi Arhiviranje: {{ $order->order_number }}" data-confirm="Opozvati arhiviranje porudžbine {{ $order->order_number }}?">Opozovi Arhiviranje</button>
+                                        <button class="a1-btn a1-btn--sm" type="submit" aria-label="Opozovi Arhiviranje: {{ $order->order_number }}" data-confirm-message="Opozvati arhiviranje porudžbine {{ $order->order_number }}?">Opozovi Arhiviranje</button>
                                     </form>
 
                                     @if($canPurge)
@@ -156,7 +156,7 @@
 
                     <div class="a1-dialog__foot">
                         <button class="a1-btn" type="button" data-order-purge-close>Odustani</button>
-                        <button class="a1-btn a1-btn--danger" type="submit" data-confirm="Trajno ukloniti porudžbinu {{ $order->order_number }} iz operativnog sistema? Ovu radnju nije moguće poništiti kroz normalan CMS tok.">
+                        <button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Trajno ukloniti porudžbinu {{ $order->order_number }} iz operativnog sistema? Ovu radnju nije moguće poništiti kroz normalan CMS tok.">
                             Trajno obriši porudžbinu
                         </button>
                     </div>
