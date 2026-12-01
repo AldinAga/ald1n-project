@@ -74,7 +74,7 @@ final class PaymentActionIconPillTest extends TestCase
         $html = view('components.icon-action-pill', [
             'tone' => 'danger',
             'label' => 'Odbij predlog zaduženja',
-            'attributes' => new \Illuminate\View\ComponentAttributeBag(['data-confirm' => 'Odbiti predlog zaduženja?']),
+            'attributes' => new \Illuminate\View\ComponentAttributeBag(['data-confirm-message' =>'Odbiti predlog zaduženja?']),
         ])->render();
 
         self::assertStringContainsString('data-confirm-message="Odbiti predlog zaduženja?"', $html);
