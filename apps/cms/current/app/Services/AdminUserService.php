@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 final class AdminUserService
 {
     private const DELEGATED_ONLY = 'Naloge Administratora i ulogu Administratora može da menja samo SuperAdministrator.';
-    private const RESERVED_GROUP = 'U ovu grupu naloge dodaje samo SuperAdministrator.';
+    private const RESERVED_GROUP = 'Članstvo u ovoj grupi menja samo SuperAdministrator.';
 
     public function __construct(private readonly AuditLogger $audit)
     {
@@ -110,6 +110,14 @@ final class AdminUserService
                     403,
                     self::DELEGATED_ONLY,
                 );
+                // Membership of a group the actor may not hand out is fixed both ways: he neither puts an account
+                // in nor takes it out, and taking out includes a new role or status for that account.
+                $membershipFixed = !$this->mayAssignGroup($actor, $currentGroupId);
+                abort_if(
+                    $membershipFixed && ($roleChanges || $nextStatus !== (string) $locked->status || $nextGroupId !== $currentGroupId),
+                    403,
+                    self::RESERVED_GROUP,
+                );
                 abort_unless(
                     $nextGroupId === $currentGroupId || $this->mayAssignGroup($actor, $nextGroupId),
                     403,
@@ -162,19 +170,11 @@ final class AdminUserService
                 // Same as PasswordResetService: a new password also ends web sessions and the remember cookie.
                 $locked->forceFill(['remember_token' => Str::random(60)])->save();
                 app(PortalSessionService::class)->revokeAll($locked, $actor);
-                // The signed-out phone must not stay linked: no push destination, no token link, no restore credential.
-                if (Schema::hasTable('mobile_devices')) {
-                    $locked->mobileDevices()->update([
-                        'personal_access_token_id' => null,
-                        'push_token' => null,
-                        'push_token_hash' => null,
-                        'notifications_enabled' => false,
-                        'revoked_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-                if (Schema::hasTable('restore_credentials')) {
-                    DB::table('restore_credentials')->where('user_id', (int) $locked->getKey())->delete();
+                app(PortalSessionService::class)->unlinkDevices($locked);
+                // Open reset links and invitations were issued for the old password; they end with it.
+                DB::table('password_reset_tokens')->where('user_id', (int) $locked->getKey())->whereNull('used_at')->delete();
+                if (Schema::hasTable('user_activation_tokens')) {
+                    DB::table('user_activation_tokens')->where('user_id', (int) $locked->getKey())->whereNull('accepted_at')->delete();
                 }
             }
 
@@ -229,9 +229,16 @@ final class AdminUserService
     /** May the actor edit this account at all? Own account: yes (role and status stay fixed, see update()). */
     public function canManage(User $actor, User $target): bool
     {
-        return $actor->hasRole('superadmin')
-            || (int) $target->getKey() === (int) $actor->getKey()
-            || $target->hasRole('user', 'customer');
+        if ($actor->hasRole('superadmin') || (int) $target->getKey() === (int) $actor->getKey()) {
+            return true;
+        }
+        if (!$target->hasRole('user', 'customer')) {
+            return false;
+        }
+
+        // Ceiling: an account whose group gives it more than the actor holds is not his to change.
+        return $target->hasRole('customer') || $target->user_group_id === null
+            || app(UserGroupAdminService::class)->holdsEverythingIn($actor, UserGroup::query()->find((int) $target->user_group_id));
     }
 
     private function guardSuperAdminRole(User $actor, int $roleId): void

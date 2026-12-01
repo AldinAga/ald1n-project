@@ -15,7 +15,7 @@ final class UserGroupAdminService
     /** Permissions only a SuperAdmin hands out; a group carrying one is managed by the SuperAdmin alone. */
     public const RESERVED_PERMISSIONS = ['system.manage_users', 'system.manage_settings', ...User::SUPERADMIN_ONLY_ABILITIES];
 
-    private const RESERVED_ONLY = 'Dozvole za korisnike, sistemska podešavanja, backup i automatizaciju dodeljuje samo SuperAdministrator.';
+    private const RESERVED_ONLY = 'Grupi možete dati samo dozvole koje i sami imate; dozvole za korisnike, sistemska podešavanja, backup i automatizaciju dodeljuje SuperAdministrator.';
 
     public function __construct(private readonly AuditLogger $audit)
     {
@@ -77,24 +77,60 @@ final class UserGroupAdminService
         $this->audit->log('user_group.deleted', 'Grupa korisnika', null, $before, null, user: $actor);
     }
 
-    /** May the actor edit, delete or hand out this group? Reads the permissions from the database, not a loaded relation. */
+    /**
+     * May the actor edit, delete or hand out this group? Only when he may grant every permission it carries.
+     * Reads the permissions from the database, not a loaded relation.
+     */
     public function canManage(User $actor, UserGroup $group): bool
     {
-        return $actor->hasRole('superadmin')
-            || !$group->permissions()->whereIn('slug', self::RESERVED_PERMISSIONS)->exists();
+        $grantable = $this->grantable($actor);
+
+        return $grantable === null || !$group->permissions()->whereNotIn('slug', $grantable)->exists();
     }
 
     public function mayGrantPermission(User $actor, string $permissionSlug): bool
     {
-        return $actor->hasRole('superadmin') || !in_array($permissionSlug, self::RESERVED_PERMISSIONS, true);
+        $grantable = $this->grantable($actor);
+
+        return $grantable === null || in_array($permissionSlug, $grantable, true);
+    }
+
+    /**
+     * Does the actor hold everything this group gives its members? Unlike canManage() this counts the reserved
+     * permissions the actor holds himself: it answers "is this account above me", not "may I hand this out".
+     */
+    public function holdsEverythingIn(User $actor, ?UserGroup $group): bool
+    {
+        return $group === null
+            || $actor->hasRole('superadmin', 'admin')
+            || !$group->permissions()->whereNotIn('slug', $actor->permissionSlugs())->exists();
+    }
+
+    /**
+     * Ceiling: nobody hands out more than he holds, and the reserved permissions are handed out by the SuperAdmin.
+     *
+     * @return list<string>|null null = every permission (SuperAdmin)
+     */
+    private function grantable(User $actor): ?array
+    {
+        if ($actor->hasRole('superadmin')) {
+            return null;
+        }
+        // An Administrator holds every permission through the role, a subagent only what his group gives him.
+        $held = $actor->hasRole('admin')
+            ? Permission::query()->pluck('slug')->map(static fn ($slug): string => (string) $slug)->all()
+            : $actor->permissionSlugs();
+
+        return array_values(array_diff($held, self::RESERVED_PERMISSIONS));
     }
 
     /** @param array<string,mixed> $data */
     private function guardRequestedPermissions(User $actor, array $data): void
     {
+        $grantable = $this->grantable($actor);
         abort_if(
-            !$actor->hasRole('superadmin')
-                && Permission::query()->whereKey($data['permissions'] ?? [])->whereIn('slug', self::RESERVED_PERMISSIONS)->exists(),
+            $grantable !== null
+                && Permission::query()->whereKey($data['permissions'] ?? [])->whereNotIn('slug', $grantable)->exists(),
             403,
             self::RESERVED_ONLY,
         );

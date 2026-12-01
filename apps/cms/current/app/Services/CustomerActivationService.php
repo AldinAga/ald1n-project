@@ -114,6 +114,7 @@ final class CustomerActivationService
             // Activating an invited existing account rotates its credential:
             // invalidate old tracked web sessions in this same transaction.
             app(PortalSessionService::class)->revokeAll($user, $user);
+            app(PortalSessionService::class)->unlinkDevices($user);
 
             $token->forceFill(['accepted_at' => now()])->save();
             UserActivationToken::query()

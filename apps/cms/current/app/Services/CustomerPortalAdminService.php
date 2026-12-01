@@ -36,6 +36,8 @@ final class CustomerPortalAdminService
     {
         $role = Role::query()->where('slug', 'user')->firstOrFail();
         $group = UserGroup::query()->where('slug', 'standardni-korisnik')->first();
+        // The default group is handed out like any other: only by an actor who may hand it out.
+        abort_unless(app(AdminUserService::class)->mayAssignGroup($actor, $group?->id), 403, 'Podrazumevanu grupu kupaca dodeljuje SuperAdministrator.');
         $user = User::query()->create([
             'role_id' => $role->id,
             'user_group_id' => $group?->id,
@@ -75,6 +77,7 @@ final class CustomerPortalAdminService
     public function invite(User $customer, User $actor): mixed
     {
         $this->assertCustomer($customer);
+        $this->assertWithinReach($customer, $actor);
         if ($customer->status === 'blocked') {
             throw ValidationException::withMessages([
                 'invitation' => ['Blokiranom nalogu nije moguće poslati aktivacioni poziv.'],
@@ -215,6 +218,7 @@ final class CustomerPortalAdminService
     public function revokeSessions(User $customer, User $actor): array
     {
         $this->assertCustomer($customer);
+        $this->assertWithinReach($customer, $actor);
         return DB::transaction(function () use ($customer, $actor): array {
             $webCount = $this->sessions->revokeAll($customer, $actor);
             $tokenIds = $customer->tokens()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
@@ -266,6 +270,12 @@ final class CustomerPortalAdminService
                 'user' => ['Izabrani nalog nije korisnički portal nalog.'],
             ]);
         }
+    }
+
+    /** An invitation sets a new password and a revoke signs the account out: same reach as editing it (AdminUserService). */
+    private function assertWithinReach(User $customer, User $actor): void
+    {
+        abort_unless(app(AdminUserService::class)->canManage($actor, $customer), 403, 'Ovaj nalog uređuje SuperAdministrator.');
     }
 
     private function uniqueUsername(string $email): string
