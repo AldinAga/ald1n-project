@@ -53,12 +53,12 @@ final class Customer360Service
     }
 
     /** @return Collection<int,array<string,mixed>> */
-    public function unlinkedBuyers(string $search = '', int $limit = 50): Collection
+    public function unlinkedBuyers(User $actor, string $search = '', int $limit = 50): Collection
     {
         $limit = max(1, min($limit, self::UNLINKED_BUYERS_MAX_LIMIT));
         $emailColumn = Schema::hasColumn('orders', 'shipping_email') ? 'shipping_email' : null;
 
-        $query = Order::query()->operational()->whereNull('user_id');
+        $query = app(OrderAccessService::class)->applyManagedScope(Order::query()->operational()->whereNull('user_id'), $actor);
         $search = trim($search);
         if ($search !== '') {
             $query->where(static function (Builder $orders) use ($search, $emailColumn): void {

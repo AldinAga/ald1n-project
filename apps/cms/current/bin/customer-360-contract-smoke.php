@@ -251,7 +251,9 @@ if (!$serviceExists) {
         $check($timelineTypes->contains('order') && $timelineTypes->contains('order_link') && $timelineTypes->contains('crm_note') && $timelineTypes->contains('after_sales') && $timelineTypes->contains('conversation'), 'Customer360 timeline merges canonical event sources');
         $check(collect($result['crm_notes'] ?? [])->contains(static fn (array $note): bool => str_contains((string) ($note['body'] ?? ''), $token)), 'Customer360 returns internal CRM notes');
 
-        $candidates = $service->unlinkedBuyers($token, 50);
+        // Opseg dobavljača: fixture se čita kao SuperAdministrator, koji vidi sve porudžbine.
+        $superActor = User::query()->whereHas('role', static fn ($roles) => $roles->where('slug', 'superadmin'))->firstOrFail();
+        $candidates = $service->unlinkedBuyers($superActor, $token, 50);
         $candidateIds = $candidates->pluck('id')->map(static fn ($id): int => (int) $id);
         $check($candidateIds->contains((int) $unlinked->id), 'Customer360 unlinked buyers includes operational user_id null order');
         $check(!$candidateIds->contains((int) $orderOne->id), 'Customer360 unlinked buyers excludes linked order');

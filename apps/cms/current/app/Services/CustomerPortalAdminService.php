@@ -26,6 +26,7 @@ final class CustomerPortalAdminService
         private readonly CustomerActivationService $activations,
         private readonly PortalSessionService $sessions,
         private readonly AuditLogger $audit,
+        private readonly OrderAccessService $orderAccess,
     ) {
     }
 
@@ -137,6 +138,8 @@ final class CustomerPortalAdminService
     ): array {
         $this->assertCustomer($customer);
         $currentOrder = Order::query()->findOrFail($orderId);
+        // Pre provere confirm_reassign: 422 ne sme da otkrije vlasnika tuđe porudžbine.
+        $this->orderAccess->authorizeManage($currentOrder, $actor);
         if ((int) $currentOrder->user_id !== (int) $customer->id && !$confirmReassign) {
             throw ValidationException::withMessages([
                 'confirm_reassign' => ['Porudžbina je već povezana sa drugim korisnikom. Potvrdite prenos vlasništva.'],
@@ -151,6 +154,7 @@ final class CustomerPortalAdminService
             $actor,
         ): array {
             $order = Order::query()->lockForUpdate()->findOrFail($orderId);
+            $this->orderAccess->authorizeManage($order, $actor);
             $previousUserId = (int) $order->user_id;
             if ($previousUserId === (int) $customer->id) {
                 return [
