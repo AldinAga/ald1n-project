@@ -4,7 +4,7 @@
 # against synthetic data on disposable MariaDB.
 # Records contrast / overflow / structural violations as admin-visual-baseline.json
 # (never fails on them) and fails only on infrastructure problems. Strict mode:
-# set ADMIN_VISUAL_STRICT=1 or ADMIN_VISUAL_STRICT_MODULES=shell,dashboard,orders in this job's env (now: shell, dashboard, orders).
+# set ADMIN_VISUAL_STRICT=1 or ADMIN_VISUAL_STRICT_MODULES=shell,dashboard,orders in the workflow-level env: (read only by the merge job; now: shell, dashboard, subagent-sales, orders).
 name: Admin visual QA (NO DEPLOY)
 on:
   pull_request:
@@ -37,8 +37,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: admin-visual-qa-${{ github.ref }}
-  cancel-in-progress: true
+  group: admin-visual-qa-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   # Strict switches, read by the merge job. Redesigned modules are listed here (module 1: admin shell,
   # module 2: dashboard, module 3: orders incl. the customer order pages, after-sales, field operations
@@ -130,7 +130,7 @@ jobs:
         uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-1.56.1-${{ runner.os }}-${{ matrix.browser }}
+          key: playwright-1.56.1-ubuntu-24.04-${{ matrix.browser }}
       - name: Install disposable ${{ matrix.browser }} outside repository
         shell: bash
         env:
@@ -196,7 +196,7 @@ jobs:
     # Keeps the check name of the former single job, so what a reviewer sees on the PR stays the same.
     name: Disposable Laravel 13 / PHP 8.4 / MariaDB 10.11.19, Chromium + WebKit in parallel
     needs: render
-    if: ${{ !cancelled() }}
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

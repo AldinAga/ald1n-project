@@ -36,7 +36,7 @@ Alat sam sebe proverava jednom po pokretanju: u stranicu ubacuje element širok 
 
 Animacije, prelazi i kursor su isključeni, a pre snimka čekamo fontove i mirnu mrežu. Datumi, vremena i izrazi „pre N minuta“ u tekstu zamenjuju se fiksnim vrednostima, a podaci iz seed skripte imaju fiksne datume. Na snimku su maskirani (siva ploča): kurs EUR/RSD u zaglavlju i na kontrolnoj tabli, bedž kursa, `canvas` elementi i blokovi grafikona (`[class*="chart-"]`), jer zavise od kursa i od „danas“. Axe i provera preliva rade pre zamene teksta, na pravom sadržaju. Kontrolna tabla se u istom prolazu snima dva puta i upoređuje, a rezultat piše u rezimeu.
 
-Chromium i WebKit rade istovremeno u istom poslu (dva Node procesa, isti server), da ceo skup ostane ispod ~25 minuta.
+Chromium i WebKit rade istovremeno, svaki u svom poslu (matrica `render`: poseban runner, MariaDB i server), a završni posao spaja oba dela. WebKit je sporiji, oko 23 do 26 minuta.
 
 ## Kako se čita baseline
 
@@ -53,7 +53,7 @@ Ove brojke su naše „pre“ stanje. Posao pada samo kad nešto ne radi: strani
 
 ## Poređenje pre i posle za jedan modul
 
-1. Preuzmi artefakte `admin-visual-baseline-<sha>` i `admin-visual-screenshots-<sha>` sa poslednjeg zelenog pokretanja na `main`.
+1. Preuzmi artefakte `admin-visual-baseline-<sha>` i `admin-visual-screenshots-<browser>-<sha>` (po jedan za chromium i webkit) sa poslednjeg zelenog pokretanja na `main`.
 2. Posle prepravke modula preuzmi iste artefakte sa PR-a.
 3. Snimci imaju ime `modul__stranica__pregledač__širina__tema.png`, pa se par „pre/posle“ nalazi po imenu.
 4. U JSON-u uporedi nalaze istog `module`: brojke moraju da padnu na nulu za kontrast i preliv.
@@ -86,7 +86,7 @@ Kako kontrolna tabla ostaje ista: „poslednje porudžbine“ su sedam operativn
 
 ## Uključivanje strogog režima
 
-Kad je modul prepravljen, njegovi nalazi moraju da budu nula. U `admin-visual-qa.yml`, u bloku `env` posla, dodaj ga u listu (danas: `shell,dashboard,orders`):
+Kad je modul prepravljen, njegovi nalazi moraju da budu nula. U `admin-visual-qa.yml`, u `env` bloku na nivou workflow-a (čita ga samo završni posao koji spaja delove), dodaj ga u listu (danas: `shell,dashboard,orders`):
 
 ```yaml
 ADMIN_VISUAL_STRICT_MODULES: 'shell,dashboard,orders'

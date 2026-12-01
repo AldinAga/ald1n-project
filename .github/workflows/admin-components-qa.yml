@@ -18,8 +18,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: admin-components-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: admin-components-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # CI speed: the harness already loops over ADMIN_COMPONENTS_ENGINES (default chromium,webkit, one after
   # the other, 22 min). One runner per engine runs both in parallel with the same script and the same checks.
@@ -49,7 +49,7 @@ jobs:
         uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-1.56.1-${{ runner.os }}-${{ matrix.engine }}
+          key: playwright-1.56.1-ubuntu-24.04-${{ matrix.engine }}
       - name: Install disposable ${{ matrix.engine }} outside repository
         run: |
           set -euo pipefail
@@ -74,7 +74,7 @@ jobs:
     # Keeps the check name of the former single job.
     name: gallery
     needs: engine
-    if: ${{ !cancelled() }}
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
