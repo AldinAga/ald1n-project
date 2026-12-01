@@ -182,6 +182,8 @@ final class ReportScheduleOwnershipSecurityTest extends TestCase
         ];
         $blocked->forceFill(['status' => 'blocked'])->save();
         $demoted->forceFill(['role_id' => (int) Role::query()->where('slug', 'user')->valueOrFail('id')])->save();
+        // dispatch() enqueues due schedules first; keep this test on the already pending deliveries only.
+        ReportSchedule::query()->update(['next_run_at' => now()->addDay()]);
 
         $result = app(ReportScheduleService::class)->dispatch();
 
