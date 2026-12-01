@@ -101,14 +101,19 @@ final class CsvFormulaInjectionExportersTest extends TestCase
             'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla', 'created_at' => now(),
         ]);
 
-        foreach ([
-            'admin.reports.orders.csv', 'admin.reports.inventory.csv', 'admin.inventory.csv',
-            'admin.receivables.csv', 'admin.audit.csv',
-        ] as $name) {
+        // Izvozi su pod throttle:exports, pa API ide u poseban test.
+        foreach (['admin.reports.orders.csv', 'admin.reports.inventory.csv', 'admin.receivables.csv', 'admin.audit.csv'] as $name) {
             $this->assertNoFormulaCells($this->body($this->actingAs($super)->get(route($name))), $name);
         }
+    }
 
+    public function test_backslash_quote_breakout_payload_in_api_inventory_export(): void
+    {
+        [$super] = $this->fixture();
+        Product::query()->update(['name' => 'a\\";=1+1;"']);
+        $this->assertNoFormulaCells($this->body($this->actingAs($super)->get(route('admin.inventory.csv'))), 'web inventory');
         Sanctum::actingAs($super, ['*']);
+
         $this->assertNoFormulaCells($this->body($this->get(route('api.v1.admin.inventory.csv'))), 'api inventory');
     }
 
