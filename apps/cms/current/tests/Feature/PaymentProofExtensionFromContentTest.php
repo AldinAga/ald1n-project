@@ -20,6 +20,9 @@ final class PaymentProofExtensionFromContentTest extends TestCase
     private User $buyer;
     private Order $order;
 
+    /** @var list<string> */
+    private array $tempFiles = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -69,11 +72,20 @@ final class PaymentProofExtensionFromContentTest extends TestCase
         self::assertSame([], Storage::disk('local')->allFiles());
     }
 
+    protected function tearDown(): void
+    {
+        foreach ($this->tempFiles as $tmp) {
+            @unlink($tmp);
+        }
+        parent::tearDown();
+    }
+
     // UploadedFile::fake() reports a MIME from the file name; a real temp file makes detection read the bytes.
     private function realUpload(string $name, string $content): UploadedFile
     {
         $tmp = tempnam(sys_get_temp_dir(), 'proof');
         file_put_contents($tmp, $content);
+        $this->tempFiles[] = $tmp;
         return new UploadedFile($tmp, $name, 'image/jpeg', null, true);
     }
 
