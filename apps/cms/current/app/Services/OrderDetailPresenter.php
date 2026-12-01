@@ -602,7 +602,6 @@ final class OrderDetailPresenter
                     'entry_label' => $entryType === 'refund' ? 'Refundacija' : 'Uplata',
                     'amount_rsd' => $amount,
                     'amount_display' => ($entryType === 'refund' ? '-' : '+').$this->money($amount, 'RSD'),
-                    'amount_class' => $entryType === 'refund' ? 'text-danger' : 'text-success',
                     'payment_method' => $this->text($payment, 'payment_method', '—'),
                     'paid_at' => $this->date($payment, 'paid_at'),
                     'status' => $status,
