@@ -15,9 +15,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   recovery:
     name: B946 read-only, gated recovery and retries on MariaDB 10.11

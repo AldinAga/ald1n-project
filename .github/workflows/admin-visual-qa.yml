@@ -39,6 +39,12 @@ permissions:
 concurrency:
   group: admin-visual-qa-${{ github.ref }}
   cancel-in-progress: true
+env:
+  # Strict switches, read by the merge job. Redesigned modules are listed here (module 1: admin shell,
+  # module 2: dashboard, module 3: orders incl. the customer order pages, after-sales, field operations
+  # and service parts).
+  # ADMIN_VISUAL_STRICT: '1'
+  ADMIN_VISUAL_STRICT_MODULES: 'shell,dashboard,subagent-sales,orders'
 jobs:
   # CI speed: Chromium and WebKit used to share one 4-core runner and one php server (one job, 28 min).
   # Each engine now gets its own runner, disposable MariaDB and server, in parallel; the unchanged
@@ -87,10 +93,6 @@ jobs:
       PHP_CLI_SERVER_WORKERS: '4'
       ADMIN_VISUAL_CI: '1'
       ADMIN_VISUAL_BASE_URL: http://127.0.0.1:8125
-      # Strict switches. Redesigned modules are listed here (module 1: admin shell, module 2: dashboard,
-      # module 3: orders incl. the customer order pages, after-sales, field operations and service parts).
-      # ADMIN_VISUAL_STRICT: '1'
-      ADMIN_VISUAL_STRICT_MODULES: 'shell,dashboard,subagent-sales,orders'
     steps:
       - name: Checkout exact source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -197,8 +199,6 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      ADMIN_VISUAL_STRICT_MODULES: 'shell,dashboard,subagent-sales,orders'
     steps:
       - name: Checkout the report script only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
