@@ -400,7 +400,7 @@ $cfg1161=$base.'/run1161.json';file_put_contents($cfg1161,json_encode($common+['
 [$rc,$o1161,$e1161]=child(['php','-d','opcache.enable=0','-d','opcache.enable_cli=0',$b1161.'/fixture-run.php',$cfg1161]);echo "----- B1161 RUN rc=$rc -----\n".$o1161.($e1161!==''?"\nSTDERR=".substr($e1161,-2000)."\n":'');
 check($rc===0&&lastRaw($o1161,'B1161_FINAL')===B1161InstallCoordinator::FINAL_PASS,'REAL_B1161_INSTALLED');
 $report1128=$root.'/docs/operations/1128-B1161-INSTALLER-20261129-004052.md';file_put_contents($report1128,"B1161 fixture report\n".$o1161."EXIT=0\nREPORT=".$report1128."\n");
-check(B1164InstallCoordinator::b1161Facts((string)file_get_contents($report1128),$pin1160['routes']+(B1161Payload::ROUTES_AFTER-B1161Payload::ROUTES))['phase']==='INSTALLED_PASS','REPORT1128_TERMINAL_PASS');
+check(B1163InstallCoordinator::b1161Facts((string)file_get_contents($report1128),$pin1160['routes']+(B1161Payload::ROUTES_AFTER-B1161Payload::ROUTES))['phase']==='INSTALLED_PASS','REPORT1128_TERMINAL_PASS');
 $ptr1161=json_decode((string)file_get_contents($private1161.'/current.json'),true,8,JSON_THROW_ON_ERROR);$routes1161=lastLine($o1161,'ROUTES_CHECK');
 $pin1161=['report'=>hash_file('sha256',$report1128),'state'=>$ptr1161['id'],'routes'=>$routes1161['routeCount']];
 check(preg_match('/^[a-f0-9]{32}$/D',$pin1161['state'])===1&&is_int($pin1161['routes'])&&$pin1161['routes']===$pin1160['routes']+(B1161Payload::ROUTES_AFTER-B1161Payload::ROUTES),'FIXTURE_PINS_READ_FROM_THE_REAL_B1161_RUN');
