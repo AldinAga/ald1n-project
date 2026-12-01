@@ -38,6 +38,11 @@ $src=(string)file_get_contents(__DIR__.'/B1164InstallCoordinator.php');
 $ok(substr_count($src,'$this->probeRun(')===5,'FIVE_PROBE_SITES:'.substr_count($src,'$this->probeRun('));
 $ok(str_contains($src,"5*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"3*OPCACHE_RESTART_WAIT("),'THE_REPORTED_RULE_NAMES_FIVE_WAITS');
 
+// 2b. The class proof runs right before each guard group (CI run 46640228052): a proof class shipped in that group or later would always be the old file there.
+$groupOf=[];foreach(B1164Payload::STEPS as $st)$groupOf[$st[0]]=$st[2];$firstGuard=min(array_keys(B1164Payload::GUARDS));
+$late=array_filter(B1164Payload::PROOF_CLASSES,static fn(string $c):bool=>($groupOf['app/'.str_replace('\\','/',substr($c,4)).'.php']??'Z')>=$firstGuard);
+$ok(B1164Payload::PROOF_CLASSES!==[]&&$late===[],'PROOF_CLASSES_ARE_INSTALLED_BEFORE_THE_FIRST_GUARD_GROUP:'.json_encode(array_values($late)));
+
 // 3. The production defaults.
 $ok($rc->getProperty('restartRetries')->getDefaultValue()===10,'DEFAULT_RESTART_RETRIES_10');
 $ok($rc->getProperty('restartWaitSeconds')->getDefaultValue()===20,'DEFAULT_RESTART_WAIT_20');

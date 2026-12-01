@@ -169,7 +169,8 @@ if(count($viewChecks)>120)throw new RuntimeException('GENERATE_MORE_THAN_120_VIE
 $newBin=array_values(array_filter(array_column($steps,0),static fn($p)=>str_starts_with($p,'bin/')));
 $newClasses=[];foreach($steps as [$p,$k])if($k==='new'&&str_starts_with($p,'app/')&&str_ends_with($p,'.php'))$newClasses[]='App\\'.str_replace('/','\\',substr($p,4,-4));
 // Classes the web-SAPI proof loads before the guard groups (pinned LoadProbe: at most 8): new classes first, then modified models/services.
-$proofMod=array_values(array_filter(array_column(array_filter($steps,static fn($s)=>$s[1]==='modified'),0),static fn($p)=>str_starts_with($p,'app/')&&str_ends_with($p,'.php')&&!str_ends_with($p,'.blade.php')));
+$proofMod=array_values(array_filter(array_column(array_filter($steps,static fn($s)=>$s[1]==='modified'),0),static fn($p)=>str_starts_with($p,'app/')&&str_ends_with($p,'.php')&&!str_ends_with($p,'.blade.php')&&$p!=='app/Providers/AppServiceProvider.php'));
+// The provider is guard group D itself: the class proof runs BEFORE group D, so it would always see the old provider; bootProof() proves the new one right after D.
 usort($proofMod,static fn($x,$y)=>[preg_match('~^app/(Models|Services|Support)/~',$x)?0:1,$x]<=>[preg_match('~^app/(Models|Services|Support)/~',$y)?0:1,$y]);
 $proof=array_slice(array_merge($newClasses,array_map(static fn($p)=>'App\\'.str_replace('/','\\',substr($p,4,-4)),$proofMod)),0,8);
 // Classes the provider registers: resolved by the boot proof (bind/singleton/scoped lines of the payload provider).

@@ -281,7 +281,6 @@ final class B1164Payload
   2 => 'App\\Console\\Commands\\DeploymentCheckCommand',
   3 => 'App\\Console\\Commands\\ReleaseCheckCommand',
   4 => 'App\\Console\\Commands\\ResetUserPasswordCommand',
-  5 => 'App\\Providers\\AppServiceProvider',
 );
     public const PROVIDER_BINDINGS=array (
   0 => 'App\\Services\\CommissionCalculator',
