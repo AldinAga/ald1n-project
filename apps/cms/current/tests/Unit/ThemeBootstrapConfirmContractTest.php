@@ -30,6 +30,29 @@ final class ThemeBootstrapConfirmContractTest extends TestCase
         }
     }
 
+    public function test_submit_listeners_that_disable_buttons_respect_a_cancelled_confirm(): void
+    {
+        $checked = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->views(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (! str_ends_with((string) $file, '.blade.php')) {
+                continue;
+            }
+            $source = (string) file_get_contents((string) $file);
+            // addEventListener('submit', ...) whose body (next 400 chars) disables submit buttons
+            preg_match_all("/addEventListener\\('submit',(.{0,400})/s", $source, $matches);
+            foreach ($matches[1] as $body) {
+                if (preg_match('/\[type="submit"\][^;]*disabled\s*=\s*true/s', $body) === 1) {
+                    $checked++;
+                    self::assertStringContainsString('event.defaultPrevented', $body, substr((string) $file, strlen($this->views()) + 1));
+                }
+            }
+        }
+
+        self::assertGreaterThanOrEqual(1, $checked, 'commissions/index listener not found');
+        $commissions = (string) file_get_contents($this->views().'/admin/commissions/index.blade.php');
+        self::assertMatchesRegularExpression("/data-disable-on-submit\\]'\\)\\.forEach\\(\\(form\\) => \\{\\s*form\\.addEventListener\\('submit', \\(event\\) => \\{\\s*if \\(event\\.defaultPrevented\\) return;/", $commissions);
+    }
+
     public function test_confirm_uses_a_single_attribute_and_a_single_handler(): void
     {
         $legacy = [];

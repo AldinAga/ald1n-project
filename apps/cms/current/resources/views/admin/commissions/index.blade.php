@@ -269,7 +269,10 @@
         button.addEventListener('click', () => openDialog(button.dataset.reverseOpen, button.closest('dialog')));
     });
     document.querySelectorAll('form[data-disable-on-submit]').forEach((form) => {
-        form.addEventListener('submit', () => form.querySelectorAll('[type="submit"]').forEach((b) => { b.disabled = true; }));
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
+            form.querySelectorAll('[type="submit"]').forEach((b) => { b.disabled = true; });
+        });
     });
     document.querySelectorAll('[data-reverse-close], [data-dialog-close]').forEach((button) => {
         button.addEventListener('click', () => button.closest('dialog')?.close());
