@@ -83,7 +83,9 @@ const cases = [
       await page.locator('textarea[name="total_reason"]').fill('Test razlog');
       await page.locator('input[name="total_confirmation"]').fill('CONFIRM-QA-ARCHIVED');
       await page.locator('input[name="total_irreversible_confirmation"]').fill('TRAJNO OBRIŠI SVE TRAGOVE');
-      await page.locator('input[name="total_retention_acknowledged"]').check({ force: true });
+      // The real checkbox is visually hidden behind a styled box; a user clicks the label.
+      await page.locator('label.a1-check', { has: page.locator('input[name="total_retention_acknowledged"]') }).click();
+      if (!(await page.locator('input[name="total_retention_acknowledged"]').isChecked())) throw new Error('retention checkbox not checked');
     },
     button: 'button[form="total-purge-product"]', message: /^POZOR: Total Product Purge za CONFIRM-QA-ARCHIVED/,
     post: { path: new RegExp(`/admin/catalog/${cf.product_archived}/total-purge$`), has: ['_method=DELETE', 'total_reason=Test'] },
