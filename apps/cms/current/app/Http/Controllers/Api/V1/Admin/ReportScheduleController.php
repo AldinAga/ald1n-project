@@ -20,7 +20,8 @@ final class ReportScheduleController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $this->actor($request);
+        $actor = $this->actor($request);
+        $all = $actor->hasRole('superadmin');
 
         if (!Schema::hasTable('report_schedules') || !Schema::hasTable('report_deliveries')) {
             return response()->json([
@@ -30,6 +31,7 @@ final class ReportScheduleController extends Controller
         }
 
         $schedules = ReportSchedule::query()
+            ->when(!$all, static fn ($query) => $query->where('created_by', $actor->id))
             ->latest('id')
             ->limit(100)
             ->get()
@@ -38,6 +40,7 @@ final class ReportScheduleController extends Controller
             ->all();
 
         $deliveries = ReportDelivery::query()
+            ->when(!$all, static fn ($query) => $query->whereHas('schedule', static fn ($schedule) => $schedule->where('created_by', $actor->id)))
             ->latest('id')
             ->limit(50)
             ->get()
@@ -87,6 +90,7 @@ final class ReportScheduleController extends Controller
         AuditLogger $audit,
     ): JsonResponse {
         $actor = $this->actor($request);
+        $this->authorizeSchedule($actor, $schedule);
         $updated = $service->update($schedule, $actor, $request->validated());
 
         $audit->log(
@@ -108,6 +112,7 @@ final class ReportScheduleController extends Controller
         ReportScheduleService $service,
     ): JsonResponse {
         $actor = $this->actor($request);
+        $this->authorizeSchedule($actor, $schedule);
         $updated = $service->toggle($schedule, $actor);
 
         return response()->json([
@@ -123,7 +128,7 @@ final class ReportScheduleController extends Controller
         ReportSchedule $schedule,
         ReportScheduleService $service,
     ): JsonResponse {
-        $this->actor($request);
+        $this->authorizeSchedule($this->actor($request), $schedule);
         $queued = $service->queueNow($schedule);
 
         return response()->json([
@@ -137,7 +142,7 @@ final class ReportScheduleController extends Controller
 
     public function destroy(Request $request, ReportSchedule $schedule): JsonResponse
     {
-        $this->actor($request);
+        $this->authorizeSchedule($this->actor($request), $schedule);
         $id = (int) $schedule->id;
         $schedule->delete();
 
@@ -152,7 +157,7 @@ final class ReportScheduleController extends Controller
         ReportDelivery $delivery,
         ReportScheduleService $service,
     ): JsonResponse {
-        $this->actor($request);
+        $this->authorizeSchedule($this->actor($request), $delivery->schedule);
         $service->retry($delivery);
         $fresh = $delivery->fresh() ?? $delivery;
 
@@ -168,6 +173,15 @@ final class ReportScheduleController extends Controller
         abort_unless($user instanceof User && $user->can('reports.manage'), 403);
 
         return $user;
+    }
+
+    /** Same rule as the web controller: only the creator or a SuperAdministrator; a delivery without a schedule is SuperAdministrator-only. */
+    private function authorizeSchedule(User $actor, ?ReportSchedule $schedule): void
+    {
+        abort_unless(
+            $actor->hasRole('superadmin') || ($schedule !== null && (int) $schedule->created_by === (int) $actor->id),
+            404,
+        );
     }
 
     /** @return array<string,mixed> */
