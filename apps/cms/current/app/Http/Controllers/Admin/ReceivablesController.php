@@ -206,12 +206,12 @@ final class ReceivablesController extends Controller
         return response()->streamDownload(function () use ($cases, $service): void {
             $out = fopen('php://output', 'wb');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Predmet', 'Porudžbina', 'Kupac', 'Rok', 'Kašnjenje dana', 'Aging', 'Ukupno RSD', 'Plaćeno RSD', 'Preostalo RSD', 'Status', 'Odgovorno lice', 'Sledeća akcija', 'Obećana uplata'], ';', '"', '\\');
+            fputcsv($out, ['Predmet', 'Porudžbina', 'Kupac', 'Rok', 'Kašnjenje dana', 'Aging', 'Ukupno RSD', 'Plaćeno RSD', 'Preostalo RSD', 'Status', 'Odgovorno lice', 'Sledeća akcija', 'Obećana uplata'], ';', '"', '');
             foreach ($cases as $case) {
                 $order = $case->order;
                 if (!$order instanceof Order) continue;
                 $bucket = $service->agingBucket($order);
-                fputcsv($out, [
+                fputcsv($out, \App\Support\CsvSafe::row([
                     $case->case_number,
                     $order->order_number,
                     $order->shipping_full_name ?: $order->user?->displayName(),
@@ -225,7 +225,7 @@ final class ReceivablesController extends Controller
                     $case->assignee?->displayName(),
                     $case->next_action_at?->format('d.m.Y H:i'),
                     $case->promised_payment_at?->format('d.m.Y H:i'),
-                ], ';', '"', '\\');
+                ]), ';', '"', '');
             }
             fclose($out);
         }, 'potrazivanja-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

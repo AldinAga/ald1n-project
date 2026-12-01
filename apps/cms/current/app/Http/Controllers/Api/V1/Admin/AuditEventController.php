@@ -137,7 +137,7 @@ final class AuditEventController extends Controller
                 fputcsv($handle, $events->csvHeader(), ';', '"', '');
                 foreach ($rows as $event) {
                     if ($event instanceof SecurityEvent) {
-                        fputcsv($handle, $events->presentCsvRow($event), ';', '"', '');
+                        fputcsv($handle, \App\Support\CsvSafe::row($events->presentCsvRow($event)), ';', '"', '');
                     }
                 }
                 fclose($handle);

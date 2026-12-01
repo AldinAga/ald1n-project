@@ -123,6 +123,11 @@ jobs:
           for test in PublicCatalogRedesignTest PublicNoScriptCspB872Test StorefrontHtmlOriginBoundaryB899Test PublicLegalPagesB1146Test PublicStorefrontEmailOffTest PublicStorefrontThemeLogoTest PublicProductGalleryTest StorefrontMediaPathBoundaryB893Test PublicMediaCacheAndCartRedirectB877Test; do
             php vendor/bin/phpunit -c phpunit.mysql.xml "tests/Feature/$test.php" --colors=never
           done
+      - name: Cache Playwright browser download
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.56.1-ubuntu-24.04-chromium-webkit
       - name: Install disposable Chromium outside repository
         run: |
           set -euo pipefail

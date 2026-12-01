@@ -9,6 +9,9 @@ on:
       - '.github/workflows/warranty-expiry-backend-main-qa.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   php-source:
     runs-on: ubuntu-24.04

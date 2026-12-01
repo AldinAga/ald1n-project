@@ -129,9 +129,9 @@ final class InventoryController extends Controller
                 throw new \RuntimeException('Privremeni CSV stream nije dostupan.');
             }
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status', 'Upozorenje'], ';');
+            fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status', 'Upozorenje'], ';', '"', '');
             foreach ($rows as $row) {
-                fputcsv($stream, [$this->csvSafe($row->sku), $this->csvSafe($row->name), $row->stock_quantity, $row->low_stock_threshold, $row->status, $row->stock_quantity <= $row->low_stock_threshold ? 'NIZAK LAGER' : ''], ';');
+                fputcsv($stream, \App\Support\CsvSafe::row([$row->sku, $row->name, $row->stock_quantity, $row->low_stock_threshold, $row->status, $row->stock_quantity <= $row->low_stock_threshold ? 'NIZAK LAGER' : '']), ';', '"', '');
             }
             rewind($stream);
             $content = stream_get_contents($stream) ?: '';
@@ -147,14 +147,6 @@ final class InventoryController extends Controller
 
             return response('Izvoz lagera trenutno nije dostupan.', 503, ['Content-Type' => 'text/plain; charset=UTF-8']);
         }
-    }
-
-    /** Neutralizuje formula injection u Excelu/Sheets: ćelija koja počinje sa = + - @ (ili tab/CR) dobija vodeći apostrof. */
-    private function csvSafe(mixed $value): string
-    {
-        $text = (string) $value;
-
-        return $text !== '' && str_contains("=+-@\t\r", $text[0]) ? "'".$text : $text;
     }
 
     /** @return list<string> */

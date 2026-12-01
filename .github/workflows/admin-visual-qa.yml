@@ -4,7 +4,7 @@
 # against synthetic data on disposable MariaDB.
 # Records contrast / overflow / structural violations as admin-visual-baseline.json
 # (never fails on them) and fails only on infrastructure problems. Strict mode:
-# set ADMIN_VISUAL_STRICT=1 or ADMIN_VISUAL_STRICT_MODULES=shell,dashboard,orders in this job's env (now: shell, dashboard, orders).
+# set ADMIN_VISUAL_STRICT=1 or ADMIN_VISUAL_STRICT_MODULES=shell,dashboard,orders in the workflow-level env: (read only by the merge job; now: shell, dashboard, subagent-sales, orders).
 name: Admin visual QA (NO DEPLOY)
 on:
   pull_request:
@@ -41,13 +41,26 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: admin-visual-qa-${{ github.ref }}
-  cancel-in-progress: true
+  group: admin-visual-qa-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  # Strict switches, read by the merge job. Redesigned modules are listed here (module 1: admin shell,
+  # module 2: dashboard, module 3: orders incl. the customer order pages, after-sales, field operations
+  # and service parts).
+  # ADMIN_VISUAL_STRICT: '1'
+  ADMIN_VISUAL_STRICT_MODULES: 'shell,dashboard,subagent-sales,orders'
 jobs:
-  admin-visual:
-    name: Disposable Laravel 13 / PHP 8.4 / MariaDB 10.11.19, Chromium + WebKit in parallel
+  # CI speed: Chromium and WebKit used to share one 4-core runner and one php server (one job, 28 min).
+  # Each engine now gets its own runner, disposable MariaDB and server, in parallel; the unchanged
+  # admin-visual-qa-report.cjs merges both shards in the final job below.
+  render:
+    name: Render admin matrix (${{ matrix.browser }})
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     services:
       mariadb:
         image: mariadb:10.11.19
@@ -84,10 +97,6 @@ jobs:
       PHP_CLI_SERVER_WORKERS: '4'
       ADMIN_VISUAL_CI: '1'
       ADMIN_VISUAL_BASE_URL: http://127.0.0.1:8125
-      # Strict switches. Redesigned modules are listed here (module 1: admin shell, module 2: dashboard,
-      # module 3: orders incl. the customer order pages, after-sales, field operations and service parts).
-      # ADMIN_VISUAL_STRICT: '1'
-      ADMIN_VISUAL_STRICT_MODULES: 'shell,dashboard,subagent-sales,orders'
     steps:
       - name: Checkout exact source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -123,7 +132,12 @@ jobs:
           node --check tests/Browser/lib-inpage-words.cjs
           php -l tests/Browser/seed-admin-confirm-qa.php
           node --check tests/Browser/admin-confirm-browser.cjs
-      - name: Install disposable Chromium and WebKit outside repository
+      - name: Cache Playwright browser download
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.56.1-ubuntu-24.04-${{ matrix.browser }}
+      - name: Install disposable ${{ matrix.browser }} outside repository
         shell: bash
         env:
           PLAYWRIGHT_NODE_ROOT: ${{ runner.temp }}/ald1n-admin-visual-playwright
@@ -131,11 +145,12 @@ jobs:
           set -euo pipefail
           mkdir -p "$PLAYWRIGHT_NODE_ROOT"
           npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$PLAYWRIGHT_NODE_ROOT" playwright@1.56.1 axe-core@4.10.3
-          "$PLAYWRIGHT_NODE_ROOT/node_modules/.bin/playwright" install --with-deps chromium webkit
+          "$PLAYWRIGHT_NODE_ROOT/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}
       - name: Seed synthetic data, boot Laravel, render the admin matrix
         shell: bash
         working-directory: apps/cms/current
         env:
+          ADMIN_VISUAL_BROWSER: ${{ matrix.browser }}
           ADMIN_VISUAL_FIXTURES_PATH: ${{ runner.temp }}/ald1n-admin-visual-fixtures.json
           ADMIN_VISUAL_ARTIFACT_DIR: ${{ runner.temp }}/ald1n-admin-visual-artifacts
           PLAYWRIGHT_NODE_ROOT: ${{ runner.temp }}/ald1n-admin-visual-playwright
@@ -160,38 +175,62 @@ jobs:
             sleep 1
           done
           test "$READY" = 1 || { echo "FAIL: isolated Laravel browser server not ready"; tail -n 60 "$RUNNER_TEMP/ald1n-admin-visual-php-server.log"; exit 1; }
-          # Both engines in parallel (read-only against the same server); exit codes collected separately.
           RC=0
-          ADMIN_VISUAL_BROWSER=chromium node tests/Browser/admin-visual-qa.cjs > "$RUNNER_TEMP/admin-visual-chromium.log" 2>&1 &
-          PID_C=$!
-          ADMIN_VISUAL_BROWSER=webkit node tests/Browser/admin-visual-qa.cjs > "$RUNNER_TEMP/admin-visual-webkit.log" 2>&1 &
-          PID_W=$!
-          wait "$PID_C" || RC=1
-          wait "$PID_W" || RC=1
-          tail -n 40 "$RUNNER_TEMP/admin-visual-chromium.log" || true
-          tail -n 40 "$RUNNER_TEMP/admin-visual-webkit.log" || true
-          cp "$RUNNER_TEMP"/admin-visual-*.log "$ADMIN_VISUAL_ARTIFACT_DIR"/ || true
-          node tests/Browser/admin-visual-qa-report.cjs "$ADMIN_VISUAL_ARTIFACT_DIR" || RC=1
-          # Confirm-dialog test on the same server and login: the visual run is finished, so the extra rows seeded here never reach a baseline.
-          # POSTs are intercepted in the browser, nothing is mutated, so both engines can run in parallel again.
+          node tests/Browser/admin-visual-qa.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
+          tail -n 40 "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$ADMIN_VISUAL_BROWSER.log" || true
+          # Confirm-dialog test for this engine on the same server: the visual run is finished, so the extra rows seeded
+          # here never reach a baseline. POSTs are intercepted in the browser, nothing is mutated. Fails this shard.
           php tests/Browser/seed-admin-confirm-qa.php || RC=1
-          ADMIN_VISUAL_BROWSER=chromium node tests/Browser/admin-confirm-browser.cjs > "$RUNNER_TEMP/admin-confirm-chromium.log" 2>&1 &
-          PID_CC=$!
-          ADMIN_VISUAL_BROWSER=webkit node tests/Browser/admin-confirm-browser.cjs > "$RUNNER_TEMP/admin-confirm-webkit.log" 2>&1 &
-          PID_CW=$!
-          wait "$PID_CC" || RC=1
-          wait "$PID_CW" || RC=1
-          cat "$RUNNER_TEMP/admin-confirm-chromium.log" "$RUNNER_TEMP/admin-confirm-webkit.log" || true
-          cp "$RUNNER_TEMP"/admin-confirm-*.log "$ADMIN_VISUAL_ARTIFACT_DIR"/ || true
+          node tests/Browser/admin-confirm-browser.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
+          cat "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" || true
           exit "$RC"
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: admin-visual-screenshots-${{ github.sha }}
+          name: admin-visual-screenshots-${{ matrix.browser }}-${{ github.sha }}
           path: ${{ runner.temp }}/ald1n-admin-visual-artifacts/screenshots/
           if-no-files-found: warn
           retention-days: 30
+      - name: Save shard JSON, log and page text
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: admin-visual-shard-${{ matrix.browser }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ald1n-admin-visual-artifacts/*.json
+            ${{ runner.temp }}/ald1n-admin-visual-artifacts/*.log
+            ${{ runner.temp }}/ald1n-admin-visual-artifacts/text/
+          if-no-files-found: warn
+          retention-days: 30
+  admin-visual:
+    # Keeps the check name of the former single job, so what a reviewer sees on the PR stays the same.
+    name: Disposable Laravel 13 / PHP 8.4 / MariaDB 10.11.19, Chromium + WebKit in parallel
+    needs: render
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the report script only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/cms/current/tests/Browser
+      - name: Set up Node 22 for the report script
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Download both shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: admin-visual-shard-*-${{ github.sha }}
+          path: ${{ runner.temp }}/ald1n-admin-visual-artifacts
+          merge-multiple: true
+      - name: Merge shards and apply the strict gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          node apps/cms/current/tests/Browser/admin-visual-qa-report.cjs "$RUNNER_TEMP/ald1n-admin-visual-artifacts"
       - name: Save baseline JSON and summary
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -204,6 +243,9 @@ jobs:
             ${{ runner.temp }}/ald1n-admin-visual-artifacts/text/
           if-no-files-found: warn
           retention-days: 30
+      - name: Both render shards must have succeeded
+        if: always()
+        run: test '${{ needs.render.result }}' = success
       - name: Confirm no production access required
         if: always()
         shell: bash
