@@ -11,6 +11,9 @@ on:
       - '.github/workflows/cms-lg04-wave5-order-summary-source-qa.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   source-only:
     runs-on: ubuntu-24.04

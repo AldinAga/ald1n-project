@@ -21,12 +21,20 @@ concurrency:
   group: admin-components-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  gallery:
+  # CI speed: the harness already loops over ADMIN_COMPONENTS_ENGINES (default chromium,webkit, one after
+  # the other, 22 min). One runner per engine runs both in parallel with the same script and the same checks.
+  engine:
+    name: Gallery ${{ matrix.engine }}
     runs-on: ubuntu-24.04
     timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     env:
       PLAYWRIGHT_NODE_ROOT: /tmp/admin-components-playwright
       ADMIN_COMPONENTS_ARTIFACT_DIR: /tmp/admin-components-screenshots
+      ADMIN_COMPONENTS_ENGINES: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -37,12 +45,17 @@ jobs:
       - name: Syntax check
         working-directory: apps/cms/current
         run: node --check tests/Browser/admin-components-browser.cjs
-      - name: Install disposable Chromium and WebKit outside repository
+      - name: Cache Playwright browser download
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.56.1-${{ runner.os }}-${{ matrix.engine }}
+      - name: Install disposable ${{ matrix.engine }} outside repository
         run: |
           set -euo pipefail
           mkdir -p "$PLAYWRIGHT_NODE_ROOT"
           npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$PLAYWRIGHT_NODE_ROOT" playwright@1.56.1 axe-core@4.10.3
-          "$PLAYWRIGHT_NODE_ROOT/node_modules/.bin/playwright" install --with-deps chromium webkit
+          "$PLAYWRIGHT_NODE_ROOT/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Gallery checks (strict, zero axe violations)
         working-directory: apps/cms/current
         run: node tests/Browser/admin-components-browser.cjs
@@ -50,10 +63,20 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: admin-components-screenshots
+          name: admin-components-screenshots-${{ matrix.engine }}
           path: /tmp/admin-components-screenshots/*.png
           retention-days: 7
           if-no-files-found: warn
       - name: Production boundary
         if: always()
         run: echo 'CI_DISPOSABLE_ONLY NO_PRODUCTION_DB_CUSTOMER_MAIL_CHECKOUT_DEPLOY'
+  gallery:
+    # Keeps the check name of the former single job.
+    name: gallery
+    needs: engine
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Both engines must have passed
+        run: test '${{ needs.engine.result }}' = success
