@@ -35,7 +35,8 @@ final class GlobalCommandSearchContractTest extends TestCase
             'modal reused as global search' => ['data-global-command-search="1"'],
             'permission-aware endpoint' => ["route('global-search.quick')"],
             'global search copy' => ['Globalna pretraga'],
-            'group titles' => ['header-product-search-group'],
+            // the smoke script still looked for the retired class header-product-search-group; the renderer now emits a1-cmd__group
+            'group titles' => ['a1-cmd__group'],
             'groups server results' => ['item.group'],
             'not limited to catalog.view' => ['@canany(['],
             'accepts items and results alias' => ['renderProductSearchResults(payload?.items || payload?.results || []);'],
