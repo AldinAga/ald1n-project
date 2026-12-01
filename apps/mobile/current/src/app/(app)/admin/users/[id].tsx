@@ -155,7 +155,15 @@ export default function AdminUsersDetailScreen() {
   }
 
   const user = userQuery.data.data;
-  if (user.can_manage === false) return <UnavailableState title="Nalog SuperAdministratora može da menja samo SuperAdministrator" />;
+  if (user.can_manage === false) {
+    return (
+      <UnavailableState
+        title={user.role?.slug === 'superadmin'
+          ? 'Nalog SuperAdministratora može da menja samo SuperAdministrator'
+          : 'Nalog drugog administratora može da menja samo SuperAdministrator.'}
+      />
+    );
+  }
 
   return (
     <Screen contentStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -247,6 +255,7 @@ export default function AdminUsersDetailScreen() {
         mode="edit"
         options={optionsQuery.data.data}
         initial={user}
+        isSelf={bootstrap?.user.id === user.id}
         serverErrors={errors}
         busy={mutation.isPending}
         onSubmit={(input) => { setErrors({}); mutation.mutate(input); }}

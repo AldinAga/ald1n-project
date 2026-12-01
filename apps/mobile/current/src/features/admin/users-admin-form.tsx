@@ -20,6 +20,7 @@ export function AdminUserForm({
   mode,
   options,
   initial,
+  isSelf = false,
   serverErrors,
   busy,
   onSubmit,
@@ -27,6 +28,8 @@ export function AdminUserForm({
   mode: 'create' | 'edit';
   options: AdminUserOptionsData;
   initial?: AdminUser;
+  /** Sopstveni nalog: uloga i status su samo za čitanje (server vraća 403 na izmenu). */
+  isSelf?: boolean;
   serverErrors?: Record<string, string>;
   busy: boolean;
   onSubmit: (input: AdminUserInput) => void;
@@ -48,7 +51,8 @@ export function AdminUserForm({
   const [localErrors, setLocalErrors] = useState<Record<string, string>> ({});
 
   const errors = { ...localErrors, ...(serverErrors ?? {}) };
-  const selectedRole = options.roles.find((role) => String(role.id) === roleId);
+  const lockAccess = mode === 'edit' && isSelf;
+  const selectedRole = options.roles.find((role) => String(role.id) === roleId) ?? (lockAccess ? initial?.role : undefined);
   const roleHasFullAccess = selectedRole?.slug === 'admin' || selectedRole?.slug === 'superadmin';
 
   const submit = () => {
@@ -161,17 +165,21 @@ export function AdminUserForm({
 
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>Pristup</Text>
-        <SelectSheet
-          label="Uloga"
-          value={roleId}
-          options={options.roles.map((role) => ({
-            value: String(role.id),
-            label: role.name,
-            detail: role.slug,
-          }))}
-          onChange={setRoleId}
-          error={errors.role_id}
-        />
+        {lockAccess ? (
+          <Text style={styles.muted}>Uloga: {initial?.role?.name ?? '—'} (sopstvenu ulogu ne možeš da menjaš)</Text>
+        ) : (
+          <SelectSheet
+            label="Uloga"
+            value={roleId}
+            options={options.roles.map((role) => ({
+              value: String(role.id),
+              label: role.name,
+              detail: role.slug,
+            }))}
+            onChange={setRoleId}
+            error={errors.role_id}
+          />
+        )}
         <SelectSheet
           label="Grupa pristupa"
           value={groupId}
@@ -186,17 +194,23 @@ export function AdminUserForm({
           onChange={setGroupId}
           error={errors.user_group_id}
         />
-        <SelectSheet
-          label="Status naloga"
-          value={status}
-          options={options.statuses}
-          onChange={(value) => {
-            if (value === 'pending' || value === 'active' || value === 'blocked') {
-              setStatus(value);
-            }
-          }}
-          error={errors.status}
-        />
+        {lockAccess ? (
+          <Text style={styles.muted}>
+            Status naloga: {options.statuses.find((item) => item.value === status)?.label ?? status} (sopstveni status ne možeš da menjaš)
+          </Text>
+        ) : (
+          <SelectSheet
+            label="Status naloga"
+            value={status}
+            options={options.statuses}
+            onChange={(value) => {
+              if (value === 'pending' || value === 'active' || value === 'blocked') {
+                setStatus(value);
+              }
+            }}
+            error={errors.status}
+          />
+        )}
         <Text style={styles.muted}>
           {roleHasFullAccess
             ? 'Administrator i SuperAdmin imaju puni permission pristup po ulozi; grupa ne sužava njihove backend dozvole.'
