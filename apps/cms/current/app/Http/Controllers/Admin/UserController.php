@@ -18,7 +18,7 @@ use Illuminate\View\View;
 // MOBILE_V0_8_COMPLETE_USER_MANAGEMENT_BATCH12
 final class UserController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, AdminUserService $service): View
     {
         $query = User::query()->whereNull('retired_at')->with(['role', 'group'])->latest('id');
         if ($search = trim((string) $request->query('q'))) {
@@ -35,9 +35,12 @@ final class UserController extends Controller
 
         return view('admin.users.index', [
             'users' => $query->paginate(30)->withQueryString(),
+            // Only roles the actor may assign; the view keeps the actor's own role as a fixed value.
             'roles' => Role::query()->orderBy('id')->get()
-                ->reject(static fn (Role $role): bool => $role->slug === 'superadmin' && !$request->user()->hasRole('superadmin'))
+                ->filter(static fn (Role $role): bool => $service->mayAssignRole($request->user(), (string) $role->slug))
                 ->values(),
+            'roleCount' => Role::query()->count(),
+            'userService' => $service,
             'groups' => UserGroup::query()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }

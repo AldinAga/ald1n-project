@@ -8,10 +8,13 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 // MOBILE_V0_8_COMPLETE_USER_MANAGEMENT_BATCH12
 final class AdminUserService
 {
+    private const DELEGATED_ONLY = 'Naloge Administratora i ulogu Administratora može da menja samo SuperAdministrator.';
+
     public function __construct(private readonly AuditLogger $audit)
     {
     }
@@ -22,6 +25,11 @@ final class AdminUserService
         $this->authorize($actor);
 
         $this->guardSuperAdminRole($actor, (int) $data['role_id']);
+        abort_unless(
+            $this->mayAssignRole($actor, (string) Role::query()->whereKey((int) $data['role_id'])->value('slug')),
+            403,
+            self::DELEGATED_ONLY,
+        );
 
         return DB::transaction(function () use ($data, $actor): User {
             $password = (string) ($data['password'] ?? '');
@@ -79,6 +87,21 @@ final class AdminUserService
             );
             $this->guardSuperAdminRole($actor, (int) $newRole->getKey());
             $nextStatus = (string) $data['status'];
+            // system.manage_users is role-wide (every Administrator has it), so the target decides, not the permission.
+            if ((int) $locked->getKey() === (int) $actor->getAuthIdentifier()) {
+                abort_if(
+                    !$actor->hasRole('superadmin')
+                        && ((int) $newRole->getKey() !== (int) $locked->role_id || $nextStatus !== (string) $locked->status),
+                    403,
+                    'Sopstvenu ulogu i status može da promeni samo SuperAdministrator.',
+                );
+            } else {
+                abort_unless(
+                    $this->canManage($actor, $locked) && $this->mayAssignRole($actor, (string) $newRole->slug),
+                    403,
+                    self::DELEGATED_ONLY,
+                );
+            }
             if ($newRole->slug === 'customer') $data['user_group_id'] = null;
 
             if ($locked->hasRole('superadmin')) {
@@ -122,6 +145,9 @@ final class AdminUserService
             }
             if ($passwordChanged) {
                 $locked->tokens()->delete();
+                // Same as PasswordResetService: a new password also ends web sessions and the remember cookie.
+                $locked->forceFill(['remember_token' => Str::random(60)])->save();
+                app(PortalSessionService::class)->revokeAll($locked, $actor);
             }
 
             $locked->clearResolvedAccessCache();
@@ -147,6 +173,23 @@ final class AdminUserService
                     && (int) $fresh->getKey() === (int) $actor->getAuthIdentifier(),
             ];
         }, 5);
+    }
+
+    /**
+     * May the actor hand out this role? Only a SuperAdmin manages Administrators; everyone else with
+     * system.manage_users is limited to subagents (user) and buyers (customer).
+     */
+    public function mayAssignRole(User $actor, string $roleSlug): bool
+    {
+        return $actor->hasRole('superadmin') || in_array($roleSlug, ['user', 'customer'], true);
+    }
+
+    /** May the actor edit this account at all? Own account: yes (role and status stay fixed, see update()). */
+    public function canManage(User $actor, User $target): bool
+    {
+        return $actor->hasRole('superadmin')
+            || (int) $target->getKey() === (int) $actor->getKey()
+            || $target->hasRole('user', 'customer');
     }
 
     private function guardSuperAdminRole(User $actor, int $roleId): void

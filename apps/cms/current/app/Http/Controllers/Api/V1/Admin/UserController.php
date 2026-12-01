@@ -160,7 +160,7 @@ final class UserController extends Controller
     {
         return [
             'roles' => Role::query()->orderBy('id')->get(['id', 'name', 'slug'])
-                ->reject(static fn (Role $role): bool => $role->slug === 'superadmin' && !$actor->hasRole('superadmin'))
+                ->filter(static fn (Role $role): bool => app(AdminUserService::class)->mayAssignRole($actor, (string) $role->slug))
                 ->map(static fn (Role $role): array => [
                     'id' => (int) $role->id,
                     'name' => (string) $role->name,
@@ -227,8 +227,8 @@ final class UserController extends Controller
             'last_login_at' => $this->dateValue($user->last_login_at),
             'password_changed_at' => $this->dateValue($user->password_changed_at),
             'approved_at' => $this->dateValue($user->approved_at),
-            // Only a SuperAdmin may edit a SuperAdmin account (AdminUserService enforces it; clients hide the editor).
-            'can_manage' => $actor->hasRole('superadmin') || $roleSlug !== 'superadmin',
+            // Only a SuperAdmin may edit Administrator accounts (AdminUserService enforces it; clients hide the editor).
+            'can_manage' => app(AdminUserService::class)->canManage($actor, $user),
             'last_active_superadmin_protected' => $roleSlug === 'superadmin'
                 && (string) $user->status === 'active'
                 && $activeSuperAdmins <= 1,

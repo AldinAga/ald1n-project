@@ -1,3 +1,8 @@
+## Upravljanje korisnicima 01.12.2026
+
+- naloge Administratora i ulogu Administrator uređuje SuperAdmin; Administrator upravlja subagentima i kupcima, a na svom nalogu mijenja sve osim uloge i statusa;
+- promjena lozinke iz administracije korisnika odjavljuje API tokene, web sesije i "zapamti me" kolačić tog naloga.
+
 ## Audit 23.11.2026 - naknadne ispravke
 
 - izvještaji prodaje subagenata za prošle periode sada se računaju sa storno i zaduženjima provizije (isti izvor kao stranica provizija), pa se brojke za već zatvorene periode mogu razlikovati od ranije izvezenih; CSV kolone se zovu "Provizija isplaćena (neto) RSD" i "Provizija neisplaćena (neto) RSD";
