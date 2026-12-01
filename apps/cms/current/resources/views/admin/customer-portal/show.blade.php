@@ -85,7 +85,7 @@
                 <form
                     method="post"
                     action="{{ route('admin.customer-portal.users.sessions.revoke', $customer) }}"
-                    data-confirm-submit="Opozvati sve aktivne prijave ovog kupca?"
+                    data-confirm-message="Opozvati sve aktivne prijave ovog kupca?"
                 >
                     @csrf
                     @method('delete')

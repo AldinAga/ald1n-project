@@ -61,7 +61,7 @@ final class ArchivedOrdersLiquidGlassTest extends TestCase
         self::assertStringContainsString('data-order-purge-close', $html);
         self::assertStringContainsString('type="button" data-order-purge-close', $html);
         self::assertStringContainsString('Opozovi Arhiviranje', $html);
-        self::assertStringContainsString('data-confirm="Trajno ukloniti porudžbinu', $html);
+        self::assertStringContainsString('data-confirm-message="Trajno ukloniti porudžbinu', $html);
     }
 
     public function test_non_superadmin_never_receives_purge_controls_or_dialogs(): void

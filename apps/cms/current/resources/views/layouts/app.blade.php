@@ -75,16 +75,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/ald1n-icons.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-icons.css')) ?: config('app.version') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/ald1n-icon-actions.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-icon-actions.css')) ?: config('app.version') }}">
     @stack('styles')
-    <script nonce="{{ request()->attributes->get('_csp_nonce') }}">
-        (() => {
-            const mode = localStorage.getItem('ald1n-theme-mode') || localStorage.getItem('ald1n-theme') || 'auto';
-            const resolved = mode === 'auto'
-                ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-                : mode;
-            document.documentElement.dataset.themeMode = mode;
-            document.documentElement.dataset.theme = resolved;
-        })();
-    </script>
+    @include('layouts.partials.theme-bootstrap')
     {{-- JavaScript off: no toggle (it would do nothing); the sheet content stays in normal flow so navigation and logout remain reachable on phones. --}}
     <noscript><style>.a1-bell__btn{display:none}@media (max-width:1199px){.a1-menu-btn,.a1-header__theme{display:none}.a1-header__panel{display:grid}.a1-header{position:static}}</style></noscript>
     @stack('head')
@@ -1220,11 +1211,12 @@ const loadProductSearch = async (term) => {
         });
     });
 
-    document.querySelectorAll('[data-confirm]').forEach((button) => button.addEventListener('click', (event) => { if (!confirm(button.dataset.confirm || 'Potvrdi akciju?')) event.preventDefault(); }));
+    // One confirm handler: data-confirm-message on a submit button (wins) or on the form; cancel blocks the submit.
     document.addEventListener('submit', (event) => {
         if (event.defaultPrevented || !(event.target instanceof HTMLFormElement)) return;
-        const message = event.submitter?.dataset.confirmSubmit || event.target.dataset.confirmSubmit;
-        if (message && !confirm(message)) event.preventDefault();
+        const holder = event.submitter?.hasAttribute('data-confirm-message') ? event.submitter : event.target;
+        const message = holder.getAttribute('data-confirm-message');
+        if (message !== null && !confirm(message || 'Potvrdi akciju?')) event.preventDefault();
     }, true);
 </script>
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}" data-global-two-decimal-display-contract>

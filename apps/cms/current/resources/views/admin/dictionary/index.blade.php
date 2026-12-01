@@ -74,7 +74,7 @@
                 <p class="a1-text"><strong>Kategorija:</strong> {{ $item->category?->name ?? 'Nije povezana' }}</p>
                 <div class="a1-cluster">
                     <a class="a1-btn a1-btn--primary a1-btn--sm" href="{{ route('admin.dictionary.product-type',$item) }}"><x-icon name="sliders" size="16" /> Podesi tip{{-- legacy-v2.1.3-smoke: <x-icon name="sliders" size="16" /> Otvori specifikacije --}}</a>
-                    @if($item->status==='active')<button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--danger a1-btn--sm" data-confirm="Deaktivirati tip proizvoda {{ $item->name }}?">Deaktiviraj</button>@endif
+                    @if($item->status==='active')<button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Deaktivirati tip proizvoda {{ $item->name }}?">Deaktiviraj</button>@endif
                 </div>
                 <form id="deactivate-{{ $resource }}-{{ $item->id }}" method="post" action="{{ route('admin.dictionary.destroy',[$resource,$item->id]) }}">@csrf @method('DELETE')</form>
             </article>
@@ -89,7 +89,7 @@
                         @php($usage=$usageCounts[$item->id]??['types'=>0,'products'=>0,'children'=>0])
                         <div class="a1-pc-usage"><span>Tipovi: <strong>{{ $usage['types'] }}</strong></span><span>Artikli: <strong>{{ $usage['products'] }}</strong></span><span>Zavisna polja: <strong>{{ $usage['children'] }}</strong></span></div>
                     @endif
-                    <div class="a1-cluster"><button class="a1-btn a1-btn--primary a1-btn--sm">Sačuvaj</button><button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--danger a1-btn--sm" data-confirm="Deaktivirati stavku {{ $item->name }}?">Deaktiviraj</button></div>
+                    <div class="a1-cluster"><button class="a1-btn a1-btn--primary a1-btn--sm">Sačuvaj</button><button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Deaktivirati stavku {{ $item->name }}?">Deaktiviraj</button></div>
                 </form>
                 <form id="deactivate-{{ $resource }}-{{ $item->id }}" method="post" action="{{ route('admin.dictionary.destroy',[$resource,$item->id]) }}">@csrf @method('DELETE')</form>
 
@@ -100,7 +100,7 @@
                             <form method="post" action="{{ route('admin.dictionary.purge',[$resource,$item->id]) }}" class="a1-form">
                                 @csrf @method('DELETE')
                                 <input class="a1-input" name="confirm_name" required autocomplete="off" placeholder="{{ $item->name }}" aria-label="Potvrdi nazivom polja {{ $item->name }}">
-                                <div><button class="a1-btn a1-btn--danger a1-btn--sm" data-confirm="Trajno obrisati specifikaciono polje {{ $item->name }} i sve njegove vrednosti?">Obriši trajno</button></div>
+                                <div><button class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Trajno obrisati specifikaciono polje {{ $item->name }} i sve njegove vrednosti?">Obriši trajno</button></div>
                             </form>
                         </div>
                     </details>

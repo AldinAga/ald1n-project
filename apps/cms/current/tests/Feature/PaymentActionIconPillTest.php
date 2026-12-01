@@ -74,10 +74,10 @@ final class PaymentActionIconPillTest extends TestCase
         $html = view('components.icon-action-pill', [
             'tone' => 'danger',
             'label' => 'Odbij predlog zaduženja',
-            'attributes' => new \Illuminate\View\ComponentAttributeBag(['data-confirm' => 'Odbiti predlog zaduženja?']),
+            'attributes' => new \Illuminate\View\ComponentAttributeBag(['data-confirm-message' =>'Odbiti predlog zaduženja?']),
         ])->render();
 
-        self::assertStringContainsString('data-confirm="Odbiti predlog zaduženja?"', $html);
+        self::assertStringContainsString('data-confirm-message="Odbiti predlog zaduženja?"', $html);
         self::assertStringContainsString('aria-label="Odbij predlog zaduženja"', $html);
         self::assertStringContainsString('type="submit"', $html);
     }
@@ -87,8 +87,8 @@ final class PaymentActionIconPillTest extends TestCase
         $src = (string) file_get_contents(resource_path('views/admin/commissions/index.blade.php'));
 
         // ✓ vodi na confirm rutu i nosi iznos u data-confirm; ✕ vodi na reject rutu.
-        self::assertMatchesRegularExpression('~debits\.confirm[^>]*>[^<]*(?:<[^>]*>)?\s*@csrf<x-icon-action-pill tone="ok" label="Potvrdi zaduženje" data-confirm="Potvrditi zaduženje od \{\{ \$eur\(\$debit->amount_eur\) \}\} EUR\?" /></form>~', $src);
-        self::assertMatchesRegularExpression('~debits\.reject.*?<x-icon-action-pill tone="danger" label="Odbij predlog zaduženja" data-confirm="Odbiti predlog zaduženja\?" /></form>~s', $src);
+        self::assertMatchesRegularExpression('~debits\.confirm[^>]*>[^<]*(?:<[^>]*>)?\s*@csrf<x-icon-action-pill tone="ok" label="Potvrdi zaduženje" data-confirm-message="Potvrditi zaduženje od \{\{ \$eur\(\$debit->amount_eur\) \}\} EUR\?" /></form>~', $src);
+        self::assertMatchesRegularExpression('~debits\.reject.*?<x-icon-action-pill tone="danger" label="Odbij predlog zaduženja" data-confirm-message="Odbiti predlog zaduženja\?" /></form>~s', $src);
     }
 
     public function test_styles_guarantee_touch_target_and_focus(): void

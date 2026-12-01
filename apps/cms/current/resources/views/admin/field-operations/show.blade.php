@@ -134,7 +134,7 @@
                                 <td class="a1-table__num" role="cell" data-label="Rezervisano">{{ number_format((float)$line->reserved_quantity,2,',','.') }}</td>
                                 <td class="a1-table__num" role="cell" data-label="Utrošeno">{{ number_format((float)$line->consumed_quantity,2,',','.') }}</td>
                                 @unless($terminal)
-                                <td class="a1-table__actions" role="cell">@can('service_parts.manage')<form class="a1-ow-inline" method="post" action="{{ route('admin.field-operations.parts.destroy',[$workOrder,$line]) }}">@csrf @method('DELETE')<button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm="Ukloniti deo i osloboditi rezervaciju?" aria-label="Ukloni deo {{ $line->part_name_snapshot }} sa radnog naloga {{ $workOrder->work_order_number }}">Ukloni</button></form>@endcan</td>
+                                <td class="a1-table__actions" role="cell">@can('service_parts.manage')<form class="a1-ow-inline" method="post" action="{{ route('admin.field-operations.parts.destroy',[$workOrder,$line]) }}">@csrf @method('DELETE')<button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm-message="Ukloniti deo i osloboditi rezervaciju?" aria-label="Ukloni deo {{ $line->part_name_snapshot }} sa radnog naloga {{ $workOrder->work_order_number }}">Ukloni</button></form>@endcan</td>
                                 @endunless
                             </tr>
                         @endforeach
@@ -257,7 +257,7 @@
                         <textarea class="a1-textarea" id="wo-cancel-reason" name="cancellation_reason" required minlength="5" maxlength="3000" @error('cancellation_reason') aria-invalid="true" aria-describedby="wo-cancel-reason-err" @enderror></textarea>
                         @error('cancellation_reason')<p class="a1-error" id="wo-cancel-reason-err"><x-icon name="alert" :size="16" :shell="true" />{{ $message }}</p>@enderror
                     </div>
-                    <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm="Otkazati radni nalog i povezanu postprodajnu radnju?">Otkaži nalog i povezanu radnju</button></div>
+                    <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Otkazati radni nalog i povezanu postprodajnu radnju?">Otkaži nalog i povezanu radnju</button></div>
                 </form>
             </section>
             @endunless

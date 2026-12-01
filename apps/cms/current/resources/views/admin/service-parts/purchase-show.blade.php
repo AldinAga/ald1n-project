@@ -33,7 +33,7 @@
             <div class="a1-pagehead__actions">
                 @if($status==='draft')<form class="a1-ow-inline" method="post" action="{{ route('admin.service-part-purchases.submit',$purchaseRequest) }}">@csrf<button class="a1-btn a1-btn--primary" type="submit">Označi kao poslato</button></form>@endif
                 @if($status==='submitted')<form class="a1-ow-inline" method="post" action="{{ route('admin.service-part-purchases.order',$purchaseRequest) }}">@csrf<button class="a1-btn a1-btn--primary" type="submit">Označi kao poručeno</button></form>@endif
-                @if($status==='ordered')<form class="a1-ow-inline" method="post" action="{{ route('admin.service-part-purchases.receive',$purchaseRequest) }}" data-confirm="Potvrditi prijem svih stavki na servisni lager?">@csrf<button class="a1-btn a1-btn--primary" type="submit">Primi sve stavke</button></form>@endif
+                @if($status==='ordered')<form class="a1-ow-inline" method="post" action="{{ route('admin.service-part-purchases.receive',$purchaseRequest) }}" data-confirm-message="Potvrditi prijem svih stavki na servisni lager?">@csrf<button class="a1-btn a1-btn--primary" type="submit">Primi sve stavke</button></form>@endif
             </div>
         </div>
     </header>
@@ -69,7 +69,7 @@
                         <label class="a1-label" for="pr-cancel-reason">Razlog otkazivanja <span class="a1-req" aria-hidden="true">*</span></label>
                         <textarea class="a1-textarea" id="pr-cancel-reason" name="cancellation_reason" required minlength="5"></textarea>
                     </div>
-                    <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm="Otkazati zahtev za nabavku {{ $purchaseRequest->request_number }}?">Otkaži zahtev</button></div>
+                    <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Otkazati zahtev za nabavku {{ $purchaseRequest->request_number }}?">Otkaži zahtev</button></div>
                 </form>
             </section>
             @endunless

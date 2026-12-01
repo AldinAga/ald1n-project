@@ -107,7 +107,7 @@
                         @if($session->is_current)
                         <span class="a1-pill a1-pill--ok">Trenutna</span>
                         @else
-                        <form method="post" action="{{ route('account.sessions.destroy', $session) }}" data-confirm-submit="Opozvati ovu prijavu?">
+                        <form method="post" action="{{ route('account.sessions.destroy', $session) }}" data-confirm-message="Opozvati ovu prijavu?">
                             @csrf
                             @method('delete')
                             <button class="a1-btn a1-btn--sm" type="submit" aria-label="Opozovi prijavu: {{ $session->device_label ?: 'Nepoznat uređaj' }}">Opozovi</button>
@@ -120,7 +120,7 @@
             @endif
 
             @if($activeSessions->where('is_current', false)->isNotEmpty())
-            <form method="post" action="{{ route('account.sessions.destroy-others') }}" data-confirm-submit="Opozvati sve druge prijave?">
+            <form method="post" action="{{ route('account.sessions.destroy-others') }}" data-confirm-message="Opozvati sve druge prijave?">
                 @csrf
                 @method('delete')
                 <button class="a1-btn a1-btn--danger" type="submit">Odjavi druge uređaje</button>
@@ -135,7 +135,7 @@
             <h2 class="a1-h2" id="ac-delete-title">Brisanje naloga</h2>
             <p class="a1-muted">Poslaćemo link za potvrdu na {{ $user->email }}. Posle potvrde nalog se blokira, a konačno brisanje sledi posle {{ \App\Services\UserDeletionService::GRACE_DAYS }} dana, uz mogućnost poništavanja. Porudžbine i poslovna istorija ostaju bez veze sa vašim imenom. Više na <a href="{{ route('account-deletion.show', [], false) }}">stranici o brisanju naloga</a>.</p>
         </div>
-        <form method="post" action="{{ route('account.deletion.request') }}" class="a1-form" data-confirm-submit="Poslati link za potvrdu brisanja naloga?">
+        <form method="post" action="{{ route('account.deletion.request') }}" class="a1-form" data-confirm-message="Poslati link za potvrdu brisanja naloga?">
             @csrf
             @if(app(\App\Services\UserDeletionService::class)->needsPassword($user))
             <label class="a1-field"><span class="a1-label">Trenutna lozinka</span><input class="a1-input" type="password" id="ac-delete-password" name="current_password" autocomplete="current-password" maxlength="4096" required></label>

@@ -155,7 +155,7 @@
                     </div>
                 </div>
             @else
-                <form method="post" action="{{ route('admin.warranties.void', $warranty) }}" class="a1-form" data-confirm-submit="Poništiti garanciju?">
+                <form method="post" action="{{ route('admin.warranties.void', $warranty) }}" class="a1-form" data-confirm-message="Poništiti garanciju?">
                     @csrf
                     <label class="a1-field">
                         <span class="a1-label">Razlog poništavanja</span>

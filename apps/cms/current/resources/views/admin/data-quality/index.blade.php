@@ -66,7 +66,7 @@
     <section class="a1-card" aria-labelledby="dq-repair-title">
         <h2 class="a1-h3" id="dq-repair-title">Bezbedna automatska popravka</h2>
         <p class="a1-help">Usklađuje kategorije tipova, čisti zastarele specifikacione veze, preračunava diskove i kompletnost, normalizuje glavne slike. Ne briše artikle, slike ni poslovnu istoriju.</p>
-        <form class="a1-form" method="post" action="{{ route('admin.data-quality.repair') }}" data-confirm="Pokrenuti bezbednu popravku kvaliteta podataka?">
+        <form class="a1-form" method="post" action="{{ route('admin.data-quality.repair') }}" data-confirm-message="Pokrenuti bezbednu popravku kvaliteta podataka?">
             @csrf
             <div class="a1-field"><label class="a1-check"><input class="a1-check__input" type="checkbox" name="confirm_repair" value="1" required><span class="a1-check__box" aria-hidden="true"></span><span>Razumem da će sistem izmeniti samo automatski popravljive veze i izvedene vrednosti.</span></label></div>
             <div><button class="a1-btn a1-btn--primary" type="submit"><x-icon name="settings" />Pokreni bezbednu popravku</button></div>

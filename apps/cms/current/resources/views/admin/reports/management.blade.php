@@ -235,7 +235,7 @@
                     <div class="a1-cluster">
                         <form method="post" action="{{ route('admin.report-schedules.run',$schedule) }}">@csrf<button class="a1-btn a1-btn--primary a1-btn--sm" type="submit">Pošalji sada</button></form>
                         <form method="post" action="{{ route('admin.report-schedules.toggle',$schedule) }}">@csrf @method('PATCH')<button class="a1-btn a1-btn--sm" type="submit">{{ $schedule->is_active?'Pauziraj':'Aktiviraj' }}</button></form>
-                        <form method="post" action="{{ route('admin.report-schedules.destroy',$schedule) }}" data-confirm-submit="Obrisati raspored?">@csrf @method('DELETE')<button class="a1-btn a1-btn--danger a1-btn--sm" type="submit">Obriši</button></form>
+                        <form method="post" action="{{ route('admin.report-schedules.destroy',$schedule) }}" data-confirm-message="Obrisati raspored?">@csrf @method('DELETE')<button class="a1-btn a1-btn--danger a1-btn--sm" type="submit">Obriši</button></form>
                     </div>
                 </div>
             </details>

@@ -54,7 +54,7 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
         // Sekundarne akcije u kartici "Sledeći korak": ista potvrda (atribut form), otkazivanje sa obaveznim razlogom i potvrdom.
         self::assertStringContainsString('id="order-confirm"', $root);
         self::assertMatchesRegularExpression('~<textarea class="a1-textarea" id="od-confirm-note" name="note" form="order-confirm-form"~', $root);
-        self::assertMatchesRegularExpression('~<summary id="order-cancel">.*?<form method="post" action="[^"]+/admin/orders/'.$order->id.'/cancel".*?name="reason"[^>]*required.*?data-confirm="Otkazati porudžbinu ODM3-0001\?~s', $root);
+        self::assertMatchesRegularExpression('~<summary id="order-cancel">.*?<form method="post" action="[^"]+/admin/orders/'.$order->id.'/cancel".*?name="reason"[^>]*required.*?data-confirm-message="Otkazati porudžbinu ODM3-0001\?~s', $root);
         self::assertStringContainsString('href="#order-cancel">Otkaži porudžbinu</a>', $root);
         self::assertStringContainsString('Porudžbina čeka potvrdu', $root);
 
@@ -120,8 +120,8 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
         self::assertStringContainsString('data-courier-field', $root);
         self::assertStringContainsString('data-tracking-field', $root);
         self::assertMatchesRegularExpression('~name="tracking_number"[^>]*required~', $root);
-        self::assertStringContainsString('data-confirm="Potvrditi da je pošiljka poslata? Ovo ne potvrđuje isporuku niti naplatu."', $root);
-        self::assertStringContainsString('data-confirm="Potvrditi isporuku? Račun se izdaje automatski, a garancija teče od datuma isporuke."', $root);
+        self::assertStringContainsString('data-confirm-message="Potvrditi da je pošiljka poslata? Ovo ne potvrđuje isporuku niti naplatu."', $root);
+        self::assertStringContainsString('data-confirm-message="Potvrditi isporuku? Račun se izdaje automatski, a garancija teče od datuma isporuke."', $root);
         // Naplata nije uslov isporuke: dugme je ponuđeno i za neplaćenu uplatu na račun, a uz njega je prečica ka uplati.
         self::assertStringContainsString('data-delivery-payment-shortcut', $root);
         self::assertStringContainsString('Uplata nije uslov isporuke.', $root);
@@ -186,7 +186,7 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
         self::assertStringContainsString('Opasne radnje', $closedRoot);
         self::assertStringContainsString('data-order-archive-workspace', $closedRoot);
         self::assertMatchesRegularExpression('~<form method="post" action="[^"]+/admin/orders/'.$closed->id.'/archive" class="a1-form"~', $closedRoot);
-        self::assertStringContainsString('class="a1-btn a1-btn--danger" type="submit" data-confirm="Arhivirati porudžbinu ODM3-0006?', $closedRoot);
+        self::assertStringContainsString('class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Arhivirati porudžbinu ODM3-0006?', $closedRoot);
         self::assertMatchesRegularExpression('~a1-pill a1-pill--danger">Otkazana</span>~', $closedRoot);
         // A cancelled order has no forward step: the single primary action points at the history.
         self::assertSame(1, substr_count($closedRoot, 'a1-btn--primary'));
