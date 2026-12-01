@@ -9,7 +9,9 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Models\UserLoginSession;
+use App\Notifications\CustomerPortalInvitationNotification;
 use App\Notifications\ResetPasswordNotification;
+use App\Services\CustomerActivationService;
 use App\Services\PasswordResetService;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -113,7 +115,11 @@ final class AdminUserScopeTest extends TestCase
             'name' => 'Scope managers', 'slug' => 'scope-managers', 'status' => 'active',
             'category_access_mode' => 'all', 'include_uncategorized' => true, 'sort_order' => 50,
         ]);
-        $managers->permissions()->sync(Permission::query()->where('slug', 'system.manage_users')->pluck('id')->all());
+        // Everything the seeded subagent group carries plus user management, so the subagent below is within reach.
+        $managers->permissions()->sync([
+            ...UserGroup::query()->findOrFail(1)->permissions()->pluck('permissions.id')->all(),
+            ...Permission::query()->where('slug', 'system.manage_users')->pluck('id')->all(),
+        ]);
         $actor = $this->user('scope-manager', 'user');
         $actor->forceFill(['user_group_id' => $managers->id])->save();
         $admin = $this->user('scope-admin', 'admin');
@@ -233,6 +239,12 @@ final class AdminUserScopeTest extends TestCase
         ]);
         $device = $this->mobileDevice($agent, (int) $token->accessToken->id);
         $this->restoreCredential($agent);
+        $this->pendingTokens($agent);
+        // A second account with the same kinds of rows: nothing of it may be touched.
+        $bystander = $this->user('scope-bystander', 'user');
+        $bystanderDevice = $this->mobileDevice($bystander, (int) $bystander->createToken('bystander')->accessToken->id, 'b79c7e9b-d248-4f64-8c80-4cf964be313f');
+        $this->restoreCredential($bystander);
+        $this->pendingTokens($bystander);
 
         // Control: an edit without a new password signs nobody out.
         $this->send($transport, $super, $agent, $this->payload($agent, ['first_name' => 'Bez lozinke']))->assertSuccessfulOrRedirect();
@@ -257,6 +269,43 @@ final class AdminUserScopeTest extends TestCase
         $this->assertNull($phone->personal_access_token_id);
         $this->assertSame(0, (int) $phone->notifications_enabled);
         $this->assertSame(0, DB::table('restore_credentials')->where('user_id', $agent->id)->count());
+        $this->assertSame(0, DB::table('password_reset_tokens')->where('user_id', $agent->id)->count(), 'open reset links end with the old password');
+        $this->assertSame(0, DB::table('user_activation_tokens')->where('user_id', $agent->id)->count(), 'open invitations end with the old password');
+
+        $this->assertNull(DB::table('mobile_devices')->where('id', $bystanderDevice)->value('revoked_at'));
+        $this->assertSame(1, $bystander->tokens()->count());
+        $this->assertSame(1, DB::table('restore_credentials')->where('user_id', $bystander->id)->count());
+        $this->assertSame(1, DB::table('password_reset_tokens')->where('user_id', $bystander->id)->count());
+        $this->assertSame(1, DB::table('user_activation_tokens')->where('user_id', $bystander->id)->count());
+    }
+
+    public function test_activating_an_invitation_unlinks_the_phones_of_that_account_only(): void
+    {
+        Notification::fake();
+        $super = $this->user('scope-super', 'superadmin');
+        $agent = $this->user('scope-agent', 'user');
+        $device = $this->mobileDevice($agent, (int) $agent->createToken('old-api-token')->accessToken->id);
+        $this->restoreCredential($agent);
+        $bystander = $this->user('scope-bystander', 'user');
+        $bystanderDevice = $this->mobileDevice($bystander, (int) $bystander->createToken('bystander')->accessToken->id, 'b79c7e9b-d248-4f64-8c80-4cf964be313f');
+        $this->restoreCredential($bystander);
+
+        app(CustomerActivationService::class)->invite($agent, $super);
+        $token = '';
+        Notification::assertSentTo($agent, CustomerPortalInvitationNotification::class, static function (CustomerPortalInvitationNotification $notice) use (&$token): bool {
+            $token = $notice->token;
+
+            return true;
+        });
+        $this->assertNotNull(app(CustomerActivationService::class)->activate($token, self::NEW_PASSWORD));
+
+        $phone = DB::table('mobile_devices')->where('id', $device)->first();
+        $this->assertNotNull($phone->revoked_at);
+        $this->assertNull($phone->push_token);
+        $this->assertNull($phone->personal_access_token_id);
+        $this->assertSame(0, DB::table('restore_credentials')->where('user_id', $agent->id)->count());
+        $this->assertNull(DB::table('mobile_devices')->where('id', $bystanderDevice)->value('revoked_at'));
+        $this->assertSame(1, DB::table('restore_credentials')->where('user_id', $bystander->id)->count());
     }
 
     public function test_a_password_reset_also_removes_restore_credentials(): void
@@ -360,14 +409,25 @@ final class AdminUserScopeTest extends TestCase
         ]);
     }
 
-    private function mobileDevice(User $user, int $tokenId): int
+    private function mobileDevice(User $user, int $tokenId, string $installation = 'a79c7e9b-d248-4f64-8c80-4cf964be313f'): int
     {
         return (int) DB::table('mobile_devices')->insertGetId([
             'user_id' => $user->id, 'personal_access_token_id' => $tokenId,
-            'installation_id' => 'a79c7e9b-d248-4f64-8c80-4cf964be313f',
+            'installation_id' => $installation,
             'platform' => 'android', 'push_provider' => 'expo',
-            'push_token' => 'test-push-only', 'push_token_hash' => hash('sha256', 'test-push-only'),
+            'push_token' => 'test-push-'.$user->id, 'push_token_hash' => hash('sha256', 'test-push-'.$user->id),
             'notifications_enabled' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** One unused password-reset link and one unaccepted invitation. */
+    private function pendingTokens(User $user): void
+    {
+        DB::table('password_reset_tokens')->insert([
+            'user_id' => $user->id, 'token_hash' => hash('sha256', 'reset-'.$user->id), 'expires_at' => now()->addHour(),
+        ]);
+        DB::table('user_activation_tokens')->insert([
+            'user_id' => $user->id, 'token_hash' => hash('sha256', 'invite-'.$user->id), 'expires_at' => now()->addHour(),
         ]);
     }
 
