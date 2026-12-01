@@ -55,6 +55,7 @@ final class ReportScheduleController extends Controller
     public function retry(Request $request, ReportDelivery $delivery, ReportScheduleService $service): RedirectResponse
     {
         if ($delivery->schedule) $this->authorizeSchedule($request, $delivery->schedule); else abort_unless($request->user()?->hasRole('superadmin'), 404);
+        if (!$delivery->schedule) return back()->withErrors(['delivery' => 'Raspored ove isporuke je obrisan, pa isporuka ne može da se ponovi.']);
         $service->retry($delivery);
         return back()->with('status', 'Izveštaj je vraćen u red za slanje.');
     }

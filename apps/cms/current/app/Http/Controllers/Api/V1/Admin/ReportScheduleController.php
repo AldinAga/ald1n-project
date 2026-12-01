@@ -158,6 +158,7 @@ final class ReportScheduleController extends Controller
         ReportScheduleService $service,
     ): JsonResponse {
         $this->authorizeSchedule($this->actor($request), $delivery->schedule);
+        abort_if($delivery->schedule === null, 422, 'Raspored ove isporuke je obrisan, pa isporuka ne može da se ponovi.');
         $service->retry($delivery);
         $fresh = $delivery->fresh() ?? $delivery;
 
@@ -228,7 +229,7 @@ final class ReportScheduleController extends Controller
             'scheduled_for' => $this->dateValue($delivery->scheduled_for),
             'last_attempt_at' => $this->dateValue($delivery->last_attempt_at),
             'sent_at' => $this->dateValue($delivery->sent_at),
-            'can_retry' => in_array($status, ['failed', 'retry'], true),
+            'can_retry' => $delivery->report_schedule_id !== null && in_array($status, ['failed', 'retry'], true),
             'created_at' => $this->dateValue($delivery->created_at),
             'updated_at' => $this->dateValue($delivery->updated_at),
         ];
