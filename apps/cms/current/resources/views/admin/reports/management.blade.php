@@ -263,7 +263,7 @@
                     <td data-label="Status"><span class="a1-pill{{ $deliveryTone[$delivery->status] ?? '' }}">{{ $deliveryLabels[$delivery->status] ?? $delivery->status }}</span>@if($delivery->last_error)<span class="a1-table__sub" title="{{ $delivery->last_error }}">{{ \Illuminate\Support\Str::limit($delivery->last_error,80) }}</span>@endif</td>
                     <td class="a1-table__num" data-label="Pokušaji">{{ $delivery->attempt_count }}</td>
                     <td data-label="Poslato">{{ $delivery->sent_at?->format('d.m.Y H:i') ?? '—' }}</td>
-                    <td class="a1-table__actions">@if(in_array($delivery->status,['failed','retry']))<form method="post" action="{{ route('admin.report-deliveries.retry',$delivery) }}">@csrf<button class="a1-btn a1-btn--sm" type="submit">Ponovi</button></form>@endif</td>
+                    <td class="a1-table__actions">@if($delivery->report_schedule_id && in_array($delivery->status,['failed','retry']))<form method="post" action="{{ route('admin.report-deliveries.retry',$delivery) }}">@csrf<button class="a1-btn a1-btn--sm" type="submit">Ponovi</button></form>@endif</td>
                 </tr>
                 @endforeach
                 </tbody>

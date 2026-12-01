@@ -12,12 +12,26 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
 final class ReportScheduleService
 {
+    private const CREATOR_WITHOUT_ACCESS = 'Kreator rasporeda nije aktivan korisnik sa pravom pristupa izveštajima. Izveštaj nije poslat.';
+
     public function __construct(private readonly ManagementReportService $reports) {}
+
+    /**
+     * The only identity a scheduled report may be built as: the schedule's own creator, while that user is active
+     * and still holds reports.view. Never substitute another user (a SuperAdministrator sees every supplier).
+     */
+    private function reportActor(?ReportSchedule $schedule): ?User
+    {
+        $creator = $schedule?->creator;
+
+        return $creator instanceof User && $creator->hasPermission('reports.view') ? $creator : null;
+    }
 
     /** @param array<string,mixed> $data */
     public function create(User $actor, array $data): ReportSchedule
@@ -30,6 +44,11 @@ final class ReportScheduleService
     /** @param array<string,mixed> $data */
     public function update(ReportSchedule $schedule, User $actor, array $data): ReportSchedule
     {
+        // Take-over: only on an explicit request, and only a SuperAdministrator may become the creator.
+        if (!empty($data['adopt'])) {
+            abort_unless($actor->hasRole('superadmin'), 403);
+            $schedule->created_by = $actor->id;
+        }
         $schedule->fill($this->payload($data) + ['updated_by' => $actor->id]);
         $schedule->next_run_at = $schedule->is_active ? $this->nextRunAt($schedule) : null;
         $schedule->save();
@@ -59,7 +78,15 @@ final class ReportScheduleService
                 $locked = ReportSchedule::query()->whereKey($schedule->id)->where('is_active', true)->lockForUpdate()->first();
                 if (!$locked instanceof ReportSchedule || ($locked->next_run_at && $locked->next_run_at->isFuture())) return 0;
                 [$from, $to] = $this->periodFor($locked);
-                $count = $this->queue($locked, $from, $to, false);
+                if (!$this->reportActor($locked) instanceof User) {
+                    // Nothing is sent. Each recipient gets a failed delivery row, so the API and the admin screen show why,
+                    // and the schedule moves to its next slot so it cannot block the due window.
+                    $this->queue($locked, $from, $to, false, self::CREATOR_WITHOUT_ACCESS);
+                    Log::warning('Report schedule refused: creator has no report access.', ['schedule_id' => $locked->id, 'created_by' => $locked->created_by]);
+                    $locked->forceFill(['next_run_at' => $this->nextRunAt($locked, CarbonImmutable::now())])->save();
+                    return 0;
+                }
+                $count = $this->queue($locked, $from, $to, false, null);
                 $locked->forceFill(['last_run_at' => now(), 'next_run_at' => $this->nextRunAt($locked, CarbonImmutable::now())])->save();
                 return $count;
             }, 5);
@@ -69,11 +96,12 @@ final class ReportScheduleService
 
     public function queueNow(ReportSchedule $schedule): int
     {
+        if (!$this->reportActor($schedule) instanceof User) throw ValidationException::withMessages(['schedule' => self::CREATOR_WITHOUT_ACCESS]);
         $today = CarbonImmutable::today($schedule->timezone ?: config('app.timezone'));
         $filters = (array) ($schedule->filters_json ?? []);
         $from = isset($filters['date_from']) ? CarbonImmutable::parse((string) $filters['date_from']) : $today->startOfMonth();
         $to = isset($filters['date_to']) ? CarbonImmutable::parse((string) $filters['date_to']) : $today;
-        return $this->queue($schedule, $from, $to, true);
+        return $this->queue($schedule, $from, $to, true, null);
     }
 
     /** @return array{sent:int,failed:int,queued:int} */
@@ -96,8 +124,19 @@ final class ReportScheduleService
                 return $locked->load(['schedule.creator']);
             }, 5);
             if (!$claimed) continue;
+            $actor = $this->reportActor($claimed->schedule);
+            if (!$actor instanceof User) {
+                // Permanent: retrying cannot help, and the report must never be built in somebody else's scope.
+                $claimed->forceFill([
+                    'status' => 'failed', 'attempt_count' => (int) $claimed->attempt_count + 1,
+                    'scheduled_for' => null, 'last_error' => self::CREATOR_WITHOUT_ACCESS,
+                ])->save();
+                Log::warning('Management report delivery refused: creator has no report access.', ['delivery_id' => $claimed->id, 'schedule_id' => $claimed->report_schedule_id]);
+                $failed++;
+                continue;
+            }
             try {
-                $attachments = $this->send($claimed);
+                $attachments = $this->send($claimed, $actor);
                 $claimed->forceFill(['status' => 'sent', 'sent_at' => now(), 'last_error' => null, 'attachment_names_json' => $attachments])->save();
                 if ($claimed->schedule) $claimed->schedule->forceFill(['last_success_at' => now()])->save();
                 $sent++;
@@ -182,7 +221,8 @@ final class ReportScheduleService
         return [$previous->startOfMonth(), $previous->endOfMonth()];
     }
 
-    private function queue(ReportSchedule $schedule, CarbonImmutable $from, CarbonImmutable $to, bool $manual): int
+    /** $refusal is null for a normal pending delivery; a message records the delivery as failed without sending. */
+    private function queue(ReportSchedule $schedule, CarbonImmutable $from, CarbonImmutable $to, bool $manual, ?string $refusal): int
     {
         $count = 0;
         $filters = array_replace((array) ($schedule->filters_json ?? []), ['date_from' => $from->format('Y-m-d'), 'date_to' => $to->format('Y-m-d')]);
@@ -196,7 +236,8 @@ final class ReportScheduleService
                 'report_schedule_id' => $schedule->id, 'report_type' => $schedule->report_type,
                 'recipient_email' => strtolower($email), 'recipient_name' => is_array($recipient) ? ($recipient['name'] ?? null) : null,
                 'filters_json' => $filters, 'formats_json' => $formats, 'period_from' => $from->format('Y-m-d'),
-                'period_to' => $to->format('Y-m-d'), 'status' => 'pending', 'scheduled_for' => now(),
+                'period_to' => $to->format('Y-m-d'), 'status' => $refusal === null ? 'pending' : 'failed',
+                'scheduled_for' => $refusal === null ? now() : null, 'last_error' => $refusal,
             ]);
             if ($delivery->wasRecentlyCreated) $count++;
         }
@@ -204,13 +245,9 @@ final class ReportScheduleService
     }
 
     /** @return list<string> */
-    private function send(ReportDelivery $delivery): array
+    private function send(ReportDelivery $delivery, User $actor): array
     {
-        $actor = $delivery->schedule?->creator;
-        if (!$actor instanceof User || !$actor->hasPermission('reports.view')) {
-            $actor = User::query()->where('status', 'active')->whereHas('role', static fn ($q) => $q->where('slug', 'superadmin'))->orderBy('id')->first();
-        }
-        if (!$actor instanceof User) throw new RuntimeException('Nema aktivnog korisnika sa pravom pristupa izveštajima.');
+        if (!$actor->hasPermission('reports.view')) throw new RuntimeException(self::CREATOR_WITHOUT_ACCESS);
         $filters = (array) ($delivery->filters_json ?? []);
         $formats = (array) ($delivery->formats_json ?? ['pdf']);
         $attachments = [];

@@ -2419,6 +2419,7 @@ paths:
         '401': { description: Nije autentifikovan }
         '403': { description: Nedovoljna dozvola reports.manage }
         '404': { description: Raspored nije pronađen }
+        '422': { description: Kreator rasporeda nema pristup izveštajima }
         '429': { description: Admin write rate limit }
   /api/v1/admin/report-deliveries/{delivery}/retry:
     post:
@@ -6224,6 +6225,7 @@ components:
           uniqueItems: true
           items: { type: string, enum: [pdf, csv] }
         is_active: { type: boolean }
+        adopt: { type: boolean, description: Samo SuperAdministrator. Kada je true, SuperAdministrator postaje kreator rasporeda. }
     AdminReportSchedulesResponse:
       type: object
       required: [data, deliveries, capabilities]
