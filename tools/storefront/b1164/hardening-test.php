@@ -29,7 +29,7 @@ $ok($throws([['path'=>'app/Missing.php','kind'=>'modified','preSHA256'=>str_repe
 
 // 2. requiredWindowSeconds(): the restart wait term, measured as the difference between restartWaitSeconds=20 and =0 (holdSeconds 600 keeps the result above the 1800 s floor).
 $probe=$rc->newInstanceWithoutConstructor();$wait=$rc->getProperty('restartWaitSeconds');$wait->setAccessible(true);$retries=$rc->getProperty('restartRetries');$retries->setAccessible(true);
-$need=$rc->getMethod('requiredWindowSeconds');$need->setAccessible(true);
+$need=$rc->getMethod('requiredWindowSeconds');$need->setAccessible(true);$plan=$rc->getProperty('plan');$plan->setAccessible(true);$plan->setValue($probe,array_map(static fn(string $g):array=>['group'=>$g],['A','B','C','D','E','F']));
 $retries->setValue($probe,10);$wait->setValue($probe,0);$without=$need->invoke($probe,600);$wait->setValue($probe,20);$with=$need->invoke($probe,600);
 $ok($without>1800,'WINDOW_ABOVE_THE_FLOOR:'.$without);
 $ok($with-$without===1000,'WINDOW_COUNTS_FIVE_RESTART_WAITS_5x10x20=1000:'.($with-$without));

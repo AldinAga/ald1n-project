@@ -54,7 +54,7 @@ Fajl se zove `<broj>-B1164-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/o
 
 ## B1162 i restart OPcache-a
 
-B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1164 prihvata samo to stanje ili stanje koje ne postoji; svaka druga faza B1162 je `HOLD` bez izmjena. Izvještaji 1129 i 1130 nisu obavezni, a ako postoje moraju završiti sa `HOLD...`. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Status `false` ili OPcache koji nije učitan i dalje vraćaju fajlove bez čekanja.
+B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1164 prihvata samo to stanje ili stanje koje ne postoji; svaka druga faza B1162 je `HOLD` bez izmjena. Izvještaji 1129 i 1130 nisu obavezni, a ako postoje moraju završiti sa `HOLD...`. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Proba radi na pet mjesta, pa prozor do rezervne kopije računa 1000 s čekanja. Status `false` ili OPcache koji nije učitan i dalje vraćaju fajlove bez čekanja.
 
 ## Trajanje i prozor
 

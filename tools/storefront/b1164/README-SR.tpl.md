@@ -58,6 +58,7 @@ Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj 
 
 - Instalater koristi svoju probu (`b1164-probe.php`). Kada je OPcache uključen, učitan i status čitljiv, a restart je na čekanju ili u toku, proba vraća `OVERLAY_OPCACHE_RESTARTING`.
 - Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s, linije `OVERLAY_OPCACHE_RESTART_WAIT` i `OVERLAY_OPCACHE_RESTART_RESULT` u izvještaju). Prolazi tek kad OPcache ponovo radi.
+- Proba se pokreće na pet mjesta (preflight, invalidacija poslije instalacije i poslije vraćanja, svježina poslije vraćanja i poslije instalacije). Prozor do rezervne kopije zato računa `5 × 10 × 20 s = 1000 s` čekanja (pravilo `5*OPCACHE_RESTART_WAIT(200)` u izvještaju).
 - Status `false`, OPcache koji nije učitan ili bilo koja druga greška vraćaju fajlove kao i ranije, bez čekanja.
 - Stanje `~/.ald1n-b1162-state` se samo čita i mora biti `ROLLED_BACK` (ili ga nema). Svaka druga faza je `HOLD` bez izmjena (`B1162_STATE_<faza>_NOT_ROLLED_BACK`), kao i B1162 radnik koji drži svoj lock. Izvještaji `1129-B1162-*.md` i `1130-B1162-*.md` nisu obavezni; ako postoje, po svakom broju tačno jedan, i njegov posljednji `B1162_FINAL` mora biti `HOLD...`.
 - Poslije B1164 nikad ne pokrećite B1162 ni B1163 instalater ni njihov `--rollback`.

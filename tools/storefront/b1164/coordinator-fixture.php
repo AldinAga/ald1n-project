@@ -930,7 +930,13 @@ $reset();
 check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode(B1164OverlayProbe::RESTARTING)&&count($waits)===$restartFixture['restartRetries']&&count($res)>=1&&$res[0]['opcacheRunning']===false&&$res[0]['reprobes']===$restartFixture['restartRetries']
     &&lastRaw($o,'B1164_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$tree()==='PRE','A_RESTART_BEYOND_THE_BOUND_FAILS_AND_ROLLS_BACK:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1164_FINAL'),count($waits),$res]));
 $reset();
-$results['opcacheRestart']=['restartDuringAcceptance'=>'WAITED_ONCE_THEN_PASS','statusFalse'=>'NO_WAIT_ROLLED_BACK','restartBeyondTheBound'=>'GAVE_UP_AFTER_'.$restartFixture['restartRetries'].'_WAITS_ROLLED_BACK'];
+// 22d. The same restart met by the PREFLIGHT web probe (the switch is armed before the run, so the first probe request is the preflight one): the coordinator waits once at
+// the preflight-<stage> site, the reprobe finds OPcache running, the preflight has no blockers, and the run stops at AFTER_PREFLIGHT with nothing changed.
+file_put_contents($opcacheResetSwitch,'1');[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');$p=lastLine($o,'PREFLIGHT');
+check(count($waits)===1&&str_starts_with((string)$waits[0]['label'],'preflight-')&&$waits[0]['restartPending']===true&&count($res)===1&&$res[0]['label']===$waits[0]['label']&&$res[0]['reprobes']===1&&$res[0]['failures']===[]&&$res[0]['opcacheRunning']===true
+    &&trim((string)file_get_contents($opcacheResetSwitch))==='0'&&is_array($p)&&$p['blockers']===[]&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE','A_RESTART_DURING_THE_PREFLIGHT_PROBE_IS_WAITED_OUT_WITH_NO_BLOCKER:'.json_encode([$rc,$waits,$res,$p['blockers']??null]));
+$reset();
+$results['opcacheRestart']=['restartDuringAcceptance'=>'WAITED_ONCE_THEN_PASS','statusFalse'=>'NO_WAIT_ROLLED_BACK','restartBeyondTheBound'=>'GAVE_UP_AFTER_'.$restartFixture['restartRetries'].'_WAITS_ROLLED_BACK','restartDuringPreflight'=>'WAITED_ONCE_AT_PREFLIGHT_NO_BLOCKER'];
 
 // 23. The B1162 sibling, one part of the host shape changed at a time. Refused with nothing changed: a B1162 state in any phase but ROLLED_BACK (ROLLBACK_INCOMPLETE, the
 // phase B1163 still accepted, and INSTALL_INTENT, a run in flight), a B1162 run holding its operator lock, two reports with one number, a report that is not a terminal HOLD.

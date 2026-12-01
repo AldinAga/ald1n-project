@@ -212,6 +212,11 @@ jobs:
           php -d opcache.enable_cli=0 tools/storefront/b1164/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-off.txt"
           grep -qx 'B1164_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-off.txt"
           grep -q '^PAGE_OPCACHE=.*"statusAccess":false' "$RUNNER_TEMP/probe-test-opcache-off.txt"
+      - name: B1164 hardening tests - applied() refuses a modified path outside the base, the backup window counts five OPcache restart waits, defaults 10 x 20 s, Report1131 is the pinned predecessor
+        run: |
+          set -euo pipefail
+          php tools/storefront/b1164/hardening-test.php | tee "$RUNNER_TEMP/hardening-test.txt"
+          grep -qx 'B1164_HARDENING_TESTS=PASS' "$RUNNER_TEMP/hardening-test.txt"
       - name: PAYLOAD GATE - the code base and the payload source are read from the B1164_PAYLOAD block of Payload.php, which must be exactly what generate.php writes for that source
         id: payload
         continue-on-error: false
