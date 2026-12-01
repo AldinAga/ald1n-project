@@ -46,7 +46,7 @@ final class PaymentProofExtensionFromContentTest extends TestCase
     public function test_stored_extension_follows_detected_content_not_the_client_name(): void
     {
         $png = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', true);
-        $file = UploadedFile::fake()->createWithContent('evil.php.jpg', $png);
+        $file = $this->realUpload('evil.php.jpg', $png);
 
         $payment = app(OrderPaymentService::class)->submitProof($this->order, $file, $this->data(), $this->buyer);
 
@@ -57,7 +57,7 @@ final class PaymentProofExtensionFromContentTest extends TestCase
 
     public function test_php_content_disguised_as_an_image_is_rejected_and_nothing_is_stored(): void
     {
-        $file = UploadedFile::fake()->createWithContent('evil.php.jpg', "<?php echo 'pwned';\n");
+        $file = $this->realUpload('evil.php.jpg', "<?php echo 'pwned';\n");
 
         try {
             app(OrderPaymentService::class)->submitProof($this->order, $file, $this->data(), $this->buyer);
@@ -67,6 +67,14 @@ final class PaymentProofExtensionFromContentTest extends TestCase
         }
 
         self::assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    // UploadedFile::fake() reports a MIME from the file name; a real temp file makes detection read the bytes.
+    private function realUpload(string $name, string $content): UploadedFile
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'proof');
+        file_put_contents($tmp, $content);
+        return new UploadedFile($tmp, $name, 'image/jpeg', null, true);
     }
 
     private function data(): array
