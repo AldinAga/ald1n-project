@@ -16,6 +16,7 @@ use App\Models\UserGroup;
 use App\Services\AuditLogger;
 use App\Services\CustomerActivationService;
 use App\Services\CustomerPortalAdminService;
+use App\Services\OrderAccessService;
 use App\Services\PortalSessionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,14 +98,14 @@ final class CustomerPortalController extends Controller
         return redirect()->route('admin.customer-portal.users.show', $user)
             ->with('status', 'Kupac je kreiran i aktivacioni poziv je poslat.');
     }
-    public function show(Request $request, User $user, PortalSessionService $sessions): View
+    public function show(Request $request, User $user, PortalSessionService $sessions, OrderAccessService $access): View
     {
         abort_unless($user->hasRole('user'), 404);
         $user->load(['role', 'group', 'latestActivationToken']);
-        $orders = Order::query()->where('user_id', $user->id)->latest('id')->limit(50)->get();
+        $orders = $access->applyManagedScope(Order::query(), $request->user())->where('user_id', $user->id)->latest('id')->limit(50)->get();
         $orderSearch = collect();
         if ($search = trim((string) $request->query('order_q'))) {
-            $orderSearch = Order::query()
+            $orderSearch = $access->applyManagedScope(Order::query(), $request->user())
                 ->with('user:id,first_name,last_name,username,email')
                 ->where(static function ($orders) use ($search): void {
                     $orders->where('order_number', 'like', '%'.$search.'%')

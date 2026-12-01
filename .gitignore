@@ -189,3 +189,7 @@ apps/cms/current/error_log.*
 # Production hosting runtime logs generated at repository root.
 /error_log
 /error_log.*
+
+# Hosting error logs expose the account name and absolute host paths
+error_log
+error_log-*.gz

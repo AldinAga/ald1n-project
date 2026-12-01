@@ -12,6 +12,9 @@ on:
       - '.github/workflows/lg04-wave5-home-admin-native-safe-qa.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   source-only:
     runs-on: ubuntu-24.04

@@ -12,6 +12,9 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   native-prebuild-source:
     runs-on: ubuntu-24.04
@@ -129,7 +132,7 @@ jobs:
           echo 'M17_NO_EAS_BUILD_OTA_PLAY=PASS'
       - name: Archive evidence without signing material or native binaries
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: m17-sdk58-native-prebuild-evidence-${{ github.run_id }}
           path: apps/mobile/current/m17-native-prebuild-report.txt

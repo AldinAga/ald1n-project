@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\CustomerPortalAdminService;
 use App\Services\Customer360Service;
 use App\Services\ModuleVisibilityService;
+use App\Services\OrderAccessService;
 use App\Services\PortalSessionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -112,12 +113,13 @@ final class CustomerPortalController extends Controller
         PortalSessionService $sessions,
         Customer360Service $customer360,
         ModuleVisibilityService $modules,
+        OrderAccessService $access,
     ): JsonResponse {
         $this->ensureEnabled($modules);
         abort_unless($user->hasRole('user'), 404);
         $user->load(['role', 'group', 'latestActivationToken']);
 
-        $orders = Order::query()
+        $orders = $access->applyManagedScope(Order::query(), $request->user())
             ->where('user_id', $user->id)
             ->latest('id')
             ->limit(50)
@@ -127,7 +129,7 @@ final class CustomerPortalController extends Controller
         $search = trim((string) $request->query('order_q', ''));
         $orderSearch = collect();
         if ($search !== '') {
-            $orderSearch = Order::query()
+            $orderSearch = $access->applyManagedScope(Order::query(), $request->user())
                 ->with('user:id,first_name,last_name,username,email')
                 ->where(static function ($orders) use ($search): void {
                     $orders->where('order_number', 'like', '%'.$search.'%')
@@ -162,7 +164,7 @@ final class CustomerPortalController extends Controller
         return response()->json([
             'data' => [
                 'customer' => $this->userSummary($user),
-                'customer_360' => $customer360->build($user),
+                'customer_360' => $customer360->build($user, $request->user()),
                 'orders' => $orders,
                 'order_search' => $orderSearch,
                 'active_web_sessions' => $activeSessions,
@@ -184,7 +186,7 @@ final class CustomerPortalController extends Controller
         $search = trim((string) ($data['q'] ?? ''));
 
         return response()->json([
-            'data' => $customer360->unlinkedBuyers($search, 50)->values()->all(),
+            'data' => $customer360->unlinkedBuyers($request->user(), $search, 50)->values()->all(),
         ]);
     }
 

@@ -41,9 +41,15 @@ final class OrderPaymentService
             throw ValidationException::withMessages(['proof' => 'Potvrda uplate je dostupna samo za uplatu na račun.']);
         }
 
+        // The stored extension comes from the content-detected MIME, never from the client file name.
+        $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf'][(string) $file->getMimeType()] ?? null;
+        if ($extension === null) {
+            throw ValidationException::withMessages(['proof' => 'Dozvoljeni su samo PDF, JPG, PNG i WEBP fajlovi.']);
+        }
+
         $path = $file->storeAs(
             'payment-proofs/order-'.$order->id,
-            now()->format('YmdHis').'-'.bin2hex(random_bytes(8)).'.'.strtolower($file->getClientOriginalExtension() ?: 'bin'),
+            now()->format('YmdHis').'-'.bin2hex(random_bytes(8)).'.'.$extension,
             'local',
         );
         if (!is_string($path) || $path === '') {

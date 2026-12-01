@@ -4,12 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\ReportSchedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 final class StoreReportScheduleRequest extends FormRequest
 {
-    public function authorize(): bool { return $this->user()?->can('reports.manage') === true; }
+    public function authorize(): bool
+    {
+        $user = $this->user();
+        if ($user?->can('reports.manage') !== true) return false;
+        // Ownership is decided here, before validation, so a foreign schedule answers 404 whatever the body is.
+        $schedule = $this->route('schedule');
+        abort_if($schedule instanceof ReportSchedule && !$user->hasRole('superadmin') && (int) $schedule->created_by !== (int) $user->id, 404);
+
+        return true;
+    }
 
     public function rules(): array
     {
@@ -30,6 +40,7 @@ final class StoreReportScheduleRequest extends FormRequest
             'filters.group_by' => ['nullable', Rule::in(['brand', 'line', 'type', 'product', 'admin'])],
             'filters.supplier_user_id' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
+            'adopt' => ['nullable', 'boolean'],
         ];
     }
 

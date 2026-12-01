@@ -286,7 +286,7 @@ jobs:
 
       - name: Archive only sanitized dispatch intent and receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: b1041-m17-sdk58-aab-receipt-${{ github.run_id }}
           path: |
