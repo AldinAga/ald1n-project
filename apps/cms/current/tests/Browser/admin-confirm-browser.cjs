@@ -212,6 +212,8 @@ async function runCase(ctx, c) {
     for (const part of c.post.has) if (!body.includes(part)) bad(`accept: body lacks "${part}" (${body.replace(/_token=[^&]*/, '_token=…').slice(0, 200)})`);
     if (withProbe && !body.includes(PROBE)) bad(`accept: clicked button name/value lost (${PROBE} missing)`);
     if (!body.includes('_token=')) bad('accept: CSRF token missing from the body');
+    // WebKit reports the request event before the route handler has recorded it; wait for the record, not for time.
+    for (let i = 0; i < 40 && posts.length === 0; i++) await new Promise((r) => setTimeout(r, 50));
     if (posts.length !== 1) bad(`accept: expected exactly 1 POST, got ${posts.length}`);
   } catch (e) {
     bad('ERROR ' + e.message.split('\n')[0]);
