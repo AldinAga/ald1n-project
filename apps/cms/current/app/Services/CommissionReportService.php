@@ -78,7 +78,7 @@ final class CommissionReportService
         $handle = fopen('php://temp', 'w+b');
         if ($handle === false) return '';
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['Porudžbina', 'Korisnik', 'Dobavljač', 'Iznos EUR', 'Status', 'Način isplate', 'Referenca', 'Odobreno', 'Isplaćeno', 'Napomena'], ';');
+        fputcsv($handle, ['Porudžbina', 'Korisnik', 'Dobavljač', 'Iznos EUR', 'Status', 'Način isplate', 'Referenca', 'Odobreno', 'Isplaćeno', 'Napomena'], ';', '"', '');
         $this->managedQuery($actor, $filters)->reorder('order_commissions.id')->chunkById(500, static function (Collection $rows) use ($handle): void {
             foreach ($rows as $row) {
                 fputcsv($handle, \App\Support\CsvSafe::row([
@@ -92,7 +92,7 @@ final class CommissionReportService
                     $row->approved_at?->format('d.m.Y H:i'),
                     $row->paid_at?->format('d.m.Y H:i'),
                     $row->status_note,
-                ]), ';');
+                ]), ';', '"', '');
             }
         }, 'order_commissions.id', 'id');
         rewind($handle);

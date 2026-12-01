@@ -38,6 +38,122 @@ final class CsvFormulaInjectionExportersTest extends TestCase
         self::assertSame(["'=A1", 3, '-9.00'], CsvSafe::row(['=A1', 3, '-9.00']));
     }
 
+    public function test_helper_neutralises_invisible_prefixes_and_fullwidth_triggers(): void
+    {
+        foreach ([' =1+1', "\n=1+1", "\u{00A0}=1+1", "\u{200B}=1+1", "\u{FEFF}=1+1", "  \t @SUM1",
+            "\u{FF1D}1+1", "\u{FF0B}1", "\u{FF0D}1", "\u{FF20}SUM1", "\u{2212}1+1", '-1e5', '--1', "-1\n", '-1 2', '-2+3'] as $text) {
+            self::assertSame("'".$text, CsvSafe::cell($text), json_encode($text));
+        }
+        foreach (['-1.234,50', '-1,234.50', '-1 234,50', "-1\u{00A0}234,50", '-.5', '-,5', '-1.234', '-12.345.678,90', 'a =b', ' obican', "'=1"] as $plain) {
+            self::assertSame($plain, CsvSafe::cell($plain), $plain);
+        }
+    }
+
+    public function test_every_fputcsv_call_in_app_disables_the_escape_character(): void
+    {
+        $offenders = [];
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('app'), \FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+            $src = (string) file_get_contents($file->getPathname());
+            $offset = 0;
+            while (($pos = strpos($src, 'fputcsv(', $offset)) !== false) {
+                $offset = $pos + 8;
+                $depth = 1;
+                $quote = null;
+                for ($i = $offset, $n = strlen($src); $i < $n && $depth > 0; $i++) {
+                    $c = $src[$i];
+                    if ($quote !== null) {
+                        if ($c === '\\') {
+                            $i++;
+                        } elseif ($c === $quote) {
+                            $quote = null;
+                        }
+                    } elseif ($c === "'" || $c === '"') {
+                        $quote = $c;
+                    } elseif ($c === '(') {
+                        $depth++;
+                    } elseif ($c === ')') {
+                        $depth--;
+                    }
+                }
+                $call = substr($src, $offset, $i - $offset - 1);
+                if (preg_match('/,\s*\'"\',\s*\'\'\s*$/', $call) !== 1) {
+                    $offenders[] = $file->getFilename().': fputcsv('.substr(trim($call), 0, 60);
+                }
+            }
+        }
+
+        self::assertSame([], $offenders, 'fputcsv mora imati escape parametar \'\' (npr. , \';\', \'"\', \'\').');
+    }
+
+    public function test_backslash_quote_breakout_payload_cannot_create_a_formula_cell(): void
+    {
+        [$super, $order] = $this->fixture();
+        $payload = 'a\\";=1+1;"';
+        $order->update(['shipping_city' => $payload, 'shipping_full_name' => $payload]);
+        Product::query()->update(['name' => $payload]);
+        ReceivableCase::query()->create(['order_id' => $order->id, 'case_number' => 'CASE-B', 'status' => 'monitoring', 'created_by' => $super->id]);
+        AuditLog::query()->create([
+            'user_id' => $super->id, 'action' => 'x', 'level' => 'info', 'subject' => 's', 'metadata_json' => ['m' => $payload],
+            'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla', 'created_at' => now(),
+        ]);
+
+        foreach ([
+            'admin.reports.orders.csv', 'admin.reports.inventory.csv', 'admin.inventory.csv',
+            'admin.receivables.csv', 'admin.audit.csv',
+        ] as $name) {
+            $this->assertNoFormulaCells($this->body($this->actingAs($super)->get(route($name))), $name);
+        }
+
+        Sanctum::actingAs($super, ['*']);
+        $this->assertNoFormulaCells($this->body($this->get(route('api.v1.admin.inventory.csv'))), 'api inventory');
+    }
+
+    public function test_audit_security_and_legacy_sources_and_api_audit_events_are_neutralised(): void
+    {
+        [$super] = $this->fixture();
+        $payload = 'a\\";=1+1;"';
+        \App\Models\SecurityEvent::query()->create([
+            'user_id' => $super->id, 'event_type' => '=EVT1', 'severity' => 'info', 'request_id' => '@REQ1', 'route_name' => '+ROUTE1',
+            'method' => 'GET', 'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla', 'context_json' => ['m' => $payload], 'created_at' => now(),
+        ]);
+        \App\Models\LegacyAuditLog::query()->create([
+            'user_id' => $super->id, 'action' => '=LEGACY1', 'entity_type' => '@ENT1', 'entity_id' => 1,
+            'old_values' => ['m' => $payload], 'new_values' => ['m' => $payload], 'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla', 'created_at' => now(),
+        ]);
+
+        $security = $this->body($this->actingAs($super)->get(route('admin.audit.csv', ['source' => 'security'])));
+        $this->assertNeutralised($security, '=EVT1');
+        $this->assertNoFormulaCells($security, 'security');
+
+        $legacy = $this->body($this->actingAs($super)->get(route('admin.audit.csv', ['source' => 'legacy'])));
+        $this->assertNeutralised($legacy, '=LEGACY1');
+        $this->assertNoFormulaCells($legacy, 'legacy');
+
+        Sanctum::actingAs($super, ['*']);
+        $api = $this->body($this->get(route('api.v1.admin.audit-events.csv')));
+        $this->assertNeutralised($api, '=EVT1');
+        $this->assertNoFormulaCells($api, 'api audit');
+    }
+
+    public function test_whole_exported_row_keeps_money_numeric_and_exact_bytes(): void
+    {
+        [$super] = $this->fixture();
+
+        $csv = $this->body($this->actingAs($super)->get(route('admin.reports.orders.csv')));
+        $lines = explode("\n", rtrim($csv, "\n"));
+
+        self::assertSame("\xEF\xBB\xBF\"Broj porudžbine\";Datum;Korisnik;E-mail;\"Odgovorno lice / kanal\";Status;Plaćanje;\"Iznos RSD\";\"Provizija EUR\";Grad", $lines[0]);
+        self::assertCount(2, $lines);
+        self::assertMatchesRegularExpression(
+            "/^CSV-ORDER-1;\"\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}\";'=BUYER1;csv-buyer@test\\.local;Super;new;pending;12500\\.00;0\\.00;'=CITY1\$/",
+            $lines[1],
+        );
+    }
+
     public function test_order_payment_and_inventory_report_exports_neutralise_hostile_cells(): void
     {
         [$super, $order] = $this->fixture();
@@ -173,6 +289,24 @@ final class CsvFormulaInjectionExportersTest extends TestCase
         $response->assertOk();
 
         return $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
+    }
+
+    /** Parsira izlaz kao Excel (bez escape karaktera) i tvrdi da nijedna ćelija ne počinje okidačem. */
+    private function assertNoFormulaCells(string $csv, string $label): void
+    {
+        $h = fopen('php://temp', 'w+');
+        fwrite($h, preg_replace('/^\xEF\xBB\xBF/', '', $csv));
+        rewind($h);
+        while (($row = fgetcsv($h, 0, ';', '"', '')) !== false) {
+            foreach ($row as $cell) {
+                $trimmed = preg_replace('/^[\s\x{00A0}\x{200B}\x{FEFF}]+/u', '', (string) $cell);
+                self::assertDoesNotMatchRegularExpression('/^[=+@\x{FF1D}\x{FF0B}\x{FF20}]/u', $trimmed, $label.': '.$cell);
+                if (str_starts_with($trimmed, '-') && preg_match('/^-[\d.,\s]+$/', $trimmed) !== 1) {
+                    self::fail($label.': '.$cell);
+                }
+            }
+        }
+        fclose($h);
     }
 
     private function assertNeutralised(string $csv, string $payload): void

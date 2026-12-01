@@ -38,14 +38,14 @@ final class AuditLogController extends Controller
         $source = in_array($request->query('source'), ['legacy', 'security'], true) ? (string) $request->query('source') : 'current';
         $rows = $this->query($request, $source)->limit(10000)->get();
         $handle = fopen('php://temp', 'w+');
-        fputcsv($handle, ['Izvor', 'Datum', 'Nivo', 'Akcija/događaj', 'Korisnik', 'Predmet/ruta', 'IP', 'Request ID', 'Detalji'], ';');
+        fputcsv($handle, ['Izvor', 'Datum', 'Nivo', 'Akcija/događaj', 'Korisnik', 'Predmet/ruta', 'IP', 'Request ID', 'Detalji'], ';', '"', '');
         foreach ($rows as $row) {
             if ($source === 'security') {
-                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->severity, $row->event_type, $row->user?->displayName() ?? 'Gost/Sistem', $row->route_name, $row->ip_address, $row->request_id, json_encode($row->context_json, JSON_UNESCAPED_UNICODE)]), ';');
+                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->severity, $row->event_type, $row->user?->displayName() ?? 'Gost/Sistem', $row->route_name, $row->ip_address, $row->request_id, json_encode($row->context_json, JSON_UNESCAPED_UNICODE)]), ';', '"', '');
             } elseif ($source === 'legacy') {
-                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), 'info', $row->action, $row->user?->displayName() ?? 'Sistem', ($row->entity_type ?: 'Sistem').' #'.($row->entity_id ?: ''), '', '', json_encode(['before' => $row->old_values, 'after' => $row->new_values], JSON_UNESCAPED_UNICODE)]), ';');
+                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), 'info', $row->action, $row->user?->displayName() ?? 'Sistem', ($row->entity_type ?: 'Sistem').' #'.($row->entity_id ?: ''), '', '', json_encode(['before' => $row->old_values, 'after' => $row->new_values], JSON_UNESCAPED_UNICODE)]), ';', '"', '');
             } else {
-                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->level, $row->action, $row->user?->displayName() ?? 'Sistem', $row->subject, $row->ip_address, $row->request_id, json_encode(['before' => $row->before_json, 'after' => $row->after_json, 'metadata' => $row->metadata_json], JSON_UNESCAPED_UNICODE)]), ';');
+                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->level, $row->action, $row->user?->displayName() ?? 'Sistem', $row->subject, $row->ip_address, $row->request_id, json_encode(['before' => $row->before_json, 'after' => $row->after_json, 'metadata' => $row->metadata_json], JSON_UNESCAPED_UNICODE)]), ';', '"', '');
             }
         }
         rewind($handle);

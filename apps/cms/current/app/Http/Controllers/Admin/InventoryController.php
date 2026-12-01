@@ -129,9 +129,9 @@ final class InventoryController extends Controller
                 throw new \RuntimeException('Privremeni CSV stream nije dostupan.');
             }
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status', 'Upozorenje'], ';');
+            fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status', 'Upozorenje'], ';', '"', '');
             foreach ($rows as $row) {
-                fputcsv($stream, \App\Support\CsvSafe::row([$row->sku, $row->name, $row->stock_quantity, $row->low_stock_threshold, $row->status, $row->stock_quantity <= $row->low_stock_threshold ? 'NIZAK LAGER' : '']), ';');
+                fputcsv($stream, \App\Support\CsvSafe::row([$row->sku, $row->name, $row->stock_quantity, $row->low_stock_threshold, $row->status, $row->stock_quantity <= $row->low_stock_threshold ? 'NIZAK LAGER' : '']), ';', '"', '');
             }
             rewind($stream);
             $content = stream_get_contents($stream) ?: '';

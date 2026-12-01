@@ -211,7 +211,7 @@ final class InventoryController extends Controller
                 if ($stream === false) {
                     return;
                 }
-                fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status', 'Upozorenje'], ';');
+                fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status', 'Upozorenje'], ';', '"', '');
                 foreach (Product::query()
                     ->whereNull('deleted_at')
                     ->orderBy('sku')
@@ -226,7 +226,7 @@ final class InventoryController extends Controller
                                 $threshold,
                                 (string) $product->status,
                                 $stock <= $threshold ? 'NIZAK LAGER' : '',
-                            ]), ';');
+                            ]), ';', '"', '');
                         }
                 fclose($stream);
             },

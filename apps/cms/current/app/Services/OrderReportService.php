@@ -153,7 +153,7 @@ final class OrderReportService
         }
 
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['Broj porudžbine', 'Datum', 'Korisnik', 'E-mail', 'Odgovorno lice / kanal', 'Status', 'Plaćanje', 'Iznos RSD', 'Provizija EUR', 'Grad'], ';');
+        fputcsv($handle, ['Broj porudžbine', 'Datum', 'Korisnik', 'E-mail', 'Odgovorno lice / kanal', 'Status', 'Plaćanje', 'Iznos RSD', 'Provizija EUR', 'Grad'], ';', '"', '');
 
         $this->query($user, $filters)
             ->reorder('orders.id')
@@ -170,7 +170,7 @@ final class OrderReportService
                         number_format((float) $order->subtotal_rsd, 2, '.', ''),
                         $order->commission ? number_format((float) $order->commission->total_eur, 2, '.', '') : '0.00',
                         $order->shipping_city,
-                    ]), ';');
+                    ]), ';', '"', '');
                 }
             }, 'orders.id', 'id');
 
@@ -221,7 +221,7 @@ final class OrderReportService
         $stream = fopen('php://temp', 'w+');
         if ($stream === false) throw new \RuntimeException('Privremeni CSV stream nije dostupan.');
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, ['Porudžbina', 'Korisnik', 'Odgovorno lice', 'Vrednost RSD', 'Plaćeno RSD', 'Preostalo RSD', 'Status salda', 'Dospeće'], ';');
+        fputcsv($stream, ['Porudžbina', 'Korisnik', 'Odgovorno lice', 'Vrednost RSD', 'Plaćeno RSD', 'Preostalo RSD', 'Status salda', 'Dospeće'], ';', '"', '');
         foreach ($query->cursor() as $order) {
             $total = (float) $order->subtotal_rsd;
             $paid = (float) ($order->paid_total_rsd ?? 0);
@@ -234,7 +234,7 @@ final class OrderReportService
                 number_format(max(0, $total - $paid), 2, '.', ''),
                 $order->payment_state ?? $order->payment_status,
                 $order->payment_due_at?->format('Y-m-d H:i'),
-            ]), ';');
+            ]), ';', '"', '');
         }
         rewind($stream);
         $content = stream_get_contents($stream) ?: '';
@@ -247,7 +247,7 @@ final class OrderReportService
         $stream = fopen('php://temp', 'w+');
         if ($stream === false) throw new \RuntimeException('Privremeni CSV stream nije dostupan.');
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status upozorenja'], ';');
+        fputcsv($stream, ['SKU', 'Naziv', 'Stanje', 'Minimalni prag', 'Status upozorenja'], ';', '"', '');
         foreach (Product::query()->whereNull('deleted_at')->orderBy('sku')->cursor() as $product) {
             fputcsv($stream, \App\Support\CsvSafe::row([
                 $product->sku,
@@ -255,7 +255,7 @@ final class OrderReportService
                 $product->stock_quantity,
                 $product->low_stock_threshold,
                 $product->stock_quantity <= $product->low_stock_threshold ? 'NIZAK LAGER' : 'OK',
-            ]), ';');
+            ]), ';', '"', '');
         }
         rewind($stream);
         $content = stream_get_contents($stream) ?: '';
