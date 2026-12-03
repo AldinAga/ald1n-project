@@ -1,8 +1,5 @@
 name: CMS dashboard full-bleed aurora source QA (NO DEPLOY)
 on:
-  push:
-    branches:
-      - fix/cms-dashboard-full-bleed-aurora-20261021
   pull_request:
     paths:
       - 'apps/cms/current/public/assets/css/ald1n-admin.css'

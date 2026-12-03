@@ -2,6 +2,9 @@ name: B1109 bounded host readiness contract (NO HOST ACCESS)
 on:
   pull_request:
     paths: ['.github/workflows/b1109-readiness-contract.yml']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

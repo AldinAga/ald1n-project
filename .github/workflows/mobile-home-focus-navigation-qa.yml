@@ -1,8 +1,5 @@
 name: Mobile Fokus danas navigation - source QA (NO RELEASE)
 on:
-  push:
-    branches:
-      - fix/mobile-home-focus-tile-navigation-20261021
   pull_request:
     paths:
       - 'apps/mobile/current/src/app/(app)/(tabs)/home.tsx'

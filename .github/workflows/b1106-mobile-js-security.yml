@@ -4,6 +4,9 @@ on:
     paths:
       - 'apps/mobile/current/package-lock.json'
       - '.github/workflows/b1106-mobile-js-security.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

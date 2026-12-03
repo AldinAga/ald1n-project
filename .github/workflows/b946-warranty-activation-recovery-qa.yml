@@ -12,6 +12,9 @@ on:
       - 'apps/cms/current/tests/Integration/WarrantyActivationB949IntegrationTest.php'
       - '.github/workflows/b946-warranty-activation-recovery-qa.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 
