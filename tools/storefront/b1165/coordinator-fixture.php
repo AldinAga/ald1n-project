@@ -470,7 +470,8 @@ $results['chain']+=['b1164'=>'REAL_PASS_REPORT1132','fixtureRouteCountB1164'=>$p
 $legacyScript=$base.'/legacy-connection.php';file_put_contents($legacyScript,'<?php chdir($argv[1]);require "vendor/autoload.php";$app=require "bootstrap/app.php";$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();echo json_encode(config("database.connections.legacy"));');
 $cfgProbe=static function()use($artisan,$legacyScript,$active):array{$list=$artisan(['app:release-check','--profile=full','--list','--no-report']);[$schedRc,$schedOut,$schedErr]=child(['php','-d','opcache.enable=0',$active.'/artisan','schedule:list','--no-interaction','--no-ansi']);
     return ['listHasLegacy'=>str_contains($list,'legacy:check'),'listHasReleaseIntegrity'=>str_contains($list,'app:release-integrity'),'legacyConnection'=>json_decode(sh(['php','-d','opcache.enable=0',$legacyScript,$active]),true),'scheduleListRc'=>$schedRc,'scheduleListTail'=>substr($schedOut.$schedErr,-400)];};
-$cfgBefore=$cfgProbe();check($cfgBefore['listHasLegacy']===true&&$cfgBefore['listHasReleaseIntegrity']===true&&$cfgBefore['legacyConnection']!==null,'BEFORE_B1165_THE_OLD_CONFIG_STILL_PLANS_LEGACY_AND_HAS_THE_LEGACY_CONNECTION:'.json_encode($cfgBefore));
+$cfgBefore=$cfgProbe();// The old full profile plans legacy (legacy:check); release_integrity was only in the rc and stable profiles of the old config.
+check($cfgBefore['listHasLegacy']===true&&$cfgBefore['legacyConnection']!==null,'BEFORE_B1165_THE_OLD_CONFIG_STILL_PLANS_LEGACY_AND_HAS_THE_LEGACY_CONNECTION:'.json_encode($cfgBefore));
 
 // What the plan looks like in the fixture: six groups, three guard groups (D classes, E classes, F assets), the step numbers the cases below name.
 $groups=array_values(array_unique(array_column($plan,'group')));sort($groups);check($groups===array_values(array_unique(array_map(static fn($s)=>$s[2],B1165InstallCoordinator::STEPS))),'GROUPS_ARE_THE_GENERATED_ONES');
