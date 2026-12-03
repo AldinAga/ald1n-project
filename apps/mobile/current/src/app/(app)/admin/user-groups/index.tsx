@@ -256,10 +256,10 @@ export default function AdminUserGroupsScreen() {
           <Text style={styles.muted}>{group.users_count} korisnika · {group.permissions.length} dozvola · {group.categories.length} kategorija</Text>
           <Text style={styles.muted}>Scope: {response.options.category_access_modes.find((mode) => mode.value === group.category_access_mode)?.label ?? group.category_access_mode} · redosled {group.sort_order}</Text>
           <View style={styles.actionsRow}>
-            {response.capabilities.update ? <Button variant="secondary" onPress={() => openEdit(group)}>Uredi</Button> : null}
+            {response.capabilities.update && group.can_manage ? <Button variant="secondary" onPress={() => openEdit(group)}>Uredi</Button> : null}
             {response.capabilities.delete_empty ? (
               <Button variant="danger" disabled={!group.can_delete} onPress={() => setDeleteTarget(group)}>
-                {group.can_delete ? 'Obriši' : 'Ima korisnike'}
+                {!group.can_manage ? 'Samo SuperAdministrator' : group.can_delete ? 'Obriši' : 'Ima korisnike'}
               </Button>
             ) : null}
           </View>

@@ -134,6 +134,8 @@ final class UserGroupController extends Controller
             $group->loadCount('users');
         }
 
+        $canManage = app(UserGroupAdminService::class)->canManage($actor, $group);
+
         return [
             'id' => (int) $group->id,
             'name' => (string) $group->name,
@@ -144,7 +146,8 @@ final class UserGroupController extends Controller
             'include_uncategorized' => (bool) $group->include_uncategorized,
             'sort_order' => (int) $group->sort_order,
             'users_count' => (int) $group->users_count,
-            'can_delete' => (int) $group->users_count === 0 && app(UserGroupAdminService::class)->canManage($actor, $group),
+            'can_manage' => $canManage,
+            'can_delete' => (int) $group->users_count === 0 && $canManage,
             'permissions' => $group->permissions->map(static fn (Permission $permission): array => [
                 'id' => (int) $permission->id,
                 'name' => (string) $permission->name,

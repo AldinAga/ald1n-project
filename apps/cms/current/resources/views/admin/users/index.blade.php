@@ -171,6 +171,9 @@
                 $canManage = $userService->canManage(auth()->user(), $user);
                 // Own role and status are fixed for everyone except a SuperAdmin (AdminUserService::update enforces it).
                 $ownFixedAccess = (int) auth()->id() === (int) $user->id && !auth()->user()->hasRole('superadmin');
+                // Membership of a group the actor may not hand out is fixed both ways (AdminUserService::update enforces it).
+                $fixedMembership = $user->user_group_id !== null && !in_array((int) $user->user_group_id, $assignableGroupIds, true);
+                $lockAccess = $ownFixedAccess || $fixedMembership;
             @endphp
 
             <article class="a1-card a1-g5-user" data-access-user="{{ $user->id }}">
@@ -252,13 +255,13 @@
                                 <fieldset class="a1-fieldset">
                                     <legend class="a1-legend">Pristup i ovlašćenja</legend>
                                     <div class="a1-row">
-                                        @if($ownFixedAccess)
+                                        @if($lockAccess)
                                             <input type="hidden" name="role_id" value="{{ $user->role_id }}">
                                             <input type="hidden" name="status" value="{{ $status }}">
                                             <input type="hidden" name="user_group_id" value="{{ $user->user_group_id }}">
-                                            <div class="a1-field">
+                                            <div class="a1-field" data-access-readonly>
                                                 <span class="a1-label">Uloga, grupa i status</span>
-                                                <p class="a1-help">{{ $roleName }} · {{ $group?->name ?? 'Bez grupe' }} · {{ $statusLabel }}. Sopstvenu ulogu, grupu i status menja samo SuperAdministrator.</p>
+                                                <p class="a1-help">{{ $roleName }} · {{ $group?->name ?? 'Bez grupe' }} · {{ $statusLabel }}. {{ $ownFixedAccess ? 'Sopstvenu ulogu, grupu i status menja samo SuperAdministrator.' : 'Članstvo u ovoj grupi, ulogu i status menja samo SuperAdministrator.' }}</p>
                                             </div>
                                         @else
                                         <label class="a1-field">
@@ -270,7 +273,7 @@
                                             </select>
                                         </label>
                                         @endif
-                                        @unless($ownFixedAccess)
+                                        @unless($lockAccess)
                                         <label class="a1-field">
                                             <span class="a1-label">Grupa pristupa</span>
                                             <select class="a1-select" name="user_group_id">

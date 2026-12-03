@@ -79,6 +79,8 @@ final class CustomerPortalAdminService
     {
         $this->assertCustomer($customer);
         $this->assertWithinReach($customer, $actor);
+        // The invitation activates a pending account: for a member of a group the actor may not hand out, that is the status change AdminUserService::update() refuses.
+        abort_unless(app(AdminUserService::class)->mayActivate($actor, $customer), 403, AdminUserService::RESERVED_GROUP);
         if ($customer->status === 'blocked') {
             throw ValidationException::withMessages([
                 'invitation' => ['Blokiranom nalogu nije moguće poslati aktivacioni poziv.'],
@@ -247,6 +249,8 @@ final class CustomerPortalAdminService
 
             $customer->tokens()->delete();
             $customer->forceFill(['remember_token' => Str::random(60)])->save();
+            // Phones without a token link and restore credentials would sign the account back in.
+            $this->sessions->unlinkDevices($customer);
 
             $this->audit->log(
                 'customer_portal.sessions_revoked',
@@ -281,7 +285,8 @@ final class CustomerPortalAdminService
     /** An invitation sets a new password and a revoke signs the account out: same reach as editing it (AdminUserService). */
     private function assertWithinReach(User $customer, User $actor): void
     {
-        abort_unless(app(AdminUserService::class)->canManage($actor, $customer), 403, 'Ovaj nalog uređuje SuperAdministrator.');
+        $users = app(AdminUserService::class);
+        abort_unless($users->canManage($actor, $customer), 403, $users->denial($customer));
     }
 
     private function uniqueUsername(string $email): string
