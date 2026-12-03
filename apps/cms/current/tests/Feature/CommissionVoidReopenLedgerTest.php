@@ -278,7 +278,7 @@ final class CommissionVoidReopenLedgerTest extends TestCase
 
     public function test_confirmed_void_debit_is_returned_only_when_the_payment_is_re_entered_and_delivery_keeps_it(): void
     {
-        foreach (['payment', 'delivery'] as $way) {
+        foreach (['payment', 'cod', 'delivery'] as $way) {
             [, $admin, $order, $commission, $super] = $this->scenario();
             $payment = $this->pay($order, $admin, 12000);
             $this->payOut($commission, $super);
@@ -287,11 +287,19 @@ final class CommissionVoidReopenLedgerTest extends TestCase
             app(CommissionReversalService::class)->confirmDebit($debit, $super);
             self::assertSame('20.00', $commission->fresh()->openDebitEur());
 
-            $way === 'payment' ? $this->pay($order, $admin, 12000) : $this->completeOrder($order, $admin);
-
             if ($way === 'payment') {
-                self::assertSame('0.00', $commission->fresh()->openDebitEur(), 'pokriće je vraćeno');
-                self::assertSame(['rejected', '0.00'], [$debit->fresh()->status, $debit->fresh()->amount_eur]);
+                $this->pay($order, $admin, 12000);
+            } elseif ($way === 'cod') { // isporuka pouzećem sama evidentira naplatu celog iznosa
+                $order->fresh()->forceFill(['status' => 'confirmed'])->save();
+                app(OrderWorkflowService::class)->complete($order->fresh(), $admin, ['delivery_method' => 'own_transport']);
+                self::assertSame('12000.00', $order->fresh()->paid_total_rsd);
+            } else {
+                $this->completeOrder($order, $admin);
+            }
+
+            if ($way !== 'delivery') {
+                self::assertSame('0.00', $commission->fresh()->openDebitEur(), $way.': pokriće je vraćeno');
+                self::assertSame(['rejected', '0.00'], [$debit->fresh()->status, $debit->fresh()->amount_eur], $way);
             } else {
                 self::assertSame('20.00', $commission->fresh()->openDebitEur(), 'isporuka povlači samo otvoren predlog');
                 self::assertSame(['confirmed', '20.00'], [$debit->fresh()->status, $debit->fresh()->amount_eur]);
@@ -363,6 +371,34 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         }
 
         self::assertSame(['confirm_first' => '15.00', 'refund_first' => '15.00'], $totals);
+    }
+
+    /** Poništena refundacija vraća pokriće kao i nova uplata: zaduženje potvrđeno zbog te refundacije se vraća. */
+    public function test_voided_refund_returns_the_debit_that_was_confirmed_because_of_it(): void
+    {
+        foreach (['open', 'netted'] as $state) {
+            [$sub, $admin, $order, $commission, $super] = $this->scenario();
+            $first = $this->pay($order, $admin, 6000);
+            $this->pay($order, $admin, 6000);
+            $this->payOut($commission, $super);
+            app(OrderPaymentService::class)->void($first, $admin);
+            app(CommissionReversalService::class)->confirmDebit(CommissionAdjustment::query()->where('commission_id', $commission->id)->sole(), $super);
+            $refund = $this->refund($order, $admin, 3000);
+            app(CommissionReversalService::class)->confirmDebit(CommissionAdjustment::query()->where('commission_id', $commission->id)->where('status', 'proposed')->sole(), $super);
+            self::assertSame('15.00', $commission->fresh()->openDebitEur(), $state);
+            if ($state === 'netted') {
+                $this->netOpenDebits($sub, $admin, $super);
+            }
+
+            app(OrderPaymentService::class)->void($refund, $admin);
+
+            self::assertSame('10.00', $this->exposure($commission), $state.': isto kao pre refundacije, bez pokrića je 6.000 od 12.000');
+            $credits = CommissionAdjustment::query()->where('commission_id', $commission->id)->where('kind', 'credit')->pluck('amount_eur', 'source')->all();
+            self::assertSame($state === 'netted' ? ['lost_cover_restore' => '5.00'] : [], $credits, $state);
+            if ($state === 'open') {
+                self::assertSame('10.00', $commission->fresh()->openDebitEur());
+            }
+        }
     }
 
     public function test_credits_are_kept_per_source_so_a_restored_void_debit_is_not_swallowed_by_a_refund_credit(): void
