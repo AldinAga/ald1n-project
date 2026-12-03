@@ -562,6 +562,8 @@ final class OrderWorkflowService
                 'updated_by' => $actor->id,
             ]);
             app(CommissionAutoApprovalService::class)->syncForOrder($locked, 'order_reopened');
+            // Isplaćena provizija: predlog zaduženja za nenaplaćeni deo (odluka vlasnika 01.12.2026); neisplaćenu vraća red iznad.
+            app(CommissionReversalService::class)->proposeDebitForLostCover($locked, $actor, (string) $locked->order_number, CommissionReversalService::EVENT_REOPEN);
 
             $this->audit->log(
                 'order.reopened',

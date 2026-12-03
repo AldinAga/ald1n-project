@@ -111,10 +111,11 @@ final class OrderPaymentService
             /** @var Order $locked */
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
             $this->assertOrderOpen($locked, 'amount_rsd');
-            if ($locked->status === 'cancelled') {
+            $type = (string) ($data['entry_type'] ?? 'payment');
+            // Otkazana porudžbina sa uplatama prima samo refundaciju (odluka vlasnika 01.12.2026); pravila refundacije su ista kao ispod.
+            if ($locked->status === 'cancelled' && $type !== 'refund') {
                 throw ValidationException::withMessages(['amount_rsd' => 'Uplata se ne može evidentirati za otkazanu porudžbinu.']);
             }
-            $type = (string) ($data['entry_type'] ?? 'payment');
             // MOBILE_V0_9_DIRECT_SALE_DEFERRED_PAYMENT_RECEIVABLES_BATCH5B_V2
             if ($this->isDeferredDirectSale($locked)) {
                 if ($type !== 'payment') {
@@ -300,6 +301,10 @@ final class OrderPaymentService
             // Pre finansijske projekcije, kao i pri upisu refundacije.
             $this->commissionReversal->reverseForRefund($order, $actor, (string) $locked->payment_number,
                 $locked->entry_type === 'refund' ? CommissionReversalService::EVENT_VOID : CommissionReversalService::EVENT_PAYMENT_VOID);
+            if ($locked->entry_type !== 'refund') {
+                // Poništena uplata posle isplate provizije: predlog zaduženja za deo bez pokrića (odluka vlasnika 01.12.2026).
+                $this->commissionReversal->proposeDebitForLostCover($order, $actor, (string) $locked->payment_number, CommissionReversalService::EVENT_PAYMENT_VOID);
+            }
             $this->recalculateLocked($order);
             $this->audit->log('order.payment_voided', 'Stornirana uplata '.$locked->payment_number, $locked, before: ['status' => 'verified'], after: ['status' => 'voided'], user: $actor);
             $transitioned = true;
