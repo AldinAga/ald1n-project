@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\AfterSalesAction;
+use App\Models\AfterSalesCase;
+use App\Models\AfterSalesCaseItem;
 use App\Models\AuditLog;
 use App\Models\CommissionAdjustment;
 use App\Models\Order;
@@ -13,6 +16,7 @@ use App\Models\Product;
 use App\Models\ReceivableCase;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AfterSalesActionService;
 use App\Services\CommissionReversalService;
 use App\Services\CommissionWorkflowService;
 use App\Services\ManagementReportService;
@@ -54,8 +58,8 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         $payments->void($payment, $admin);
         $payments->void($payment->fresh(), $admin);
         // Ponovljen isti događaj mora da prođe kroz obračun i da ne doda ništa (void() se na storniranoj stavci vraća ranije).
-        self::assertNull(app(CommissionReversalService::class)->proposeDebitForLostCover(
-            Order::query()->findOrFail($order->id), $admin, 'PONOVO', CommissionReversalService::EVENT_PAYMENT_VOID));
+        self::assertNull(app(CommissionReversalService::class)->syncLostCover(
+            Order::query()->findOrFail($order->id), $admin, 'PONOVO', CommissionReversalService::EVENT_PAYMENT_VOID, -1200000));
 
         $fresh = $commission->fresh();
         self::assertSame(['paid', '20.00', (int) $batch->id], [$fresh->status, $fresh->total_eur, (int) $fresh->payment_batch_id], 'isplata se ne menja');
@@ -132,7 +136,57 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         self::assertSame(['paid', '20.00'], [$commission->fresh()->status, $commission->fresh()->total_eur]);
     }
 
-    public function test_payment_entered_and_voided_after_payout_was_never_its_reason_and_proposes_nothing(): void
+    /** Odluka vlasnika 02.12.2026: i na isporučenoj porudžbini se predlaže, ali srazmerno delu računa koji je ostao bez pokrića. */
+    public function test_void_of_a_small_payment_on_a_delivered_order_proposes_only_its_share_of_the_invoice(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $payment = $this->pay($order, $admin, 100);
+        $this->completeOrder($order, $admin);
+        $this->payOut($commission, $super);
+
+        app(OrderPaymentService::class)->void($payment, $admin);
+
+        $debit = CommissionAdjustment::query()->sole();
+        self::assertSame(['proposed', '0.17', 'payment_void'], [$debit->status, $debit->amount_eur, $debit->source], '100 od 12.000 RSD = 0,17 od 20,00 EUR');
+        self::assertStringContainsString((string) $payment->payment_number, $debit->reason);
+        self::assertStringContainsString('100,00 od 12.000,00 RSD', $debit->reason);
+    }
+
+    public function test_confirmed_delivery_withdraws_an_open_void_proposal(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $payment = $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($payment, $admin);
+        $proposal = CommissionAdjustment::query()->sole();
+        self::assertSame(['proposed', '20.00'], [$proposal->status, $proposal->amount_eur]);
+
+        $this->completeOrder($order, $admin);
+
+        self::assertSame('rejected', $proposal->fresh()->status, 'provizija je dospela isporukom');
+        self::assertSame(['paid', '20.00', '0.00'], [$commission->fresh()->status, $commission->fresh()->total_eur, $commission->fresh()->openDebitEur()]);
+    }
+
+    public function test_cash_on_delivery_completion_withdraws_an_open_void_proposal(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario(); // porudžbina je pouzećem
+        $payment = $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($payment, $admin);
+        $proposal = CommissionAdjustment::query()->sole();
+        self::assertSame('proposed', $proposal->status);
+
+        $order->fresh()->forceFill(['status' => 'confirmed'])->save();
+        app(OrderWorkflowService::class)->complete($order->fresh(), $admin, ['delivery_method' => 'own_transport']);
+
+        self::assertSame(1, OrderPayment::query()->where('order_id', $order->id)->where('payment_method', 'cash_on_delivery')->where('status', 'verified')->count());
+        self::assertSame('12000.00', $order->fresh()->paid_total_rsd);
+        self::assertSame('rejected', $proposal->fresh()->status);
+        self::assertSame(1, CommissionAdjustment::query()->count());
+    }
+
+    /** Sat je pomeren: uplata uneta posle isplate provizije je pokriće kao i svaka druga. */
+    public function test_payment_entered_after_payout_and_voided_proposes_its_share_and_a_smaller_re_entry_reduces_it(): void
     {
         [, $admin, $order, $commission, $super] = $this->scenario();
         $this->completeOrder($order, $admin); // provizija dospela isporukom, bez uplate
@@ -140,12 +194,192 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         $this->travel(2)->minutes();
 
         $mistake = $this->pay($order, $admin, 4000);
+        self::assertSame(0, CommissionAdjustment::query()->count(), 'uplata nikad ne pravi predlog');
         app(OrderPaymentService::class)->void($mistake, $admin);
+        $proposal = CommissionAdjustment::query()->sole();
+        self::assertSame(['proposed', '6.67'], [$proposal->status, $proposal->amount_eur]);
+
+        $this->travel(2)->minutes();
         $this->pay($order, $admin, 3000);
 
-        self::assertSame('voided', $mistake->fresh()->status);
-        self::assertSame('3000.00', $order->fresh()->paid_total_rsd);
-        self::assertSame(0, CommissionAdjustment::query()->count());
+        $proposal->refresh();
+        self::assertSame(['proposed', '1.67'], [$proposal->status, $proposal->amount_eur], '4.000 poništeno, 3.000 uneto: bez pokrića 1.000');
+        self::assertStringContainsString('Umanjeno', $proposal->reason);
+    }
+
+    public function test_void_of_a_payment_entered_after_reopen_proposes_the_reopen_share_again(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $this->completeOrder($order, $admin);
+        $this->payOut($commission, $super);
+        app(OrderWorkflowService::class)->reopen($order->fresh(), $super, 'Korekcija.');
+        $this->travel(5)->minutes();
+        $payment = $this->pay($order, $admin, 12000);
+        self::assertSame('rejected', CommissionAdjustment::query()->sole()->status, 'naplaćeno u celosti: predlog je povučen');
+
+        app(OrderPaymentService::class)->void($payment, $admin);
+
+        $rows = CommissionAdjustment::query()->orderBy('id')->get();
+        self::assertSame([['rejected', 'order_reopen'], ['proposed', 'payment_void']], $rows->map(static fn ($r): array => [$r->status, $r->source])->all());
+        self::assertSame('20.00', $rows->last()->amount_eur);
+        self::assertStringContainsString((string) $payment->payment_number, $rows->last()->reason);
+    }
+
+    public function test_partial_re_entry_reduces_the_proposal_and_the_reduced_amount_can_be_confirmed(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $payment = $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($payment, $admin);
+
+        $this->pay($order, $admin, 6000);
+
+        $proposal = CommissionAdjustment::query()->sole();
+        self::assertSame(['proposed', '10.00'], [$proposal->status, $proposal->amount_eur]);
+        self::assertStringContainsString('Umanjeno', $proposal->reason);
+        app(CommissionReversalService::class)->confirmDebit($proposal, $super);
+        self::assertSame('10.00', $commission->fresh()->openDebitEur());
+    }
+
+    public function test_confirmed_void_debit_is_returned_when_the_payment_is_re_entered_or_delivery_is_confirmed(): void
+    {
+        foreach (['payment', 'delivery'] as $way) {
+            [, $admin, $order, $commission, $super] = $this->scenario();
+            $payment = $this->pay($order, $admin, 12000);
+            $this->payOut($commission, $super);
+            app(OrderPaymentService::class)->void($payment, $admin);
+            $debit = CommissionAdjustment::query()->where('commission_id', $commission->id)->sole();
+            app(CommissionReversalService::class)->confirmDebit($debit, $super);
+            self::assertSame('20.00', $commission->fresh()->openDebitEur());
+
+            $way === 'payment' ? $this->pay($order, $admin, 12000) : $this->completeOrder($order, $admin);
+
+            self::assertSame('0.00', $commission->fresh()->openDebitEur(), $way);
+            self::assertSame(['rejected', '0.00'], [$debit->fresh()->status, $debit->fresh()->amount_eur], $way);
+            self::assertSame(0, CommissionAdjustment::query()->where('commission_id', $commission->id)->where('kind', 'credit')->count(), $way);
+            self::assertSame(['paid', '20.00'], [$commission->fresh()->status, $commission->fresh()->total_eur], $way);
+        }
+    }
+
+    public function test_confirmed_void_debit_already_netted_from_a_payout_becomes_a_credit_on_re_entry(): void
+    {
+        [$sub, $admin, $order, $commission, $super] = $this->scenario();
+        $payment = $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($payment, $admin);
+        $debit = CommissionAdjustment::query()->sole();
+        app(CommissionReversalService::class)->confirmDebit($debit, $super);
+        $next = $this->placeOrder($sub, $admin);
+        $this->pay($next, $admin, 12000);
+        $batch = app(CommissionWorkflowService::class)->markPaidBulk([(int) OrderCommission::query()->where('order_id', $next->id)->value('id')], $super, ['payment_method' => 'cash']);
+        self::assertSame(['20.00', '20.00', '0.00'], [$batch->total_eur, $batch->debit_eur, $batch->net_eur], 'zaduženje je prebijeno iz sledeće isplate');
+
+        $this->pay($order, $admin, 12000);
+        $this->pay($order, $admin, 50); // sledeći događaj ne sme da napravi drugi kredit
+
+        self::assertSame(['confirmed', '20.00'], [$debit->fresh()->status, $debit->fresh()->amount_eur], 'prebijeno zaduženje se ne menja');
+        $credit = CommissionAdjustment::query()->where('commission_id', $commission->id)->where('kind', 'credit')->sole();
+        self::assertSame(['confirmed', '20.00'], [$credit->status, $credit->amount_eur]);
+        self::assertSame(['paid', '20.00'], [$commission->fresh()->status, $commission->fresh()->total_eur]);
+    }
+
+    public function test_open_void_proposal_and_refund_debit_are_counted_apart_and_never_exceed_the_commission(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $first = $this->pay($order, $admin, 6000);
+        $this->pay($order, $admin, 6000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($first, $admin);
+        $proposal = CommissionAdjustment::query()->sole();
+        self::assertSame(['proposed', '10.00'], [$proposal->status, $proposal->amount_eur]);
+
+        $this->refund($order, $admin, 3000);
+
+        self::assertSame('10.00', $commission->fresh()->openDebitEur(), 'refundacija 3.000 od plaćenih 6.000, kao bez predloga');
+        self::assertSame(['proposed', '5.00'], [$proposal->fresh()->status, $proposal->fresh()->amount_eur], 'neto bez pokrića 9.000 od 12.000 = 15,00 ukupno');
+
+        $this->pay($order, $admin, 6000);
+
+        self::assertSame('5.00', $commission->fresh()->openDebitEur(), 'refundacija 3.000 od 12.000');
+        self::assertSame('rejected', $proposal->fresh()->status);
+    }
+
+    public function test_refund_after_reopen_follows_the_refund_rule_and_void_of_that_refund_brings_the_proposal_back(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $this->pay($order, $admin, 3000);
+        $this->completeOrder($order, $admin);
+        $this->payOut($commission, $super);
+        app(OrderWorkflowService::class)->reopen($order->fresh(), $super, 'Korekcija.');
+        $proposal = CommissionAdjustment::query()->sole();
+        self::assertSame(['proposed', '15.00'], [$proposal->status, $proposal->amount_eur]);
+
+        $refund = $this->refund($order, $admin, 3000);
+
+        self::assertSame('20.00', $commission->fresh()->openDebitEur(), 'refundirano je sve plaćeno');
+        self::assertSame('rejected', $proposal->fresh()->status);
+
+        app(OrderPaymentService::class)->void($refund, $admin);
+
+        self::assertSame('0.00', $commission->fresh()->openDebitEur());
+        $open = CommissionAdjustment::query()->where('status', 'proposed')->sole();
+        self::assertSame(['debit', '15.00'], [$open->kind, $open->amount_eur]);
+        self::assertStringContainsString((string) $refund->payment_number, $open->reason);
+
+        $this->refund($order, $admin, 3000);
+        $this->completeOrder($order, $admin);
+
+        self::assertSame('20.00', $commission->fresh()->openDebitEur(), 'po pravilu refundacije, i posle ponovne isporuke');
+        self::assertSame(0, CommissionAdjustment::query()->where('status', 'proposed')->count());
+    }
+
+    public function test_open_void_proposal_does_not_block_the_return_of_goods_proposal(): void
+    {
+        [$sub, $admin, $order, $commission, $super] = $this->scenario();
+        $payment = $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($payment, $admin);
+        self::assertSame('payment_void', CommissionAdjustment::query()->sole()->source);
+
+        [$return, $case] = $this->returnAction($sub, $admin, $order, 1);
+        app(AfterSalesActionService::class)->complete($case, $return, $admin, [], true);
+
+        $row = CommissionAdjustment::query()->where('source', 'after_sales_return')->sole();
+        self::assertSame(['debit', 'proposed', '10.00'], [$row->kind, $row->status, $row->amount_eur]);
+    }
+
+    public function test_proposal_covers_only_the_payment_that_was_voided_now_not_older_voids(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $old = $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        // Zatečeno stanje: uplata poništena pre ove izmene, bez predloga.
+        OrderPayment::query()->whereKey($old->id)->update(['status' => 'voided', 'voided_at' => now()]);
+        app(OrderPaymentService::class)->recalculate($order->fresh());
+        self::assertSame('0.00', $order->fresh()->paid_total_rsd);
+
+        $new = $this->pay($order, $admin, 3000);
+        self::assertSame(0, CommissionAdjustment::query()->count(), 'uplata ne pravi predlog ni za zatečeno stanje');
+        app(OrderPaymentService::class)->void($new, $admin);
+
+        $proposal = CommissionAdjustment::query()->sole();
+        self::assertSame(['proposed', '5.00'], [$proposal->status, $proposal->amount_eur], 'samo 3.000 od 12.000');
+        self::assertStringContainsString((string) $new->payment_number, $proposal->reason);
+        self::assertStringNotContainsString((string) $old->payment_number, $proposal->reason);
+    }
+
+    public function test_superadmin_list_names_every_kind_of_debit_proposal(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $payment = $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($payment, $admin);
+
+        $page = $this->actingAs($super)->get(route('admin.commissions.index'))->assertOk();
+
+        $page->assertSee('Poništena uplata '.$payment->payment_number);
+        $page->assertSee('poništena uplata ili ponovo otvorena isporuka');
+        $page->assertDontSee('Povrat artikla na već isplaćenu proviziju. Predlog');
     }
 
     public function test_open_void_proposal_never_eats_the_confirmed_refund_debit_when_the_payment_is_re_entered(): void
@@ -193,7 +427,7 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         $superBefore = $super->notifications()->count();
 
         app(OrderWorkflowService::class)->reopen($order->fresh(), $super, 'Pogrešno potvrđena isporuka.');
-        self::assertNull(app(CommissionReversalService::class)->proposeDebitForLostCover(
+        self::assertNull(app(CommissionReversalService::class)->syncLostCover(
             Order::query()->findOrFail($order->id), $super, 'PONOVO', CommissionReversalService::EVENT_REOPEN));
 
         $debit = CommissionAdjustment::query()->sole();
@@ -347,6 +581,48 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         $filters = $reports->normalizeFilters(['scope' => 'all']);
         self::assertSame(12000.0, (float) $reports->receivables($super, $filters)['outstanding_rsd']);
         self::assertSame(12000.0, (float) $reports->summary($super, $filters)['outstanding_rsd']);
+    }
+
+    public function test_refund_on_a_cancelled_order_keeps_a_case_with_an_instalment_plan_closed(): void
+    {
+        [, $admin, $order, , $super] = $this->scenario();
+        $order->forceFill(['payment_method' => 'bank_transfer', 'payment_due_at' => now()->addDays(7)])->save();
+        $receivables = app(ReceivablesService::class);
+        $case = $receivables->ensureForOrder($order->fresh(), $admin);
+        self::assertInstanceOf(ReceivableCase::class, $case);
+        $receivables->replacePlan($case, $admin, [['due_at' => now()->addDays(5)->toDateString(), 'amount_rsd' => 12000]]);
+        self::assertArrayHasKey('plan_payment_high_water_id', (array) $case->fresh()->metadata_json, 'grana sa planom otplate');
+        $this->pay($order, $admin, 12000);
+        self::assertSame('closed', $case->fresh()->status);
+        app(OrderWorkflowService::class)->cancel($order->fresh(), $super, 'Kupac je odustao.');
+
+        $this->refund($order, $admin, 12000);
+
+        self::assertSame('0.00', $order->fresh()->paid_total_rsd);
+        self::assertSame('closed', $case->fresh()->status);
+    }
+
+    /** @return array{0:AfterSalesAction,1:AfterSalesCase} */
+    private function returnAction(User $sub, User $admin, Order $order, int $quantity): array
+    {
+        $order->fresh()->forceFill(['status' => 'shipped'])->save();
+        $orderItem = $order->items()->firstOrFail();
+        $case = AfterSalesCase::query()->create([
+            'case_number' => 'PS-CVR-'.++$this->seq, 'order_id' => $order->id, 'opened_by' => $sub->id,
+            'assigned_to' => $admin->id, 'case_type' => 'complaint', 'priority' => 'normal', 'status' => 'approved',
+            'subject' => 'Povrat', 'description' => 'Povrat artikla.', 'resolution_type' => 'return',
+            'resolution_summary' => 'Odobreno.',
+        ]);
+        $caseItem = AfterSalesCaseItem::query()->create([
+            'after_sales_case_id' => $case->id, 'order_item_id' => $orderItem->id, 'product_id' => $orderItem->product_id,
+            'sku_snapshot' => $orderItem->product_sku, 'product_name_snapshot' => $orderItem->product_name, 'quantity' => 2,
+        ]);
+        $this->actingAs($admin)->post('/admin/after-sales/'.$case->id.'/actions', [
+            'action_type' => 'return_receipt', 'inventory_handling' => 'external', 'assigned_to' => $admin->id,
+            'items' => [$caseItem->id => ['selected' => '1', 'quantity' => $quantity, 'disposition' => 'quarantine']],
+        ])->assertRedirect()->assertSessionHas('status');
+
+        return [AfterSalesAction::query()->latest('id')->firstOrFail(), $case];
     }
 
     /** @return array{0:User,1:User,2:Order,3:OrderCommission,4:User} */
