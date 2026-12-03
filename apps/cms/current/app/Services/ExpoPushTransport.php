@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\MobileDevice;
 use App\Models\MobilePushOutbox;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -26,6 +27,12 @@ final class ExpoPushTransport
         $token = trim((string) ($device?->push_token ?? ''));
         if ($device === null || !$device->isActive() || !$device->notifications_enabled || $device->push_provider !== 'expo' || $token === '') {
             return ['status' => 'error', 'error' => 'Push uređaj više nije aktivan ili nema Expo token.', 'error_code' => 'DeviceNotRegistered'];
+        }
+
+        // Same rule as at enqueue. A distinct code: the dispatcher disables the push token only on DeviceNotRegistered,
+        // and an ended sign-in is not a dead token.
+        if (!MobileDevice::query()->whereKey($device->id)->withLiveAccessToken()->exists()) {
+            return ['status' => 'error', 'error' => 'Push se ne šalje: prijava uređaja je opozvana ili je istekla.', 'error_code' => 'DeviceSessionEnded'];
         }
 
         $payloadData = is_array($row->data_json) ? $row->data_json : [];

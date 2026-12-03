@@ -183,6 +183,7 @@ final class MobilePushRecipientOwnershipB909Test extends TestCase
     {
         $token = 'ExponentPushToken[b909-'.$user->id.']';
         return $user->mobileDevices()->create([
+            'personal_access_token_id' => $user->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
             'installation_id' => (string) Str::uuid(),
             'platform' => 'android',
             'device_name' => 'Synthetic B909 Android',

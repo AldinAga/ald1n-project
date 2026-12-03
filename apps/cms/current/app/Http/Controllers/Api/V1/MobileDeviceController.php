@@ -10,6 +10,7 @@ use App\Http\Requests\Api\V1\UpdateMobileDeviceRequest;
 use App\Http\Resources\Api\V1\MobileDeviceResource;
 use App\Models\MobileDevice;
 use App\Models\User;
+use App\Services\PortalSessionService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -169,13 +170,13 @@ final class MobileDeviceController extends Controller
         return new MobileDeviceResource($mobileDevice->fresh());
     }
 
-    public function destroy(Request $request, MobileDevice $mobileDevice): JsonResponse
+    public function destroy(Request $request, MobileDevice $mobileDevice, PortalSessionService $sessions): JsonResponse
     {
         $this->ensureOwner($request, $mobileDevice);
         $tokenId = (int) ($mobileDevice->personal_access_token_id ?? 0);
         $user = $request->user();
 
-        DB::transaction(function () use ($mobileDevice, $tokenId, $user): void {
+        DB::transaction(function () use ($mobileDevice, $tokenId, $user, $sessions): void {
             $mobileDevice->forceFill([
                 'personal_access_token_id' => null,
                 'push_token' => null,
@@ -184,6 +185,7 @@ final class MobileDeviceController extends Controller
                 'revoked_at' => now(),
             ])->save();
 
+            $sessions->forgetRestoreCredentials($user);
             if ($tokenId > 0) {
                 $this->deleteOwnedToken($tokenId, $user);
             }

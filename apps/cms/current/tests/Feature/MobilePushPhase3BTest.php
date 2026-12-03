@@ -183,6 +183,7 @@ final class MobilePushPhase3BTest extends TestCase
     private function device(User $user, string $token): MobileDevice
     {
         return $user->mobileDevices()->create([
+            'personal_access_token_id' => $user->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
             'installation_id' => (string) fake()->uuid(),
             'platform' => 'android',
             'device_name' => 'Phase3B Android',

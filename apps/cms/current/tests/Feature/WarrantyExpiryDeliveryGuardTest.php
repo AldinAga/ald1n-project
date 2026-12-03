@@ -92,6 +92,7 @@ final class WarrantyExpiryDeliveryGuardTest extends TestCase
             'warranty_expiry_alerts' => false,
         ]);
         $buyer->mobileDevices()->create([
+            'personal_access_token_id' => $buyer->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
             'installation_id' => 'e3fd1fb4-fb95-41f2-a9bc-bbedc50e27d6',
             'platform' => 'android',
             'push_provider' => 'expo',
@@ -140,6 +141,7 @@ final class WarrantyExpiryDeliveryGuardTest extends TestCase
                 'warranty_expiry_alerts' => true,
             ]);
             $recipient->mobileDevices()->create([
+                'personal_access_token_id' => $recipient->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
                 'installation_id' => '3dfb4e70-a138-4e0c-a8a7-'.str_pad((string) $recipient->id, 12, '0', STR_PAD_LEFT),
                 'platform' => 'android',
                 'push_provider' => 'expo',
@@ -259,6 +261,7 @@ final class WarrantyExpiryDeliveryGuardTest extends TestCase
             'push_enabled' => true, 'warranty_expiry_alerts' => true,
         ]);
         $seller->mobileDevices()->create([
+            'personal_access_token_id' => $seller->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
             'installation_id' => '89a8d797-14a0-40ed-917e-10810cc16a91',
             'platform' => 'android',
             'push_provider' => 'expo',

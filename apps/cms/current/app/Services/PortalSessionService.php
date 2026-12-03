@@ -268,10 +268,15 @@ final class PortalSessionService
             return false;
         }
 
-        return $session->forceFill([
+        $saved = $session->forceFill([
             'revoked_at' => now(),
             'revoked_by' => $actor->id,
         ])->save();
+        if ($saved && $session->remembered) {
+            $this->rotateRememberToken($owner);
+        }
+
+        return $saved;
     }
 
     public function revokeOthers(Request $request, User $user, ?User $actor = null): int
@@ -280,6 +285,7 @@ final class PortalSessionService
             return 0;
         }
 
+        $this->rotateRememberToken($user);
         $currentHash = $this->sessionHash($request);
         $query = UserLoginSession::query()
             ->where('user_id', $user->id)
@@ -302,6 +308,7 @@ final class PortalSessionService
         if (!$this->available()) {
             return 0;
         }
+        $this->rotateRememberToken($user);
 
         return UserLoginSession::query()
             ->where('user_id', $user->id)
@@ -330,6 +337,15 @@ final class PortalSessionService
                 'updated_at' => now(),
             ]);
         }
+        $this->forgetRestoreCredentials($user);
+    }
+
+    /**
+     * For a sign-in that ends on one phone only. Credentials carry no device link, so all of this user's credentials
+     * go; a phone that stays signed in registers a new one after its next sign-in.
+     */
+    public function forgetRestoreCredentials(User $user): void
+    {
         if (Schema::hasTable('restore_credentials')) {
             DB::table('restore_credentials')->where('user_id', (int) $user->getKey())->delete();
         }
@@ -369,6 +385,22 @@ final class PortalSessionService
             return Schema::hasTable('user_login_sessions');
         } catch (Throwable) {
             return false;
+        }
+    }
+
+    /**
+     * An account has one remember token, shared by every "remember me" cookie. Replacing it is the only way to stop
+     * a revoked browser from signing in again by cookie; the browser that revokes stays signed in for its session.
+     */
+    private function rotateRememberToken(User $user): void
+    {
+        $column = $user->getRememberTokenName();
+        if ($column !== '' && Schema::hasColumn('users', $column)) {
+            // A targeted write: never persist whatever else the caller's model happens to carry.
+            $token = \Illuminate\Support\Str::random(60);
+            User::query()->whereKey($user->getKey())->update([$column => $token]);
+            $user->setRememberToken($token);
+            $user->syncOriginalAttribute($column);
         }
     }
 

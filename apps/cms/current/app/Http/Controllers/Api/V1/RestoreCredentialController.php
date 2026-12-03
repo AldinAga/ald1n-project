@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ApiAccessService;
 use App\Services\ApiTokenIssuerService;
+use App\Services\SecurityEventLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -103,6 +104,7 @@ final class RestoreCredentialController extends Controller
         VerifyPasskey $verify,
         ApiTokenIssuerService $issuer,
         ApiAccessService $access,
+        SecurityEventLogger $securityEvents,
     ): JsonResponse {
         $this->assertAvailable();
         $data = $request->validate([
@@ -128,6 +130,13 @@ final class RestoreCredentialController extends Controller
         }
 
         $token = $issuer->issue($user, (string) $data['device_name']);
+        // A sign-in without a password is recorded against the account; the route is public, so name the user for the logger.
+        $request->setUserResolver(static fn (): User => $user);
+        $securityEvents->log('auth.restore_credential_login', 'info', $request, [
+            'device_name' => (string) $data['device_name'],
+            // Not "token_id": the sanitizer redacts every key that contains "token".
+            'api_session_id' => (int) $token->accessToken->getKey(),
+        ]);
         try {
             if (Schema::hasColumn('users', 'last_login_at')) {
                 User::query()->whereKey($user->getKey())->update(['last_login_at' => now()]);

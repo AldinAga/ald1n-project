@@ -201,6 +201,7 @@ final class MobilePushCategoryRevocationB911Test extends TestCase
         ]);
         $token = 'ExponentPushToken[b911-'.$user->id.']';
         $device = $user->mobileDevices()->create([
+            'personal_access_token_id' => $user->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
             'installation_id' => (string) Str::uuid(), 'platform' => 'android',
             'device_name' => 'B911 Synthetic Android', 'push_provider' => 'expo',
             'push_token' => $token, 'push_token_hash' => hash('sha256', $token),

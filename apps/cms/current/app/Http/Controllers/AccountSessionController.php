@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\UserLoginSession;
+use App\Services\AccountSessionService;
 use App\Services\AuditLogger;
 use App\Services\PortalSessionService;
 use Illuminate\Http\RedirectResponse;
@@ -47,10 +48,11 @@ final class AccountSessionController extends Controller
         Request $request,
         PortalSessionService $sessions,
         AuditLogger $audit,
+        AccountSessionService $accountSessions,
     ): RedirectResponse {
         $user = $request->user();
         $count = $sessions->revokeOthers($request, $user, $user);
-        $user->tokens()->delete();
+        $accountSessions->revokeAllApiAccess($user);
         $audit->log(
             'account.other_sessions_revoked',
             'Opozvane ostale prijave',
