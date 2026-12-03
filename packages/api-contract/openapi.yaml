@@ -5117,7 +5117,7 @@ components:
           items: { type: integer, minimum: 1 }
     AdminUserGroupRecord:
       type: object
-      required: [id, name, slug, description, status, category_access_mode, include_uncategorized, sort_order, users_count, can_delete, permissions, categories]
+      required: [id, name, slug, description, status, category_access_mode, include_uncategorized, sort_order, users_count, can_manage, can_delete, permissions, categories]
       properties:
         id: { type: integer }
         name: { type: string }
@@ -5128,6 +5128,7 @@ components:
         include_uncategorized: { type: boolean }
         sort_order: { type: integer, minimum: 0 }
         users_count: { type: integer, minimum: 0 }
+        can_manage: { type: boolean }
         can_delete: { type: boolean }
         permissions:
           type: array

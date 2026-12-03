@@ -101,15 +101,8 @@ final class AccountController extends Controller
             'remember_token' => Str::random(60),
         ])->save();
 
-        if (Schema::hasTable('mobile_devices')) {
-            $user->mobileDevices()->update([
-                'push_token' => null,
-                'push_token_hash' => null,
-                'notifications_enabled' => false,
-                'revoked_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
+        // Phones lose their token link and push destination; restore credentials would sign them back in without the password.
+        app(\App\Services\PortalSessionService::class)->unlinkDevices($user);
         $user->tokens()->delete();
 
         $audit->log(

@@ -16,7 +16,8 @@ use Illuminate\Support\Str;
 final class AdminUserService
 {
     private const DELEGATED_ONLY = 'Naloge Administratora i ulogu Administratora može da menja samo SuperAdministrator.';
-    private const RESERVED_GROUP = 'Članstvo u ovoj grupi menja samo SuperAdministrator.';
+    private const ABOVE_CEILING = 'Ovaj nalog ima dozvole koje vi nemate, pa ga ne možete menjati.';
+    public const RESERVED_GROUP ='Članstvo u ovoj grupi menja samo SuperAdministrator.';
 
     public function __construct(private readonly AuditLogger $audit)
     {
@@ -105,11 +106,8 @@ final class AdminUserService
                 );
             } else {
                 // Each rule is asked only about what actually changes, so an unchanged role or group never refuses an edit.
-                abort_unless(
-                    $this->canManage($actor, $locked) && (!$roleChanges || $this->mayAssignRole($actor, (string) $newRole->slug)),
-                    403,
-                    self::DELEGATED_ONLY,
-                );
+                abort_unless($this->canManage($actor, $locked), 403, $this->denial($locked));
+                abort_unless(!$roleChanges || $this->mayAssignRole($actor, (string) $newRole->slug), 403, self::DELEGATED_ONLY);
                 // Membership of a group the actor may not hand out is fixed both ways: he neither puts an account
                 // in nor takes it out, and a new status counts as taking it out. (A role change open to him is the
                 // one to customer, which empties the group and is caught as a group change.)
@@ -240,6 +238,21 @@ final class AdminUserService
         // Ceiling: an account whose group gives it more than the actor holds is not his to change.
         return $target->hasRole('customer') || $target->user_group_id === null
             || app(UserGroupAdminService::class)->holdsEverythingIn($actor, $target->group);
+    }
+
+    /** Why canManage() said no: an Administrator account, or an account whose group gives it more than the actor holds. */
+    public function denial(User $target): string
+    {
+        return $target->hasRole('user', 'customer') ? self::ABOVE_CEILING : self::DELEGATED_ONLY;
+    }
+
+    /**
+     * A new status can open an account (an invitation activates it); for a member of a group the actor may not hand out
+     * that is the status change update() refuses. An active account is not opened by anything.
+     */
+    public function mayActivate(User $actor, User $target): bool
+    {
+        return $target->status === 'active' || $this->mayAssignGroup($actor, $target->user_group_id !== null ? (int) $target->user_group_id : null);
     }
 
     private function guardSuperAdminRole(User $actor, int $roleId): void

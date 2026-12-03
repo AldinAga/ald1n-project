@@ -25,6 +25,7 @@ export type AdminUserGroupRecord = {
   include_uncategorized: boolean;
   sort_order: number;
   users_count: number;
+  can_manage: boolean;
   can_delete: boolean;
   permissions: AdminUserGroupPermission[];
   categories: AdminUserGroupCategory[];

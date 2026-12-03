@@ -102,7 +102,8 @@ final class UserGroupAdminService
     public function holdsEverythingIn(User $actor, ?UserGroup $group): bool
     {
         return $group === null
-            || $actor->hasRole('superadmin', 'admin')
+            || $actor->hasRole('superadmin')
+            // An Administrator holds every permission except the SuperAdministrator-only ones, which permissionSlugs() leaves out.
             || !$group->permissions()->whereNotIn('slug', $actor->permissionSlugs())->exists();
     }
 
