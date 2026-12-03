@@ -264,6 +264,8 @@ final class SystemSettingsController extends Controller
 
     public function updateOrderEmails(Request $request): JsonResponse
     {
+        // Ista provera kao u web kontroleru na koji se poziv prosleđuje; ovde stoji pre validacije adresa.
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
         $raw = (string) $request->input('order_email_custom_recipients', '');
         foreach (preg_split('/[\s,;]+/', $raw) ?: [] as $email) {
             $email = strtolower(trim($email));

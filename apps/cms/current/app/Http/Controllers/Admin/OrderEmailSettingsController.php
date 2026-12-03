@@ -38,6 +38,8 @@ final class OrderEmailSettingsController extends Controller
 
     public function update(Request $request, SettingsService $settings, AuditLogger $audit): RedirectResponse
     {
+        // Primaoci dobijaju porudžbine i dokumente: podešavanja čuva samo SuperAdministrator (odluka vlasnika 01.12.2026).
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
         $data = $request->validate([
             'order_email_custom_recipients' => ['nullable', 'string', 'max:5000'],
             'order_email_creation_interval_minutes' => ['required', 'integer', Rule::in(self::INTERVALS)],

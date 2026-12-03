@@ -10,7 +10,10 @@
         <p class="a1-lead">Podesi identitet izdavaoca, logo, obračun i napomene koje se prikazuju na poslovnim dokumentima.</p>
     </div>
 </header>
+@php($canEdit = auth()->user()?->hasRole('superadmin') === true)
+@include('admin.settings.partials.owner-only-notice')
 
+@unless($canEdit)<fieldset disabled style="border:0;margin:0;padding:0;min-width:0">@endunless
 <form method="post" action="{{ route('admin.settings.documents.update') }}" enctype="multipart/form-data" class="a1-set-split">
     @csrf
     @method('put')
@@ -46,7 +49,7 @@
                     </label>
                     <label class="a1-field"><span class="a1-label">Visina logotipa na PDF-u (pt)</span><input class="a1-input" type="number" name="documents_logo_height" min="16" max="36" step="1" value="{{ old('documents_logo_height', $settings['documents_logo_height']) }}" required aria-describedby="hint-documents_logo_height"><small class="a1-help" id="hint-documents_logo_height">Od 16 do 36 pt (1 pt = 1/72 inča), podrazumevano 26 pt. Širina je najviše 48 pt. Kada je logo prikazan, ime firme se u zaglavlju PDF-a ne ispisuje pored njega.</small>@error('documents_logo_height')<span class="a1-error" role="alert">{{ $message }}</span>@enderror</label>
                     <p class="a1-muted">Podržani su PNG, JPG/JPEG i WebP do 4 MB. Logo se automatski priprema za pouzdano ugrađivanje u PDF. Ako poseban logo nije postavljen, koristi se logo svetle teme sajta.</p>
-                    @if(!empty($settings['documents_logo_path']))
+                    @if($canEdit && !empty($settings['documents_logo_path']))
                         <div><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" form="remove-document-logo" data-confirm-message="Ukloniti poseban PDF logo?">Ukloni PDF logo</button></div>
                     @endif
                 </div>
@@ -75,14 +78,17 @@
             <h2 class="a1-h2" id="doc-identity-title">PDF identitet</h2>
             <p class="a1-muted">Dokument prikazuje podatke firme i isključivo podatke krajnjeg kupca iz adrese isporuke. E-mail naloga subagenta se ne prikazuje.</p>
             <div class="a1-alert a1-alert--warning"><x-icon name="alert" :size="20" :shell="true" /><div class="a1-alert__body"><p>Račun koji generiše CMS nije fiskalni račun niti zamena za fiskalizaciju. Pravne i poreske podatke proveri pre produkcione upotrebe.</p></div></div>
-            <button class="a1-btn a1-btn--primary" type="submit">Sačuvaj podešavanja</button>
+            @if($canEdit)<button class="a1-btn a1-btn--primary" type="submit">Sačuvaj podešavanja</button>@endif
         </section>
     </aside>
 </form>
+@unless($canEdit)</fieldset>@endunless
 
+@if($canEdit)
 <form id="remove-document-logo" method="post" action="{{ route('admin.settings.documents.logo.destroy') }}">
     @csrf
     @method('delete')
 </form>
+@endif
 </div>
 @endsection

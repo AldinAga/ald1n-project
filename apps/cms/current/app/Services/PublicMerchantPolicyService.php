@@ -56,12 +56,17 @@ final class PublicMerchantPolicyService
     /**
      * Only the policies and merchant identity are included. Approval is
      * invalidated by EVERY subsequent policy, contact, identity or method edit.
-     * No buyer PII, payment account number or secret is part of this snapshot.
+     * No buyer PII or secret is part of this snapshot. The number of the selected
+     * bank account is: changing where payments go revokes an earlier approval.
      */
     public function fingerprint(?array $policy = null): string
     {
         $policy ??= $this->policy();
         unset($policy['methods'],$policy['deliveries']);
+        $bankId = filter_var($policy['bank_account_id'] ?? '', FILTER_VALIDATE_INT);
+        $policy['bank_account_number'] = $bankId && $bankId > 0
+            ? (string) BankAccount::query()->whereKey($bankId)->value('account_number')
+            : '';
         // The public legal page texts are part of what the owner signs.
         // Editing any of them (or a placeholder-only identity value) changes
         // this digest and therefore revokes an earlier approval.

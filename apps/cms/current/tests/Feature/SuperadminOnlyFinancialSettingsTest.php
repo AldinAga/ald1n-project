@@ -267,7 +267,7 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
         Notification::fake();
         $owner = $this->person('superadmin', 'owner-a');
         $second = $this->person('superadmin', 'owner-b');
-        $inactive = $this->person('superadmin', 'owner-off', 'inactive');
+        $inactive = $this->person('superadmin', 'owner-off', 'blocked');
         $retired = $this->person('superadmin', 'owner-retired');
         $retired->forceFill(['retired_at' => now()])->save();
         $admin = $this->person('admin', 'adm-notify');

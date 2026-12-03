@@ -17,25 +17,27 @@ final class ExchangeRateController extends Controller
 {
     public function index(Request $request, ExchangeRateService $service): JsonResponse
     {
-        $this->actor($request);
+        $actor = $this->actor($request);
 
-        return response()->json(['data' => $this->payload($service)], 200, [
+        return response()->json(['data' => $this->payload($service, $actor)], 200, [
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }
 
     public function manual(Request $request, ExchangeRateService $service): JsonResponse
     {
-        $actor = $this->actor($request);
+        $actor = $this->owner($request);
         $data = $request->validate([
             'rate' => ['required', 'numeric', 'min:50', 'max:250'],
+            'confirm_large_change' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $released = $service->saveManual((float) $data['rate'], (int) $actor->getAuthIdentifier());
+            $released = $service->saveManual((float) $data['rate'], (int) $actor->getAuthIdentifier(), $request->boolean('confirm_large_change'));
         } catch (RuntimeException $exception) {
             return response()->json([
                 'message' => $exception->getMessage(),
+                'code' => $exception->getCode() === ExchangeRateService::LARGE_CHANGE ? 'exchange_rate_change_requires_confirmation' : 'exchange_rate_rejected',
                 'errors' => ['rate' => [$exception->getMessage()]],
             ], 422);
         }
@@ -43,13 +45,13 @@ final class ExchangeRateController extends Controller
         return response()->json([
             'message' => $released ? 'Ručni EUR/RSD kurs je sačuvan.' : 'Kurs je sačuvan, ali provizije koje su čekale kurs nisu oslobođene; pokušaj se ponavlja automatski.',
             'commissions_released' => $released,
-            'data' => $this->payload($service),
+            'data' => $this->payload($service, $actor),
         ]);
     }
 
     public function automatic(Request $request, ExchangeRateService $service): JsonResponse
     {
-        $actor = $this->actor($request);
+        $actor = $this->owner($request);
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
             'stale_after_hours' => ['required', 'integer', 'min:1', 'max:720'],
@@ -66,7 +68,7 @@ final class ExchangeRateController extends Controller
                 return response()->json([
                     'message' => 'Automatski režim je uključen, ali sinhronizacija trenutno nije uspela: '.$exception->getMessage(),
                     'code' => 'exchange_rate_sync_failed',
-                    'data' => $this->payload($service),
+                    'data' => $this->payload($service, $actor),
                 ], 502);
             }
         }
@@ -75,13 +77,13 @@ final class ExchangeRateController extends Controller
             'message' => $enabled
                 ? 'Automatsko ažuriranje kursa je uključeno.'
                 : 'Ručni režim kursa je uključen.',
-            'data' => $this->payload($service),
+            'data' => $this->payload($service, $actor),
         ]);
     }
 
     public function refresh(Request $request, ExchangeRateService $service): JsonResponse
     {
-        $actor = $this->actor($request);
+        $actor = $this->owner($request);
 
         try {
             $result = $service->updateAutomatically(
@@ -93,13 +95,13 @@ final class ExchangeRateController extends Controller
             return response()->json([
                 'message' => $exception->getMessage(),
                 'code' => 'exchange_rate_sync_failed',
-                'data' => $this->payload($service),
+                'data' => $this->payload($service, $actor),
             ], 502);
         }
 
         return response()->json([
             'message' => 'Kurs je sinhronizovan na '.number_format((float) $result['rate'], 4, ',', '.').' RSD.',
-            'data' => $this->payload($service),
+            'data' => $this->payload($service, $actor),
             'sync' => [
                 'rate' => (float) $result['rate'],
                 'source' => (string) $result['source'],
@@ -117,9 +119,20 @@ final class ExchangeRateController extends Controller
         return $actor;
     }
 
-    /** @return array<string,mixed> */
-    private function payload(ExchangeRateService $service): array
+    /** Izmene kursa radi samo SuperAdministrator (odluka vlasnika 01.12.2026); pregled ostaje uz system.manage_settings. */
+    private function owner(Request $request): User
     {
+        $actor = $this->actor($request);
+        abort_unless($actor->hasRole('superadmin'), 403);
+
+        return $actor;
+    }
+
+    /** @return array<string,mixed> */
+    private function payload(ExchangeRateService $service, User $actor): array
+    {
+        $canManage = $actor->hasRole('superadmin');
+
         return [
             'configuration' => $service->configuration(),
             'history' => ExchangeRateHistory::query()
@@ -148,10 +161,10 @@ final class ExchangeRateController extends Controller
                 ->values()
                 ->all(),
             'capabilities' => [
-                'manage' => true,
-                'manual' => true,
-                'automatic' => true,
-                'refresh' => true,
+                'manage' => $canManage,
+                'manual' => $canManage,
+                'automatic' => $canManage,
+                'refresh' => $canManage,
             ],
         ];
     }

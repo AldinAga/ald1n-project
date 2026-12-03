@@ -4215,14 +4215,15 @@ paths:
               required: [rate]
               properties:
                 rate: { type: number, minimum: 50, maximum: 250 }
+                confirm_large_change: { type: boolean, description: 'Obavezno true kada se novi kurs razlikuje više od 5 % od trenutnog' }
       responses:
         '200':
           description: Ručni kurs je sačuvan kroz centralni ExchangeRateService
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminExchangeRateStateResponse' }
-        '403': { description: Nedostaje system.manage_settings dozvola }
-        '422': { description: Kurs nije validan }
+        '403': { description: Kurs menja samo SuperAdministrator }
+        '422': { description: 'Kurs nije validan; code exchange_rate_change_requires_confirmation znači da promena veća od 5 % traži confirm_large_change' }
   /api/v1/admin/exchange-rate/automatic:
     put:
       tags: [Admin]
@@ -4244,7 +4245,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminExchangeRateStateResponse' }
-        '403': { description: Nedostaje system.manage_settings dozvola }
+        '403': { description: Kurs menja samo SuperAdministrator }
         '422': { description: Podešavanje nije validno }
         '502': { description: Automatski režim je sačuvan, ali trenutni provider sync nije uspeo }
   /api/v1/admin/exchange-rate/refresh:
@@ -4259,7 +4260,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminExchangeRateStateResponse' }
-        '403': { description: Nedostaje system.manage_settings dozvola }
+        '403': { description: Kurs menja samo SuperAdministrator }
         '502': { description: Provider sinhronizacija nije uspela }
 
   # MOBILE_V1_0_USER_GROUPS_PARITY_BATCH34

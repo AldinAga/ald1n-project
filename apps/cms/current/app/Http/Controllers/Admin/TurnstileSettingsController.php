@@ -42,6 +42,8 @@ final class TurnstileSettingsController extends Controller
         TurnstileService $turnstile,
         AuditLogger $audit,
     ): RedirectResponse {
+        // Zaštitu prijave i registracije menja samo SuperAdministrator (odluka vlasnika 01.12.2026).
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
         $data = $request->validate([
             'turnstile_site_key' => ['nullable', 'string', 'max:255'],
             'turnstile_secret_key' => ['nullable', 'string', 'max:255'],
@@ -90,6 +92,8 @@ final class TurnstileSettingsController extends Controller
             'turnstile_site_key' => $siteKey,
             'turnstile_expected_hostname' => $hostname,
             'turnstile_secret_configured' => $secretKey !== '' || trim((string) $currentSecret) !== '' || $fallbackSecret !== '',
+            // Naziv bez reči "secret": zapis da je ključ zamenjen ostaje čitljiv u audit logu.
+            'turnstile_credential_replaced' => $secretKey !== '',
         ];
 
         $audit->log(

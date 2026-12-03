@@ -402,13 +402,23 @@ final class LogoSizeEverywhereTest extends TestCase
         ];
     }
 
+    /** Podatke na dokumentima čuva samo SuperAdministrator. */
+    private function owner(): User
+    {
+        return User::query()->create([
+            'role_id' => Role::query()->where('slug', 'superadmin')->valueOrFail('id'),
+            'username' => 'logo-size-owner', 'email' => 'logo-size-owner@example.test',
+            'password_hash' => Hash::make('OnlySynthetic123!'), 'status' => 'active',
+        ]);
+    }
+
     public function test_documents_form_shows_the_default_and_saves_a_valid_height(): void
     {
-        $this->actingAs($this->admin)->get('/admin/settings/documents')->assertOk()
+        $this->actingAs($this->owner())->get('/admin/settings/documents')->assertOk()
             ->assertSee('name="documents_logo_height" min="16" max="36" step="1" value="26"', false)
             ->assertSee('podrazumevano 26 pt');
 
-        $this->actingAs($this->admin)->put('/admin/settings/documents', $this->documentsForm(['documents_logo_height' => '30']))
+        $this->put('/admin/settings/documents', $this->documentsForm(['documents_logo_height' => '30']))
             ->assertSessionHasNoErrors();
         self::assertSame('30', app(SettingsService::class)->get('documents_logo_height'));
     }
@@ -424,7 +434,7 @@ final class LogoSizeEverywhereTest extends TestCase
     #[DataProvider('invalidPdfHeights')]
     public function test_documents_form_rejects_an_invalid_height_and_stores_nothing(mixed $height): void
     {
-        $this->actingAs($this->admin)->from('/admin/settings/documents')
+        $this->actingAs($this->owner())->from('/admin/settings/documents')
             ->put('/admin/settings/documents', $this->documentsForm(['documents_logo_height' => $height]))
             ->assertSessionHasErrors(['documents_logo_height' => 'Visina logotipa na PDF dokumentima mora biti ceo broj od 16 do 36 pt.']);
 

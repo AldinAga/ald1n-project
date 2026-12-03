@@ -25,9 +25,10 @@ final class ExchangeRateController extends Controller
 
     public function manual(Request $request, ExchangeRateService $service): RedirectResponse
     {
-        $data = $request->validate(['rate' => ['required', 'numeric', 'min:50', 'max:250']]);
+        $this->authorizeOwner($request);
+        $data = $request->validate(['rate' => ['required', 'numeric', 'min:50', 'max:250'], 'confirm_large_change' => ['nullable', 'boolean']]);
         try {
-            $released = $service->saveManual((float) $data['rate'], (int) $request->user()->getAuthIdentifier());
+            $released = $service->saveManual((float) $data['rate'], (int) $request->user()->getAuthIdentifier(), $request->boolean('confirm_large_change'));
             $back = back()->with('status', 'Ručni EUR/RSD kurs je sačuvan.');
 
             return $released ? $back : $back->withErrors(['rate' => 'Kurs je sačuvan, ali provizije koje su čekale kurs nisu oslobođene. Pokušaj se ponavlja automatski; ako se ne reši, sačuvaj kurs ponovo.']);
@@ -38,6 +39,7 @@ final class ExchangeRateController extends Controller
 
     public function automatic(Request $request, ExchangeRateService $service): RedirectResponse
     {
+        $this->authorizeOwner($request);
         $data = $request->validate([
             'enabled' => ['nullable', 'boolean'],
             'stale_after_hours' => ['required', 'integer', 'min:1', 'max:720'],
@@ -58,6 +60,7 @@ final class ExchangeRateController extends Controller
 
     public function refresh(Request $request, ExchangeRateService $service): RedirectResponse|JsonResponse
     {
+        $this->authorizeOwner($request);
         try {
             $result = $service->updateAutomatically('panel', (int) $request->user()->getAuthIdentifier(), true);
             $configuration = $service->configuration();
@@ -86,5 +89,11 @@ final class ExchangeRateController extends Controller
 
             return back()->withErrors(['refresh' => $exception->getMessage()]);
         }
+    }
+
+    /** Kurs utiče na cene i provizije: menja ga samo SuperAdministrator (odluka vlasnika 01.12.2026). */
+    private function authorizeOwner(Request $request): void
+    {
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
     }
 }

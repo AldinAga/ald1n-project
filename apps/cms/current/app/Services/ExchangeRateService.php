@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\ExchangeRateHistory;
 use App\Models\Order;
 use App\Models\OrderCommission;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,9 @@ final class ExchangeRateService
     private const FAILURE_SOURCE = 'NBS javna kursna lista -> Frankfurter API -> poslednji uspesno sacuvan kurs ostaje aktivan';
     private const RELEASE_FAILED_MESSAGE = 'Kurs je sačuvan, ali provizije koje su čekale kurs nisu oslobođene. Pokušaj se ponavlja pri sledećem pokretanju kursa; po potrebi ponovo sačuvaj kurs.';
     private const MANUAL_SOURCE = 'Rucni override - Komercijalni prodajni EUR/RSD kurs';
+    private const LARGE_CHANGE_RATIO = 0.05;
+    /** Kod izuzetka kada ručna promena traži potvrdu. */
+    public const LARGE_CHANGE = 1;
 
     public function __construct(
         private readonly SettingsService $settings,
@@ -61,11 +65,23 @@ final class ExchangeRateService
         ];
     }
 
-    /** @return bool false ako oslobađanje zadržanih provizija nije uspelo (kurs je ipak sačuvan) */
-    public function saveManual(float $rate, int $userId): bool
+    /**
+     * Ručna promena veća od 5 % u odnosu na trenutni kurs traži izričitu potvrdu.
+     *
+     * @return bool false ako oslobađanje zadržanih provizija nije uspelo (kurs je ipak sačuvan)
+     */
+    public function saveManual(float $rate, int $userId, bool $confirmLargeChange): bool
     {
+        $this->assertSuperadmin($userId);
         $this->assertRate($rate);
         $before = $this->configuration();
+        $previous = (float) ($before['rate'] ?? 0);
+        if (!$confirmLargeChange && $previous > 0 && abs($rate - $previous) > $previous * self::LARGE_CHANGE_RATIO + 1e-9) {
+            throw new RuntimeException(sprintf(
+                'Novi kurs se razlikuje više od 5 %% od trenutnog (%s RSD). Potvrdi promenu pa sačuvaj ponovo.',
+                number_format($previous, 4, ',', '.'),
+            ), self::LARGE_CHANGE);
+        }
         $now = now()->format('Y-m-d H:i:s');
         $this->settings->putMany([
             'eur_rsd_rate' => number_format($rate, 6, '.', ''),
@@ -133,6 +149,7 @@ final class ExchangeRateService
     }
     public function setAutomatic(bool $enabled, int $staleHours, int $userId): void
     {
+        $this->assertSuperadmin($userId);
         $before = $this->configuration();
         $this->settings->putMany([
             'eur_rsd_mode' => $enabled ? 'auto' : 'manual',
@@ -169,6 +186,10 @@ final class ExchangeRateService
     /** @return array{rate:float,date:string,source:string,provider:string,fallback_reason?:string} */
     public function updateAutomatically(string $triggeredBy = 'cron', ?int $userId = null, bool $force = false): array
     {
+        // null = raspored (cron); svako ručno pokretanje nosi nalog i mora biti SuperAdministrator.
+        if ($userId !== null) {
+            $this->assertSuperadmin($userId);
+        }
         $before = $this->configuration();
         if (!$force && $before['mode'] !== 'auto') {
             throw new RuntimeException('Automatsko azuriranje nije ukljuceno.');
@@ -244,6 +265,7 @@ final class ExchangeRateService
             'message' => mb_substr($message, 0, 500),
             'updated_by' => $userId,
         ]);
+        $this->audit->log('exchange_rate.auto_updated', 'Komercijalni prodajni EUR/RSD kurs', null, $before, $this->configuration(), ['triggered_by' => $triggeredBy, 'provider' => $provider]);
         $this->releaseCommissionsWaitingForRate();
 
         return $result;
@@ -401,6 +423,11 @@ final class ExchangeRateService
     private function safeProviderError(Throwable $exception): string
     {
         return mb_substr(trim($exception->getMessage()), 0, 350);
+    }
+
+    private function assertSuperadmin(int $userId): void
+    {
+        abort_unless(User::query()->find($userId)?->hasRole('superadmin') === true, 403);
     }
 
     private function assertRate(float $rate): void

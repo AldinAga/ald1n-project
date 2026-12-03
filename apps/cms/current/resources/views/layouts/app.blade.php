@@ -163,7 +163,8 @@
             <span class="a1-menu-btn__text">Meni</span>
         </button>
         {{-- Desktop (from 1200px): rate chip and theme switch live in the bar's right-hand box. --}}
-        @can('system.manage_settings')
+        {{-- Preuzimanje kursa menja kurs: dugme vidi samo SuperAdministrator, ostali vide vrednost. --}}
+        @if($headerUser?->hasRole('superadmin'))
         <button class="a1-rate a1-rate--action{{ $exchangeRateIsStale ? ' is-stale' : '' }}" type="button" data-exchange-rate-sync data-exchange-rate-sync-url="{{ route('admin.settings.exchange.refresh') }}" data-exchange-rate-source-title title="{{ $exchangeRateSource }} · Klikni za automatsko ažuriranje">
             <span data-exchange-rate-header-label>EUR/RSD{!! $exchangeRateIsStale ? '<span class="a1-sr"> · proveri kurs</span>' : '' !!}</span>
             <b data-exchange-rate-value data-exchange-rate-decimals="2">{{ $exchangeRateValue ? number_format((float) $exchangeRateValue, 2, ',', '.') : 'Nije podešen' }}</b>
@@ -173,7 +174,7 @@
             <span>EUR/RSD{!! $exchangeRateIsStale ? '<span class="a1-sr"> · proveri kurs</span>' : '' !!}</span>
             <b data-exchange-rate-value data-exchange-rate-decimals="2">{{ $exchangeRateValue ? number_format((float) $exchangeRateValue, 2, ',', '.') : 'Nije podešen' }}</b>
         </span>
-        @endcan
+        @endif
         <div class="a1-theme" role="group" aria-label="Tema">
                 <button class="a1-theme__opt" type="button" data-theme-mode-option="auto" aria-pressed="false" aria-label="Tema prema sistemu" title="Tema prema sistemu"><x-icon name="monitor" :size="20" :shell="true" /></button>
                 <button class="a1-theme__opt" type="button" data-theme-mode-option="light" aria-pressed="false" aria-label="Svetla tema" title="Svetla tema"><x-icon name="sun" :size="20" :shell="true" /></button>
@@ -183,7 +184,7 @@
 
         <div class="a1-header__panel" id="siteHeaderMenu" data-mobile-menu>
             {{-- Phones and tablets: the EUR/RSD rate as a compact card above the menu items (the desktop chip sits in the bar). --}}
-            @can('system.manage_settings')
+            @if($headerUser?->hasRole('superadmin'))
             <button class="a1-drawer-rate{{ $exchangeRateIsStale ? ' is-stale' : '' }}" type="button" data-exchange-rate-sync data-exchange-rate-sync-url="{{ route('admin.settings.exchange.refresh') }}" title="{{ $exchangeRateSource }} · Klikni za automatsko ažuriranje">
                 <span>EUR/RSD kurs{{ $exchangeRateIsStale ? ' · PROVERI' : '' }}</span>
                 <b data-exchange-rate-card-value data-exchange-rate-decimals="2">{{ $exchangeRateValue ? number_format((float) $exchangeRateValue, 2, ',', '.') : 'Nije podešen' }}</b>
@@ -195,7 +196,7 @@
                 <b data-exchange-rate-card-value data-exchange-rate-decimals="2">{{ $exchangeRateValue ? number_format((float) $exchangeRateValue, 2, ',', '.') : 'Nije podešen' }}</b>
                 <small data-exchange-rate-source>{{ $exchangeRateSource }}</small>
             </div>
-            @endcan
+            @endif
             <nav class="a1-header__nav" aria-label="Glavna navigacija">
                 <ul class="a1-nav">
                     <li>{{ $navLink(route('dashboard'), 'Početna', request()->routeIs('dashboard', 'portal.messages.*')) }}</li>
