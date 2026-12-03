@@ -1,5 +1,7 @@
 # Ald1n Mobile v0.2.0 Phase 3A — apply & test
 
+**RETIRED 2026-12-03:** the host Node22 path `mobile-build.ald1n.com` used below is retired. Builds run on the owner's PC with `eas-cli@27.11.0`. Historical record only.
+
 Patch je napravljen direktno nad source snapshotom:
 
 `ald1n-mobile-phase3a-source-20260807-121644.zip`

@@ -1,5 +1,7 @@
 # Ald1n Mobile v0.3.0 — Google auth + Push + Material 3 Expressive
 
+**RETIRED 2026-12-03:** the CloudLinux application root `mobile-build.ald1n.com` named below is retired and is being deleted from cPanel. Builds run on the owner's PC with `eas-cli@27.11.0`. Historical record only.
+
 Ovaj patch se primenjuje preko poznatog v0.3.0 Phase 3B source workspace-a.
 
 Uključuje:

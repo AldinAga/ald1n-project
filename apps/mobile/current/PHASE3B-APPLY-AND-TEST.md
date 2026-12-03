@@ -1,5 +1,7 @@
 # Ald1n Mobile v0.3.0 Phase 3B — Push Foundation apply & test
 
+**RETIRED 2026-12-03:** the host Node22 path `mobile-build.ald1n.com` used below is retired. Builds run on the owner's PC with `eas-cli@27.11.0`. Historical record only.
+
 ## Važno
 
 Ne primenjuj v0.3.0 na workspace iz kog trenutno radi/čeka v0.2.0 EAS build. Prvo završi v0.2.0 APK i Cart -> Checkout -> Create Order real-device acceptance. Tek prihvaćeni v0.2.0 source postaje baseline za v0.3.0.
