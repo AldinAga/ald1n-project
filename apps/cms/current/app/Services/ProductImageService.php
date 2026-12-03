@@ -54,7 +54,7 @@ final class ProductImageService
                 'storage_disk' => 'public',
                 'original_filename' => mb_substr((string) $file->getClientOriginalName(), 0, 255),
                 'mime_type' => (string) ($file->getMimeType() ?: $file->getClientMimeType()),
-                'file_size' => (int) $file->getSize(),
+                'file_size' => is_string($sourcePath) && is_file($sourcePath) ? (int) filesize($sourcePath) : (int) $file->getSize(),
                 'file_hash' => $fileHash,
                 'rotation_degrees' => 0,
                 'sort_order' => (int) (clone $scope)->max('sort_order') + 10,

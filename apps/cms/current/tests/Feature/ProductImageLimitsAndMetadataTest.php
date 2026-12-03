@@ -182,13 +182,7 @@ final class ProductImageLimitsAndMetadataTest extends TestCase
     {
         $dirty = $this->storedImage($this->jpegWithExif(40, 20, 6), 'dirty.jpg');
         $clean = $this->storedImage($this->jpegWithExif(10, 10, 1), 'other.jpg');
-        // Make the second one clean already.
-        Storage::disk('public')->put($clean->file_path, (function (): string {
-            $im = imagecreatetruecolor(10, 10);
-            ob_start();
-            imagejpeg($im);
-            return (string) ob_get_clean();
-        })());
+        Storage::disk('public')->put($clean->file_path, $this->plainJpeg(10, 10));
         $before = Storage::disk('public')->get($dirty->file_path);
 
         Artisan::call('app:product-image-strip-metadata');
