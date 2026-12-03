@@ -278,15 +278,17 @@ final class OrdersModuleThreeFieldServiceTest extends TestCase
 
         // Ordered: the receive form keeps its confirmation.
         $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/submit')->assertRedirect();
-        $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/order')->assertRedirect();
-        $ordered = $this->root((string) $this->actingAs($admin)->get('/admin/service-part-purchases/'.$purchase->id)->assertOk()->getContent());
+        // Poručuje i prima druga osoba, kreator zahteva to ne može.
+        $buyer = $this->person('admin', 'purchase-buyer');
+        $this->actingAs($buyer)->post('/admin/service-part-purchases/'.$purchase->id.'/order')->assertRedirect();
+        $ordered = $this->root((string) $this->actingAs($buyer)->get('/admin/service-part-purchases/'.$purchase->id)->assertOk()->getContent());
         self::assertMatchesRegularExpression('/a1-pill a1-pill--info">Poručeno</', $ordered);
         self::assertStringContainsString('data-confirm-message="Potvrditi prijem svih stavki na servisni lager?"', $ordered);
         self::assertSame(1, substr_count($ordered, 'a1-btn a1-btn--primary'));
 
         // Received: terminal, no transition forms and no danger zone, the pill says so.
-        $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')->assertRedirect();
-        $received = $this->root((string) $this->actingAs($admin)->get('/admin/service-part-purchases/'.$purchase->id)->assertOk()->getContent());
+        $this->actingAs($buyer)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')->assertRedirect();
+        $received = $this->root((string) $this->actingAs($buyer)->get('/admin/service-part-purchases/'.$purchase->id)->assertOk()->getContent());
         self::assertMatchesRegularExpression('/a1-pill a1-pill--ok">Primljeno</', $received);
         self::assertStringNotContainsString('/cancel"', $received);
         self::assertStringNotContainsString('a1-btn--primary', $received);
