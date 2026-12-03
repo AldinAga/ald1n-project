@@ -287,9 +287,14 @@ final class CommissionReversalService
         $done = $this->sumRows($rows, ['reversal', 'debit'], ['confirmed', 'proposed']) - $this->restoredCreditCents($rows);
 
         if ($restoring) {
-            // vraća se samo ono što je stornirala refundacija, nikad storno povrata robe ni ručni storno
-            if ($target < $done && (string) $order->status !== 'cancelled') {
-                $this->restoreRefundStorno($commission, $rows, $actor, $reference, $done - $target, $event, $cancelledByRefund);
+            // vraća se samo ono što je stornirala refundacija, nikad storno povrata robe ni ručni storno;
+            // otvoren predlog posle poništene uplate / ponovnog otvaranja ne sme da umanji potvrđeno zaduženje refundacije
+            $excess = $done - $target;
+            foreach (self::LOST_COVER_SOURCES as $lostCoverSource) {
+                $excess -= $this->sumRows($rows, ['debit'], ['proposed'], $lostCoverSource);
+            }
+            if ($excess > 0 && (string) $order->status !== 'cancelled') {
+                $this->restoreRefundStorno($commission, $rows, $actor, $reference, $excess, $event, $cancelledByRefund);
             }
 
             return null;
@@ -339,7 +344,8 @@ final class CommissionReversalService
      * Isplata se ne menja; upisuje se PREDLOG zaduženja (status=proposed) koji SuperAdmin potvrđuje ili odbija, kao kod povrata robe.
      * Poziva se UNUTAR transakcije događaja (porudžbina zaključana). Iznos je kumulativan kao kod refundacije:
      *  - poništena uplata: prvobitna provizija x izgubljeni deo plaćenog / plaćeno, gde plaćeno = min(sve uplate uključujući
-     *    poništene, subtotal_rsd), a izgubljeni deo = plaćeno - neto uplaćeno (ista funkcija kao refundacija, paidBasis);
+     *    poništene posle isplate provizije, subtotal_rsd), a izgubljeni deo = plaćeno - neto uplaćeno (ista funkcija kao
+     *    refundacija, paidBasis);
      *  - ponovo otvorena isporuka: prvobitna provizija x nenaplaćeni deo subtotal_rsd (u celosti naplaćena porudžbina = 0).
      * Upisuje se samo razlika do svega već storniranog/zaduženog/predloženog, najviše do preostalog isplaćenog iznosa, pa
      * ponovljen događaj ne pravi drugi predlog. Otkazana porudžbina je već zadužena u celosti (debitForCancellation).
@@ -356,7 +362,7 @@ final class CommissionReversalService
             return null; // neisplaćenu proviziju vraća na čekanje CommissionAutoApprovalService
         }
         $rows = $this->lockedRows($commission);
-        [$base, $lost] = $this->lostCover($order, $event);
+        [$base, $lost] = $this->lostCover($order, $commission, $event);
         if ($base <= 0 || $lost <= 0) {
             return null;
         }
@@ -399,7 +405,8 @@ final class CommissionReversalService
             && $r->status === 'proposed' && in_array($r->source, self::LOST_COVER_SOURCES, true));
         foreach ($open->groupBy('source') as $source => $proposals) {
             $event = (string) array_search($source, self::LOST_COVER_SOURCES, true);
-            if ($this->lostCover($order, $event)[1] > 0) {
+            // refundacija ima svoje (potvrđeno) zaduženje, pa se ovde gleda samo pokriće koje je odnela poništena uplata
+            if ($this->lostCover($order, $commission, $event, ignoreRefunds: true)[1] > 0) {
                 continue;
             }
             $note = $event === self::EVENT_REOPEN ? 'Povučeno: isporuka je ponovo potvrđena ili je porudžbina naplaćena.' : 'Povučeno: uplata je ponovo evidentirana.';
@@ -414,11 +421,19 @@ final class CommissionReversalService
      * Deo porudžbine koji je ostao bez pokrića, u RSD centima.
      * @return array{0:int,1:int} [osnova, deo bez pokrića]
      */
-    private function lostCover(Order $order, string $event): array
+    private function lostCover(Order $order, OrderCommission $commission, string $event, bool $ignoreRefunds = false): array
     {
         $payments = OrderPayment::query()->where('order_id', $order->id)->whereIn('status', ['verified', 'voided'])
-            ->orderBy('id')->lockForUpdate()->get(['entry_type', 'amount_rsd', 'status']);
+            ->orderBy('id')->lockForUpdate()->get(['entry_type', 'amount_rsd', 'status', 'verified_at', 'voided_at']);
         if ($event !== self::EVENT_REOPEN) {
+            // Poništena uplata ulazi u osnovu samo ako je važila u trenutku isplate provizije, a poništena je posle nje:
+            // pogrešan unos ispravljen pre isplate (ili unet i poništen posle nje) nije bio razlog isplate.
+            $paidAt = $commission->paid_at;
+            $payments = $payments->filter(static fn (OrderPayment $p): bool => $p->status === 'verified'
+                ? !($ignoreRefunds && $p->entry_type === 'refund')
+                : $p->entry_type !== 'refund' && $paidAt !== null && $p->verified_at !== null && $p->voided_at !== null
+                    && $p->verified_at->lessThanOrEqualTo($paidAt) && $p->voided_at->greaterThanOrEqualTo($paidAt));
+
             return $this->paidBasis($order, $payments);
         }
         if ($order->completed_at !== null) {

@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\CommissionReversalService;
 use App\Services\CommissionWorkflowService;
+use App\Services\ManagementReportService;
 use App\Services\OrderPaymentService;
 use App\Services\OrderWorkflowService;
 use App\Services\ReceivablesService;
@@ -129,6 +130,58 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         self::assertSame(['rejected', '20.00', 'payment_void'], [$row->status, $row->amount_eur, $row->source]);
         self::assertNotSame('', trim((string) $row->decision_note));
         self::assertSame(['paid', '20.00'], [$commission->fresh()->status, $commission->fresh()->total_eur]);
+    }
+
+    public function test_payment_entered_and_voided_after_payout_was_never_its_reason_and_proposes_nothing(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $this->completeOrder($order, $admin); // provizija dospela isporukom, bez uplate
+        $this->payOut($commission, $super);
+        $this->travel(2)->minutes();
+
+        $mistake = $this->pay($order, $admin, 4000);
+        app(OrderPaymentService::class)->void($mistake, $admin);
+        $this->pay($order, $admin, 3000);
+
+        self::assertSame('voided', $mistake->fresh()->status);
+        self::assertSame('3000.00', $order->fresh()->paid_total_rsd);
+        self::assertSame(0, CommissionAdjustment::query()->count());
+    }
+
+    public function test_open_void_proposal_never_eats_the_confirmed_refund_debit_when_the_payment_is_re_entered(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $first = $this->pay($order, $admin, 6000);
+        $this->pay($order, $admin, 6000);
+        $this->payOut($commission, $super);
+        $this->refund($order, $admin, 3000);
+        self::assertSame('5.00', $commission->fresh()->openDebitEur());
+
+        app(OrderPaymentService::class)->void($first, $admin);
+
+        $proposal = CommissionAdjustment::query()->where('source', 'payment_void')->sole();
+        self::assertSame(['proposed', '5.00'], [$proposal->status, $proposal->amount_eur]);
+        self::assertSame('10.00', $commission->fresh()->openDebitEur(), 'refundacija 3.000 od preostalih 6.000');
+
+        $this->pay($order, $admin, 6000);
+
+        self::assertSame('5.00', $commission->fresh()->openDebitEur(), 'zaduženje refundacije 3.000 od 12.000 ostaje');
+        self::assertSame('rejected', $proposal->fresh()->status);
+        self::assertSame(['paid', '20.00'], [$commission->fresh()->status, $commission->fresh()->total_eur]);
+    }
+
+    public function test_later_payment_leaves_a_return_proposal_alone(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $this->pay($order, $admin, 12000);
+        $this->payOut($commission, $super);
+        $return = CommissionAdjustment::query()->create(['commission_id' => $commission->id, 'order_id' => $order->id, 'kind' => 'debit',
+            'status' => 'proposed', 'amount_eur' => '5.00', 'reason' => 'Povrat', 'source' => 'after_sales_return']);
+
+        $this->pay($order, $admin, 100);
+
+        self::assertSame('12100.00', $order->fresh()->paid_total_rsd);
+        self::assertSame('proposed', $return->fresh()->status);
     }
 
     public function test_reopen_after_payout_proposes_the_unpaid_share_once_and_redelivery_withdraws_it(): void
@@ -276,7 +329,8 @@ final class CommissionVoidReopenLedgerTest extends TestCase
 
     public function test_refund_on_a_cancelled_order_does_not_reopen_its_closed_receivable_case(): void
     {
-        [, $admin, $order, , $super] = $this->scenario();
+        [$sub, $admin, $order, , $super] = $this->scenario();
+        $this->placeOrder($sub, $admin); // kontrola: druga, aktivna i nenaplaćena porudžbina jeste dug
         $order->forceFill(['payment_method' => 'bank_transfer', 'payment_due_at' => now()->addDays(7)])->save();
         $case = app(ReceivablesService::class)->ensureForOrder($order->fresh(), $admin);
         self::assertInstanceOf(ReceivableCase::class, $case);
@@ -288,6 +342,11 @@ final class CommissionVoidReopenLedgerTest extends TestCase
 
         self::assertSame('0.00', $order->fresh()->paid_total_rsd);
         self::assertSame('closed', $case->fresh()->status, 'otkazana porudžbina nema šta da se naplati');
+        // Izveštaji: refundirana otkazana porudžbina nije dug; jedini dug je druga porudžbina od 12.000 RSD.
+        $reports = app(ManagementReportService::class);
+        $filters = $reports->normalizeFilters(['scope' => 'all']);
+        self::assertSame(12000.0, (float) $reports->receivables($super, $filters)['outstanding_rsd']);
+        self::assertSame(12000.0, (float) $reports->summary($super, $filters)['outstanding_rsd']);
     }
 
     /** @return array{0:User,1:User,2:Order,3:OrderCommission,4:User} */
