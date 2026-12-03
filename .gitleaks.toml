@@ -56,6 +56,15 @@ regexTarget = "line"
 paths = ['''^(?:.*/b1099-tracked-tree/)?apps/cms/current/config/release\.php$''']
 regexes = ['''public/\.htaccess''']
 
+# Throwaway MariaDB root password of the disposable CI database container, never reachable outside the job.
+[[allowlists]]
+description = "Disposable CI database password in b1049 workflow"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?\.github/workflows/b1049-m13-independent-catalog-isolation\.yml$''']
+regexes = ['''MARIADB_ROOT_PASSWORD:''']
+
 # The native-contract check script lists Android API identifier names (CreateRestoreCredentialRequest), not a secret.
 [[allowlists]]
 description = "Identifier names in batch528-native-contract.mjs"
@@ -92,13 +101,21 @@ regexTarget = "line"
 paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1157/B1157InstallCoordinator\.php$''']
 regexes = ['''TOKENS_CSS_SHA256\s*=''']
 
-# Same integrity pin in the B1158 and B1160 install coordinators (merged by #268; this turned redacted-secrets red on main-based PRs).
+# Same integrity pin in the B1158, B1159 and B1160 install coordinators (merged by #268; this turned redacted-secrets red on main-based PRs).
 [[allowlists]]
 description = "CSS file digest constant in the B1158 install coordinator"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "line"
 paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1158/B1158InstallCoordinator\.php$''']
+regexes = ['''TOKENS_CSS_SHA256\s*=''']
+
+[[allowlists]]
+description = "CSS file digest constant in the B1159 install coordinator"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1159/B1159InstallCoordinator\.php$''']
 regexes = ['''TOKENS_CSS_SHA256\s*=''']
 
 [[allowlists]]
