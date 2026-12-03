@@ -15,7 +15,8 @@ import { AdminOrderActions } from '@/features/admin/orders-admin-actions';
 import { AdminOrderDocuments } from '@/features/admin/order-documents-admin';
 import { AdminOrderArchiveActions } from '@/features/admin/order-archive-admin';
 import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
-import { isOrderUnavailable, OrderUnavailableState } from '@/features/orders/order-unavailable-state';
+import { shouldRetryQuery } from '@/lib/api/query-retry';
+import { isOrderUnavailable,OrderUnavailableState } from '@/features/orders/order-unavailable-state';
 import { spacing, typography, type AppColors } from '@/constants/theme';
 import {
   apiAdminOrders,
@@ -112,7 +113,7 @@ export default function AdminOrdersDetailScreen() {
     queryKey: adminQueryKeys.adminOrder(orderId),
     queryFn: () => apiAdminOrders.detail(orderId),
     enabled: allowed && validId,
-    retry: (failureCount, error) => !isOrderUnavailable(error) && failureCount < 3,
+    retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 3),
   });
 
   if (!allowed) {

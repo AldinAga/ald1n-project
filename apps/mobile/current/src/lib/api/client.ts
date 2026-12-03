@@ -45,8 +45,8 @@ type RequestOptions = Omit<RequestInit, 'body'> & {
 };
 
 function ensureApiUrl(): void {
-  if (!/^https?:\/\//i.test(API_URL)) {
-    throw new Error('EXPO_PUBLIC_API_URL nije validan HTTP(S) URL.');
+  if (!/^https:\/\//i.test(API_URL) && !(__DEV__ && /^http:\/\//i.test(API_URL))) {
+    throw new Error('EXPO_PUBLIC_API_URL nije validan HTTPS URL.');
   }
 }
 

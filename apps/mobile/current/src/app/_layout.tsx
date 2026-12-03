@@ -13,6 +13,7 @@ import { AuthProvider, useAuth, useSessionRestoreReady } from '@/features/auth/a
 import { CartProvider } from '@/features/cart/cart-provider';
 import { PushNotificationBridge } from '@/features/notifications/push-notification-bridge';
 import { AppPreferencesProvider, useAppPreferences } from '@/features/preferences/app-preferences';
+import { shouldRetryQuery } from '@/lib/api/query-retry';
 import { useAppTheme } from '@/theme/app-theme';
 import { tamaguiConfig } from '../../tamagui.config';
 
@@ -20,7 +21,7 @@ void SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 45_000, retry: 1, refetchOnWindowFocus: false },
+    queries: { staleTime: 45_000, retry: (failureCount, error) => shouldRetryQuery(failureCount, error), refetchOnWindowFocus: false },
     mutations: { retry: 0 },
   },
 });

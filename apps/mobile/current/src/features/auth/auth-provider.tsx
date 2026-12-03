@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api/endpoints';
 import { setUnauthorizedHandler } from '@/lib/api/client';
+import { clearPrivateFileCache } from '@/lib/file-cache-cleanup';
 import { clearServerDeviceId, tokenStore } from '@/lib/storage';
 import { clearGoogleCredentialState, getGoogleIdToken } from '@/features/auth/google-auth';
 import { clearRestoreCredential, ensureRestoreCredential, tryRestoreSession } from '@/features/auth/restore-credentials';
@@ -53,6 +55,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearSession = useCallback(async () => {
     await Promise.all([tokenStore.clear(), clearServerDeviceId()]);
+    clearPrivateFileCache();
+    try {
+      await Notifications.dismissAllNotificationsAsync();
+    } catch {
+      // Notification cleanup must not block sign-out.
+    }
     applyBootstrap(null);
     setStatus('anonymous');
     queryClient.clear();
@@ -76,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const requireReauthentication = useCallback(async () => {
+    await clearRestoreCredential();
     await clearSession();
     try {
       await clearGoogleCredentialState();
@@ -106,6 +115,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => setUnauthorizedHandler(null);
   }, [clearSession]);
+
+  useEffect(() => {
+    clearPrivateFileCache();
+  }, []);
 
   useEffect(() => {
     let active = true;
