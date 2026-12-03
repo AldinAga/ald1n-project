@@ -113,6 +113,7 @@ final class ProductPushImageTest extends TestCase
         ]);
         $token = 'ExponentPushToken[pushimg-'.$n.']';
         $user->mobileDevices()->create([
+            'personal_access_token_id' => $user->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
             'installation_id' => (string) Str::uuid(), 'platform' => 'android', 'device_name' => 'Synthetic',
             'push_provider' => 'expo', 'push_token' => $token, 'push_token_hash' => hash('sha256', $token),
             'notifications_enabled' => true, 'last_seen_at' => now(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -48,6 +49,20 @@ final class MobileDevice extends Model
     public function accessToken(): BelongsTo
     {
         return $this->belongsTo(PersonalAccessToken::class, 'personal_access_token_id');
+    }
+
+    /** Push follows the sign-in: only a device whose access token still exists and has not expired (Sanctum's own two limits). */
+    public function scopeWithLiveAccessToken(Builder $query): Builder
+    {
+        return $query->whereHas('accessToken', static function (Builder $token): void {
+            $token->where(static function (Builder $expiry): void {
+                $expiry->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            });
+            $minutes = (int) config('sanctum.expiration');
+            if ($minutes > 0) {
+                $token->where('created_at', '>', now()->subMinutes($minutes));
+            }
+        });
     }
 
     public function isActive(): bool

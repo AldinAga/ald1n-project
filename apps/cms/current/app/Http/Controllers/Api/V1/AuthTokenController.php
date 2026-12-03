@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ApiTokenRequest;
 use App\Models\MobileDevice;
 use App\Models\User;
+use App\Services\AccountSessionService;
 use App\Services\ApiAccessService;
 use App\Services\UserLoginResolver;
 use Illuminate\Database\Eloquent\Model;
@@ -61,11 +62,12 @@ final class AuthTokenController extends Controller
         ]]);
     }
 
-    public function destroy(Request $request): JsonResponse
+    public function destroy(Request $request, AccountSessionService $sessions): JsonResponse
     {
         $token = $request->user()->currentAccessToken();
         if ($token !== null) {
             if ($token instanceof Model) {
+                $sessions->forgetRestoreCredentials($request->user());
                 if (Schema::hasTable('mobile_devices')) {
                     MobileDevice::query()
                         ->where('user_id', $request->user()->id)
