@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderCommission;
 use App\Models\Product;
@@ -18,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -136,6 +138,76 @@ final class CommissionWaitsForExchangeRateTest extends TestCase
 
         self::assertSame('approved', OrderCommission::query()->where('order_id', $order->id)->firstOrFail()->status, 'ponovni pokušaj oslobađa proviziju');
         self::assertSame('', (string) app(ExchangeRateService::class)->configuration()['last_error'], 'uspješan ponovni pokušaj briše poruku o neuspjehu');
+    }
+
+    /** Audit zapis pada (npr. baza audita nedostupna); vraća rezultat pozivaoca. */
+    private function withFailingAudit(callable $run): mixed
+    {
+        $key = 'eloquent.creating: '.AuditLog::class;
+        Event::listen($key, static function (): never {
+            throw new RuntimeException('audit nije dostupan');
+        });
+        try {
+            return $run();
+        } finally {
+            Event::forget($key);
+        }
+    }
+
+    private function fakeRateSource(float $rate): void
+    {
+        Http::fake([
+            'webappcenter.nbs.rs/*' => Http::response('', 500),
+            'api.frankfurter.dev/*' => Http::response(['base' => 'EUR', 'quote' => 'RSD', 'rate' => $rate, 'date' => '2026-12-01']),
+        ]);
+    }
+
+    public function test_release_reports_failure_instead_of_throwing_when_audit_also_fails(): void
+    {
+        $order = $this->placeManualRsdOrder($this->user('sub-xg', 'user'), $admin = $this->user('adm-xg', 'admin'));
+        $this->pay($order, $admin);
+        app(SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null);
+        $history = DB::table('commission_status_history')->count();
+
+        $released = $this->withFailingAudit(static fn (): bool => app(ExchangeRateService::class)->releaseCommissionsWaitingForRate());
+
+        self::assertFalse($released);
+        self::assertSame('pending', OrderCommission::query()->where('order_id', $order->id)->firstOrFail()->status);
+        self::assertNull($order->fresh()->eur_rsd_rate, 'transakcija je vraćena');
+        self::assertSame($history, DB::table('commission_status_history')->count());
+        self::assertStringContainsString('nisu oslobođene', (string) app(ExchangeRateService::class)->configuration()['last_error']);
+    }
+
+    public function test_daily_update_stores_the_rate_when_audit_fails_and_next_run_releases(): void
+    {
+        $order = $this->placeManualRsdOrder($this->user('sub-xd', 'user'), $admin = $this->user('adm-xd', 'admin'));
+        $this->pay($order, $admin);
+        app(SettingsService::class)->putMany(['eur_rsd_mode' => 'auto'], null);
+        $this->fakeRateSource(118.5);
+
+        $this->withFailingAudit(fn () => $this->artisan('exchange-rate:update')->assertSuccessful());
+
+        self::assertSame('118.500000', app(SettingsService::class)->get('eur_rsd_rate'), 'kurs je sačuvan uprkos padu audita');
+        self::assertSame('pending', OrderCommission::query()->where('order_id', $order->id)->firstOrFail()->status);
+        self::assertNotSame('', (string) app(ExchangeRateService::class)->configuration()['last_error']);
+
+        $this->artisan('exchange-rate:update')->assertSuccessful();
+
+        self::assertSame('approved', OrderCommission::query()->where('order_id', $order->id)->firstOrFail()->status);
+        self::assertSame('', (string) app(ExchangeRateService::class)->configuration()['last_error']);
+    }
+
+    public function test_manual_save_does_not_throw_when_audit_fails_and_rate_is_saved(): void
+    {
+        $order = $this->placeManualRsdOrder($this->user('sub-xm', 'user'), $admin = $this->user('adm-xm', 'admin'));
+        $owner = $this->user('owner-xm', 'superadmin');
+        $this->pay($order, $admin);
+
+        $released = $this->withFailingAudit(static fn (): bool => app(ExchangeRateService::class)->saveManual(117.0, $owner->id, true));
+
+        self::assertFalse($released, 'oslobađanje je palo jer audit pada u odobravanju, ali bez izuzetka');
+        self::assertSame('117.000000', app(SettingsService::class)->get('eur_rsd_rate'));
+        self::assertSame('pending', OrderCommission::query()->where('order_id', $order->id)->firstOrFail()->status);
     }
 
     public function test_release_does_not_approve_other_pending_commissions_that_were_returned_on_purpose(): void
