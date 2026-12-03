@@ -55,6 +55,15 @@ final class ProductImageMetadataService
         }
     }
 
+    /** assertMemoryFor() for a file about to be decoded: a rotating orientation holds a second full bitmap. */
+    public static function assertMemoryForDecode(string $path, array $info, int $copies = 1): void
+    {
+        if (($info['mime'] ?? '') === 'image/jpeg' && in_array(ProductImageDerivativeService::exifOrientation($path), [3, 5, 6, 7, 8], true)) {
+            $copies++;
+        }
+        self::assertMemoryFor($info, $copies);
+    }
+
     private static function memoryLimitBytes(): int
     {
         $raw = trim((string) ini_get('memory_limit'));
@@ -105,11 +114,8 @@ final class ProductImageMetadataService
             if (!is_array($check) || $check[0] !== $info[0] || $check[1] !== $info[1] || ($check['mime'] ?? null) !== ($info['mime'] ?? null)) {
                 throw new RuntimeException('Slika bez metapodataka nije prošla provjeru.');
             }
-            if ($backupPath !== null && !is_file($backupPath)) {
-                $directory = dirname($backupPath);
-                if ((!is_dir($directory) && !@mkdir($directory, 0770, true) && !is_dir($directory)) || !@copy($path, $backupPath)) {
-                    throw new RuntimeException('Rezervna kopija originala nije mogla biti napravljena.');
-                }
+            if ($backupPath !== null) {
+                self::backup($path, $backupPath);
             }
             $mode = @fileperms($path);
             @chmod($temporary, $mode === false ? 0644 : ($mode & 0777));
@@ -125,6 +131,24 @@ final class ProductImageMetadataService
         clearstatcache(true, $path);
 
         return true;
+    }
+
+    /** Copies $path to $backupPath unless an identical copy (size and sha256) is already there; a partial leftover is replaced atomically. */
+    private static function backup(string $path, string $backupPath): void
+    {
+        $hash = hash_file('sha256', $path);
+        if (is_file($backupPath) && filesize($backupPath) === filesize($path) && hash_file('sha256', $backupPath) === $hash) {
+            return;
+        }
+        $directory = dirname($backupPath);
+        if (!is_dir($directory) && !@mkdir($directory, 0770, true) && !is_dir($directory)) {
+            throw new RuntimeException('Rezervna kopija originala nije mogla biti napravljena.');
+        }
+        $temporary = $backupPath.'.tmp-'.bin2hex(random_bytes(6));
+        if (!@copy($path, $temporary) || hash_file('sha256', $temporary) !== $hash || !@rename($temporary, $backupPath)) {
+            @unlink($temporary);
+            throw new RuntimeException('Rezervna kopija originala nije mogla biti napravljena.');
+        }
     }
 
     /** Minimal TIFF/EXIF block with the orientation tag and nothing else (little endian). */
@@ -268,6 +292,7 @@ final class ProductImageMetadataService
         $body = '';
         $keptExif = false;
         $exifSeen = false;
+        $changed = false;
         foreach ($chunks as [$type, $size, $chunk]) {
             if ($type === 'EXIF') {
                 $tiff = substr($chunk, 8, $size);
@@ -275,20 +300,25 @@ final class ProductImageMetadataService
                     $tiff = substr($tiff, 6);
                 }
                 $orientation = self::tiffOrientation($tiff);
+                $replacement = '';
                 if ($orientation !== 1 && !$exifSeen) {
                     $tiff = self::minimalTiff($orientation);
-                    $body .= 'EXIF'.pack('V', strlen($tiff)).$tiff;
+                    $replacement = 'EXIF'.pack('V', strlen($tiff)).$tiff;
                     $keptExif = true;
                 }
+                $changed = $changed || $replacement !== $chunk;
+                $body .= $replacement;
                 $exifSeen = true;
-            } elseif ($type !== 'XMP ') {
+            } elseif ($type === 'XMP ') {
+                $changed = true;
+            } else {
                 $body .= $chunk;
             }
         }
-        $result = 'RIFF'.pack('V', 4 + strlen($body)).'WEBP'.$body;
-        if ($result === $data) {
-            return $data;
+        if (!$changed) {
+            return $data; // nothing to remove; an inexact RIFF size alone is not metadata
         }
+        $result = 'RIFF'.pack('V', 4 + strlen($body)).'WEBP'.$body;
         // Keep the VP8X feature flags in step: XMP is gone, EXIF only if the minimal block stayed.
         if (substr($result, 12, 4) === 'VP8X' && strlen($result) > 20) {
             $flags = ord($result[20]) & ~0x04;

@@ -15,6 +15,9 @@ use RuntimeException;
 
 final class ProductImageService
 {
+    /** Hash of each upload as received (a retried batch sees the already stripped temporary file). */
+    private ?\WeakMap $receivedHashes = null;
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly ProductImageDerivativeService $derivatives,
@@ -37,7 +40,11 @@ final class ProductImageService
             if (!$file instanceof UploadedFile || !$file->isValid()) continue;
             $sourcePath = $file->getRealPath();
             // Hash of the upload as received: duplicate detection compares incoming bytes with it.
-            $fileHash = is_string($sourcePath) && is_file($sourcePath) ? (hash_file('sha256', $sourcePath) ?: null) : null;
+            $this->receivedHashes ??= new \WeakMap();
+            if (!isset($this->receivedHashes[$file])) {
+                $this->receivedHashes[$file] = is_string($sourcePath) && is_file($sourcePath) ? (hash_file('sha256', $sourcePath) ?: null) : null;
+            }
+            $fileHash = $this->receivedHashes[$file];
             try {
                 if (is_string($sourcePath)) $this->metadata->sanitize($sourcePath);
             } catch (RuntimeException $exception) {
@@ -414,13 +421,21 @@ final class ProductImageService
     {
         try {
             $image = new \Imagick($path);
-            if (method_exists($image, 'autoOrientImage')) {
-                $image->autoOrientImage();
+            $oriented = false;
+            foreach (['autoOrient', 'autoOrientImage'] as $method) {
+                if (method_exists($image, $method)) {
+                    $image->$method();
+                    $oriented = true;
+                    break;
+                }
             }
-            $icc = null;
-            try { $icc = $image->getImageProfile('icc'); } catch (\Throwable) { /* no profile */ }
-            $image->stripImage(); // rotated copy must not carry the original EXIF back in
-            if (is_string($icc) && $icc !== '') $image->setImageProfile('icc', $icc);
+            if ($oriented) {
+                // Orientation is applied to the pixels, so dropping the tags cannot change how the photo looks.
+                $icc = null;
+                try { $icc = $image->getImageProfile('icc'); } catch (\Throwable) { /* no profile */ }
+                $image->stripImage();
+                if (is_string($icc) && $icc !== '') $image->setImageProfile('icc', $icc);
+            }
             $image->setImageBackgroundColor(new \ImagickPixel('transparent'));
             $image->rotateImage(new \ImagickPixel('transparent'), $degrees);
             $image->setImageFormat(match ($mime) {

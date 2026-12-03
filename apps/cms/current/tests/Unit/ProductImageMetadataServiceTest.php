@@ -63,7 +63,7 @@ final class ProductImageMetadataServiceTest extends TestCase
     {
         $previous = (string) ini_get('memory_limit');
         try {
-            ini_set('memory_limit', '256M');
+            ini_set('memory_limit', (string) (memory_get_usage(true) + 230 * 1048576)); // headroom independent of what earlier tests hold
             $big = ProductImageMetadataService::assertDimensions($this->file($this->fakeJpegHeader(8000, 8000)));
             try {
                 ProductImageMetadataService::assertMemoryFor($big);
@@ -221,5 +221,104 @@ final class ProductImageMetadataServiceTest extends TestCase
         $before = $this->read($path);
         self::assertFalse((new ProductImageMetadataService())->sanitize($path));
         self::assertSame($before, $this->read($path));
+    }
+
+    public function test_png_and_webp_keep_the_orientation_value_from_either_byte_order_and_the_icc_bytes(): void
+    {
+        $service = new ProductImageMetadataService();
+        foreach ([false, true] as $bigEndian) {
+            foreach ([6, 8] as $orientation) {
+                $png = $this->file($this->pngWithMeta($orientation, '', $bigEndian));
+                self::assertTrue($service->sanitize($png));
+                $bytes = $this->read($png);
+                self::assertStringContainsString($this->orientationEntry($orientation), $bytes);
+                self::assertStringContainsString($this->pngIccChunk(), $bytes, 'the whole iCCP chunk is byte-identical');
+                self::assertStringNotContainsString('SECRETCAM', $bytes);
+
+                $webp = $this->file($this->webpWithMeta($orientation, $bigEndian));
+                self::assertTrue($service->sanitize($webp));
+                $kept = $this->read($webp);
+                self::assertStringContainsString($this->orientationEntry($orientation), $kept);
+                self::assertStringContainsString('ICCP'.pack('V', 10).'ICCPROFILE', $kept);
+                self::assertStringNotContainsString('SECRETCAM', $kept);
+            }
+        }
+    }
+
+    public function test_webp_without_metadata_but_with_an_inexact_riff_size_is_left_alone(): void
+    {
+        $bytes = $this->webpWithWrongRiffSize();
+        $path = $this->file($bytes);
+        self::assertFalse((new ProductImageMetadataService())->sanitize($path, false));
+        self::assertFalse((new ProductImageMetadataService())->sanitize($path));
+        self::assertSame($bytes, $this->read($path));
+    }
+
+    public function test_partial_backup_from_an_interrupted_run_is_replaced_before_the_original_is_touched(): void
+    {
+        $path = $this->file($this->jpegWithExif(30, 30, 1));
+        $original = $this->read($path);
+        $backup = sys_get_temp_dir().'/imgbackup-'.bin2hex(random_bytes(4)).'/photo.jpg';
+        mkdir(dirname($backup), 0770, true);
+        file_put_contents($backup, substr($original, 0, 50)); // truncated leftover
+        $this->files[] = $backup;
+
+        self::assertTrue((new ProductImageMetadataService())->sanitize($path, true, $backup));
+        self::assertSame($original, $this->read($backup));
+        self::assertStringNotContainsString('SECRETCAM', $this->read($path));
+        self::assertSame([], glob($backup.'.tmp-*') ?: []);
+    }
+
+    public function test_unwritable_backup_location_aborts_and_leaves_the_original_untouched(): void
+    {
+        $path = $this->file($this->jpegWithExif(30, 30, 1));
+        $original = $this->read($path);
+        $blocker = $this->file('a file, not a directory');
+
+        try {
+            (new ProductImageMetadataService())->sanitize($path, true, $blocker.'/nested/photo.jpg');
+            self::fail('Expected RuntimeException');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Rezervna kopija', $e->getMessage());
+        }
+        self::assertSame($original, $this->read($path));
+        self::assertSame([], glob($path.'.tmp-*') ?: []);
+    }
+
+    public function test_memory_guard_counts_the_second_bitmap_of_a_rotating_jpeg(): void
+    {
+        $previous = (string) ini_get('memory_limit');
+        try {
+            ini_set('memory_limit', (string) (memory_get_usage(true) + 230 * 1048576)); // headroom independent of what earlier tests hold
+            $rotated = $this->file($this->afterSoi($this->fakeJpegHeader(7000, 6000), $this->exifApp1(6)));
+            $info = ProductImageMetadataService::assertDimensions($rotated);
+            try {
+                ProductImageMetadataService::assertMemoryForDecode($rotated, $info);
+                self::fail('7000x6000 rotated by orientation 6 does not fit in 256M');
+            } catch (RuntimeException $e) {
+                self::assertStringContainsString('prevelika', $e->getMessage());
+            }
+            // The same size without a rotation needs one bitmap only and fits.
+            $level = $this->file($this->fakeJpegHeader(7000, 6000));
+            ProductImageMetadataService::assertMemoryForDecode($level, ProductImageMetadataService::assertDimensions($level));
+
+            $phone = $this->file($this->afterSoi($this->fakeJpegHeader(4624, 3468), $this->exifApp1(6)));
+            ProductImageMetadataService::assertMemoryForDecode($phone, ProductImageMetadataService::assertDimensions($phone));
+        } finally {
+            ini_set('memory_limit', $previous);
+        }
+        $this->addToAssertionCount(1);
+    }
+
+    private function exifApp1(int $orientation): string
+    {
+        $app1 = "Exif\0\0".$this->tiffWithGps($orientation);
+
+        return "\xFF\xE1".pack('n', strlen($app1) + 2).$app1;
+    }
+
+    private function afterSoi(string $jpeg, string $segment): string
+    {
+        return substr($jpeg, 0, 2).$segment.substr($jpeg, 2);
     }
 }

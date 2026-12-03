@@ -24,7 +24,7 @@ final class ProductImageStripMetadataCommand extends Command
         $apply = (bool) $this->option('apply');
         $chunk = max(1, min(500, (int) $this->option('chunk')));
         $backupDir = rtrim((string) ($this->option('backup-dir') ?: storage_path('app/private/backups/product-images-premetadata/'.date('Y-m-d'))), '/\\');
-        $stats = ['total' => 0, 'pending' => 0, 'stripped' => 0, 'clean' => 0, 'skipped' => 0, 'failed' => 0];
+        $stats = ['total' => 0, 'pending' => 0, 'stripped' => 0, 'clean' => 0, 'skipped' => 0, 'unavailable' => 0, 'failed' => 0];
 
         ProductImage::query()->orderBy('id')->chunkById($chunk, function ($images) use ($derivatives, $metadata, $apply, $backupDir, &$stats): void {
             foreach ($images as $image) {
@@ -33,8 +33,16 @@ final class ProductImageStripMetadataCommand extends Command
                     $stats['skipped']++; // legacy originals are read-only
                     continue;
                 }
+                // A missing, unreadable or over-limit original is reported and skipped; only a failed write is an error.
                 try {
                     $path = $derivatives->sourceAbsolutePath($image);
+                    ProductImageMetadataService::assertDimensions($path);
+                } catch (Throwable $exception) {
+                    $stats['unavailable']++;
+                    $this->warn('IMAGE_ID='.(int) $image->id.' SKIPPED='.$exception->getMessage());
+                    continue;
+                }
+                try {
                     if (!$metadata->sanitize($path, $apply, $backupDir.'/'.ltrim((string) $image->file_path, '/'))) {
                         $stats['clean']++;
                         continue;
@@ -61,6 +69,7 @@ final class ProductImageStripMetadataCommand extends Command
         $this->line('PRODUCT_IMAGE_STRIP_STRIPPED='.$stats['stripped']);
         $this->line('PRODUCT_IMAGE_STRIP_CLEAN='.$stats['clean']);
         $this->line('PRODUCT_IMAGE_STRIP_SKIPPED_LEGACY='.$stats['skipped']);
+        $this->line('PRODUCT_IMAGE_STRIP_SKIPPED_UNAVAILABLE='.$stats['unavailable']);
         $this->line('PRODUCT_IMAGE_STRIP_FAILED='.$stats['failed']);
 
         return $stats['failed'] === 0 ? self::SUCCESS : self::FAILURE;

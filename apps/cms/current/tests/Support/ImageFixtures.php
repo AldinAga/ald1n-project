@@ -75,28 +75,39 @@ trait ImageFixtures
     }
 
     /** PNG with tEXt, eXIf (GPS make, orientation) and an iCCP chunk after IHDR; optional trailing bytes. */
-    private function pngWithMeta(int $orientation = 1, string $trailer = ''): string
+    private function pngWithMeta(int $orientation = 1, string $trailer = '', bool $bigEndian = false): string
     {
         $image = imagecreatetruecolor(4, 4);
         ob_start();
         imagepng($image);
         $png = (string) ob_get_clean();
         $meta = $this->pngChunk('tEXt', "Comment\0SECRETCAM")
-            .$this->pngChunk('eXIf', $this->tiffWithGps($orientation))
-            .$this->pngChunk('iCCP', "icc\0\0".gzcompress('PROFILEBYTES'));
+            .$this->pngChunk('eXIf', $this->tiffWithGps($orientation, $bigEndian))
+            .$this->pngIccChunk();
 
         return substr($png, 0, 33).$meta.substr($png, 33).$trailer; // 8 signature + 25 IHDR
     }
 
+    private function pngIccChunk(): string
+    {
+        return $this->pngChunk('iCCP', "icc\0\0".gzcompress('PROFILEBYTES'));
+    }
+
+    /** The orientation entry of a minimal EXIF block (tag, type SHORT, count 1, value), as stored after stripping. */
+    private function orientationEntry(int $orientation): string
+    {
+        return pack('vvV', 0x0112, 3, 1).pack('v', $orientation);
+    }
+
     /** WebP (VP8X) with ICCP and EXIF chunks. */
-    private function webpWithMeta(int $orientation = 1): string
+    private function webpWithMeta(int $orientation = 1, bool $bigEndian = false): string
     {
         $image = imagecreatetruecolor(8, 8);
         ob_start();
         imagewebp($image, null, 80);
         $webp = (string) ob_get_clean();
         $icc = 'ICCPROFILE';
-        $exif = $this->tiffWithGps($orientation);
+        $exif = $this->tiffWithGps($orientation, $bigEndian);
         if (strlen($exif) & 1) {
             $exif .= "\0";
         }
@@ -104,6 +115,17 @@ trait ImageFixtures
         $vp8x = 'VP8X'.pack('V', 10).chr(0x28)."\0\0\0".substr(pack('V', 7), 0, 3).substr(pack('V', 7), 0, 3); // ICC + EXIF flags
 
         return 'RIFF'.pack('V', 4 + strlen($vp8x) + strlen($chunks)).'WEBP'.$vp8x.$chunks;
+    }
+
+    /** Plain GD WebP whose RIFF size field is deliberately wrong (as some encoders write it). */
+    private function webpWithWrongRiffSize(): string
+    {
+        $image = imagecreatetruecolor(8, 8);
+        ob_start();
+        imagewebp($image, null, 80);
+        $webp = (string) ob_get_clean();
+
+        return substr($webp, 0, 4).pack('V', (int) unpack('V', substr($webp, 4, 4))[1] + 6).substr($webp, 8);
     }
 
     private function orientationOf(string $bytes): int

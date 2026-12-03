@@ -224,17 +224,38 @@ final class ProductImageLimitsAndMetadataTest extends TestCase
         self::assertSame($after, Storage::disk('public')->get($dirty->file_path));
     }
 
-    public function test_duplicate_upload_is_still_detected_after_the_command_ran(): void
+    public function test_duplicate_upload_is_still_detected_after_the_command_really_stripped_the_file(): void
     {
         $bytes = $this->jpegWithExif(40, 20, 1);
         Sanctum::actingAs($this->admin, ['*']);
         $url = '/api/v1/admin/catalog/products/'.$this->product->id.'/images';
         $this->postJson($url, ['images' => [UploadedFile::fake()->createWithContent('same.jpg', $bytes)]])->assertStatus(201);
 
-        // Stripped on upload already; run the command as well, then send the very same bytes again.
+        // Put the metadata-carrying bytes back (as an older original would be), so the command has work to do.
+        $image = $this->product->images()->firstOrFail();
+        Storage::disk('public')->put($image->file_path, $bytes);
         Artisan::call('app:product-image-strip-metadata', ['--apply' => true, '--backup-dir' => sys_get_temp_dir().'/strip-b-'.bin2hex(random_bytes(4))]);
+        self::assertStringContainsString('PRODUCT_IMAGE_STRIP_STRIPPED=1', Artisan::output());
+        self::assertStringNotContainsString('SECRETCAM', Storage::disk('public')->get($image->file_path));
+
         $this->postJson($url, ['images' => [UploadedFile::fake()->createWithContent('same.jpg', $bytes)]])
             ->assertJsonPath('skipped_duplicate_count', 1);
         self::assertSame(1, $this->product->images()->count());
+    }
+
+    public function test_command_reports_oversize_and_missing_originals_as_skipped_not_failed(): void
+    {
+        ob_start();
+        imagejpeg(imagecreatetruecolor(8001, 8), null, 80);
+        $this->storedImage((string) ob_get_clean(), 'too-big.jpg');
+        $gone = $this->storedImage($this->jpegWithExif(10, 10, 1), 'gone.jpg');
+        Storage::disk('public')->delete($gone->file_path);
+
+        foreach ([[], ['--apply' => true, '--backup-dir' => sys_get_temp_dir().'/strip-c-'.bin2hex(random_bytes(4))]] as $options) {
+            self::assertSame(0, Artisan::call('app:product-image-strip-metadata', $options));
+            $output = Artisan::output();
+            self::assertStringContainsString('PRODUCT_IMAGE_STRIP_SKIPPED_UNAVAILABLE=2', $output);
+            self::assertStringContainsString('PRODUCT_IMAGE_STRIP_FAILED=0', $output);
+        }
     }
 }
