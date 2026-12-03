@@ -333,6 +333,121 @@ final class SessionRevocationCredentialsTest extends TestCase
         $event = SecurityEvent::query()->where('event_type', 'auth.restore_credential_login')->sole();
         self::assertSame($user->id, (int) $event->user_id);
         self::assertSame('info', $event->severity);
+        // The event must name the API session it created, readable in the stored context.
+        self::assertSame((int) $user->tokens()->sole()->id, $event->context_json['api_session_id'] ?? null);
+    }
+
+    // ---- remaining places where a phone sign-in ends ----------------------
+
+    public function test_api_revoke_of_a_web_session_keeps_restore_credentials(): void
+    {
+        $user = $this->person('api-web-kind');
+        $this->login($user);
+        $row = UserLoginSession::query()->where('user_id', $user->id)->sole();
+        $plain = $user->createToken('phone', ['*'], now()->addDays(30))->plainTextToken;
+        $this->restoreCredential($user);
+
+        $this->freshBrowser();
+        $this->withToken($plain)->deleteJson('/api/v1/me/sessions/web/'.$row->id)->assertOk();
+
+        self::assertNotNull($row->fresh()->revoked_at);
+        self::assertSame(1, RestoreCredential::query()->where('user_id', $user->id)->count());
+    }
+
+    public function test_api_session_revoke_that_fails_changes_neither_the_token_nor_the_restore_credentials(): void
+    {
+        $user = $this->person('api-atomic');
+        $plain = $user->createToken('phone', ['*'], now()->addDays(30))->plainTextToken;
+        $second = $this->token($user);
+        $this->restoreCredential($user);
+        \Laravel\Sanctum\PersonalAccessToken::deleting(static function (): void {
+            throw new \RuntimeException('Synthetic storage failure.');
+        });
+
+        try {
+            $this->withToken($plain)->deleteJson('/api/v1/me/sessions/api/'.$second)->assertStatus(500);
+        } finally {
+            \Laravel\Sanctum\PersonalAccessToken::flushEventListeners();
+        }
+
+        self::assertSame(2, $user->tokens()->count());
+        self::assertSame(1, RestoreCredential::query()->where('user_id', $user->id)->count());
+    }
+
+    public function test_removing_a_device_through_the_api_removes_restore_credentials(): void
+    {
+        $user = $this->person('api-device');
+        $other = $this->person('api-device-other');
+        $plain = $user->createToken('phone', ['*'], now()->addDays(30));
+        $device = $this->device($user, 'phone', (int) $plain->accessToken->id);
+        $this->restoreCredential($user);
+        $this->restoreCredential($other);
+
+        $this->withToken($plain->plainTextToken)->deleteJson('/api/v1/devices/'.$device->id)->assertNoContent();
+
+        self::assertSame(0, RestoreCredential::query()->where('user_id', $user->id)->count());
+        self::assertSame(1, RestoreCredential::query()->where('user_id', $other->id)->count());
+    }
+
+    public function test_admin_revoke_of_customer_sessions_unlinks_every_phone_and_removes_restore_credentials(): void
+    {
+        $customer = $this->person('admin-revoke-customer');
+        $other = $this->person('admin-revoke-other');
+        $linked = $this->device($customer, 'linked', $this->token($customer));
+        // A phone whose token link is already gone still holds a push destination.
+        $unlinked = $this->device($customer, 'unlinked', null);
+        $otherDevice = $this->device($other, 'phone', $this->token($other));
+        $this->restoreCredential($customer);
+        $this->restoreCredential($other);
+        $admin = User::query()->create([
+            'role_id' => Role::query()->where('slug', 'superadmin')->valueOrFail('id'),
+            'username' => 'admin-revoke-actor', 'email' => 'admin-revoke-actor@example.test',
+            'first_name' => 'Synthetic', 'password_hash' => Hash::make(self::PASSWORD), 'status' => 'active',
+        ]);
+
+        \Laravel\Sanctum\Sanctum::actingAs($admin, ['*']);
+        $this->deleteJson('/api/v1/admin/customer-portal/users/'.$customer->id.'/sessions')
+            ->assertOk()->assertJsonPath('data.revoked_mobile_devices', 1);
+
+        $this->assertPhoneAccessEnded($customer, $linked);
+        self::assertNull($unlinked->fresh()->push_token_hash);
+        self::assertNotNull($unlinked->fresh()->revoked_at);
+        $this->assertPhoneAccessKept($other, $otherDevice);
+    }
+
+    public function test_terminal_password_reset_unlinks_phones_and_removes_restore_credentials(): void
+    {
+        $user = $this->person('cli-reset');
+        $other = $this->person('cli-reset-other');
+        $device = $this->device($user, 'phone', $this->token($user));
+        $otherDevice = $this->device($other, 'phone', $this->token($other));
+        $this->restoreCredential($user);
+        $this->restoreCredential($other);
+
+        $this->artisan('app:reset-user-password', ['login' => $user->username])
+            ->expectsQuestion('Unesite novu lozinku (najmanje 12 karaktera)', self::NEW_PASSWORD)
+            ->expectsQuestion('Ponovite novu lozinku', self::NEW_PASSWORD)
+            ->assertExitCode(0);
+
+        $this->assertPhoneAccessEnded($user, $device);
+        $this->assertPhoneAccessKept($other, $otherDevice);
+    }
+
+    public function test_terminal_superadmin_setup_unlinks_phones_and_removes_restore_credentials_of_that_account(): void
+    {
+        $user = $this->person('cli-superadmin');
+        $other = $this->person('cli-superadmin-other');
+        $device = $this->device($user, 'phone', $this->token($user));
+        $otherDevice = $this->device($other, 'phone', $this->token($other));
+        $this->restoreCredential($user);
+        $this->restoreCredential($other);
+
+        $this->artisan('app:create-superadmin', [
+            'username' => $user->username, 'email' => $user->email, '--password' => self::NEW_PASSWORD,
+        ])->assertExitCode(0);
+
+        $this->assertPhoneAccessEnded($user, $device);
+        $this->assertPhoneAccessKept($other, $otherDevice);
     }
 
     // ---- helpers ----------------------------------------------------------
