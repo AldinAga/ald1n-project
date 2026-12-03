@@ -10,13 +10,18 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 final class ProductImageService
 {
+    /** Hash of each upload as received (a retried batch sees the already stripped temporary file). */
+    private ?\WeakMap $receivedHashes = null;
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly ProductImageDerivativeService $derivatives,
+        private readonly ProductImageMetadataService $metadata,
     ) {}
 
     /** @param list<UploadedFile> $files */
@@ -29,38 +34,65 @@ final class ProductImageService
     /** @param list<UploadedFile> $files */
     private function uploadInternal(Product $product, array $files): int
     {
-        $created = 0;
+        // Phase 1: check every file before anything is stored, so one bad file rejects the whole batch.
+        $prepared = [];
         foreach ($files as $file) {
             if (!$file instanceof UploadedFile || !$file->isValid()) continue;
             $sourcePath = $file->getRealPath();
-            $fileHash = is_string($sourcePath) && is_file($sourcePath) ? (hash_file('sha256', $sourcePath) ?: null) : null;
-            $directory = 'products/'.$product->id;
-            $path = $file->store($directory, 'public');
-            if (!is_string($path)) throw new RuntimeException('Slika nije mogla biti sačuvana.');
-            $scope = ProductImage::query()->where('product_id', $product->id);
-            $isFirst = !$scope->exists();
-            $createdImage = ProductImage::query()->create([
-                'product_id' => $product->id,
-                'file_path' => $path,
-                'storage_disk' => 'public',
-                'original_filename' => mb_substr((string) $file->getClientOriginalName(), 0, 255),
-                'mime_type' => (string) ($file->getMimeType() ?: $file->getClientMimeType()),
-                'file_size' => (int) $file->getSize(),
-                'file_hash' => $fileHash,
-                'rotation_degrees' => 0,
-                'sort_order' => (int) (clone $scope)->max('sort_order') + 10,
-                'is_primary' => $isFirst,
-                'created_at' => now(),
-            ]);
-            $this->derivatives->ensureSafe($createdImage);
-            $created++;
+            // Hash of the upload as received: duplicate detection compares incoming bytes with it.
+            $this->receivedHashes ??= new \WeakMap();
+            if (!isset($this->receivedHashes[$file])) {
+                $this->receivedHashes[$file] = is_string($sourcePath) && is_file($sourcePath) ? (hash_file('sha256', $sourcePath) ?: null) : null;
+            }
+            $fileHash = $this->receivedHashes[$file];
+            try {
+                if (is_string($sourcePath)) $this->metadata->sanitize($sourcePath);
+            } catch (RuntimeException $exception) {
+                throw ValidationException::withMessages(['images' => $exception->getMessage()]);
+            }
+            $prepared[] = [$file, $sourcePath, $fileHash];
         }
+
+        // Phase 2: store. Any failure removes the files and derivatives written so far.
+        $storedPaths = [];
+        $createdImages = [];
+        try {
+            DB::transaction(function () use ($product, $prepared, &$storedPaths, &$createdImages): void {
+                foreach ($prepared as [$file, $sourcePath, $fileHash]) {
+                    $path = $file->store('products/'.$product->id, 'public');
+                    if (!is_string($path)) throw new RuntimeException('Slika nije mogla biti sačuvana.');
+                    $storedPaths[] = $path;
+                    $scope = ProductImage::query()->where('product_id', $product->id);
+                    $isFirst = !$scope->exists();
+                    $createdImage = ProductImage::query()->create([
+                        'product_id' => $product->id,
+                        'file_path' => $path,
+                        'storage_disk' => 'public',
+                        'original_filename' => mb_substr((string) $file->getClientOriginalName(), 0, 255),
+                        'mime_type' => (string) ($file->getMimeType() ?: $file->getClientMimeType()),
+                        'file_size' => is_string($sourcePath) && is_file($sourcePath) ? (int) filesize($sourcePath) : (int) $file->getSize(),
+                        'file_hash' => $fileHash,
+                        'rotation_degrees' => 0,
+                        'sort_order' => (int) (clone $scope)->max('sort_order') + 10,
+                        'is_primary' => $isFirst,
+                        'created_at' => now(),
+                    ]);
+                    $createdImages[] = $createdImage;
+                    $this->derivatives->ensureSafe($createdImage);
+                }
+            });
+        } catch (\Throwable $exception) {
+            foreach ($createdImages as $createdImage) $this->derivatives->delete($createdImage);
+            foreach ($storedPaths as $storedPath) Storage::disk('public')->delete($storedPath);
+            throw $exception;
+        }
+
+        $created = count($createdImages);
         if ($created > 0) {
             $this->audit->log('product.images.uploaded', 'Dodate slike artikla '.$product->sku, $product, metadata: ['count' => $created, 'product_id' => $product->id]);
         }
         return $created;
     }
-
     public function cloneImages(Product $source, Product $target): int
     {
         $source->loadMissing('images');
@@ -129,6 +161,8 @@ final class ProductImageService
         }
         $source = $this->sourceAbsolutePath($image);
         $mime = $this->supportedMime($source, (string) $image->mime_type);
+        $dimensions = ProductImageMetadataService::assertDimensions($source);
+        if (!class_exists(\Imagick::class)) ProductImageMetadataService::assertMemoryFor($dimensions, 2);
         $temporary = $this->temporaryCopy($source);
         $newPublicPath = null;
 
@@ -387,8 +421,20 @@ final class ProductImageService
     {
         try {
             $image = new \Imagick($path);
-            if (method_exists($image, 'autoOrientImage')) {
-                $image->autoOrientImage();
+            $oriented = false;
+            foreach (['autoOrient', 'autoOrientImage'] as $method) {
+                if (method_exists($image, $method)) {
+                    $image->$method();
+                    $oriented = true;
+                    break;
+                }
+            }
+            if ($oriented) {
+                // Orientation is applied to the pixels, so dropping the tags cannot change how the photo looks.
+                $icc = null;
+                try { $icc = $image->getImageProfile('icc'); } catch (\Throwable) { /* no profile */ }
+                $image->stripImage();
+                if (is_string($icc) && $icc !== '') $image->setImageProfile('icc', $icc);
             }
             $image->setImageBackgroundColor(new \ImagickPixel('transparent'));
             $image->rotateImage(new \ImagickPixel('transparent'), $degrees);
