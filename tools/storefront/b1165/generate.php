@@ -16,10 +16,12 @@ declare(strict_types=1);
  * The route count after is an ESTIMATE (added minus removed Route:: declarations) unless --routes-after is given; the CI fixture measures the real count and fails on a difference.
  * @author Ald1n <https://ald1n.com>
  */
+// Never shipped and never excludable: config, composer.json, .env and the compiled bootstrap/cache files. Only --ship-config (exact allowlist and pins) passes a config path.
+const FORBIDDEN_PATH='~^(config/|composer\.(?!lock$)|\.env|bootstrap/cache/[^/]+\.php$)~';
 $args=array_slice($argv,1);$target=null;$repo=dirname(__DIR__,3);$reportFile=null;$baseArg=null;$prevPayload=__DIR__.'/../b1164/Payload.php';$routesAfterArg=null;$pins=[];$check=false;$hostFile=null;$excludeArg=[];$shipArg=[];
 for($i=0;$i<count($args);$i++){$a=$args[$i];
     if($a==='--repo')$repo=$args[++$i];elseif($a==='--report'||$a==='--chain-report'){$reportFile=$args[++$i];if(!is_file($reportFile))throw new RuntimeException('GENERATE_CHAIN_REPORT_MISSING_'.$reportFile);}
-    elseif($a==='--ship-config'){[$sp,$spre]=explode('=',(string)$args[++$i],2)+[1=>''];$shipArg[$sp]=$spre;}elseif($a==='--base')$baseArg=$args[++$i];elseif($a==='--prev-payload')$prevPayload=$args[++$i];elseif($a==='--routes-after')$routesAfterArg=(int)$args[++$i];elseif($a==='--check')$check=true;elseif($a==='--host-state')$hostFile=$args[++$i];elseif($a==='--exclude'){$x=$args[++$i];if(preg_match('~^[A-Za-z0-9_./-]+$~D',$x)!==1||str_contains($x,'..'))throw new RuntimeException('GENERATE_EXCLUDE');$excludeArg[$x]=true;}
+    elseif($a==='--ship-config'){[$sp,$spre]=explode('=',(string)$args[++$i],2)+[1=>''];$shipArg[$sp]=$spre;}elseif($a==='--base')$baseArg=$args[++$i];elseif($a==='--prev-payload')$prevPayload=$args[++$i];elseif($a==='--routes-after')$routesAfterArg=(int)$args[++$i];elseif($a==='--check')$check=true;elseif($a==='--host-state')$hostFile=$args[++$i];elseif($a==='--exclude'){$x=$args[++$i];if(preg_match('~^[A-Za-z0-9_./-]+$~D',$x)!==1||str_contains($x,'..'))throw new RuntimeException('GENERATE_EXCLUDE');if(preg_match(FORBIDDEN_PATH,$x)===1)throw new RuntimeException('GENERATE_EXCLUDE_CANNOT_BYPASS_A_FORBIDDEN_PATH_'.$x);$excludeArg[$x]=true;}
     elseif($a==='--pin'){[$p,$g]=explode('=',$args[++$i],2)+[1=>''];if(!preg_match('/^[A-F]$/D',$g))throw new RuntimeException('GENERATE_PIN');$pins[$p]=$g;}
     elseif(preg_match('/^[a-f0-9]{7,40}$/D',$a))$target=$a;else throw new RuntimeException('GENERATE_ARGUMENT_'.$a);}
 if($target===null)throw new RuntimeException('GENERATE_USAGE_php_generate.php_<target sha>');
@@ -27,7 +29,8 @@ const CMS='apps/cms/current/';
 // The predecessor payload (the generated Payload.php of the installed rollout) gives the base commit, the tree and route counts and the ran-migration count BEFORE this rollout, its orphans and its source markers.
 require __DIR__.'/../b1156/CommissionsInstallCoordinator.php';
 require __DIR__.'/B1165InstallCoordinator.php';
-// --ship-config: ONLY a path of the SHIP_CONFIG allowlist, ONLY with its pinned host pre digest (the pre is the host's bytes, which the git base does not hold; applied() checks it again against the chained manifest).
+// --ship-config: ONLY a path of the SHIP_CONFIG allowlist, ONLY with its pinned host pre digest (the pre is the host's bytes, which the git base does not hold). On the host the
+// preflight refuses any target whose bytes are not its pre digest before the first write; applied() checks the pre against the chained manifest only after the install.
 foreach($shipArg as $sp=>$spre){if(!isset(B1165InstallCoordinator::SHIP_CONFIG[$sp]))throw new RuntimeException('GENERATE_SHIP_CONFIG_NOT_ALLOWLISTED_'.$sp);if(!hash_equals(B1165InstallCoordinator::SHIP_CONFIG[$sp][0],$spre))throw new RuntimeException('GENERATE_SHIP_CONFIG_PRE_IS_NOT_THE_PINNED_HOST_DIGEST_'.$sp);if(isset($excludeArg[$sp]))throw new RuntimeException('GENERATE_SHIP_CONFIG_ALSO_EXCLUDED_'.$sp);}
 $prevText=(string)file_get_contents($prevPayload);if(!preg_match('/final class (\w+)/',$prevText,$pm))throw new RuntimeException('GENERATE_PREV_PAYLOAD');if(!class_exists($pm[1],false))require $prevPayload;$P=$pm[1];
 $B_TREE=$P::TREE_FILES_AFTER;$B_ROUTES=$P::ROUTES_AFTER;$B_RAN=$P::RAN_AFTER;
@@ -69,7 +72,7 @@ foreach($diff as $p=>$k){
     if(str_starts_with($p,'bin/')&&$k!=='A'&&!isset($binShippedBefore[$p])){$h=static fn(string $c)=>($bb=$git(['show',$c.':'.CMS.$p],false))===null?null:hash('sha256',$bb);$excludedFiles[$p]=[$h($base),$k==='D'?null:$h($src)];fwrite(STDERR,'WARNING '.$p.' is a bin tool no earlier rollout shipped: EXCLUDED from the payload (the host keeps its manifest copy)'.PHP_EOL);continue;}
     // composer.lock is NOT installed (the vendor tree stays as it is on the host): excluded and reported, never shipped. Any other composer, config or .env change stops the build.
     if($p==='composer.lock'&&$hostState===[]){$excludedFiles[$p]=[hash('sha256',$blob($base,$p)),hash('sha256',$blob($src,$p))];fwrite(STDERR,'WARNING composer.lock differs between the base and the target: it is EXCLUDED from the payload, the vendor tree on the host is NOT updated; check that the code does not need the newer vendor versions'.PHP_EOL);continue;}
-    if(preg_match('~^(config/|composer\.(?!lock$)|\.env)~',$p)===1)throw new RuntimeException('GENERATE_FORBIDDEN_PATH_'.$p);
+    if(preg_match(FORBIDDEN_PATH,$p)===1)throw new RuntimeException('GENERATE_FORBIDDEN_PATH_'.$p);
     if(str_starts_with($p,'database/')&&!preg_match('~^database/migrations/\d{4}_\d{2}_\d{2}_\d{6}_[a-z0-9_]+\.php$~D',$p)&&!($k==='M'&&preg_match('~^database/seeders/[A-Za-z0-9_/]+\.php$~D',$p)))throw new RuntimeException('GENERATE_FORBIDDEN_DATABASE_PATH_'.$p);
     if(str_starts_with($p,'routes/')&&!in_array($p,['routes/web.php','routes/api.php','routes/console.php'],true))throw new RuntimeException('GENERATE_FORBIDDEN_ROUTES_PATH_'.$p);
     if(str_starts_with($p,'bin/')&&!preg_match('~^bin/[A-Za-z0-9._-]+\.php$~D',$p))throw new RuntimeException('GENERATE_FORBIDDEN_BIN_PATH_'.$p);
@@ -192,9 +195,10 @@ foreach(($P::SOURCE_MARKERS!==[]?$P::SOURCE_MARKERS:$P::PRIOR_MARKERS) as $k=>[$
 if($prior===[])throw new RuntimeException('GENERATE_NO_PRIOR_MARKER');
 $newFiles=count($new);$treeBefore=$B_TREE+$hostNew-$hostGone;$treeAfter=$treeBefore+$newFiles;
 $reportSha=null;$stateId=null;
-if($reportFile!==null){$rb=(string)file_get_contents($reportFile);if(str_contains($rb,"\r"))throw new RuntimeException('GENERATE_REPORT_HAS_CR');$reportSha=hash('sha256',$rb);if(!preg_match('~\.ald1n-b\d+-state/([a-f0-9]{32})/~',$rb,$sm))throw new RuntimeException('GENERATE_REPORT_NO_STATE_ID');$stateId=$sm[1];
+if($reportFile!==null){if(preg_match(B1165InstallCoordinator::B1164_REPORT_PATTERN,basename($reportFile))!==1)throw new RuntimeException('GENERATE_CHAIN_REPORT_IS_NOT_1132_B1164_'.basename($reportFile));$rb=(string)file_get_contents($reportFile);if(str_contains($rb,"\r"))throw new RuntimeException('GENERATE_REPORT_HAS_CR');$reportSha=hash('sha256',$rb);if(!preg_match('~\.ald1n-b\d+-state/([a-f0-9]{32})/~',$rb,$sm))throw new RuntimeException('GENERATE_REPORT_NO_STATE_ID');$stateId=$sm[1];
     foreach(['EXIT=0','"verifiedFiles":'.$B_TREE,'"routeCount":'.$B_ROUTES] as $needle)if(!str_contains($rb,$needle))throw new RuntimeException('GENERATE_REPORT_LACKS_'.$needle);
-    foreach(['~^B\d+_FINAL=PASS_[A-Z0-9_]+$~m','~^B\d+_PHASE="INSTALLED_PASS"$~m'] as $rx)if(preg_match($rx,$rb)!==1)throw new RuntimeException('GENERATE_REPORT_NOT_A_TERMINAL_PASS');}
+    // The chain predecessor is exactly Report1132 of B1164 (the number is fixed: the host had 1128 to 1131 when B1164 was delivered).
+    foreach(['~^B1164_FINAL='.preg_quote(B1165InstallCoordinator::B1164_PASS,'~').'$~m','~^B1164_PHASE="INSTALLED_PASS"$~m'] as $rx)if(preg_match($rx,$rb)!==1)throw new RuntimeException('GENERATE_REPORT_NOT_A_B1164_TERMINAL_PASS');}
 $v=static fn(mixed $x):string=>str_replace(" => \n", " =>\n",var_export($x,true));
 $out="<?php\ndeclare(strict_types=1);\n// GENERATED by tools/storefront/b1165/generate.php for target ".$src.". Do not edit: run the generator again.\n// @author Ald1n <https://ald1n.com>\nfinal class B1165Payload\n{\n";
 $out.="    // ===== B1165_PAYLOAD (begin) =====\n";
