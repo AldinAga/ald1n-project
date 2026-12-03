@@ -152,6 +152,39 @@ final class CommissionVoidReopenLedgerTest extends TestCase
         self::assertStringContainsString('100,00 od 12.000,00 RSD', $debit->reason);
     }
 
+    public function test_voids_on_a_delivered_order_never_propose_more_than_the_commission(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $payments = [$this->pay($order, $admin, 4000), $this->pay($order, $admin, 4000), $this->pay($order, $admin, 4000)];
+        $this->completeOrder($order, $admin);
+        $this->payOut($commission, $super);
+
+        foreach ($payments as $payment) {
+            app(OrderPaymentService::class)->void($payment, $admin);
+        }
+
+        self::assertSame(['6.67', '6.67', '6.66'], CommissionAdjustment::query()->where('status', 'proposed')->orderBy('id')->pluck('amount_eur')->all());
+    }
+
+    public function test_refund_on_a_cancelled_order_never_returns_a_confirmed_void_debit(): void
+    {
+        [, $admin, $order, $commission, $super] = $this->scenario();
+        $first = $this->pay($order, $admin, 6000);
+        $this->pay($order, $admin, 6000);
+        $this->payOut($commission, $super);
+        app(OrderPaymentService::class)->void($first, $admin);
+        app(CommissionReversalService::class)->confirmDebit(CommissionAdjustment::query()->sole(), $super);
+        app(OrderWorkflowService::class)->cancel($order->fresh(), $super, 'Otkazivanje posle isplate.');
+        self::assertSame('20.00', $commission->fresh()->openDebitEur(), 'potvrđeno 10,00 + otkazivanje 10,00');
+
+        $this->refund($order, $admin, 1000);
+
+        self::assertSame('5000.00', $order->fresh()->paid_total_rsd);
+        self::assertSame('20.00', $commission->fresh()->openDebitEur());
+        self::assertSame(['confirmed', 'confirmed'], CommissionAdjustment::query()->where('kind', 'debit')->orderBy('id')->pluck('status')->all());
+        self::assertSame(0, CommissionAdjustment::query()->where('kind', 'credit')->count());
+    }
+
     public function test_confirmed_delivery_withdraws_an_open_void_proposal(): void
     {
         [, $admin, $order, $commission, $super] = $this->scenario();
