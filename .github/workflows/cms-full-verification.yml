@@ -55,6 +55,12 @@ jobs:
           php-version: '8.4'
           extensions: mbstring,pdo_mysql,pdo_sqlite,dom,curl,fileinfo,openssl,tokenizer,xml,xmlwriter,intl,gd,zip,bcmath
           coverage: none
+      - name: Cache Composer downloads
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('apps/cms/current/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
       - name: Attest source and disposable database; install exact lock
         run: |
           set -euo pipefail

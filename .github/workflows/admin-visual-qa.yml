@@ -51,16 +51,18 @@ env:
   ADMIN_VISUAL_STRICT_MODULES: 'shell,dashboard,subagent-sales,orders'
 jobs:
   # CI speed: Chromium and WebKit used to share one 4-core runner and one php server (one job, 28 min).
-  # Each engine now gets its own runner, disposable MariaDB and server, in parallel; the unchanged
-  # admin-visual-qa-report.cjs merges both shards in the final job below.
+  # Each engine now gets its own runner, disposable MariaDB and server, in parallel. Each engine is further split into
+  # 3 page shards (ADMIN_VISUAL_SHARD=i/3, deterministic, see admin-visual-qa.cjs); admin-visual-qa-report.cjs merges all
+  # 6 shard files in the final job below and fails when the shards do not cover the full page table.
   render:
-    name: Render admin matrix (${{ matrix.browser }})
+    name: Render admin matrix (${{ matrix.browser }} ${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, webkit]
+        shard: [1, 2, 3]
     services:
       mariadb:
         image: mariadb:10.11.19
@@ -113,6 +115,12 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Cache Composer downloads
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('apps/cms/current/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
       - name: Install isolated Laravel dependencies
         working-directory: apps/cms/current
         shell: bash
@@ -151,6 +159,7 @@ jobs:
         working-directory: apps/cms/current
         env:
           ADMIN_VISUAL_BROWSER: ${{ matrix.browser }}
+          ADMIN_VISUAL_SHARD: ${{ matrix.shard }}/3
           ADMIN_VISUAL_FIXTURES_PATH: ${{ runner.temp }}/ald1n-admin-visual-fixtures.json
           ADMIN_VISUAL_ARTIFACT_DIR: ${{ runner.temp }}/ald1n-admin-visual-artifacts
           PLAYWRIGHT_NODE_ROOT: ${{ runner.temp }}/ald1n-admin-visual-playwright
@@ -176,19 +185,23 @@ jobs:
           done
           test "$READY" = 1 || { echo "FAIL: isolated Laravel browser server not ready"; tail -n 60 "$RUNNER_TEMP/ald1n-admin-visual-php-server.log"; exit 1; }
           RC=0
-          node tests/Browser/admin-visual-qa.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
-          tail -n 40 "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$ADMIN_VISUAL_BROWSER.log" || true
-          # Confirm-dialog test for this engine on the same server: the visual run is finished, so the extra rows seeded
-          # here never reach a baseline. POSTs are intercepted in the browser, nothing is mutated. Fails this shard.
-          php tests/Browser/seed-admin-confirm-qa.php || RC=1
-          node tests/Browser/admin-confirm-browser.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
-          cat "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" || true
+          LOGNAME_SUFFIX="$ADMIN_VISUAL_BROWSER-${{ matrix.shard }}of3"
+          node tests/Browser/admin-visual-qa.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$LOGNAME_SUFFIX.log" 2>&1 || RC=1
+          tail -n 40 "$ADMIN_VISUAL_ARTIFACT_DIR/admin-visual-$LOGNAME_SUFFIX.log" || true
+          # Confirm-dialog test for this engine on the same server (shard 1 only, once per engine, as before): the visual run
+          # is finished, so the extra rows seeded here never reach a baseline. POSTs are intercepted in the browser, nothing
+          # is mutated. Fails this shard.
+          if [ '${{ matrix.shard }}' = 1 ]; then
+            php tests/Browser/seed-admin-confirm-qa.php || RC=1
+            node tests/Browser/admin-confirm-browser.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
+            cat "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" || true
+          fi
           exit "$RC"
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: admin-visual-screenshots-${{ matrix.browser }}-${{ github.sha }}
+          name: admin-visual-screenshots-${{ matrix.browser }}-${{ matrix.shard }}-${{ github.sha }}
           path: ${{ runner.temp }}/ald1n-admin-visual-artifacts/screenshots/
           if-no-files-found: warn
           retention-days: 30
@@ -196,7 +209,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: admin-visual-shard-${{ matrix.browser }}-${{ github.sha }}
+          name: admin-visual-shard-${{ matrix.browser }}-${{ matrix.shard }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/ald1n-admin-visual-artifacts/*.json
             ${{ runner.temp }}/ald1n-admin-visual-artifacts/*.log
@@ -220,7 +233,7 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Download both shards
+      - name: Download all shards
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: admin-visual-shard-*-${{ github.sha }}
@@ -243,7 +256,7 @@ jobs:
             ${{ runner.temp }}/ald1n-admin-visual-artifacts/text/
           if-no-files-found: warn
           retention-days: 30
-      - name: Both render shards must have succeeded
+      - name: All render shards must have succeeded
         if: always()
         run: test '${{ needs.render.result }}' = success
       - name: Confirm no production access required
