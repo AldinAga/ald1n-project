@@ -106,7 +106,12 @@ final class ExchangeRateService
             'message' => 'Rucni Komercijalni prodajni EUR/RSD kurs je sacuvan.',
             'updated_by' => $userId,
         ]);
-        $this->audit->log('exchange_rate.manual_updated', 'Komercijalni prodajni EUR/RSD kurs', null, $before, $this->configuration());
+        // Kurs je već sačuvan: pad audita ne smije prekinuti oslobađanje provizija ni poruku o uspjehu.
+        try {
+            $this->audit->log('exchange_rate.manual_updated', 'Komercijalni prodajni EUR/RSD kurs', null, $before, $this->configuration());
+        } catch (Throwable $exception) {
+            Log::warning('Audit of the manual EUR/RSD update failed.', ['exception' => $exception]);
+        }
         return $this->releaseCommissionsWaitingForRate();
     }
 
@@ -143,7 +148,12 @@ final class ExchangeRateService
         } catch (Throwable $exception) {
             Log::warning('Release of commissions waiting for the EUR/RSD rate failed.', ['exception' => $exception]);
             $this->settings->putMany(['eur_rsd_last_error' => self::RELEASE_FAILED_MESSAGE], null);
-            $this->audit->log('exchange_rate.commission_release_failed', 'Oslobađanje provizija zadržanih zbog kursa', null, null, ['error' => mb_substr($exception->getMessage(), 0, 300)]);
+            // Ako i audit padne, izvještavanje o grešci ne smije baciti izuzetak (cron bi stao prije upisa kursa).
+            try {
+                $this->audit->log('exchange_rate.commission_release_failed', 'Oslobađanje provizija zadržanih zbog kursa', null, null, ['error' => mb_substr($exception->getMessage(), 0, 300)]);
+            } catch (Throwable $auditFailure) {
+                Log::warning('Audit of the failed commission release failed.', ['exception' => $auditFailure]);
+            }
 
             return false;
         }
