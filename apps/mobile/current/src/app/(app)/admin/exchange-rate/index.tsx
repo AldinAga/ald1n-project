@@ -15,11 +15,13 @@ import { spacing, typography, type AppColors } from '@/constants/theme';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import {
   apiAdminExchangeRate,
+  EXCHANGE_RATE_CONFIRMATION_CODE,
   type AdminExchangeRateData,
   type AdminExchangeRateHistoryItem,
   type AdminExchangeRateResponse,
 } from '@/features/admin/exchange-rate-admin-api';
 import { useAuth } from '@/features/auth/auth-provider';
+import { ApiError } from '@/lib/api/client';
 import { useAppTheme } from '@/theme/app-theme';
 
 type Command =
@@ -114,8 +116,30 @@ export default function AdminExchangeRateScreen() {
       });
       return;
     }
-    mutation.mutate({ key: 'manual', run: () => apiAdminExchangeRate.manual(rate) });
+    mutation.mutate({
+      key: 'manual',
+      run: async () => {
+        try {
+          return await apiAdminExchangeRate.manual(rate);
+        } catch (error) {
+          // Promena veća od 5 %: server traži izričitu potvrdu, pa pitamo korisnika i šaljemo ponovo.
+          if (!(error instanceof ApiError) || error.code !== EXCHANGE_RATE_CONFIRMATION_CODE) throw error;
+          const confirmed = await feedback.confirm({
+            title: 'Velika promena kursa',
+            message: `${error.message} Novi kurs: ${rateText(rate)}.`,
+            tone: 'warning',
+            confirmLabel: 'Potvrdi kurs',
+            cancelLabel: 'Odustani',
+          });
+          if (!confirmed) throw error;
+          return apiAdminExchangeRate.manual(rate, true);
+        }
+      },
+    });
   };
+
+  // Kurs menja samo SuperAdministrator; ostali vide stanje i istoriju.
+  const canManage = data.capabilities?.manage === true;
 
   const submitAutomatic = () => {
     const hours = Number(staleHours);
@@ -165,6 +189,7 @@ export default function AdminExchangeRateScreen() {
         <Text style={styles.meta}>Ažurirano: {dateText(configuration.updated_at)}</Text>
         <Text style={styles.meta}>Poslednji pokušaj: {dateText(configuration.last_attempt_at)}</Text>
         {configuration.last_error ? <Text style={styles.errorText}>Poslednja greška: {configuration.last_error}</Text> : null}
+        {canManage ? null : <Text style={styles.meta}>Kurs menja samo SuperAdministrator. Ovde vidiš trenutno stanje i istoriju.</Text>}
       </Card>
 
       <Card style={styles.card}>
@@ -178,10 +203,13 @@ export default function AdminExchangeRateScreen() {
           onChangeText={setManualRate}
           keyboardType="decimal-pad"
           placeholder="117.0000"
+          disabled={!canManage}
         />
-        <Button loading={mutation.isPending && mutation.variables?.key === 'manual'} onPress={submitManual}>
-          Sačuvaj ručni kurs
-        </Button>
+        {canManage ? (
+          <Button loading={mutation.isPending && mutation.variables?.key === 'manual'} onPress={submitManual}>
+            Sačuvaj ručni kurs
+          </Button>
+        ) : null}
       </Card>
 
       <Card style={styles.card}>
@@ -197,6 +225,7 @@ export default function AdminExchangeRateScreen() {
             { value: '0', label: 'Isključeno · ručni režim' },
           ]}
           onChange={setAutomaticValue}
+          disabled={!canManage}
         />
         <TextField
           label="Kurs zastareo posle (sati)"
@@ -204,28 +233,33 @@ export default function AdminExchangeRateScreen() {
           onChangeText={setStaleHours}
           keyboardType="number-pad"
           placeholder="48"
+          disabled={!canManage}
         />
-        <Button
-          variant="secondary"
-          loading={mutation.isPending && mutation.variables?.key === 'automatic'}
-          onPress={submitAutomatic}
-        >
-          Sačuvaj režim
-        </Button>
+        {canManage ? (
+          <Button
+            variant="secondary"
+            loading={mutation.isPending && mutation.variables?.key === 'automatic'}
+            onPress={submitAutomatic}
+          >
+            Sačuvaj režim
+          </Button>
+        ) : null}
       </Card>
 
-      <Card style={styles.card}>
-        <Text style={styles.sectionTitle}>Refresh / Sync Now</Text>
-        <Text style={styles.copy}>
-          Ručna sinhronizacija preuzima novi kurs odmah. Ako je sistem u ručnom režimu, ovaj jednokratni refresh ga ne uključuje automatski.
-        </Text>
-        <Button
-          loading={mutation.isPending && mutation.variables?.key === 'refresh'}
-          onPress={() => mutation.mutate({ key: 'refresh', run: apiAdminExchangeRate.refresh })}
-        >
-          Sinhronizuj sada
-        </Button>
-      </Card>
+      {canManage ? (
+        <Card style={styles.card}>
+          <Text style={styles.sectionTitle}>Refresh / Sync Now</Text>
+          <Text style={styles.copy}>
+            Ručna sinhronizacija preuzima novi kurs odmah. Ako je sistem u ručnom režimu, ovaj jednokratni refresh ga ne uključuje automatski.
+          </Text>
+          <Button
+            loading={mutation.isPending && mutation.variables?.key === 'refresh'}
+            onPress={() => mutation.mutate({ key: 'refresh', run: apiAdminExchangeRate.refresh })}
+          >
+            Sinhronizuj sada
+          </Button>
+        </Card>
+      ) : null}
 
       <View style={styles.sectionHead}>
         <Text style={styles.sectionTitle}>Istorija kursa</Text>

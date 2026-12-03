@@ -10,7 +10,10 @@
         <p class="a1-lead">Podesi zaštitu prijave i zahteva za resetovanje lozinke bez izmene <code>.env</code> fajla.</p>
     </div>
 </header>
+@php($canEdit = auth()->user()?->hasRole('superadmin') === true)
+@include('admin.settings.partials.owner-only-notice')
 
+@unless($canEdit)<fieldset disabled style="border:0;margin:0;padding:0;min-width:0">@endunless
 <form method="post" action="{{ route('admin.settings.turnstile.update') }}" class="a1-set-split">
     @csrf
     @method('put')
@@ -68,9 +71,10 @@
                     <span class="a1-pill a1-pill--{{ $secretConfigured ? 'ok' : 'danger' }}">{{ $secretConfigured ? 'Podešen' : 'Nedostaje' }}</span>
                 </li>
             </ul>
-            <button class="a1-btn a1-btn--primary" type="submit">Sačuvaj Turnstile</button>
+            @if($canEdit)<button class="a1-btn a1-btn--primary" type="submit">Sačuvaj Turnstile</button>@endif
         </section>
     </aside>
 </form>
+@unless($canEdit)</fieldset>@endunless
 </div>
 @endsection

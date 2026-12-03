@@ -101,7 +101,7 @@ final class CommissionWaitsForExchangeRateTest extends TestCase
         self::assertTrue($scope('not_due'));
         $this->actingAs($owner)->get(route('admin.commissions.index'))->assertOk()->assertSee('čeka se kurs EUR/RSD', false);
 
-        self::assertTrue(app(ExchangeRateService::class)->saveManual(117.0, $owner->id));
+        self::assertTrue(app(ExchangeRateService::class)->saveManual(117.0, $owner->id, true));
 
         self::assertSame('117.000000', $order->fresh()->eur_rsd_rate, 'kurs se upisuje na oslobođenu porudžbinu, da RSD izveštaji ne računaju 0');
         $commission = $commission->fresh();
@@ -122,7 +122,7 @@ final class CommissionWaitsForExchangeRateTest extends TestCase
             throw new RuntimeException('simulirani greška');
         });
         try {
-            $released = app(ExchangeRateService::class)->saveManual(117.0, $owner->id);
+            $released = app(ExchangeRateService::class)->saveManual(117.0, $owner->id, true);
         } finally {
             Event::forget($key);
         }
@@ -151,7 +151,7 @@ final class CommissionWaitsForExchangeRateTest extends TestCase
         // Izmjena porudžbine ili SuperAdmin vraćaju proviziju na pending namjerno.
         OrderCommission::query()->where('order_id', $other->id)->update(['status' => 'pending', 'approved_at' => null, 'auto_approved_at' => null]);
 
-        app(ExchangeRateService::class)->saveManual(117.0, $owner->id);
+        app(ExchangeRateService::class)->saveManual(117.0, $owner->id, true);
         $this->artisan('exchange-rate:update')->assertSuccessful();
 
         self::assertSame('approved', OrderCommission::query()->where('order_id', $held->id)->firstOrFail()->status);
