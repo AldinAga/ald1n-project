@@ -167,6 +167,18 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_admin_is_forbidden_before_the_payload_is_validated(): void
+    {
+        $account = $this->account();
+        $admin = $this->person('admin', 'adm-empty');
+
+        foreach (self::writeRoutes() as $name => [$verb, $route, , $needsAccount]) {
+            str_ends_with($verb, 'Json') ? Sanctum::actingAs($admin, ['*']) : $this->actingAs($admin);
+            $response = $this->send($verb, $route, 'none', $needsAccount, $account);
+            self::assertSame(403, $response->getStatusCode(), $name.': prazan zahtev mora da dobije 403, ne grešku validacije');
+        }
+    }
+
     public function test_group_member_holding_the_settings_permission_is_still_forbidden(): void
     {
         $account = $this->account();
