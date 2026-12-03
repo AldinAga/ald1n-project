@@ -363,7 +363,8 @@ final class CommissionReversalService
      *  - Porudžbina JE isporučena (provizija je dospela isporukom, predlog je samo signal SuperAdminu): poništena uplata dodaje
      *    pokriće koje je TA uplata nosila, nova uplata isto toliko skida; korak je razlika kumulativnih ciljeva, pa zbir koraka
      *    nema ostatak zaokruživanja. Gornja granica je ista kao na neisporučenoj (nenaplaćeni deo - ostala zaduženja).
-     *  - Potvrđena isporuka povlači samo OTVORENE predloge. Potvrđeno zaduženje ostaje; vraća ga samo nova uplata.
+     *  - Potvrđena isporuka povlači samo OTVORENE predloge. Potvrđeno zaduženje ostaje; vraća ga samo vraćeno pokriće:
+     *    nova uplata (i naplata pouzeća pri isporuci) ili poništena refundacija.
      * Predlog nastaje na poništenoj uplati (najviše za deo te uplate, pa zatečena stara poništenja ne ulaze pod njenu referencu)
      * i na ponovnom otvaranju. Kad red odavde već postoji, i refundacija ili njeno poništenje dopunjuju predlog do cilja, osim
      * iznosa koji je SuperAdmin već odbio: odbijen predlog se vraća samo novom poništenom uplatom ili novim otvaranjem.
@@ -462,7 +463,7 @@ final class CommissionReversalService
 
     /**
      * Smanjuje redove iz syncLostCover: otvorene predloge od najnovijeg (na 0 => rejected bez decided_by, inače nov iznos i
-     * dopuna razloga). Potvrđeno zaduženje se vraća samo kad se pokriće vrati novom uplatom, istim putem kao storno
+     * dopuna razloga). Potvrđeno zaduženje se vraća samo kad se pokriće vrati (uplata, poništena refundacija), istim putem kao storno
      * refundacije (neprebijeni deo se umanjuje, prebijeni postaje kredit lost_cover_restore).
      * @param Collection<int,CommissionAdjustment> $rows @param Collection<int,CommissionAdjustment> $own
      */
@@ -472,6 +473,7 @@ final class CommissionReversalService
             self::EVENT_DELIVERY => 'isporuka je potvrđena',
             self::EVENT_PAYMENT => 'evidentirana je uplata '.$reference,
             self::EVENT_REFUND => 'refundacija '.$reference.' ima svoje zaduženje',
+            self::EVENT_VOID => 'refundacija '.$reference.' je stornirana (void)',
             self::EVENT_RETURN => 'povrat robe '.$reference.' ima svoj predlog',
             default => 'ponovni obračun posle '.$reference,
         };
@@ -493,7 +495,8 @@ final class CommissionReversalService
                 metadata: ['commission_id' => $commission->id, 'reference' => $reference, 'event' => $event, 'automatic' => true], user: $actor);
             $left -= $take;
         }
-        if ($left > 0 && $event === self::EVENT_PAYMENT) {
+        // pokriće vraćaju samo nova uplata i poništena refundacija; isporuka, refundacija i povrat robe ne diraju potvrđeno
+        if ($left > 0 && in_array($event, [self::EVENT_PAYMENT, self::EVENT_VOID], true)) {
             $this->restoreRefundStorno($commission, $rows, $actor, $reference, $left, $event, false, self::LOST_COVER_SOURCES, $why);
         }
     }

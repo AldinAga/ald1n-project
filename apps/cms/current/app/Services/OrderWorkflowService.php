@@ -410,6 +410,8 @@ final class OrderWorkflowService
                     $this->issuances->issueForVerifiedPaymentLocked($locked, $payment, $actor);
                     $paymentNumber = (string) $payment->payment_number;
                     app(CommissionReversalService::class)->reverseForRefund($locked, $actor, $paymentNumber, CommissionReversalService::EVENT_PAYMENT);
+                    // naplata pouzeća je uplata kao i svaka druga: vraća i potvrđeno zaduženje posle poništene uplate
+                    app(CommissionReversalService::class)->syncLostCover($locked, $actor, $paymentNumber, CommissionReversalService::EVENT_PAYMENT, \App\Support\CommissionMoney::rsdCents($payment->amount_rsd));
                     $net = round($net + $remaining, 2);
                 }
 
@@ -434,8 +436,8 @@ final class OrderWorkflowService
                     'updated_by' => $actor->id,
                 ]);
                 $this->financial->projectLocked($locked);
-                // Provizija je dospela isporukom: otvoren predlog (i potvrđeno zaduženje) posle poništene uplate ili ponovnog
-                // otvaranja se povlači, i kad je isporuka sama evidentirala naplatu pouzeća.
+                // Provizija je dospela isporukom: otvoren predlog posle poništene uplate ili ponovnog otvaranja se povlači.
+                // Potvrđeno zaduženje ostaje; vraća ga samo naplata.
                 app(CommissionReversalService::class)->syncLostCover($locked, $actor, (string) $locked->order_number, CommissionReversalService::EVENT_DELIVERY);
                 $locked->refresh();
                 $state = (string) $locked->payment_state;
