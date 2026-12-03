@@ -15,13 +15,8 @@ import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { apiAdminCatalog } from '@/features/admin/catalog-admin-api';
 import { apiCatalogAdvanced, type CatalogCloneInput } from '@/features/admin/catalog-advanced-admin-api';
 import { useAuth } from '@/features/auth/auth-provider';
-import { ApiError } from '@/lib/api/client';
+import { apiErrorMessage } from '@/lib/api/error-message';
 import { useAppTheme } from '@/theme/app-theme';
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.firstFieldError() ?? error.message;
-  return error instanceof Error ? error.message : 'Operacija nije uspela.';
-}
 
 function ToggleRow({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
   return (
@@ -80,7 +75,7 @@ export default function AdminCatalogCloneScreen() {
       });
     },
     onSuccess: (response) => setPreviewName(response.data.name),
-    onError: (error) => feedback.notify({ tone: 'warning', title: 'Pregled naziva nije uspeo', message: errorMessage(error) }),
+    onError: (error) => feedback.notify({ tone: 'warning', title: 'Pregled naziva nije uspeo', message: apiErrorMessage(error, 'Operacija nije uspela.') }),
   });
 
   const cloneMutation = useMutation({
@@ -90,7 +85,7 @@ export default function AdminCatalogCloneScreen() {
       feedback.notify({ tone: 'success', title: 'Artikal je kloniran', message: `${response.data.name} · ${response.data.sku}` });
       router.replace({ pathname: '/admin/catalog/[id]', params: { id: String(response.data.id) } } as Href);
     },
-    onError: (error) => feedback.notify({ tone: 'danger', title: 'Kloniranje nije uspelo', message: errorMessage(error) }),
+    onError: (error) => feedback.notify({ tone: 'danger', title: 'Kloniranje nije uspelo', message: apiErrorMessage(error, 'Operacija nije uspela.') }),
   });
 
   if (!allowed) return <UnavailableState title="Kloniranje artikla nije dostupno" />;
