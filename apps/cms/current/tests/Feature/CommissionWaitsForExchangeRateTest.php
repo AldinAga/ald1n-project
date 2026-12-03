@@ -16,6 +16,7 @@ use App\Services\OrderPaymentService;
 use App\Services\SettingsService;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -185,7 +186,10 @@ final class CommissionWaitsForExchangeRateTest extends TestCase
         app(SettingsService::class)->putMany(['eur_rsd_mode' => 'auto'], null);
         $this->fakeRateSource(118.5);
 
-        $this->withFailingAudit(fn () => $this->artisan('exchange-rate:update')->assertSuccessful());
+        // Artisan::call odmah izvršava komandu; PendingCommand bi se izvršio tek posle skidanja listenera.
+        $exitCode = $this->withFailingAudit(static fn (): int => Artisan::call('exchange-rate:update'));
+
+        self::assertSame(0, $exitCode);
 
         self::assertSame('118.500000', app(SettingsService::class)->get('eur_rsd_rate'), 'kurs je sačuvan uprkos padu audita');
         self::assertSame('pending', OrderCommission::query()->where('order_id', $order->id)->firstOrFail()->status);
