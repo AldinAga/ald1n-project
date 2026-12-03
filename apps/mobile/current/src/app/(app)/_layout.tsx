@@ -12,6 +12,14 @@ import { useAuth } from '@/features/auth/auth-provider';
 import { compareVersions } from '@/lib/formatters';
 import { useAppTheme, useThemedStyles } from '@/theme/app-theme';
 
+function isAllowedStoreUrl(url: string | null | undefined): url is string {
+  return typeof url === 'string' && (url.startsWith('https://play.google.com/') || url.startsWith('market://'));
+}
+
+function openStoreUrl(url: string | null | undefined): void {
+  if (isAllowedStoreUrl(url)) void Linking.openURL(url);
+}
+
 export default function AppLayout() {
   const { colors: themeColors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -40,7 +48,7 @@ export default function AppLayout() {
           {platformConfig?.minimum_supported_version}.
         </Text>
         {platformConfig?.store_url ? (
-          <Button onPress={() => void Linking.openURL(platformConfig.store_url!)}>
+          <Button onPress={() => openStoreUrl(platformConfig.store_url)}>
             Otvori prodavnicu
           </Button>
         ) : null}

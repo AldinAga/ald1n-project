@@ -9,7 +9,8 @@ import { useAppFeedback } from '@/components/ui/app-feedback';
 import { Glyph } from '@/components/ui/glyph';
 import { Pill } from '@/components/ui/pill';
 import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
-import { isOrderUnavailable, OrderUnavailableState } from '@/features/orders/order-unavailable-state';
+import { shouldRetryQuery } from '@/lib/api/query-retry';
+import { isOrderUnavailable,OrderUnavailableState } from '@/features/orders/order-unavailable-state';
 import { TextField } from '@/components/ui/text-field';
 import { spacing, typography, type AppColors } from '@/constants/theme';
 import { useAppTheme, useThemedStyles } from '@/theme/app-theme';
@@ -77,7 +78,7 @@ export default function OrderDetailScreen() {
     queryKey: ['order', orderId],
     queryFn: () => api.orders.detail(orderId),
     enabled: allowed && validOrderId,
-    retry: (failureCount, error) => !isOrderUnavailable(error) && failureCount < 3,
+    retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 3),
   });
 
   const postCreateQuery = useQuery({

@@ -101,7 +101,7 @@ test('both order detail screens route only API 404 to unavailable state', () => 
     const data = readFileSync(path.join(root, file), 'utf8');
     assert.ok(data.includes('if (query.isError && isOrderUnavailable(query.error))'), file);
     assert.ok(data.includes('audience="' + audience + '"'), file);
-    assert.ok(data.includes('retry: (failureCount, error) => !isOrderUnavailable(error) && failureCount < 3'), file);
+    assert.ok(data.includes('retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 3)'), file);
     assert.ok(data.includes('return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;'), file);
   }
 });
