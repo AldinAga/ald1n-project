@@ -16,8 +16,8 @@ final class AdminWebWriteThrottleContractTest extends TestCase
     private const THROTTLE = 'throttle:admin-write';
 
     /**
-     * Preostali dug, grupisan po razlogu. Settings i image rute vode drugi paketi izmena;
-     * ostalo čeka poseban prolaz kroz grupe koje nisu deo ovog paketa.
+     * Preostali dug, grupisan po razlogu. Slike, podešavanja, korisnici/grupe te provizije i uplate
+     * vode drugi paketi izmena.
      *
      * @var list<string>
      */
@@ -37,22 +37,6 @@ final class AdminWebWriteThrottleContractTest extends TestCase
         // Provizije i uplate (paket za payment/commission servise)
         'admin.commissions.bulk-pay', 'admin.commissions.transition',
         'admin.orders.payments.reject', 'admin.orders.payments.verify', 'admin.orders.payments.void',
-        // Ostale grupe, na redu za poseban prolaz
-        'admin.after-sales.messages.store', 'admin.after-sales.update', 'admin.customer-portal.conversations.reply',
-        'admin.data-quality.repair', 'admin.dictionary.destroy', 'admin.dictionary.product-type.fields.reorder',
-        'admin.dictionary.purge', 'admin.dictionary.reorder', 'admin.dictionary.store', 'admin.dictionary.update',
-        'admin.orders.after-sales.store', 'admin.orders.archive', 'admin.orders.complete', 'admin.orders.deadlines',
-        'admin.orders.documents.cancel', 'admin.orders.documents.store', 'admin.orders.notes.store', 'admin.orders.purge',
-        'admin.orders.reassign', 'admin.orders.reopen', 'admin.orders.restore',
-        'admin.products.archive', 'admin.products.bulk.process', 'admin.products.clone.store', 'admin.products.name-preview',
-        'admin.products.purge', 'admin.products.regenerate-name', 'admin.products.restore', 'admin.products.store',
-        'admin.products.total-purge', 'admin.products.update',
-        'admin.receivables.contacts.store', 'admin.receivables.plan', 'admin.receivables.reminder', 'admin.receivables.scan',
-        'admin.receivables.settings.update', 'admin.receivables.update',
-        'admin.report-schedules.destroy', 'admin.report-schedules.store', 'admin.report-schedules.toggle',
-        'admin.report-schedules.update',
-        'admin.warranties.maintenance.complete', 'admin.warranties.maintenance.schedule', 'admin.warranties.rules.store',
-        'admin.warranties.rules.update', 'admin.warranties.update', 'admin.warranties.void',
     ];
 
     public function test_every_mutating_admin_web_route_is_throttled_or_listed(): void

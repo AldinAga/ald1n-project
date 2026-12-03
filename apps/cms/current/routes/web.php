@@ -340,13 +340,13 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
             Route::get('/catalog', [AdminProductController::class, 'index'])->name('products.index');
             Route::get('/catalog/archived', [AdminProductController::class, 'archived'])->name('products.archived');
             Route::get('/catalog/create', [AdminProductController::class, 'create'])->name('products.create');
-            Route::post('/catalog', [AdminProductController::class, 'store'])->name('products.store');
+            Route::post('/catalog', [AdminProductController::class, 'store'])->middleware('throttle:admin-write')->name('products.store');
             Route::get('/catalog/bulk', [ProductBulkController::class, 'index'])->name('products.bulk');
-            Route::post('/catalog/bulk', [ProductBulkController::class, 'process'])->name('products.bulk.process');
+            Route::post('/catalog/bulk', [ProductBulkController::class, 'process'])->middleware('throttle:admin-write')->name('products.bulk.process');
             // MOBILE_V0_8_SUPERADMIN_PURCHASE_COST_ENTRY_BATCH3
             Route::get('/catalog/purchase-costs', [ProductPurchaseCostController::class, 'index'])->name('products.purchase-costs');
             Route::post('/catalog/purchase-costs', [ProductPurchaseCostController::class, 'update'])->middleware('throttle:admin-write')->name('products.purchase-costs.update');
-            Route::post('/catalog/name-preview', [AdminProductController::class, 'namePreview'])->name('products.name-preview');
+            Route::post('/catalog/name-preview', [AdminProductController::class, 'namePreview'])->middleware('throttle:admin-write')->name('products.name-preview');
             Route::get('/catalog/import', [ProductImportController::class, 'index'])->name('products.import');
             Route::post('/catalog/import/upload', [ProductImportController::class, 'upload'])->middleware('throttle:admin-write')->name('products.import.upload');
             Route::post('/catalog/import', [ProductImportController::class, 'process'])->middleware('throttle:admin-write')->name('products.import.process');
@@ -360,15 +360,15 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
                 ->name('products.manage');
             Route::get('/catalog/{product}/edit', [AdminProductController::class, 'edit'])->name('products.edit');
             Route::get('/catalog/{product}/clone', [AdminProductController::class, 'cloneForm'])->name('products.clone');
-            Route::post('/catalog/{product}/clone', [AdminProductController::class, 'cloneStore'])->name('products.clone.store');
-            Route::post('/catalog/{product}/regenerate-name', [AdminProductController::class, 'regenerateName'])->name('products.regenerate-name');
-            Route::put('/catalog/{product}', [AdminProductController::class, 'update'])->name('products.update');
+            Route::post('/catalog/{product}/clone', [AdminProductController::class, 'cloneStore'])->middleware('throttle:admin-write')->name('products.clone.store');
+            Route::post('/catalog/{product}/regenerate-name', [AdminProductController::class, 'regenerateName'])->middleware('throttle:admin-write')->name('products.regenerate-name');
+            Route::put('/catalog/{product}', [AdminProductController::class, 'update'])->middleware('throttle:admin-write')->name('products.update');
             // V0_8_PRODUCT_STATUS_LIGHTWEIGHT_CONTROL_BATCH2
             Route::patch('/catalog/{product}/status', \App\Http\Controllers\Admin\ProductStatusController::class)->whereNumber('product')->middleware('throttle:admin-write')->name('products.status');
-            Route::delete('/catalog/{product}', [AdminProductController::class, 'archive'])->name('products.archive');
-            Route::post('/catalog/{product}/restore', [AdminProductController::class, 'restore'])->name('products.restore');
-            Route::delete('/catalog/{product}/purge', [AdminProductController::class, 'purge'])->name('products.purge');
-            Route::delete('/catalog/{product}/total-purge', [AdminProductController::class, 'totalPurge'])->name('products.total-purge');
+            Route::delete('/catalog/{product}', [AdminProductController::class, 'archive'])->middleware('throttle:admin-write')->name('products.archive');
+            Route::post('/catalog/{product}/restore', [AdminProductController::class, 'restore'])->middleware('throttle:admin-write')->name('products.restore');
+            Route::delete('/catalog/{product}/purge', [AdminProductController::class, 'purge'])->middleware('throttle:admin-write')->name('products.purge');
+            Route::delete('/catalog/{product}/total-purge', [AdminProductController::class, 'totalPurge'])->middleware('throttle:admin-write')->name('products.total-purge');
         });
         Route::middleware('permission:catalog.manage_images')->group(function (): void {
             Route::get('/catalog/{product}/images', [ProductImageController::class, 'index'])->name('products.images.index');
@@ -380,7 +380,7 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
         });
         Route::middleware('permission:catalog.audit')->group(function (): void {
             Route::get('/data-quality', [DataQualityController::class, 'index'])->name('data-quality.index');
-            Route::post('/data-quality/repair', [DataQualityController::class, 'repair'])->name('data-quality.repair');
+            Route::post('/data-quality/repair', [DataQualityController::class, 'repair'])->middleware('throttle:admin-write')->name('data-quality.repair');
             Route::get('/data-quality/export', [DataQualityController::class, 'export'])->name('data-quality.export');
         });
         Route::middleware('permission:catalog.manage_taxonomy')->group(function (): void {
@@ -389,13 +389,13 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
             Route::post('/catalog-settings/brands', [BrandManagerController::class, 'store'])->middleware('throttle:admin-write')->name('brand-manager.store');
             Route::put('/catalog-settings/brands/{brand}', [BrandManagerController::class, 'update'])->whereNumber('brand')->middleware('throttle:admin-write')->name('brand-manager.update');
             Route::get('/catalog-settings/product-type/{productType:slug}', [CatalogDictionaryController::class, 'productType'])->name('dictionary.product-type');
-            Route::patch('/catalog-settings/product-type/{productType:slug}/fields/reorder', [CatalogDictionaryController::class, 'reorderTypeFields'])->name('dictionary.product-type.fields.reorder');
-            Route::patch('/catalog-settings/{resource}/reorder', [CatalogDictionaryController::class, 'reorder'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->name('dictionary.reorder');
-            Route::delete('/catalog-settings/{resource}/{item}/purge', [CatalogDictionaryController::class, 'purge'])->where('resource', 'specification-fields')->name('dictionary.purge');
+            Route::patch('/catalog-settings/product-type/{productType:slug}/fields/reorder', [CatalogDictionaryController::class, 'reorderTypeFields'])->middleware('throttle:admin-write')->name('dictionary.product-type.fields.reorder');
+            Route::patch('/catalog-settings/{resource}/reorder', [CatalogDictionaryController::class, 'reorder'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->middleware('throttle:admin-write')->name('dictionary.reorder');
+            Route::delete('/catalog-settings/{resource}/{item}/purge', [CatalogDictionaryController::class, 'purge'])->where('resource', 'specification-fields')->middleware('throttle:admin-write')->name('dictionary.purge');
             Route::get('/catalog-settings/{resource}', [CatalogDictionaryController::class, 'index'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->name('dictionary.index');
-            Route::post('/catalog-settings/{resource}', [CatalogDictionaryController::class, 'store'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->name('dictionary.store');
-            Route::put('/catalog-settings/{resource}/{item}', [CatalogDictionaryController::class, 'update'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->name('dictionary.update');
-            Route::delete('/catalog-settings/{resource}/{item}', [CatalogDictionaryController::class, 'destroy'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->name('dictionary.destroy');
+            Route::post('/catalog-settings/{resource}', [CatalogDictionaryController::class, 'store'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->middleware('throttle:admin-write')->name('dictionary.store');
+            Route::put('/catalog-settings/{resource}/{item}', [CatalogDictionaryController::class, 'update'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->middleware('throttle:admin-write')->name('dictionary.update');
+            Route::delete('/catalog-settings/{resource}/{item}', [CatalogDictionaryController::class, 'destroy'])->where('resource', 'categories|brands|product-lines|product-types|specification-fields')->middleware('throttle:admin-write')->name('dictionary.destroy');
         });
         Route::middleware('permission:orders.manage')->group(function (): void {
             Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
@@ -405,16 +405,16 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
                 ->whereNumber('order')->middleware('throttle:admin-write')
                 ->name('orders.public-access.revoke');
             Route::get('/orders/archived', [AdminOrderController::class, 'archived'])->name('orders.archived');
-            Route::post('/orders/{order}/archive', [AdminOrderController::class, 'archive'])->whereNumber('order')->name('orders.archive');
-            Route::post('/orders/archived/{orderId}/restore', [AdminOrderController::class, 'restore'])->whereNumber('orderId')->name('orders.restore');
-            Route::delete('/orders/archived/{orderId}/purge', [AdminOrderController::class, 'purge'])->whereNumber('orderId')->name('orders.purge');
+            Route::post('/orders/{order}/archive', [AdminOrderController::class, 'archive'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.archive');
+            Route::post('/orders/archived/{orderId}/restore', [AdminOrderController::class, 'restore'])->whereNumber('orderId')->middleware('throttle:admin-write')->name('orders.restore');
+            Route::delete('/orders/archived/{orderId}/purge', [AdminOrderController::class, 'purge'])->whereNumber('orderId')->middleware('throttle:admin-write')->name('orders.purge');
             Route::patch('/orders/{order}/status', [AdminOrderController::class, 'status'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.status');
             Route::post('/orders/{order}/confirm', [AdminOrderController::class, 'confirm'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.confirm');
             Route::post('/orders/{order}/cancel', [AdminOrderController::class, 'cancel'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.cancel');
             Route::post('/orders/{order}/complete', [AdminOrderController::class, 'complete'])
-                ->whereNumber('order')->middleware('permission:orders.confirm_delivery')->name('orders.complete');
+                ->whereNumber('order')->middleware('permission:orders.confirm_delivery')->middleware('throttle:admin-write')->name('orders.complete');
             Route::post('/orders/{order}/reopen', [AdminOrderController::class, 'reopen'])
-                ->whereNumber('order')->middleware('permission:orders.reopen')->name('orders.reopen');
+                ->whereNumber('order')->middleware('permission:orders.reopen')->middleware('throttle:admin-write')->name('orders.reopen');
             Route::patch('/orders/{order}/sale-price', [AdminOrderController::class, 'correctDirectSalePrice'])
                 ->whereNumber('order')->middleware(['permission:payments.manage', 'throttle:admin-write'])->name('orders.sale-price-correction');
             Route::post('/orders/{order}/shipment', [AdminOrderShipmentController::class, 'store'])
@@ -425,28 +425,28 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
                 Route::get('/orders/{order}/after-sales/create', [\App\Http\Controllers\Admin\OrderAfterSalesController::class, 'create'])
                     ->whereNumber('order')->name('orders.after-sales.create');
                 Route::post('/orders/{order}/after-sales', [\App\Http\Controllers\Admin\OrderAfterSalesController::class, 'store'])
-                    ->whereNumber('order')->middleware('throttle:uploads')->name('orders.after-sales.store');
+                    ->whereNumber('order')->middleware('throttle:uploads')->middleware('throttle:admin-write')->name('orders.after-sales.store');
             });
-            Route::patch('/orders/{order}/deadlines', [AdminOrderController::class, 'deadlines'])->whereNumber('order')->name('orders.deadlines');
+            Route::patch('/orders/{order}/deadlines', [AdminOrderController::class, 'deadlines'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.deadlines');
         });
         Route::middleware('permission:receivables.manage')->group(function (): void {
             Route::get('/receivables', [ReceivablesController::class, 'index'])->name('receivables.index');
             Route::get('/receivables/export.csv', [ReceivablesController::class, 'csv'])->middleware('throttle:exports')->name('receivables.csv');
-            Route::put('/receivables/settings', [ReceivablesController::class, 'updateSettings'])->name('receivables.settings.update');
-            Route::post('/receivables/scan', [ReceivablesController::class, 'scan'])->name('receivables.scan');
+            Route::put('/receivables/settings', [ReceivablesController::class, 'updateSettings'])->middleware('throttle:admin-write')->name('receivables.settings.update');
+            Route::post('/receivables/scan', [ReceivablesController::class, 'scan'])->middleware('throttle:admin-write')->name('receivables.scan');
             Route::get('/receivables/{receivable}', [ReceivablesController::class, 'show'])->whereNumber('receivable')->name('receivables.show');
-            Route::patch('/receivables/{receivable}', [ReceivablesController::class, 'update'])->whereNumber('receivable')->name('receivables.update');
-            Route::put('/receivables/{receivable}/plan', [ReceivablesController::class, 'plan'])->whereNumber('receivable')->name('receivables.plan');
+            Route::patch('/receivables/{receivable}', [ReceivablesController::class, 'update'])->whereNumber('receivable')->middleware('throttle:admin-write')->name('receivables.update');
+            Route::put('/receivables/{receivable}/plan', [ReceivablesController::class, 'plan'])->whereNumber('receivable')->middleware('throttle:admin-write')->name('receivables.plan');
             Route::post('/receivables/{receivable}/payments', [ReceivablesController::class, 'payment'])->whereNumber('receivable')->middleware(['permission:payments.manage', 'throttle:admin-write'])->name('receivables.payments.store');
-            Route::post('/receivables/{receivable}/contacts', [ReceivablesController::class, 'contact'])->whereNumber('receivable')->name('receivables.contacts.store');
-            Route::post('/receivables/{receivable}/reminder', [ReceivablesController::class, 'reminder'])->whereNumber('receivable')->name('receivables.reminder');
+            Route::post('/receivables/{receivable}/contacts', [ReceivablesController::class, 'contact'])->whereNumber('receivable')->middleware('throttle:admin-write')->name('receivables.contacts.store');
+            Route::post('/receivables/{receivable}/reminder', [ReceivablesController::class, 'reminder'])->whereNumber('receivable')->middleware('throttle:admin-write')->name('receivables.reminder');
         });
         Route::middleware('permission:after_sales.manage')->group(function (): void {
             Route::get('/after-sales', [AdminAfterSalesController::class, 'index'])->name('after-sales.index');
             Route::get('/after-sales/{case}', [AdminAfterSalesController::class, 'show'])->whereNumber('case')->name('after-sales.show');
-            Route::patch('/after-sales/{case}', [AdminAfterSalesController::class, 'update'])->whereNumber('case')->name('after-sales.update');
+            Route::patch('/after-sales/{case}', [AdminAfterSalesController::class, 'update'])->whereNumber('case')->middleware('throttle:admin-write')->name('after-sales.update');
             Route::post('/after-sales/{case}/messages', [AdminAfterSalesController::class, 'message'])
-                ->whereNumber('case')->middleware('throttle:uploads')->name('after-sales.messages.store');
+                ->whereNumber('case')->middleware('throttle:uploads')->middleware('throttle:admin-write')->name('after-sales.messages.store');
         });
         Route::middleware('permission:after_sales.execute')->group(function (): void {
             Route::post('/after-sales/{case}/actions', [AdminAfterSalesActionController::class, 'store'])
@@ -485,14 +485,14 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
         });
         Route::middleware('permission:warranties.manage')->group(function (): void {
             Route::get('/warranties', [AdminWarrantyController::class, 'index'])->name('warranties.index');
-            Route::post('/warranties/rules', [AdminWarrantyController::class, 'storeRule'])->name('warranties.rules.store');
-            Route::put('/warranties/rules/{rule}', [AdminWarrantyController::class, 'updateRule'])->whereNumber('rule')->name('warranties.rules.update');
+            Route::post('/warranties/rules', [AdminWarrantyController::class, 'storeRule'])->middleware('throttle:admin-write')->name('warranties.rules.store');
+            Route::put('/warranties/rules/{rule}', [AdminWarrantyController::class, 'updateRule'])->whereNumber('rule')->middleware('throttle:admin-write')->name('warranties.rules.update');
             Route::post('/warranties/backfill', [AdminWarrantyController::class, 'backfill'])->middleware('throttle:admin-write')->name('warranties.backfill');
             Route::get('/warranties/{warranty}', [AdminWarrantyController::class, 'show'])->whereNumber('warranty')->name('warranties.show');
-            Route::put('/warranties/{warranty}', [AdminWarrantyController::class, 'update'])->whereNumber('warranty')->name('warranties.update');
-            Route::post('/warranties/{warranty}/void', [AdminWarrantyController::class, 'void'])->whereNumber('warranty')->name('warranties.void');
-            Route::post('/warranties/{warranty}/maintenance/{record}/schedule', [AdminWarrantyController::class, 'schedule'])->whereNumber('warranty')->whereNumber('record')->name('warranties.maintenance.schedule');
-            Route::post('/warranties/{warranty}/maintenance/{record}/complete', [AdminWarrantyController::class, 'complete'])->whereNumber('warranty')->whereNumber('record')->name('warranties.maintenance.complete');
+            Route::put('/warranties/{warranty}', [AdminWarrantyController::class, 'update'])->whereNumber('warranty')->middleware('throttle:admin-write')->name('warranties.update');
+            Route::post('/warranties/{warranty}/void', [AdminWarrantyController::class, 'void'])->whereNumber('warranty')->middleware('throttle:admin-write')->name('warranties.void');
+            Route::post('/warranties/{warranty}/maintenance/{record}/schedule', [AdminWarrantyController::class, 'schedule'])->whereNumber('warranty')->whereNumber('record')->middleware('throttle:admin-write')->name('warranties.maintenance.schedule');
+            Route::post('/warranties/{warranty}/maintenance/{record}/complete', [AdminWarrantyController::class, 'complete'])->whereNumber('warranty')->whereNumber('record')->middleware('throttle:admin-write')->name('warranties.maintenance.complete');
         });
 
         Route::middleware('permission:service_parts.procurement')->group(function (): void {
@@ -509,9 +509,9 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
         });
 
         Route::post('/orders/{order}/internal-notes', [AdminOrderController::class, 'note'])
-            ->whereNumber('order')->middleware('permission:orders.internal_notes')->name('orders.notes.store');
+            ->whereNumber('order')->middleware('permission:orders.internal_notes')->middleware('throttle:admin-write')->name('orders.notes.store');
         Route::patch('/orders/{order}/reassign', [AdminOrderController::class, 'reassign'])
-            ->whereNumber('order')->middleware('permission:orders.reassign')->name('orders.reassign');
+            ->whereNumber('order')->middleware('permission:orders.reassign')->middleware('throttle:admin-write')->name('orders.reassign');
 
         Route::middleware('permission:commissions.manage')->group(function (): void {
             Route::get('/commissions', [CommissionController::class, 'index'])->name('commissions.index');
@@ -541,20 +541,20 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
             Route::get('/reports/subagents.csv', [SubagentSalesReportController::class, 'csv'])->middleware(['permission:reports.export', 'throttle:exports'])->name('reports.subagents.csv');
         });
         Route::middleware('permission:reports.manage')->group(function (): void {
-            Route::post('/reports/schedules', [ReportScheduleController::class, 'store'])->name('report-schedules.store');
-            Route::put('/reports/schedules/{schedule}', [ReportScheduleController::class, 'update'])->whereNumber('schedule')->name('report-schedules.update');
-            Route::patch('/reports/schedules/{schedule}/toggle', [ReportScheduleController::class, 'toggle'])->whereNumber('schedule')->name('report-schedules.toggle');
+            Route::post('/reports/schedules', [ReportScheduleController::class, 'store'])->middleware('throttle:admin-write')->name('report-schedules.store');
+            Route::put('/reports/schedules/{schedule}', [ReportScheduleController::class, 'update'])->whereNumber('schedule')->middleware('throttle:admin-write')->name('report-schedules.update');
+            Route::patch('/reports/schedules/{schedule}/toggle', [ReportScheduleController::class, 'toggle'])->whereNumber('schedule')->middleware('throttle:admin-write')->name('report-schedules.toggle');
             Route::post('/reports/schedules/{schedule}/run', [ReportScheduleController::class, 'run'])->whereNumber('schedule')->middleware('throttle:admin-write')->name('report-schedules.run');
-            Route::delete('/reports/schedules/{schedule}', [ReportScheduleController::class, 'destroy'])->whereNumber('schedule')->name('report-schedules.destroy');
+            Route::delete('/reports/schedules/{schedule}', [ReportScheduleController::class, 'destroy'])->whereNumber('schedule')->middleware('throttle:admin-write')->name('report-schedules.destroy');
             Route::post('/reports/deliveries/{delivery}/retry', [ReportScheduleController::class, 'retry'])->whereNumber('delivery')->middleware('throttle:admin-write')->name('report-deliveries.retry');
         });
         Route::middleware('permission:invoices.manage')->group(function (): void {
-            Route::post('/orders/{order}/documents', [AdminOrderDocumentController::class, 'store'])->whereNumber('order')->name('orders.documents.store');
+            Route::post('/orders/{order}/documents', [AdminOrderDocumentController::class, 'store'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.documents.store');
             Route::post('/orders/{order}/invoice.pdf', [AdminOrderDocumentController::class, 'invoicePdf'])
                 ->whereNumber('order')
                 ->middleware('throttle:admin-write')
                 ->name('orders.invoice.pdf');
-            Route::post('/orders/{order}/documents/{document}/cancel', [AdminOrderDocumentController::class, 'cancel'])->whereNumber('order')->whereNumber('document')->name('orders.documents.cancel');
+            Route::post('/orders/{order}/documents/{document}/cancel', [AdminOrderDocumentController::class, 'cancel'])->whereNumber('order')->whereNumber('document')->middleware('throttle:admin-write')->name('orders.documents.cancel');
         });
 
         Route::middleware('permission:payments.manage')->group(function (): void {
@@ -584,7 +584,7 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
             Route::post('/customer-portal/users/{user}/orders/link', [AdminCustomerPortalController::class, 'linkOrder'])->whereNumber('user')->middleware('throttle:admin-write')->name('customer-portal.users.orders.link');
             Route::delete('/customer-portal/users/{user}/sessions', [AdminCustomerPortalController::class, 'revokeSessions'])->whereNumber('user')->middleware('throttle:admin-write')->name('customer-portal.users.sessions.revoke');
             Route::get('/customer-portal/conversations/{conversation}', [AdminPortalConversationController::class, 'show'])->whereNumber('conversation')->name('customer-portal.conversations.show');
-            Route::post('/customer-portal/conversations/{conversation}/reply', [AdminPortalConversationController::class, 'reply'])->whereNumber('conversation')->middleware('throttle:portal-messages')->name('customer-portal.conversations.reply');
+            Route::post('/customer-portal/conversations/{conversation}/reply', [AdminPortalConversationController::class, 'reply'])->whereNumber('conversation')->middleware('throttle:portal-messages')->middleware('throttle:admin-write')->name('customer-portal.conversations.reply');
             Route::patch('/customer-portal/conversations/{conversation}', [AdminPortalConversationController::class, 'update'])->whereNumber('conversation')->middleware('throttle:admin-write')->name('customer-portal.conversations.update');
             Route::get('/user-groups', [UserGroupController::class, 'index'])->name('user-groups.index');
             Route::post('/user-groups', [UserGroupController::class, 'store'])->name('user-groups.store');
