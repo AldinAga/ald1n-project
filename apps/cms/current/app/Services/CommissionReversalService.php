@@ -360,7 +360,8 @@ final class CommissionReversalService
      */
     public function syncLostCover(Order $order, ?User $actor, string $reference, string $event, int $coverChangeRsdCents = 0): ?CommissionAdjustment
     {
-        if (!M::hasAdjustments()) {
+        // Otkazana porudžbina je zadužena u celosti pri otkazivanju (debitForCancellation); refundacija na njoj ne menja ništa.
+        if (!M::hasAdjustments() || (string) $order->status === 'cancelled') {
             return null;
         }
         /** @var OrderCommission|null $commission */
