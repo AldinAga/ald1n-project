@@ -11,12 +11,15 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\OperationalNotification;
 use App\Services\ExchangeRateService;
+use App\Services\OperationalNotificationService;
 use App\Services\PublicMerchantPolicyService;
 use App\Services\SettingsService;
 use Database\Seeders\CoreAccessSeeder;
+use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -308,6 +311,122 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
         foreach ([$inactive, $retired, $admin] as $other) {
             Notification::assertNotSentTo($other, OperationalNotification::class);
         }
+    }
+
+    /** Poruka o žiro računu je obavezna: isključena kategorija obaveštenja je ne zaustavlja. */
+    public function test_bank_account_notice_ignores_the_notification_category_preference(): void
+    {
+        Notification::fake();
+        $owner = $this->person('superadmin', 'owner-pref');
+        $owner->notificationPreference()->create([
+            'in_app_enabled' => false, 'email_enabled' => false, 'push_enabled' => false,
+            'order_updates' => false, 'payment_alerts' => false, 'document_updates' => true, 'after_sales_updates' => true,
+            'warranty_updates' => true, 'warranty_expiry_alerts' => false, 'service_updates' => true, 'receivable_updates' => true,
+            'commission_updates' => true, 'stock_alerts' => true, 'daily_digest' => true,
+        ]);
+        app(OperationalNotificationService::class)->send($owner, ['event' => 'payment.recorded', 'title' => 'Uplata', 'message' => 'Uplata']);
+        Notification::assertNothingSent();
+
+        $this->actingAs($owner)->post(route('admin.settings.bank-accounts.store'), self::payload('bank'))->assertRedirect()->assertSessionHasNoErrors();
+
+        Notification::assertSentToTimes($owner, OperationalNotification::class, 1);
+        Notification::assertSentTo($owner, OperationalNotification::class, static function (OperationalNotification $notification) use ($owner): bool {
+            self::assertContains('database', $notification->via($owner));
+            self::assertArrayNotHasKey('_mandatory', $notification->toArray($owner));
+
+            return $notification->toArray($owner)['event'] === 'payment.bank_account_created';
+        });
+    }
+
+    public function test_failed_notice_delivery_does_not_undo_the_bank_account_change(): void
+    {
+        $this->app->instance(NotificationDispatcher::class, new class implements NotificationDispatcher {
+            public function send($notifiables, $notification): void
+            {
+                throw new \RuntimeException('isporuka nije uspela');
+            }
+
+            public function sendNow($notifiables, $notification, ?array $channels = null): void
+            {
+                throw new \RuntimeException('isporuka nije uspela');
+            }
+        });
+        $this->actingAs($this->person('superadmin', 'owner-fail'));
+
+        $this->post(route('admin.settings.bank-accounts.store'), self::payload('bank'))->assertRedirect()->assertSessionHasNoErrors();
+
+        self::assertTrue(BankAccount::query()->where('account_number', self::accountNumber('2650000000000001'))->exists());
+        self::assertTrue(AuditLog::query()->where('action', 'bank_account.created')->exists());
+    }
+
+    public function test_admin_api_gets_403_for_recipients_before_the_addresses_are_checked(): void
+    {
+        Sanctum::actingAs($this->person('admin', 'adm-mail'), ['*']);
+
+        $this->putJson(route('api.v1.admin.system-settings.order-emails.update'), ['order_email_custom_recipients' => 'nije-adresa'] + self::payload('emails'))
+            ->assertForbidden();
+    }
+
+    public function test_api_settings_payloads_say_who_can_manage(): void
+    {
+        $this->account();
+        $routes = ['bank-accounts', 'documents', 'turnstile', 'order-emails'];
+
+        Sanctum::actingAs($this->person('admin', 'adm-cap'), ['*']);
+        foreach ($routes as $name) {
+            $this->getJson(route('api.v1.admin.system-settings.'.$name.'.index'))->assertOk()->assertJsonPath('data.can_manage', false);
+        }
+        Sanctum::actingAs($this->person('superadmin', 'owner-cap'), ['*']);
+        foreach ($routes as $name) {
+            $this->getJson(route('api.v1.admin.system-settings.'.$name.'.index'))->assertOk()->assertJsonPath('data.can_manage', true);
+        }
+    }
+
+    /** @return array<string,array{0:float,1:bool}> novi kurs iz izvora (prethodni je 100), očekuje se upozorenje */
+    public static function automaticRates(): array
+    {
+        return ['9 % naviše' => [109.0, false], 'tačno 10 %' => [110.0, false], 'preko 10 % naviše' => [110.5, true], 'preko 10 % naniže' => [89.0, true]];
+    }
+
+    #[DataProvider('automaticRates')]
+    public function test_automatic_update_over_ten_percent_is_saved_and_reported_to_superadmins(float $rate, bool $warns): void
+    {
+        Notification::fake();
+        $this->fakeRateSource($rate);
+        $owner = $this->person('superadmin', 'owner-auto');
+        $admin = $this->person('admin', 'adm-auto');
+        app(SettingsService::class)->putMany(['eur_rsd_rate' => '100.000000', 'eur_rsd_mode' => 'auto'], null);
+
+        app(ExchangeRateService::class)->updateAutomatically('cron', null, false);
+
+        self::assertSame(number_format($rate, 6, '.', ''), app(SettingsService::class)->get('eur_rsd_rate'), 'kurs se čuva i kada odstupa');
+        self::assertSame($warns, AuditLog::query()->where('action', 'exchange_rate.auto_large_change')->exists());
+        Notification::assertNotSentTo($admin, OperationalNotification::class);
+        if (!$warns) {
+            Notification::assertNothingSent();
+
+            return;
+        }
+        Notification::assertSentTo($owner, OperationalNotification::class, static fn (OperationalNotification $notification): bool => $notification->toArray($owner)['event'] === 'exchange_rate.auto_large_change');
+    }
+
+    public function test_audit_failure_does_not_stop_the_automatic_rate_update(): void
+    {
+        $this->fakeRateSource(118.5);
+        app(SettingsService::class)->putMany(['eur_rsd_rate' => '100.000000', 'eur_rsd_mode' => 'auto'], null);
+        $key = 'eloquent.creating: '.AuditLog::class;
+        Event::listen($key, static function (): never {
+            throw new \RuntimeException('audit nije dostupan');
+        });
+        try {
+            $result = app(ExchangeRateService::class)->updateAutomatically('cron', null, false);
+        } finally {
+            Event::forget($key);
+        }
+
+        self::assertEqualsWithDelta(118.5, $result['rate'], 0.000001);
+        self::assertSame('118.500000', app(SettingsService::class)->get('eur_rsd_rate'));
+        self::assertSame('', (string) app(SettingsService::class)->get('eur_rsd_last_error'), 'oslobađanje provizija je prošlo do kraja');
     }
 
     public function test_changing_the_selected_account_number_changes_the_storefront_approval_fingerprint(): void
