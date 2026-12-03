@@ -157,7 +157,7 @@ final class ProductImageLimitsAndMetadataTest extends TestCase
         self::assertStringContainsString('iCCP', $stored);
 
         $this->webUpload(UploadedFile::fake()->createWithContent('exif.webp', $this->webpWithMeta(1)))->assertSessionHasNoErrors();
-        $storedWebp = Storage::disk('public')->get($this->product->images()->orderByDesc('id')->firstOrFail()->file_path);
+        $storedWebp = Storage::disk('public')->get($this->product->images()->reorder('id', 'desc')->firstOrFail()->file_path);
         self::assertStringNotContainsString('SECRETCAM', $storedWebp);
         self::assertStringContainsString('ICCPROFILE', $storedWebp);
     }
