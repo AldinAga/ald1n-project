@@ -1,145 +1,46 @@
-# Secrets
-.env
-.env.*
-!.env.example
-
-# Mobile
-apps/mobile/current/node_modules/
-apps/mobile/current/.expo/
-apps/mobile/current/.npm-cache/
-apps/mobile/current/.clean-home/
-
-# Laravel runtime
-apps/cms/current/vendor/
-apps/cms/current/node_modules/
-apps/cms/current/storage/logs/*
-apps/cms/current/storage/framework/cache/*
-apps/cms/current/storage/framework/sessions/*
-apps/cms/current/storage/framework/views/*
-
-# Build/release binaries
-apps/mobile/builds/*
-releases/**/*.tar.gz
-releases/**/*.zip
-
 # OS/editor
 .DS_Store
 *.swp
 
+# Secrets and key material. GitHub is source/history backup only: production
+# secrets, DB data and runtime/private payloads never go to the public repo.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Dumps, backups and archives
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+
 # Disposable Ald1n build/upload workspace
-/tmp/
-
-/backups/
-
-/incoming/
-
-# ALD1N_GITHUB_BACKUP_GUARD_V2
-# GitHub is source/history backup only. Never commit production secrets or runtime archives.
-.env
-.env.*
-!.env.example
-!.env.*.example
-*.pem
-*.key
-*.p12
-*.pfx
-*.jks
-*.keystore
-*.sql
-*.sql.gz
-*.dump
-*.bak
-*.sqlite
-*.sqlite3
-*.tar
-*.tar.gz
-*.tgz
-*.zip
 /incoming/
 /backups/
 /tmp/
 
-# ALD1N_GITHUB_FULL_SOURCE_BACKUP_V1
-# Source/history belongs on GitHub. Production secrets, DB data and runtime/private storage do not.
-.env
-.env.*
-!.env.example
-!.env.*.example
-*.pem
-*.key
-*.p12
-*.pfx
-*.jks
-*.keystore
-*.sql
-*.sql.gz
-*.dump
-*.bak
-*.sqlite
-*.sqlite3
-*.tar
-*.tar.gz
-*.tgz
-*.zip
-/incoming/
-/backups/
-/tmp/
+# Dependencies and mobile tooling caches
 apps/cms/current/vendor/
 apps/cms/current/node_modules/
 apps/mobile/current/node_modules/
 apps/mobile/current/.expo/
 apps/mobile/current/.npm-cache/
 apps/mobile/current/.clean-home/
-apps/cms/current/bootstrap/cache/*
-!apps/cms/current/bootstrap/cache/.gitignore
-apps/cms/current/storage/logs/*
-!apps/cms/current/storage/logs/.gitignore
-apps/cms/current/storage/framework/cache/*
-!apps/cms/current/storage/framework/cache/data/.gitignore
-apps/cms/current/storage/framework/sessions/*
-!apps/cms/current/storage/framework/sessions/.gitignore
-apps/cms/current/storage/framework/views/*
-!apps/cms/current/storage/framework/views/.gitignore
-apps/cms/current/storage/app/backups/*
-!apps/cms/current/storage/app/backups/.gitignore
-apps/cms/current/storage/app/private/
-apps/cms/current/storage/app/release-check/*
-!apps/cms/current/storage/app/release-check/.gitignore
-apps/mobile/builds/
-releases/**/*.tar.gz
-releases/**/*.zip
 
-# ALD1N_GITHUB_FULL_SOURCE_BACKUP_V2
-# Source/history belongs on GitHub. Production secrets, DB data and runtime/private payloads do not.
-.env
-.env.*
-!.env.example
-!.env.*.example
-*.pem
-*.key
-*.p12
-*.pfx
-*.jks
-*.keystore
-*.sql
-*.sql.gz
-*.dump
-*.bak
-*.sqlite
-*.sqlite3
-*.tar
-*.tar.gz
-*.tgz
-*.zip
-/incoming/
-/backups/
-/tmp/
-apps/cms/current/vendor/
-apps/cms/current/node_modules/
-apps/mobile/current/node_modules/
-apps/mobile/current/.expo/
-apps/mobile/current/.npm-cache/
-apps/mobile/current/.clean-home/
+# Laravel runtime (placeholders stay tracked)
 apps/cms/current/bootstrap/cache/*
 !apps/cms/current/bootstrap/cache/.gitignore
 !apps/cms/current/bootstrap/cache/.gitkeep
@@ -165,7 +66,8 @@ apps/cms/current/storage/framework/testing/*
 apps/cms/current/storage/app/backups/*
 !apps/cms/current/storage/app/backups/.gitignore
 !apps/cms/current/storage/app/backups/.gitkeep
-# V1 ignored the entire private directory. Re-open only the directory itself, then ignore payloads and allow placeholders.
+# Ignore the private directory, re-open only the directory itself, then ignore payloads and allow placeholders.
+apps/cms/current/storage/app/private/
 !apps/cms/current/storage/app/private/
 apps/cms/current/storage/app/private/*
 !apps/cms/current/storage/app/private/.gitignore
@@ -178,6 +80,9 @@ apps/cms/current/storage/app/release-check/*
 !apps/cms/current/storage/app/release-check/.gitkeep
 # commissions:fix-norate CSV (brojevi porudžbina i iznosi) ne ide u javni repo.
 apps/cms/current/storage/app/reports/
+
+# Build/release binaries
+apps/mobile/builds/*
 apps/mobile/builds/
 releases/**/*.tar.gz
 releases/**/*.zip
@@ -193,3 +98,7 @@ apps/cms/current/error_log.*
 # Hosting error logs expose the account name and absolute host paths
 error_log
 error_log-*.gz
+
+# Host lock files and checksum sidecars of ignored release archives
+/.locks/
+releases/**/*.sha256
