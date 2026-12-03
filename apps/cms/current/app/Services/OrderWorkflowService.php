@@ -434,6 +434,9 @@ final class OrderWorkflowService
                     'updated_by' => $actor->id,
                 ]);
                 $this->financial->projectLocked($locked);
+                // Provizija je dospela isporukom: otvoren predlog (i potvrđeno zaduženje) posle poništene uplate ili ponovnog
+                // otvaranja se povlači, i kad je isporuka sama evidentirala naplatu pouzeća.
+                app(CommissionReversalService::class)->syncLostCover($locked, $actor, (string) $locked->order_number, CommissionReversalService::EVENT_DELIVERY);
                 $locked->refresh();
                 $state = (string) $locked->payment_state;
                 $this->audit->log(
@@ -563,7 +566,7 @@ final class OrderWorkflowService
             ]);
             app(CommissionAutoApprovalService::class)->syncForOrder($locked, 'order_reopened');
             // Isplaćena provizija: predlog zaduženja za nenaplaćeni deo (odluka vlasnika 01.12.2026); neisplaćenu vraća red iznad.
-            app(CommissionReversalService::class)->proposeDebitForLostCover($locked, $actor, (string) $locked->order_number, CommissionReversalService::EVENT_REOPEN);
+            app(CommissionReversalService::class)->syncLostCover($locked, $actor, (string) $locked->order_number, CommissionReversalService::EVENT_REOPEN);
 
             $this->audit->log(
                 'order.reopened',

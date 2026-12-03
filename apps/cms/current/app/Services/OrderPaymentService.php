@@ -164,6 +164,7 @@ final class OrderPaymentService
             // Uplata posle refundacije odmah vraća storno srazmerno (odluka vlasnika 25.11.2026).
             $this->commissionReversal->reverseForRefund($locked, $actor, (string) $payment->payment_number,
                 $type === 'refund' ? CommissionReversalService::EVENT_REFUND : CommissionReversalService::EVENT_PAYMENT);
+            $this->syncLostCover($locked, $payment, $actor, $type === 'refund' ? CommissionReversalService::EVENT_REFUND : CommissionReversalService::EVENT_PAYMENT);
             $this->recalculateLocked($locked);
             $this->audit->log('order.payment_recorded', 'Evidentirana '.($type === 'refund' ? 'refundacija' : 'uplata').' '.$payment->payment_number, $payment, after: ['amount_rsd' => $payment->amount_rsd, 'entry_type' => $type], user: $actor);
             // Same locked transaction: a confirmed first positive payment cannot commit
@@ -229,6 +230,7 @@ final class OrderPaymentService
             'verified_at' => now(),
         ]);
         $adjustment = $this->commissionReversal->reverseForRefund($order, $actor, (string) $payment->payment_number);
+        $this->syncLostCover($order, $payment, $actor, CommissionReversalService::EVENT_REFUND);
         $this->recalculateLocked($order);
         $this->audit->log('after_sales.refund_recorded', 'Evidentirana refundacija '.$payment->payment_number.' po radnji '.$action->action_number, $payment, after: ['amount_rsd' => $payment->amount_rsd, 'after_sales_action_id' => $action->id], user: $actor);
 
@@ -252,6 +254,7 @@ final class OrderPaymentService
             $locked->update(['status' => 'verified', 'verified_by' => $actor->id, 'verified_at' => now(), 'rejected_by' => null, 'rejected_at' => null, 'rejection_reason' => null]);
             // verifikovana uplata kupca posle refundacije vraća storno, isto kao record()
             $this->commissionReversal->reverseForRefund($order, $actor, (string) $locked->payment_number, CommissionReversalService::EVENT_PAYMENT);
+            $this->syncLostCover($order, $locked, $actor, CommissionReversalService::EVENT_PAYMENT);
             $this->recalculateLocked($order);
             $this->audit->log('order.payment_verified', 'Verifikovana uplata '.$locked->payment_number, $locked, before: ['status' => 'submitted'], after: ['status' => 'verified'], user: $actor);
             $this->issuances->issueForVerifiedPaymentLocked($order, $locked, $actor);
@@ -301,10 +304,9 @@ final class OrderPaymentService
             // Pre finansijske projekcije, kao i pri upisu refundacije.
             $this->commissionReversal->reverseForRefund($order, $actor, (string) $locked->payment_number,
                 $locked->entry_type === 'refund' ? CommissionReversalService::EVENT_VOID : CommissionReversalService::EVENT_PAYMENT_VOID);
-            if ($locked->entry_type !== 'refund') {
-                // Poništena uplata posle isplate provizije: predlog zaduženja za deo bez pokrića (odluka vlasnika 01.12.2026).
-                $this->commissionReversal->proposeDebitForLostCover($order, $actor, (string) $locked->payment_number, CommissionReversalService::EVENT_PAYMENT_VOID);
-            }
+            // Isplaćena provizija: predlog zaduženja za deo bez pokrića (odluke vlasnika 01.12. i 02.12.2026); i poništena refundacija
+            // menja ono što je ostalo za predlog.
+            $this->syncLostCover($order, $locked, $actor, $locked->entry_type === 'refund' ? CommissionReversalService::EVENT_VOID : CommissionReversalService::EVENT_PAYMENT_VOID, -1);
             $this->recalculateLocked($order);
             $this->audit->log('order.payment_voided', 'Stornirana uplata '.$locked->payment_number, $locked, before: ['status' => 'verified'], after: ['status' => 'voided'], user: $actor);
             $transitioned = true;
@@ -340,6 +342,13 @@ final class OrderPaymentService
     public function recalculateForAmendmentLocked(Order $order): void
     {
         $this->recalculateLocked($order);
+    }
+
+    /** Predlog zaduženja na isplaćenu proviziju prati pokriće: ulazna uplata ga dodaje (+) ili, kad se poništi, odnosi (-). */
+    private function syncLostCover(Order $order, OrderPayment $payment, User $actor, string $event, int $sign = 1): void
+    {
+        $change = $payment->entry_type === 'refund' ? 0 : $sign * \App\Support\CommissionMoney::rsdCents($payment->amount_rsd);
+        $this->commissionReversal->syncLostCover($order, $actor, (string) $payment->payment_number, $event, $change);
     }
 
     private function syncReceivable(Order $order): void

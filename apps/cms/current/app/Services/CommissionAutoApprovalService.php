@@ -41,12 +41,6 @@ final class CommissionAutoApprovalService
             if (!$commission instanceof OrderCommission) {
                 return null;
             }
-            if ($commission->status === 'paid') {
-                // isplaćena se ne dira; samo se povlači otvoren predlog zaduženja kome je razlog nestao (ponovna uplata ili isporuka)
-                $this->reversals->withdrawCoveredProposals($order, $commission);
-
-                return null;
-            }
             $meets = $this->eligibility->orderMeetsCondition($order);
 
             if ($commission->status === 'pending' && $meets) {
