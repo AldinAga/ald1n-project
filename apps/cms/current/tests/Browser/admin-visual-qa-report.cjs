@@ -18,12 +18,38 @@ const path = require('node:path');
 
 const dir = process.argv[2];
 if (!dir) { console.error('usage: admin-visual-qa-report.cjs <dir>'); process.exit(2); }
-const shards = ['chromium', 'webkit'].map((b) => {
-  const f = path.join(dir, `admin-visual-baseline-${b}.json`);
-  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
-});
-const missing = ['chromium', 'webkit'].filter((_, i) => !shards[i]);
-const present = shards.filter(Boolean);
+// A browser is one file (admin-visual-baseline-<b>.json) or n shard files (admin-visual-baseline-<b>-<i>of<n>.json).
+// Shards of one browser are merged into one object of the old shape, so every check below sees the full browser matrix.
+const BROWSERS = ['chromium', 'webkit'];
+const dirFiles = fs.readdirSync(dir);
+const missing = [];
+const shardProblems = [];
+const present = [];
+for (const b of BROWSERS) {
+  const re = new RegExp(`^admin-visual-baseline-${b}(?:-(\\d+)of(\\d+))?\\.json$`);
+  const parts = dirFiles.filter((f) => re.test(f)).sort().map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+  if (!parts.length) { missing.push(b); continue; }
+  const count = parts[0].shard?.count || 1;
+  const seen = new Set(parts.map((p) => p.shard?.index || 1));
+  if (parts.some((p) => (p.shard?.count || 1) !== count) || seen.size !== parts.length) shardProblems.push(`${b}: shard files disagree on the shard count or repeat an index`);
+  for (let i = 1; i <= count; i++) if (!seen.has(i)) missing.push(count > 1 ? `${b} shard ${i}/${count}` : b);
+  const pages = parts.flatMap((p) => p.pages || []);
+  // The shards together must render exactly the page table of the harness (no page dropped or doubled by the split).
+  const all = parts[0].allPages;
+  if (all) {
+    const got = pages.map((p) => p.key).sort().join(',');
+    if (got !== [...all].sort().join(',')) shardProblems.push(`${b}: shards cover ${pages.length} pages, the harness table has ${all.length}`);
+  }
+  if (count > 1 && !parts.some((p) => p.menuMatrix)) shardProblems.push(`${b}: no shard recorded the dropdown menu matrix`);
+  present.push({
+    ...parts[0], pages,
+    infra_failures: parts.flatMap((p) => p.infra_failures || []),
+    determinism: parts.flatMap((p) => p.determinism || []),
+    cells: parts.flatMap((p) => p.cells || []), findings: parts.flatMap((p) => p.findings || []),
+    selfTests: parts.flatMap((p) => p.selfTests || []),
+    menuMatrix: parts.find((p) => p.menuMatrix)?.menuMatrix || null,
+  });
+}
 const MODULES = ['shell', 'dashboard', 'orders', 'products', 'warranties', 'customers', 'reports', 'subagent-sales', 'settings', 'auth', 'error'];
 const strictAll = process.env.ADMIN_VISUAL_STRICT === '1';
 const strictList = (process.env.ADMIN_VISUAL_STRICT_MODULES || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -47,7 +73,7 @@ const merged = {
 
 // Gate problems that are not infrastructure failures: coverage, self-test, unexpected skips.
 // Expected cells = pages x widths x themes of the selected set, taken from the harness tables the shard echoes (not from the cells).
-const problems = [];
+const problems = [...shardProblems];
 for (const s of present) {
   // Pages may carry their own width list (the shell pages add 360 and 1200); older shards fall back to the global widths.
   const expected = (s.pages || []).reduce((n, p) => n + (p.widths || s.widths || []).length, 0) * (s.themes || []).length;

@@ -65,6 +65,17 @@ jobs:
           coverage: none
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: '22'}
+      - name: Cache Composer downloads
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('apps/cms/current/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - name: Cache Playwright browser download
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.56.1-ubuntu-24.04-chromium-firefox
       - name: Install exact isolated CMS dependencies
         working-directory: apps/cms/current
         run: |
@@ -234,6 +245,17 @@ jobs:
           coverage: none
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with: {node-version: '22'}
+      - name: Cache Composer downloads
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('apps/cms/current/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - name: Cache Playwright browser download
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.56.1-ubuntu-24.04-chromium-firefox
       - name: Install exact disposable dependencies and syntax-check only the new harness
         working-directory: apps/cms/current
         run: |
