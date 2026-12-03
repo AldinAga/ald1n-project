@@ -20,13 +20,9 @@ import {
   type CatalogBulkPreview,
 } from '@/features/admin/catalog-advanced-admin-api';
 import { useAuth } from '@/features/auth/auth-provider';
-import { ApiError } from '@/lib/api/client';
+import { apiErrorMessage } from '@/lib/api/error-message';
 import { useAppTheme } from '@/theme/app-theme';
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.firstFieldError() ?? error.message;
-  return error instanceof Error ? error.message : 'Operacija nije uspela.';
-}
 function optionalId(value: string): number | undefined {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
@@ -101,7 +97,7 @@ export default function AdminCatalogBulkScreen() {
   const previewMutation = useMutation({
     mutationFn: () => apiCatalogAdvanced.bulkPreview(buildInput()),
     onSuccess: setPreview,
-    onError: (error) => feedback.notify({ tone: 'warning', title: 'Bulk pregled nije uspeo', message: errorMessage(error) }),
+    onError: (error) => feedback.notify({ tone: 'warning', title: 'Bulk pregled nije uspeo', message: apiErrorMessage(error, 'Operacija nije uspela.') }),
   });
   const executeMutation = useMutation({
     mutationFn: () => apiCatalogAdvanced.bulkExecute(buildInput()),
@@ -112,7 +108,7 @@ export default function AdminCatalogBulkScreen() {
       feedback.notify({ tone: 'success', title: 'Masovna izmena je završena', message: `${response.data.updated} artikala je obrađeno.` });
       await productsQuery.refetch();
     },
-    onError: (error) => feedback.notify({ tone: 'danger', title: 'Masovna izmena nije uspela', message: errorMessage(error) }),
+    onError: (error) => feedback.notify({ tone: 'danger', title: 'Masovna izmena nije uspela', message: apiErrorMessage(error, 'Operacija nije uspela.') }),
   });
 
   if (!allowed) return <UnavailableState title="Masovne izmene nisu dostupne" />;

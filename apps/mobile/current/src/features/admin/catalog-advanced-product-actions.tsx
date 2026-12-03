@@ -8,13 +8,8 @@ import { Card } from '@/components/ui/card';
 import { spacing, typography } from '@/constants/theme';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { apiCatalogAdvanced } from '@/features/admin/catalog-advanced-admin-api';
-import { ApiError } from '@/lib/api/client';
+import { apiErrorMessage } from '@/lib/api/error-message';
 import { useAppTheme } from '@/theme/app-theme';
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.firstFieldError() ?? error.message;
-  return error instanceof Error ? error.message : 'Operacija nije uspela.';
-}
 
 // MOBILE_V1_0_CATALOG_ADVANCED_PARITY_BATCH35
 export function CatalogAdvancedProductActions({
@@ -34,7 +29,7 @@ export function CatalogAdvancedProductActions({
       await client.invalidateQueries({ queryKey: adminQueryKeys.catalogAdvancedProduct(product.id) });
       feedback.notify({ tone: 'success', title: 'Naziv je regenerisan', message: response.data.name });
     },
-    onError: (error) => feedback.notify({ tone: 'danger', title: 'Regenerisanje naziva nije uspelo', message: errorMessage(error) }),
+    onError: (error) => feedback.notify({ tone: 'danger', title: 'Regenerisanje naziva nije uspelo', message: apiErrorMessage(error, 'Operacija nije uspela.') }),
   });
 
   if (product.is_archived) return null;
