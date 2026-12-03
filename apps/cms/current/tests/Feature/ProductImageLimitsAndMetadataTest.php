@@ -130,9 +130,9 @@ final class ProductImageLimitsAndMetadataTest extends TestCase
         }
     }
 
-    public function test_upload_strips_exif_and_bakes_in_orientation(): void
+    public function test_upload_keeps_pixels_colour_profile_and_orientation_but_drops_the_rest(): void
     {
-        $bytes = $this->jpegWithExif(40, 20, 6);
+        $bytes = $this->withColourSegments($this->jpegWithExif(40, 20, 6));
         self::assertSame(6, $this->orientationOf($bytes));
 
         $this->webUpload(UploadedFile::fake()->createWithContent('camera.jpg', $bytes))->assertSessionHasNoErrors();
@@ -140,50 +140,63 @@ final class ProductImageLimitsAndMetadataTest extends TestCase
         $image = $this->product->images()->firstOrFail();
         $stored = Storage::disk('public')->get($image->file_path);
         self::assertStringNotContainsString('SECRETCAM', $stored);
-        self::assertStringNotContainsString("Exif\0\0", $stored);
-        self::assertSame(1, $this->orientationOf($stored));
-        // Orientation 6 means "rotate 90 clockwise": a 40x20 frame is shown 20x40.
-        $size = getimagesizefromstring($stored);
-        self::assertSame([20, 40], [$size[0], $size[1]]);
-        self::assertSame(strlen($stored), (int) $image->file_size);
-    }
-
-    public function test_upload_with_normal_orientation_strips_exif_without_touching_pixels(): void
-    {
-        $bytes = $this->jpegWithExif(40, 20, 1);
-
-        $this->webUpload(UploadedFile::fake()->createWithContent('level.jpg', $bytes))->assertSessionHasNoErrors();
-
-        $stored = Storage::disk('public')->get($this->product->images()->firstOrFail()->file_path);
-        self::assertStringNotContainsString('SECRETCAM', $stored);
+        self::assertSame(6, $this->orientationOf($stored), 'the display direction is still carried by the tag');
+        self::assertStringContainsString('ICC_PROFILE', $stored);
+        self::assertStringContainsString('Adobe', $stored);
+        self::assertSame($this->scanData($bytes), $this->scanData($stored), 'no re-encode');
         self::assertSame([40, 20], array_slice(getimagesizefromstring($stored), 0, 2));
-        // Lossless: the original minus its APP1 block, byte for byte.
-        $app1Length = (int) unpack('n', substr($bytes, 4, 2))[1];
-        self::assertSame("\xFF\xD8".substr($bytes, 4 + $app1Length), $stored);
+        self::assertSame(strlen($stored), (int) $image->file_size);
+        self::assertSame(hash('sha256', $bytes), $image->file_hash, 'hash stays that of the received bytes');
     }
 
     public function test_upload_strips_png_text_and_exif_chunks_and_webp_exif(): void
     {
-        $png = $this->pngWithTextChunk();
-        $this->webUpload(UploadedFile::fake()->createWithContent('note.png', $png))->assertSessionHasNoErrors();
+        $this->webUpload(UploadedFile::fake()->createWithContent('note.png', $this->pngWithMeta(1)))->assertSessionHasNoErrors();
         $stored = Storage::disk('public')->get($this->product->images()->firstOrFail()->file_path);
         self::assertStringNotContainsString('SECRETCAM', $stored);
-        self::assertNotFalse(@imagecreatefromstring($stored));
+        self::assertStringContainsString('iCCP', $stored);
 
-        $webp = $this->webpWithExif();
-        $this->webUpload(UploadedFile::fake()->createWithContent('exif.webp', $webp))->assertSessionHasNoErrors();
+        $this->webUpload(UploadedFile::fake()->createWithContent('exif.webp', $this->webpWithMeta(1)))->assertSessionHasNoErrors();
         $storedWebp = Storage::disk('public')->get($this->product->images()->orderByDesc('id')->firstOrFail()->file_path);
         self::assertStringNotContainsString('SECRETCAM', $storedWebp);
-        self::assertStringNotContainsString('EXIF', $storedWebp);
-        self::assertNotFalse(@imagecreatefromstring($storedWebp));
+        self::assertStringContainsString('ICCPROFILE', $storedWebp);
     }
 
-    public function test_strip_command_dry_run_lists_and_apply_strips_idempotently(): void
+    public function test_batch_is_all_or_nothing_when_one_file_is_refused(): void
     {
-        $dirty = $this->storedImage($this->jpegWithExif(40, 20, 6), 'dirty.jpg');
-        $clean = $this->storedImage($this->jpegWithExif(10, 10, 1), 'other.jpg');
-        Storage::disk('public')->put($clean->file_path, $this->plainJpeg(10, 10));
-        $before = Storage::disk('public')->get($dirty->file_path);
+        $service = app(ProductImageService::class);
+        try {
+            $service->upload($this->product, [
+                UploadedFile::fake()->createWithContent('first.jpg', $this->jpegWithExif(20, 20, 1)),
+                UploadedFile::fake()->image('huge.jpg', 8001, 10),
+            ]);
+            self::fail('Expected ValidationException');
+        } catch (ValidationException) {
+        }
+        self::assertSame(0, $this->product->images()->count());
+        self::assertSame([], Storage::disk('public')->allFiles('products/'.$this->product->id));
+    }
+
+    public function test_several_files_in_one_batch_are_all_stored_and_stripped(): void
+    {
+        $count = app(ProductImageService::class)->upload($this->product, [
+            UploadedFile::fake()->createWithContent('a.jpg', $this->jpegWithExif(20, 20, 1)),
+            UploadedFile::fake()->createWithContent('b.jpg', $this->jpegWithExif(30, 20, 3, true)),
+            UploadedFile::fake()->createWithContent('c.png', $this->pngWithMeta(1)),
+        ]);
+
+        self::assertSame(3, $count);
+        foreach ($this->product->images()->get() as $image) {
+            self::assertStringNotContainsString('SECRETCAM', Storage::disk('public')->get($image->file_path));
+        }
+    }
+
+    public function test_strip_command_dry_run_lists_and_apply_strips_idempotently_with_backup(): void
+    {
+        $original = $this->jpegWithExif(40, 20, 6);
+        $dirty = $this->storedImage($original, 'dirty.jpg');
+        $clean = $this->storedImage($this->plainJpeg(10, 10), 'other.jpg');
+        $backupDir = sys_get_temp_dir().'/strip-backup-'.bin2hex(random_bytes(4));
 
         Artisan::call('app:product-image-strip-metadata');
         $dry = Artisan::output();
@@ -191,24 +204,37 @@ final class ProductImageLimitsAndMetadataTest extends TestCase
         self::assertStringContainsString('IMAGE_ID='.$dirty->id.' HAS_METADATA', $dry);
         self::assertStringNotContainsString('IMAGE_ID='.$clean->id.' HAS_METADATA', $dry);
         self::assertStringContainsString('PRODUCT_IMAGE_STRIP_PENDING=1', $dry);
-        self::assertSame($before, Storage::disk('public')->get($dirty->file_path));
-        self::assertSame(hash('sha256', $before), $dirty->fresh()->file_hash);
+        self::assertSame($original, Storage::disk('public')->get($dirty->file_path));
 
-        Artisan::call('app:product-image-strip-metadata', ['--apply' => true]);
+        Artisan::call('app:product-image-strip-metadata', ['--apply' => true, '--backup-dir' => $backupDir]);
         $applied = Artisan::output();
         self::assertStringContainsString('PRODUCT_IMAGE_STRIP_MODE=APPLY', $applied);
         self::assertStringContainsString('PRODUCT_IMAGE_STRIP_STRIPPED=1', $applied);
         $after = Storage::disk('public')->get($dirty->file_path);
         self::assertStringNotContainsString('SECRETCAM', $after);
-        self::assertSame(1, $this->orientationOf($after));
-        self::assertSame([20, 40], array_slice(getimagesizefromstring($after), 0, 2));
+        self::assertSame(6, $this->orientationOf($after));
+        self::assertSame($this->scanData($original), $this->scanData($after));
+        self::assertSame($original, file_get_contents($backupDir.'/'.$dirty->file_path), 'backup is the untouched original');
         $row = $dirty->fresh();
-        self::assertSame(hash('sha256', $after), $row->file_hash);
+        self::assertSame(hash('sha256', $original), $row->file_hash, 'file_hash is not changed by the command');
         self::assertSame(strlen($after), (int) $row->file_size);
 
-        Artisan::call('app:product-image-strip-metadata', ['--apply' => true]);
+        Artisan::call('app:product-image-strip-metadata', ['--apply' => true, '--backup-dir' => $backupDir]);
         self::assertStringContainsString('PRODUCT_IMAGE_STRIP_STRIPPED=0', Artisan::output());
         self::assertSame($after, Storage::disk('public')->get($dirty->file_path));
     }
 
+    public function test_duplicate_upload_is_still_detected_after_the_command_ran(): void
+    {
+        $bytes = $this->jpegWithExif(40, 20, 1);
+        Sanctum::actingAs($this->admin, ['*']);
+        $url = '/api/v1/admin/catalog/products/'.$this->product->id.'/images';
+        $this->postJson($url, ['images' => [UploadedFile::fake()->createWithContent('same.jpg', $bytes)]])->assertStatus(201);
+
+        // Stripped on upload already; run the command as well, then send the very same bytes again.
+        Artisan::call('app:product-image-strip-metadata', ['--apply' => true, '--backup-dir' => sys_get_temp_dir().'/strip-b-'.bin2hex(random_bytes(4))]);
+        $this->postJson($url, ['images' => [UploadedFile::fake()->createWithContent('same.jpg', $bytes)]])
+            ->assertJsonPath('skipped_duplicate_count', 1);
+        self::assertSame(1, $this->product->images()->count());
+    }
 }

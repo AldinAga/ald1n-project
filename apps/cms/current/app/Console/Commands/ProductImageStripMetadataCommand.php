@@ -14,17 +14,19 @@ final class ProductImageStripMetadataCommand extends Command
 {
     protected $signature = 'app:product-image-strip-metadata
         {--apply : Rewrite the originals without metadata (default is a dry run)}
+        {--backup-dir= : Where --apply copies each untouched original first (default: storage/app/private/backups/product-images-premetadata/<date>)}
         {--chunk=50 : Number of ProductImage rows processed per chunk}';
 
-    protected $description = 'Remove EXIF/XMP/IPTC metadata from stored product originals (dry run unless --apply). Safe to repeat.';
+    protected $description = 'Remove EXIF/XMP/IPTC/text metadata from stored product originals without re-encoding; colour profiles stay and a non-normal orientation is kept as a minimal EXIF tag. Dry run unless --apply; --apply first copies each original to the backup directory. Safe to repeat.';
 
     public function handle(ProductImageDerivativeService $derivatives, ProductImageMetadataService $metadata): int
     {
         $apply = (bool) $this->option('apply');
         $chunk = max(1, min(500, (int) $this->option('chunk')));
+        $backupDir = rtrim((string) ($this->option('backup-dir') ?: storage_path('app/private/backups/product-images-premetadata/'.date('Y-m-d'))), '/\\');
         $stats = ['total' => 0, 'pending' => 0, 'stripped' => 0, 'clean' => 0, 'skipped' => 0, 'failed' => 0];
 
-        ProductImage::query()->orderBy('id')->chunkById($chunk, function ($images) use ($derivatives, $metadata, $apply, &$stats): void {
+        ProductImage::query()->orderBy('id')->chunkById($chunk, function ($images) use ($derivatives, $metadata, $apply, $backupDir, &$stats): void {
             foreach ($images as $image) {
                 $stats['total']++;
                 if ($image->storage_disk !== 'public') {
@@ -33,17 +35,14 @@ final class ProductImageStripMetadataCommand extends Command
                 }
                 try {
                     $path = $derivatives->sourceAbsolutePath($image);
-                    if (!$metadata->sanitize($path, $apply)) {
+                    if (!$metadata->sanitize($path, $apply, $backupDir.'/'.ltrim((string) $image->file_path, '/'))) {
                         $stats['clean']++;
                         continue;
                     }
                     if ($apply) {
                         $stats['stripped']++;
-                        // The hash doubles as the media cache version, so new bytes get a new URL/ETag.
-                        $image->forceFill([
-                            'file_size' => (int) filesize($path),
-                            'file_hash' => hash_file('sha256', $path) ?: null,
-                        ])->save();
+                        // file_hash stays as received (duplicate detection); size and mtime drive the ETag.
+                        $image->forceFill(['file_size' => (int) filesize($path)])->save();
                     } else {
                         $stats['pending']++;
                         $this->line('IMAGE_ID='.(int) $image->id.' HAS_METADATA');
@@ -56,6 +55,7 @@ final class ProductImageStripMetadataCommand extends Command
         });
 
         $this->line('PRODUCT_IMAGE_STRIP_MODE='.($apply ? 'APPLY' : 'DRY_RUN'));
+        if ($apply) $this->line('PRODUCT_IMAGE_STRIP_BACKUP_DIR='.$backupDir);
         $this->line('PRODUCT_IMAGE_STRIP_TOTAL='.$stats['total']);
         $this->line('PRODUCT_IMAGE_STRIP_PENDING='.$stats['pending']);
         $this->line('PRODUCT_IMAGE_STRIP_STRIPPED='.$stats['stripped']);
