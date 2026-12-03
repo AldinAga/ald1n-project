@@ -246,6 +246,9 @@ final class CustomerPortalAdminService
                         'updated_at' => now(),
                     ]);
             }
+            // The count above is the phones that were signed in; this also clears phones whose token link was
+            // already gone and the account's restore credentials.
+            $this->sessions->unlinkDevices($customer);
 
             $customer->tokens()->delete();
             $customer->forceFill(['remember_token' => Str::random(60)])->save();

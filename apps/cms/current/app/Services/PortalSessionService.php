@@ -337,6 +337,15 @@ final class PortalSessionService
                 'updated_at' => now(),
             ]);
         }
+        $this->forgetRestoreCredentials($user);
+    }
+
+    /**
+     * For a sign-in that ends on one phone only. Credentials carry no device link, so all of this user's credentials
+     * go; a phone that stays signed in registers a new one after its next sign-in.
+     */
+    public function forgetRestoreCredentials(User $user): void
+    {
         if (Schema::hasTable('restore_credentials')) {
             DB::table('restore_credentials')->where('user_id', (int) $user->getKey())->delete();
         }

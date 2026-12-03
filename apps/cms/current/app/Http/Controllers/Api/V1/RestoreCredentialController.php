@@ -134,7 +134,8 @@ final class RestoreCredentialController extends Controller
         $request->setUserResolver(static fn (): User => $user);
         $securityEvents->log('auth.restore_credential_login', 'info', $request, [
             'device_name' => (string) $data['device_name'],
-            'token_id' => (int) $token->accessToken->getKey(),
+            // Not "token_id": the sanitizer redacts every key that contains "token".
+            'api_session_id' => (int) $token->accessToken->getKey(),
         ]);
         try {
             if (Schema::hasColumn('users', 'last_login_at')) {

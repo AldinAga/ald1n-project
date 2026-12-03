@@ -79,50 +79,23 @@ final class AccountSessionService
         ];
     }
 
-    /**
-     * Ends every phone sign-in of this account: push destinations, token links, restore credentials and API tokens.
-     * Only this user's rows.
-     */
+    /** Ends every phone sign-in of this account: devices and restore credentials (unlinkDevices), then the API tokens. */
     public function revokeAllApiAccess(User $user): void
     {
         DB::transaction(function () use ($user): void {
-            if (Schema::hasTable('mobile_devices')) {
-                $user->mobileDevices()->update([
-                    'personal_access_token_id' => null,
-                    'push_token' => null,
-                    'push_token_hash' => null,
-                    'notifications_enabled' => false,
-                    'revoked_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-            $this->forgetRestoreCredentials($user);
+            $this->portalSessions->unlinkDevices($user);
             $user->tokens()->delete();
         }, 3);
-    }
-
-    /**
-     * A restore credential signs a phone back in without the password, so it must not outlive a revoked sign-in.
-     * Credentials carry no device link, so all of this user's credentials go.
-     */
-    public function forgetRestoreCredentials(User $user): void
-    {
-        if (Schema::hasTable('restore_credentials')) {
-            DB::table('restore_credentials')->where('user_id', (int) $user->getKey())->delete();
-        }
     }
 
     /** @return array{kind:string,id:int,reauthenticate:bool} */
     public function revoke(User $user, string $kind, int $sessionId, ?int $currentTokenId): array
     {
-        $result = match ($kind) {
+        return match ($kind) {
             'api' => $this->revokeApi($user, $sessionId, $currentTokenId),
             'web' => $this->revokeWeb($user, $sessionId),
             default => throw ValidationException::withMessages(['kind' => ['Nepoznata vrsta prijave.']]),
         };
-        $this->forgetRestoreCredentials($user);
-
-        return $result;
     }
 
     /** @return array{kind:string,reauthenticate:bool,revoked_api_sessions:int,revoked_web_sessions:int} */
@@ -130,7 +103,7 @@ final class AccountSessionService
     {
         return DB::transaction(function () use ($user, $currentTokenId): array {
             $webCount = $this->portalSessions->revokeAll($user, $user);
-            $this->forgetRestoreCredentials($user);
+            $this->portalSessions->forgetRestoreCredentials($user);
             $apiCount = 0;
 
             if (Schema::hasTable('personal_access_tokens')) {
@@ -202,6 +175,8 @@ final class AccountSessionService
                         'updated_at' => now(),
                     ]);
             }
+            // Same transaction as the token: a restore credential must not outlive the phone sign-in it could renew.
+            $this->portalSessions->forgetRestoreCredentials($user);
             $token->delete();
         }, 3);
 
