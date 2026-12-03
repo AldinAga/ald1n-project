@@ -15,7 +15,7 @@ Every entry is rule-scoped (`targetRules`). All entries except the handover repo
 | CMS test fixtures | 6 files in `apps/cms/current/tests/Feature/`, lines with `'password'`, `'password_confirmation'`, `'password_hash'`, `'checkout_key'` array keys or `activate($plainToken,` | Fake values in test arrays. |
 | Example Idempotency-Key | two CMS docs and `apps/mobile/current/docs/BACKEND-PREFLIGHT-20260807.txt`, `Idempotency-Key:` lines | Random example request ids. |
 | File hash | `apps/cms/current/config/release.php`, the `public/.htaccess` line | Integrity pin, not a credential. |
-| Disposable CI database | `.github/workflows/b1049-m13-independent-catalog-isolation.yml`, `MARIADB_ROOT_PASSWORD:` line | Password of a throwaway container that lives only inside that job. |
+| Disposable CI database | Removed. The workflow `b1049-m13-independent-catalog-isolation.yml` lives only in tag `archive/ops05-07-20261203`, so its allowlist entry is gone. | Password of a throwaway container that lived only inside that job. |
 | Identifier names | `apps/mobile/current/scripts/batch528-native-contract.mjs`, `CreateRestoreCredentialRequest` line | Android API class name, not a secret. |
 | CSS file digest | `tools/storefront/b1155/DashboardReportsInstallCoordinator.php`, `TOKENS_CSS_SHA256=` line, rule `generic-api-key` | SHA-256 of a public stylesheet, used as an integrity pin by the install coordinator. |
 
