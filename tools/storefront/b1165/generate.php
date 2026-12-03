@@ -2,9 +2,12 @@
 declare(strict_types=1);
 /**
  * B1165 payload generator: ONE command from a target commit to everything that depends on it.
- *   (B1165: --chain-report docs/operations/1131-B1163-INSTALLER-*.md --exclude config/database.php --exclude config/release.php; the predecessor Payload.php defaults to ../b1163)
- *   php tools/storefront/b1165/generate.php <target sha> [--repo <dir>] [--chain-report <report of the installed predecessor>] [--base <sha>] [--prev-payload <Payload.php>] [--routes-after <n>] [--pin <path>=<A-F>] [--host-state <tsv>] [--exclude <path>] [--check]
- * --exclude <path> (B1165: config/release.php) keeps one changed path of the diff OFF the payload (the host keeps its bytes); it is recorded in EXCLUDED_FILES and must be a path of the diff.
+ *   (B1165: --ship-config config/database.php=8e84717d... --ship-config config/release.php=39ff8e03... [--chain-report docs/operations/1132-B1164-INSTALLER-*.md once the owner hands it over]; the predecessor Payload.php defaults to ../b1164)
+ *   php tools/storefront/b1165/generate.php <target sha> [--repo <dir>] [--chain-report <report of the installed predecessor>] [--base <sha>] [--prev-payload <Payload.php>] [--routes-after <n>] [--pin <path>=<A-F>] [--host-state <tsv>] [--exclude <path>] [--ship-config <path>=<host pre sha256>] [--check]
+ * --exclude <path> keeps one changed path of the diff OFF the payload (the host keeps its bytes); it is recorded in EXCLUDED_FILES and must be a path of the diff.
+ * --ship-config <path>=<host pre sha256> (B1165) forces one config file into the plan as a modified step (group B), like composer.lock is forced: accepted ONLY for a path of
+ *   B1165InstallCoordinator::SHIP_CONFIG with exactly its pinned host pre digest, and the target bytes must hash to the pinned payload digest. Any other config/, composer.json or .env path still throws.
+ * --chain-report is optional: without it the chain pins stay all zeros and the coordinator HOLDs with B1164_REPORT_PINS_NOT_FILLED_IN; when given, the file must exist.
  * Reads git only (never a working tree). The overlay is `git diff --no-renames --name-status <previous payload source> <target>` restricted to apps/cms/current, minus tests/ and docs/:
  *   A -> new file (group A, migrations last), M -> modified (group by rule below), D -> retained orphan (never deleted on the host).
  * Groups as in B1156, B1157 and B1158: A new files (inert), B libraries (app/ except controllers and the provider), C controllers + bin + public, D AppServiceProvider (guard: classes), E routes (guard: classes),
@@ -13,9 +16,10 @@ declare(strict_types=1);
  * The route count after is an ESTIMATE (added minus removed Route:: declarations) unless --routes-after is given; the CI fixture measures the real count and fails on a difference.
  * @author Ald1n <https://ald1n.com>
  */
-$args=array_slice($argv,1);$target=null;$repo=dirname(__DIR__,3);$reportFile=null;$baseArg=null;$prevPayload=__DIR__.'/../b1163/Payload.php';$routesAfterArg=null;$pins=[];$check=false;$hostFile=null;$excludeArg=[];
+$args=array_slice($argv,1);$target=null;$repo=dirname(__DIR__,3);$reportFile=null;$baseArg=null;$prevPayload=__DIR__.'/../b1164/Payload.php';$routesAfterArg=null;$pins=[];$check=false;$hostFile=null;$excludeArg=[];$shipArg=[];
 for($i=0;$i<count($args);$i++){$a=$args[$i];
-    if($a==='--repo')$repo=$args[++$i];elseif($a==='--report'||$a==='--chain-report')$reportFile=$args[++$i];elseif($a==='--base')$baseArg=$args[++$i];elseif($a==='--prev-payload')$prevPayload=$args[++$i];elseif($a==='--routes-after')$routesAfterArg=(int)$args[++$i];elseif($a==='--check')$check=true;elseif($a==='--host-state')$hostFile=$args[++$i];elseif($a==='--exclude'){$x=$args[++$i];if(preg_match('~^[A-Za-z0-9_./-]+$~D',$x)!==1||str_contains($x,'..'))throw new RuntimeException('GENERATE_EXCLUDE');$excludeArg[$x]=true;}
+    if($a==='--repo')$repo=$args[++$i];elseif($a==='--report'||$a==='--chain-report'){$reportFile=$args[++$i];if(!is_file($reportFile))throw new RuntimeException('GENERATE_CHAIN_REPORT_MISSING_'.$reportFile);}
+    elseif($a==='--ship-config'){[$sp,$spre]=explode('=',(string)$args[++$i],2)+[1=>''];$shipArg[$sp]=$spre;}elseif($a==='--base')$baseArg=$args[++$i];elseif($a==='--prev-payload')$prevPayload=$args[++$i];elseif($a==='--routes-after')$routesAfterArg=(int)$args[++$i];elseif($a==='--check')$check=true;elseif($a==='--host-state')$hostFile=$args[++$i];elseif($a==='--exclude'){$x=$args[++$i];if(preg_match('~^[A-Za-z0-9_./-]+$~D',$x)!==1||str_contains($x,'..'))throw new RuntimeException('GENERATE_EXCLUDE');$excludeArg[$x]=true;}
     elseif($a==='--pin'){[$p,$g]=explode('=',$args[++$i],2)+[1=>''];if(!preg_match('/^[A-F]$/D',$g))throw new RuntimeException('GENERATE_PIN');$pins[$p]=$g;}
     elseif(preg_match('/^[a-f0-9]{7,40}$/D',$a))$target=$a;else throw new RuntimeException('GENERATE_ARGUMENT_'.$a);}
 if($target===null)throw new RuntimeException('GENERATE_USAGE_php_generate.php_<target sha>');
@@ -23,6 +27,8 @@ const CMS='apps/cms/current/';
 // The predecessor payload (the generated Payload.php of the installed rollout) gives the base commit, the tree and route counts and the ran-migration count BEFORE this rollout, its orphans and its source markers.
 require __DIR__.'/../b1156/CommissionsInstallCoordinator.php';
 require __DIR__.'/B1165InstallCoordinator.php';
+// --ship-config: ONLY a path of the SHIP_CONFIG allowlist, ONLY with its pinned host pre digest (the pre is the host's bytes, which the git base does not hold; applied() checks it again against the chained manifest).
+foreach($shipArg as $sp=>$spre){if(!isset(B1165InstallCoordinator::SHIP_CONFIG[$sp]))throw new RuntimeException('GENERATE_SHIP_CONFIG_NOT_ALLOWLISTED_'.$sp);if(!hash_equals(B1165InstallCoordinator::SHIP_CONFIG[$sp][0],$spre))throw new RuntimeException('GENERATE_SHIP_CONFIG_PRE_IS_NOT_THE_PINNED_HOST_DIGEST_'.$sp);if(isset($excludeArg[$sp]))throw new RuntimeException('GENERATE_SHIP_CONFIG_ALSO_EXCLUDED_'.$sp);}
 $prevText=(string)file_get_contents($prevPayload);if(!preg_match('/final class (\w+)/',$prevText,$pm))throw new RuntimeException('GENERATE_PREV_PAYLOAD');if(!class_exists($pm[1],false))require $prevPayload;$P=$pm[1];
 $B_TREE=$P::TREE_FILES_AFTER;$B_ROUTES=$P::ROUTES_AFTER;$B_RAN=$P::RAN_AFTER;
 $git=static function(array $a,bool $fail=true)use($repo):?string{$p=proc_open(array_merge(['git','-C',$repo,'-c','core.autocrlf=false'],$a),[1=>['pipe','w'],2=>['pipe','w']],$pipes);$o=stream_get_contents($pipes[1]);stream_get_contents($pipes[2]);$rc=proc_close($p);if($rc!==0){if($fail)throw new RuntimeException('GENERATE_GIT_'.$a[0].'_'.implode('_',array_slice($a,1,2)));return null;}return $o;};
@@ -45,12 +51,16 @@ $hostNew=count(array_filter($hostState,static fn($r)=>$r[0]===null));$hostGone=c
 $diff=[];foreach(explode("\n",trim((string)$git(['diff','--no-renames','--name-status',$base,$src,'--',rtrim(CMS,'/')]))) as $l){if($l==='')continue;if(!preg_match('~^([AMD])\t'.preg_quote(CMS,'~').'(\S+)$~D',$l,$m))throw new RuntimeException('GENERATE_DIFF_LINE');$diff[$m[2]]=$m[1];}
 // composer.lock: an earlier rollout excluded it, so the host still holds the manifest copy. With an accepted host state the lock is shipped whenever the target's bytes differ from that live copy, even if base..target has no diff of it.
 if($hostFile!==null&&isset($P::EXCLUDED_FILES['composer.lock'])&&!isset($diff['composer.lock'])&&hash('sha256',$blob($src,'composer.lock'))!==$P::EXCLUDED_FILES['composer.lock'][0])$diff['composer.lock']='M';
+// A shipped config file is forced into the plan as a modified step even when base..target has no diff of it (B1164 excluded it, the host still holds the older bytes).
+foreach(array_keys($shipArg) as $sp)$diff[$sp]='M';
 ksort($diff,SORT_STRING);
 foreach(array_keys($excludeArg) as $x)if(!isset($diff[$x]))throw new RuntimeException('GENERATE_EXCLUDE_NOT_IN_THE_DIFF_'.$x);
 $binShippedBefore=[];foreach(array_merge(CommissionsInstallCoordinator::STEPS,$P::STEPS) as $st)if(str_starts_with($st[0],'bin/'))$binShippedBefore[$st[0]]=true;if(defined($P.'::BIN_SHIPPED_ALL'))foreach(constant($P.'::BIN_SHIPPED_ALL') as $bp)$binShippedBefore[$bp]=true;
 $excludedFiles=[];$orphansBefore=defined($P.'::ORPHANS_ALL')?constant($P.'::ORPHANS_ALL'):array_merge(CommissionsInstallCoordinator::ORPHANS,$P::ORPHANS);$new=[];$mod=[];$orph=[];
 foreach($diff as $p=>$k){
     if(str_starts_with($p,'tests/')||str_starts_with($p,'docs/'))continue;
+    // An allowlisted config file (--ship-config): pre = the pinned host digest, the target bytes must be the pinned payload bytes (recompute and re-pin when the config changed again).
+    if(isset($shipArg[$p])){if(hash('sha256',$blob($src,$p))!==B1165InstallCoordinator::SHIP_CONFIG[$p][1])throw new RuntimeException('GENERATE_SHIP_CONFIG_TARGET_BYTES_ARE_NOT_THE_PINNED_ONES_'.$p);$mod[$p]=$shipArg[$p];continue;}
     // An explicitly excluded path (--exclude): the host keeps its bytes, recorded and reported, never shipped.
     if(isset($excludeArg[$p])){$h=static fn(string $c)=>($bb=$git(['show',$c.':'.CMS.$p],false))===null?null:hash('sha256',$bb);$excludedFiles[$p]=[$k==='A'?null:$h($base),$k==='D'?null:$h($src)];fwrite(STDERR,'WARNING '.$p.' is excluded on request (--exclude): the host keeps its bytes'.PHP_EOL);continue;}
     // A path outside the runtime manifest roots (e.g. MANIFEST-SHA256.txt at the root of apps/cms/current) is not on the host at all: excluded and reported, never shipped.
@@ -213,7 +223,8 @@ if($check){if(!is_file($dir.'/Payload.php')||file_get_contents($dir.'/Payload.ph
 file_put_contents($dir.'/Payload.php',$out);
 $tpl=$dir.'/README-SR.tpl.md';
 // The report number the owner's wrapper is expected to reserve: one above the highest number of the chain report and of the reports under docs/operations of the target (the wrapper counts the host directory itself).
-$chainReport=0;if($reportFile!==null&&preg_match('/^(\d+)-/',basename($reportFile),$nm)===1)$chainReport=(int)$nm[1];$nextReport=$chainReport;
+// Without --chain-report the predecessor report (1132) is not in the repository yet: its number comes from the chain pattern, so this rollout still reserves the number above it.
+preg_match('/(\d{4})-/',B1165InstallCoordinator::B1164_REPORT_PATTERN,$cm);$chainReport=(int)$cm[1];if($reportFile!==null&&preg_match('/^(\d+)-/',basename($reportFile),$nm)===1)$chainReport=(int)$nm[1];$nextReport=$chainReport;
 foreach(explode("\n",trim((string)$git(['ls-tree','--name-only',$src,'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);$nextReport++;
 if(is_file($tpl)){$groupsCount=array_count_values(array_column($steps,2));ksort($groupsCount);$gl=implode(' ',array_map(static fn($g,$n)=>$g.$n,array_keys($groupsCount),$groupsCount));
     $map=['{{SRC8}}'=>substr($src,0,8),'{{SRC}}'=>$src,'{{FILES}}'=>(string)count($steps),'{{NEW}}'=>(string)$newFiles,'{{MOD}}'=>(string)(count($steps)-$newFiles),'{{ORPHANS}}'=>(string)count($orph),'{{ORPHAN_LIST}}'=>$orph===[]?'nema':implode(', ',array_map(static fn($p)=>'`'.$p.'`',array_keys($orph))),

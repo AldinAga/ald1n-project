@@ -5,14 +5,15 @@ declare(strict_types=1);
  *  1. applied() fails closed when a 'modified' change names a path the base layer does not list (it used to be dropped silently).
  *  2. requiredWindowSeconds() reserves the OPcache restart wait at all five probe sites: 5 x restartRetries x restartWaitSeconds.
  *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (1000 s over the five sites).
- *  4. The archived Report1131 is the pinned chain predecessor (digest, state id, terminal PASS facts) and the wrapper numbers the next report after 1131.
+ *  4. Report1132 of B1164: when archived it is the pinned chain predecessor (digest, state id, terminal PASS facts), while absent the pins are all zeros; the wrapper numbers the next report after 1132.
+ *  5. The config allowlist: exactly config/database.php and config/release.php with the pinned pre/post digests (release.php pre is the host 39ff, not 4d14); any other config/, composer.* or .env path is refused.
  * @author Ald1n <https://ald1n.com>
  */
 $s=dirname(__DIR__);
 require $s.'/b1134/ReleasePrimitives.php';require $s.'/b1134/InstallFileOps.php';foreach(['LeanGates','FreshnessProbe','LeanWeb'] as $c)require $s.'/b1144/'.$c.'.php';require $s.'/b1145/EnvFlags.php';require $s.'/b1145/MigrateUnclampCoordinator.php';require $s.'/b1146/OverlayProbe.php';
 foreach(['CatalogWeb','CatalogOverlayCoordinator'] as $c)require $s.'/b1147/'.$c.'.php';foreach(['GlassWeb','GlassOverlayCoordinator'] as $c)require $s.'/b1148/'.$c.'.php';require $s.'/b1149/StorefrontInstallCoordinator.php';foreach(['MediaWeb','MediaInstallCoordinator'] as $c)require $s.'/b1150/'.$c.'.php';
 require $s.'/b1151/LegalAccountInstallCoordinator.php';require $s.'/b1152/OriginPinInstallCoordinator.php';require $s.'/b1153/LoadProbe.php';require $s.'/b1153/LogoCatalogInstallCoordinator.php';require $s.'/b1154/AdminShellInstallCoordinator.php';require $s.'/b1155/DashboardReportsInstallCoordinator.php';require $s.'/b1156/CommissionsInstallCoordinator.php';
-foreach(['b1157'=>'B1157','b1158'=>'B1158','b1160'=>'B1160','b1161'=>'B1161','b1163'=>'B1163'] as $d=>$c){require $s.'/'.$d.'/Payload.php';require $s.'/'.$d.'/'.$c.'InstallCoordinator.php';}
+foreach(['b1157'=>'B1157','b1158'=>'B1158','b1160'=>'B1160','b1161'=>'B1161','b1163'=>'B1163','b1164'=>'B1164'] as $d=>$c){require $s.'/'.$d.'/Payload.php';require $s.'/'.$d.'/'.$c.'InstallCoordinator.php';}
 require __DIR__.'/Payload.php';require __DIR__.'/OverlayProbe.php';require __DIR__.'/B1165InstallCoordinator.php';
 $n=0;$fail=static function(string $m):never{fwrite(STDERR,'B1165_HARDENING_FAIL='.$m.PHP_EOL);exit(1);};
 $ok=static function(bool $c,string $m)use(&$n,$fail):void{$n++;if(!$c)$fail($m);};
@@ -39,7 +40,7 @@ $ok(substr_count($src,'$this->probeRun(')===5,'FIVE_PROBE_SITES:'.substr_count($
 $ok(str_contains($src,"5*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"3*OPCACHE_RESTART_WAIT("),'THE_REPORTED_RULE_NAMES_FIVE_WAITS');
 
 // 2b. The class proof runs right before each guard group (CI run 46640228052): a proof class shipped in that group or later would always be the old file there.
-$groupOf=[];foreach(B1165Payload::STEPS as $st)$groupOf[$st[0]]=$st[2];$firstGuard=min(array_keys(B1165Payload::GUARDS));
+$groupOf=[];foreach(B1165Payload::STEPS as $st)$groupOf[$st[0]]=$st[2];$firstGuard=B1165Payload::GUARDS===[]?'Z':min(array_keys(B1165Payload::GUARDS));
 $late=array_filter(B1165Payload::PROOF_CLASSES,static fn(string $c):bool=>($groupOf['app/'.str_replace('\\','/',substr($c,4)).'.php']??'Z')>=$firstGuard);
 $ok(B1165Payload::PROOF_CLASSES!==[]&&$late===[],'PROOF_CLASSES_ARE_INSTALLED_BEFORE_THE_FIRST_GUARD_GROUP:'.json_encode(array_values($late)));
 
@@ -47,12 +48,32 @@ $ok(B1165Payload::PROOF_CLASSES!==[]&&$late===[],'PROOF_CLASSES_ARE_INSTALLED_BE
 $ok($rc->getProperty('restartRetries')->getDefaultValue()===10,'DEFAULT_RESTART_RETRIES_10');
 $ok($rc->getProperty('restartWaitSeconds')->getDefaultValue()===20,'DEFAULT_RESTART_WAIT_20');
 
-// 4. The chain predecessor and the report number.
-$reports=glob(dirname(__DIR__,3).'/docs/operations/1131-B1163-INSTALLER-*.md')?:[];$ok(count($reports)===1,'REPORT1131_ARCHIVED_ONCE');
-$bytes=(string)file_get_contents($reports[0]);
-$ok(!str_contains($bytes,"\r")&&hash('sha256',$bytes)==='5fbf3fc4ff6061e27de5e99b386359e54fbd207c81291eb42e0c95767f7a4eeb'&&B1165InstallCoordinator::B1163_REPORT_SHA256===hash('sha256',$bytes),'REPORT1131_DIGEST_IS_THE_PIN');
-$ok(B1165InstallCoordinator::B1163_STATE_ID==='ed98814eac5aa669881b363e4b10a106'&&str_contains($bytes,'.ald1n-b1163-state/'.B1165InstallCoordinator::B1163_STATE_ID.'/'),'REPORT1131_STATE_ID_IS_THE_PIN');
-$ok(B1165InstallCoordinator::b1163Facts($bytes)===['final'=>B1165InstallCoordinator::B1163_PASS,'phase'=>'INSTALLED_PASS','exit'=>0],'REPORT1131_IS_A_TERMINAL_PASS');
+// 4. The chain predecessor and the report number. Report1132 of B1164 is archived (then the pins must be its digest and state id) or not yet (then the pins are all zeros and the host run HOLDs with B1164_REPORT_PINS_NOT_FILLED_IN).
+$reports=glob(dirname(__DIR__,3).'/docs/operations/1132-B1164-INSTALLER-*.md')?:[];$ok(count($reports)<=1,'REPORT1132_AT_MOST_ONCE');
+if($reports===[]){
+    $ok(B1165Payload::CHAIN_PINS_FILLED===false&&B1165InstallCoordinator::B1164_REPORT_SHA256===str_repeat('0',64)&&B1165InstallCoordinator::B1164_STATE_ID===str_repeat('0',32),'REPORT1132_ABSENT_SO_THE_PINS_ARE_NOT_FILLED');
+}else{
+    $bytes=(string)file_get_contents($reports[0]);
+    $ok(B1165Payload::CHAIN_PINS_FILLED===true&&!str_contains($bytes,"\r")&&B1165InstallCoordinator::B1164_REPORT_SHA256===hash('sha256',$bytes),'REPORT1132_DIGEST_IS_THE_PIN');
+    $ok(str_contains($bytes,'.ald1n-b1164-state/'.B1165InstallCoordinator::B1164_STATE_ID.'/'),'REPORT1132_STATE_ID_IS_THE_PIN');
+    $ok(B1165InstallCoordinator::b1164Facts($bytes)===['final'=>B1165InstallCoordinator::B1164_PASS,'phase'=>'INSTALLED_PASS','exit'=>0],'REPORT1132_IS_A_TERMINAL_PASS');
+}
 $ok(B1165InstallCoordinator::B1162_ACCEPTED_PHASES===['ROLLED_BACK'],'B1162_ONLY_ROLLED_BACK');
-$ok(str_contains((string)file_get_contents(__DIR__.'/operator-wrapper.sh'),'if($highest<1131)exit(2);'),'WRAPPER_NEEDS_REPORT_1131');
+$ok(str_contains((string)file_get_contents(__DIR__.'/operator-wrapper.sh'),'if($highest<1132)exit(2);'),'WRAPPER_NEEDS_REPORT_1132');
+
+// 5. The two config files of PR 297: the allowlist is exactly two paths with the digests read from the git blobs (pre = the HOST bytes, never the 4d14 of B1163's target), nothing else under config/, composer.* or .env passes.
+$sc=B1165InstallCoordinator::SHIP_CONFIG;
+$ok($sc===['config/database.php'=>['8e84717dc4f0990b96b1da58d278c1ef136f5aa4890b102024ac019557cc58eb','df6c89838206f7ef9582afe8e0b59113cfca4c5584018b4da06fa891d215d823'],'config/release.php'=>['39ff8e0323ae3132845e65e3f7432ed10c65de9d498cfd4f8e75f35cab6f111b','9a5fb91bc19e501e39b4ee7faf63b651af06d16bc2393317b98d970def42a49c']],'SHIP_CONFIG_IS_EXACTLY_THE_TWO_PINNED_FILES');
+$ok(!str_starts_with($sc['config/release.php'][0],'4d147695'),'RELEASE_PHP_PRE_IS_THE_HOST_39FF_NOT_THE_B1163_TARGET_4D14');
+foreach(['config/app.php','config/database.php.bak','composer.json','.env','.env.example'] as $bad){$ok(B1165InstallCoordinator::configComposerEnv($bad),'CONFIG_PATH_RECOGNISED:'.$bad);$ok(!B1165InstallCoordinator::shippedConfig($bad,$sc['config/database.php'],'modified'),'CONFIG_PATH_NOT_SHIPPABLE:'.$bad);}
+$ok(!B1165InstallCoordinator::configComposerEnv('composer.lock')&&!B1165InstallCoordinator::configComposerEnv('app/config/X.php'),'CONFIG_PATTERN_NOT_TOO_WIDE');
+$ok(B1165InstallCoordinator::shippedConfig('config/release.php',$sc['config/release.php'],'modified'),'SHIPPED_CONFIG_POSITIVE_CONTROL');
+$ok(!B1165InstallCoordinator::shippedConfig('config/release.php',$sc['config/release.php'],'new'),'SHIPPED_CONFIG_ONLY_MODIFIED');
+$ok(!B1165InstallCoordinator::shippedConfig('config/release.php',['4d147695f3f3c91d18c438072e292795f9383d0c25ce22813a81685e9714e349',$sc['config/release.php'][1]],'modified'),'SHIPPED_CONFIG_REFUSES_ANOTHER_PRE');
+$ok(!B1165InstallCoordinator::shippedConfig('config/database.php',$sc['config/release.php'],'modified'),'SHIPPED_CONFIG_DIGESTS_ARE_PER_PATH');
+// The generated payload: with --ship-config both paths are modified steps of group B with exactly the pinned digests; every other config path is absent.
+$cfgSteps=array_values(array_filter(B1165Payload::STEPS,static fn($st)=>B1165InstallCoordinator::configComposerEnv($st[0])));
+$ok($cfgSteps===[['config/database.php','modified','B','M'],['config/release.php','modified','B','M']],'PAYLOAD_CONFIG_STEPS_ARE_THE_TWO_IN_GROUP_B:'.json_encode($cfgSteps));
+$ok(array_intersect_key(B1165Payload::DIGESTS,$sc)===$sc,'PAYLOAD_DIGESTS_HOLD_THE_PINNED_PRE_AND_POST');
+$ok(B1165InstallCoordinator::DIGESTS===B1165Payload::DIGESTS&&B1165InstallCoordinator::STEPS===B1165Payload::STEPS,'COORDINATOR_READS_THE_PAYLOAD');
 echo 'B1165_HARDENING_TESTS_RUN=',$n,PHP_EOL,'B1165_HARDENING_TESTS=PASS',PHP_EOL;
