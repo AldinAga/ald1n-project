@@ -54,6 +54,11 @@ test('exchange rate screen is read-only without the manage capability', () => {
   assert.equal((exchangeScreen.match(/disabled=\{!canManage\}/g) ?? []).length, 3, 'both text fields and the mode select');
 });
 
+test('cancelling the large-change dialog stops quietly without an error message', () => {
+  assert.match(exchangeScreen, /onSuccess: \(response, command\) => \{\s*if \(!response\) return;/);
+  assert.doesNotMatch(exchangeScreen, /if \(!confirmed\) throw/);
+});
+
 test('a rate change over the limit is confirmed by the user and then resent with the flag', () => {
   assert.match(exchangeApi, /EXCHANGE_RATE_CONFIRMATION_CODE = 'exchange_rate_change_requires_confirmation'/);
   assert.match(exchangeApi, /manual: \(rate: number, confirmLargeChange = false\)/);
@@ -61,7 +66,7 @@ test('a rate change over the limit is confirmed by the user and then resent with
   const first = exchangeScreen.indexOf('apiAdminExchangeRate.manual(rate)');
   const code = exchangeScreen.indexOf('error.code !== EXCHANGE_RATE_CONFIRMATION_CODE');
   const confirm = exchangeScreen.indexOf('await feedback.confirm(');
-  const cancelled = exchangeScreen.indexOf('if (!confirmed) throw error;');
+  const cancelled = exchangeScreen.indexOf('if (!confirmed) return null;');
   const resend = exchangeScreen.indexOf('apiAdminExchangeRate.manual(rate, true)');
   assert.ok(first > 0 && first < code && code < confirm && confirm < cancelled && cancelled < resend, 'first try without the flag, then code check, dialog, and only then the confirmed resend');
   assert.equal(exchangeScreen.split('apiAdminExchangeRate.manual(rate, true)').length, 2, 'the flag is sent from one place only');

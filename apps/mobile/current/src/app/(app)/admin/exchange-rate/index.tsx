@@ -25,9 +25,9 @@ import { ApiError } from '@/lib/api/client';
 import { useAppTheme } from '@/theme/app-theme';
 
 type Command =
-  | { key: 'manual'; run: () => Promise<AdminExchangeRateResponse> }
-  | { key: 'automatic'; run: () => Promise<AdminExchangeRateResponse> }
-  | { key: 'refresh'; run: () => Promise<AdminExchangeRateResponse> };
+  | { key: 'manual'; run: () => Promise<AdminExchangeRateResponse | null> }
+  | { key: 'automatic'; run: () => Promise<AdminExchangeRateResponse | null> }
+  | { key: 'refresh'; run: () => Promise<AdminExchangeRateResponse | null> };
 
 function rateText(value: number | null): string {
   return value === null
@@ -73,6 +73,7 @@ export default function AdminExchangeRateScreen() {
   const mutation = useMutation({
     mutationFn: (command: Command) => command.run(),
     onSuccess: (response, command) => {
+      if (!response) return; // korisnik je odustao od potvrde velike promene
       client.setQueryData(adminQueryKeys.exchangeRate(), response);
       feedback.notify({
         tone: 'success',
@@ -131,7 +132,7 @@ export default function AdminExchangeRateScreen() {
             confirmLabel: 'Potvrdi kurs',
             cancelLabel: 'Odustani',
           });
-          if (!confirmed) throw error;
+          if (!confirmed) return null;
           return apiAdminExchangeRate.manual(rate, true);
         }
       },

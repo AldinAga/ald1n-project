@@ -4215,7 +4215,9 @@ paths:
               required: [rate]
               properties:
                 rate: { type: number, minimum: 50, maximum: 250 }
-                confirm_large_change: { type: boolean, description: 'Obavezno true kada se novi kurs razlikuje više od 5 % od trenutnog' }
+                confirm_large_change:
+                  oneOf: [{ type: boolean }, { type: integer, enum: [0, 1] }]
+                  description: 'Obavezno true ili 1 kada se novi kurs razlikuje više od 5 % od trenutnog (server prihvata true, false, 1 i 0)'
       responses:
         '200':
           description: Ručni kurs je sačuvan kroz centralni ExchangeRateService
@@ -4736,7 +4738,11 @@ paths:
       operationId: getAdminTurnstileSettings
       summary: Read Turnstile state without exposing the secret value.
       responses:
-        '200': { description: 'Turnstile state; data.can_manage (boolean) je true samo za SuperAdministratora' }
+        '200':
+          description: 'Turnstile state; data.can_manage (boolean) je true samo za SuperAdministratora'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanManageResponse' }
     put:
       tags: [Admin System Settings]
       operationId: updateAdminTurnstileSettings
@@ -4778,7 +4784,11 @@ paths:
       tags: [Admin System Settings]
       operationId: getAdminOrderEmailSettings
       responses:
-        '200': { description: 'Order e-mail settings and safe outbox state; data.can_manage (boolean) je true samo za SuperAdministratora' }
+        '200':
+          description: 'Order e-mail settings and safe outbox state; data.can_manage (boolean) je true samo za SuperAdministratora'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanManageResponse' }
     put:
       tags: [Admin System Settings]
       operationId: updateAdminOrderEmailSettings
@@ -4807,7 +4817,11 @@ paths:
       tags: [Admin System Settings]
       operationId: getAdminDocumentSettings
       responses:
-        '200': { description: 'Business document settings; data.can_manage (boolean) je true samo za SuperAdministratora' }
+        '200':
+          description: 'Business document settings; data.can_manage (boolean) je true samo za SuperAdministratora'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanManageResponse' }
     post:
       tags: [Admin System Settings]
       operationId: updateAdminDocumentSettings
@@ -4831,7 +4845,11 @@ paths:
       tags: [Admin System Settings]
       operationId: getAdminBankAccounts
       responses:
-        '200': { description: 'Bank account directory; data.can_manage (boolean) je true samo za SuperAdministratora' }
+        '200':
+          description: 'Bank account directory; data.can_manage (boolean) je true samo za SuperAdministratora'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanManageResponse' }
     post:
       tags: [Admin System Settings]
       operationId: createAdminBankAccount
@@ -5328,6 +5346,17 @@ components:
         message: { type: string }
         data: { $ref: '#/components/schemas/AdminModuleSettingsData' }
 
+    AdminCanManageResponse:
+      type: object
+      required: [data]
+      additionalProperties: true
+      properties:
+        data:
+          type: object
+          required: [can_manage]
+          additionalProperties: true
+          properties:
+            can_manage: { type: boolean, description: 'True samo za SuperAdministratora' }
     AdminExchangeRateStateResponse:
       type: object
       required: [data]

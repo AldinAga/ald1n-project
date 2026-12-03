@@ -7,10 +7,14 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\BankAccount;
 use App\Models\ExchangeRateHistory;
+use App\Models\Order;
+use App\Models\OrderCommission;
+use App\Models\Product;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\OperationalNotification;
 use App\Services\ExchangeRateService;
+use App\Services\OrderPaymentService;
 use App\Services\OperationalNotificationService;
 use App\Services\PublicMerchantPolicyService;
 use App\Services\SettingsService;
@@ -340,23 +344,35 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
 
     public function test_failed_notice_delivery_does_not_undo_the_bank_account_change(): void
     {
-        $this->app->instance(NotificationDispatcher::class, new class implements NotificationDispatcher {
+        $first = $this->person('superadmin', 'owner-fail');
+        $second = $this->person('superadmin', 'owner-after');
+        $dispatcher = new class($first->id) implements NotificationDispatcher {
+            /** @var list<array{0:int,1:string}> */
+            public array $delivered = [];
+
+            public function __construct(private readonly int $failingId) {}
+
             public function send($notifiables, $notification): void
             {
-                throw new \RuntimeException('isporuka nije uspela');
+                foreach (is_iterable($notifiables) ? $notifiables : [$notifiables] as $notifiable) {
+                    if ($notifiable->getKey() === $this->failingId) throw new \RuntimeException('isporuka nije uspela');
+                    $this->delivered[] = [$notifiable->getKey(), $notification->toArray($notifiable)['event']];
+                }
             }
 
             public function sendNow($notifiables, $notification, ?array $channels = null): void
             {
-                throw new \RuntimeException('isporuka nije uspela');
+                $this->send($notifiables, $notification);
             }
-        });
-        $this->actingAs($this->person('superadmin', 'owner-fail'));
+        };
+        $this->app->instance(NotificationDispatcher::class, $dispatcher);
+        $this->actingAs($first);
 
         $this->post(route('admin.settings.bank-accounts.store'), self::payload('bank'))->assertRedirect()->assertSessionHasNoErrors();
 
         self::assertTrue(BankAccount::query()->where('account_number', self::accountNumber('2650000000000001'))->exists());
         self::assertTrue(AuditLog::query()->where('action', 'bank_account.created')->exists());
+        self::assertSame([[$second->id, 'payment.bank_account_created']], $dispatcher->delivered, 'prvi primalac je pao, drugi je ipak dobio obaveštenje');
     }
 
     public function test_admin_api_gets_403_for_recipients_before_the_addresses_are_checked(): void
@@ -413,10 +429,28 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
     public function test_audit_failure_does_not_stop_the_automatic_rate_update(): void
     {
         $this->fakeRateSource(118.5);
+        $sub = $this->person('user', 'sub-held');
+        $admin = $this->person('admin', 'adm-held');
+        $product = Product::query()->create([
+            'sku' => 'HELD-1', 'name' => 'Held 1', 'slug' => 'held-1', 'price_amount' => 12000, 'price_currency' => 'RSD',
+            'manual_commission_eur' => 20, 'description' => 'Test artikal.', 'stock_quantity' => 20, 'status' => 'active', 'created_by' => $admin->id,
+        ]);
+        // Bez kursa ručna EUR provizija ostaje zadržana i posle pune uplate.
+        $this->actingAs($sub)->post('/orders', [
+            'idempotency_key' => 'held-1', 'supplier_user_id' => $admin->id,
+            'shipping_full_name' => 'Test Kupac', 'shipping_address' => 'Test adresa 1', 'shipping_city' => 'Beograd',
+            'shipping_postal_code' => '11000', 'shipping_phone' => '060123456', 'payment_method' => 'cash_on_delivery',
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertRedirect();
+        $order = Order::query()->latest('id')->firstOrFail();
+        app(OrderPaymentService::class)->record($order->fresh(), ['amount_rsd' => (float) $order->fresh()->subtotal_rsd, 'payment_method' => 'bank_transfer', 'paid_at' => now()], $admin);
+        $commission = OrderCommission::query()->where('order_id', $order->id)->firstOrFail();
+        self::assertSame('pending', $commission->status, 'kontrola: provizija je zadržana dok kursa nema');
         app(SettingsService::class)->putMany(['eur_rsd_rate' => '100.000000', 'eur_rsd_mode' => 'auto'], null);
         $key = 'eloquent.creating: '.AuditLog::class;
-        Event::listen($key, static function (): never {
-            throw new \RuntimeException('audit nije dostupan');
+        // Padaju samo zapisi kursa; odobravanje provizije piše svoj audit u istoj transakciji i ne sme biti pogođeno.
+        Event::listen($key, static function (AuditLog $log): void {
+            if (str_starts_with((string) $log->action, 'exchange_rate.')) throw new \RuntimeException('audit nije dostupan');
         });
         try {
             $result = app(ExchangeRateService::class)->updateAutomatically('cron', null, false);
@@ -427,6 +461,7 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
         self::assertEqualsWithDelta(118.5, $result['rate'], 0.000001);
         self::assertSame('118.500000', app(SettingsService::class)->get('eur_rsd_rate'));
         self::assertSame('', (string) app(SettingsService::class)->get('eur_rsd_last_error'), 'oslobađanje provizija je prošlo do kraja');
+        self::assertSame('approved', $commission->fresh()->status, 'zadržana provizija je oslobođena uprkos grešci audita');
     }
 
     public function test_changing_the_selected_account_number_changes_the_storefront_approval_fingerprint(): void
