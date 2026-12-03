@@ -450,38 +450,38 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
         });
         Route::middleware('permission:after_sales.execute')->group(function (): void {
             Route::post('/after-sales/{case}/actions', [AdminAfterSalesActionController::class, 'store'])
-                ->whereNumber('case')->name('after-sales.actions.store');
+                ->whereNumber('case')->middleware('throttle:admin-write')->name('after-sales.actions.store');
             Route::post('/after-sales/{case}/actions/{action}/start', [AdminAfterSalesActionController::class, 'start'])
-                ->whereNumber('case')->whereNumber('action')->name('after-sales.actions.start');
+                ->whereNumber('case')->whereNumber('action')->middleware('throttle:admin-write')->name('after-sales.actions.start');
             Route::post('/after-sales/{case}/actions/{action}/complete', [AdminAfterSalesActionController::class, 'complete'])
-                ->whereNumber('case')->whereNumber('action')->name('after-sales.actions.complete');
+                ->whereNumber('case')->whereNumber('action')->middleware('throttle:admin-write')->name('after-sales.actions.complete');
             Route::post('/after-sales/{case}/actions/{action}/cancel', [AdminAfterSalesActionController::class, 'cancel'])
-                ->whereNumber('case')->whereNumber('action')->name('after-sales.actions.cancel');
+                ->whereNumber('case')->whereNumber('action')->middleware('throttle:admin-write')->name('after-sales.actions.cancel');
         });
         Route::middleware('permission:field_operations.view')->group(function (): void {
             Route::get('/field-operations', [FieldOperationsController::class, 'index'])->name('field-operations.index');
             Route::get('/field-operations/{workOrder}', [FieldOperationsController::class, 'show'])->whereNumber('workOrder')->name('field-operations.show');
         });
         Route::middleware('permission:field_operations.manage')->group(function (): void {
-            Route::patch('/field-operations/{workOrder}/schedule', [FieldOperationsController::class, 'schedule'])->whereNumber('workOrder')->name('field-operations.schedule');
-            Route::post('/field-operations/{workOrder}/en-route', [FieldOperationsController::class, 'enRoute'])->whereNumber('workOrder')->name('field-operations.en-route');
-            Route::post('/field-operations/{workOrder}/on-site', [FieldOperationsController::class, 'onSite'])->whereNumber('workOrder')->name('field-operations.on-site');
-            Route::post('/field-operations/{workOrder}/complete', [FieldOperationsController::class, 'complete'])->whereNumber('workOrder')->middleware('throttle:uploads')->name('field-operations.complete');
-            Route::post('/field-operations/{workOrder}/cancel', [FieldOperationsController::class, 'cancel'])->whereNumber('workOrder')->name('field-operations.cancel');
+            Route::patch('/field-operations/{workOrder}/schedule', [FieldOperationsController::class, 'schedule'])->whereNumber('workOrder')->middleware('throttle:admin-write')->name('field-operations.schedule');
+            Route::post('/field-operations/{workOrder}/en-route', [FieldOperationsController::class, 'enRoute'])->whereNumber('workOrder')->middleware('throttle:admin-write')->name('field-operations.en-route');
+            Route::post('/field-operations/{workOrder}/on-site', [FieldOperationsController::class, 'onSite'])->whereNumber('workOrder')->middleware('throttle:admin-write')->name('field-operations.on-site');
+            Route::post('/field-operations/{workOrder}/complete', [FieldOperationsController::class, 'complete'])->whereNumber('workOrder')->middleware('throttle:uploads')->middleware('throttle:admin-write')->name('field-operations.complete');
+            Route::post('/field-operations/{workOrder}/cancel', [FieldOperationsController::class, 'cancel'])->whereNumber('workOrder')->middleware('throttle:admin-write')->name('field-operations.cancel');
             Route::get('/field-service-teams', [FieldServiceTeamController::class, 'index'])->name('field-service-teams.index');
-            Route::post('/field-service-teams', [FieldServiceTeamController::class, 'store'])->name('field-service-teams.store');
-            Route::put('/field-service-teams/{team}', [FieldServiceTeamController::class, 'update'])->whereNumber('team')->name('field-service-teams.update');
-            Route::delete('/field-service-teams/{team}', [FieldServiceTeamController::class, 'destroy'])->whereNumber('team')->name('field-service-teams.destroy');
+            Route::post('/field-service-teams', [FieldServiceTeamController::class, 'store'])->middleware('throttle:admin-write')->name('field-service-teams.store');
+            Route::put('/field-service-teams/{team}', [FieldServiceTeamController::class, 'update'])->whereNumber('team')->middleware('throttle:admin-write')->name('field-service-teams.update');
+            Route::delete('/field-service-teams/{team}', [FieldServiceTeamController::class, 'destroy'])->whereNumber('team')->middleware('throttle:admin-write')->name('field-service-teams.destroy');
         });
 
         Route::get('/service-parts', [ServicePartController::class, 'index'])->middleware('permission:service_parts.view')->name('service-parts.index');
         Route::middleware('permission:service_parts.manage')->group(function (): void {
-            Route::post('/service-parts', [ServicePartController::class, 'store'])->name('service-parts.store');
-            Route::put('/service-parts/{part}', [ServicePartController::class, 'update'])->whereNumber('part')->name('service-parts.update');
-            Route::post('/service-parts/{part}/adjust', [ServicePartController::class, 'adjust'])->whereNumber('part')->name('service-parts.adjust');
-            Route::post('/field-operations/{workOrder}/parts', [FieldWorkOrderPartController::class, 'store'])->whereNumber('workOrder')->name('field-operations.parts.store');
-            Route::post('/field-operations/{workOrder}/parts/reserve', [FieldWorkOrderPartController::class, 'reserve'])->whereNumber('workOrder')->name('field-operations.parts.reserve');
-            Route::delete('/field-operations/{workOrder}/parts/{line}', [FieldWorkOrderPartController::class, 'destroy'])->whereNumber('workOrder')->whereNumber('line')->name('field-operations.parts.destroy');
+            Route::post('/service-parts', [ServicePartController::class, 'store'])->middleware('throttle:admin-write')->name('service-parts.store');
+            Route::put('/service-parts/{part}', [ServicePartController::class, 'update'])->whereNumber('part')->middleware('throttle:admin-write')->name('service-parts.update');
+            Route::post('/service-parts/{part}/adjust', [ServicePartController::class, 'adjust'])->whereNumber('part')->middleware('throttle:admin-write')->name('service-parts.adjust');
+            Route::post('/field-operations/{workOrder}/parts', [FieldWorkOrderPartController::class, 'store'])->whereNumber('workOrder')->middleware('throttle:admin-write')->name('field-operations.parts.store');
+            Route::post('/field-operations/{workOrder}/parts/reserve', [FieldWorkOrderPartController::class, 'reserve'])->whereNumber('workOrder')->middleware('throttle:admin-write')->name('field-operations.parts.reserve');
+            Route::delete('/field-operations/{workOrder}/parts/{line}', [FieldWorkOrderPartController::class, 'destroy'])->whereNumber('workOrder')->whereNumber('line')->middleware('throttle:admin-write')->name('field-operations.parts.destroy');
         });
         Route::middleware('permission:warranties.manage')->group(function (): void {
             Route::get('/warranties', [AdminWarrantyController::class, 'index'])->name('warranties.index');
@@ -497,15 +497,15 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
 
         Route::middleware('permission:service_parts.procurement')->group(function (): void {
             Route::get('/service-part-suppliers', [ServicePartSupplierController::class, 'index'])->name('service-part-suppliers.index');
-            Route::post('/service-part-suppliers', [ServicePartSupplierController::class, 'store'])->name('service-part-suppliers.store');
-            Route::put('/service-part-suppliers/{supplier}', [ServicePartSupplierController::class, 'update'])->whereNumber('supplier')->name('service-part-suppliers.update');
+            Route::post('/service-part-suppliers', [ServicePartSupplierController::class, 'store'])->middleware('throttle:admin-write')->name('service-part-suppliers.store');
+            Route::put('/service-part-suppliers/{supplier}', [ServicePartSupplierController::class, 'update'])->whereNumber('supplier')->middleware('throttle:admin-write')->name('service-part-suppliers.update');
             Route::get('/service-part-purchases', [ServicePartPurchaseRequestController::class, 'index'])->name('service-part-purchases.index');
-            Route::post('/service-part-purchases', [ServicePartPurchaseRequestController::class, 'store'])->name('service-part-purchases.store');
+            Route::post('/service-part-purchases', [ServicePartPurchaseRequestController::class, 'store'])->middleware('throttle:admin-write')->name('service-part-purchases.store');
             Route::get('/service-part-purchases/{purchaseRequest}', [ServicePartPurchaseRequestController::class, 'show'])->whereNumber('purchaseRequest')->name('service-part-purchases.show');
-            Route::post('/service-part-purchases/{purchaseRequest}/submit', [ServicePartPurchaseRequestController::class, 'submit'])->whereNumber('purchaseRequest')->name('service-part-purchases.submit');
-            Route::post('/service-part-purchases/{purchaseRequest}/order', [ServicePartPurchaseRequestController::class, 'order'])->whereNumber('purchaseRequest')->name('service-part-purchases.order');
-            Route::post('/service-part-purchases/{purchaseRequest}/receive', [ServicePartPurchaseRequestController::class, 'receive'])->whereNumber('purchaseRequest')->name('service-part-purchases.receive');
-            Route::post('/service-part-purchases/{purchaseRequest}/cancel', [ServicePartPurchaseRequestController::class, 'cancel'])->whereNumber('purchaseRequest')->name('service-part-purchases.cancel');
+            Route::post('/service-part-purchases/{purchaseRequest}/submit', [ServicePartPurchaseRequestController::class, 'submit'])->whereNumber('purchaseRequest')->middleware('throttle:admin-write')->name('service-part-purchases.submit');
+            Route::post('/service-part-purchases/{purchaseRequest}/order', [ServicePartPurchaseRequestController::class, 'order'])->whereNumber('purchaseRequest')->middleware('throttle:admin-write')->name('service-part-purchases.order');
+            Route::post('/service-part-purchases/{purchaseRequest}/receive', [ServicePartPurchaseRequestController::class, 'receive'])->whereNumber('purchaseRequest')->middleware('throttle:admin-write')->name('service-part-purchases.receive');
+            Route::post('/service-part-purchases/{purchaseRequest}/cancel', [ServicePartPurchaseRequestController::class, 'cancel'])->whereNumber('purchaseRequest')->middleware('throttle:admin-write')->name('service-part-purchases.cancel');
         });
 
         Route::post('/orders/{order}/internal-notes', [AdminOrderController::class, 'note'])
@@ -564,11 +564,11 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
             Route::post('/orders/{order}/payments/{payment}/void', [AdminPaymentController::class, 'void'])->whereNumber('order')->whereNumber('payment')->name('orders.payments.void');
         });
         Route::get('/stock-movements', StockMovementController::class)->middleware('permission:stock.view')->name('stock.index');
-        Route::post('/stock/{product}/adjust', StockAdjustmentController::class)->middleware('permission:stock.adjust')->name('stock.adjust');
+        Route::post('/stock/{product}/adjust', StockAdjustmentController::class)->middleware('permission:stock.adjust')->middleware('throttle:admin-write')->name('stock.adjust');
 
         Route::get('/inventory', [InventoryController::class, 'index'])->middleware('permission:stock.view')->name('inventory.index');
-        Route::post('/inventory/receipts', [InventoryController::class, 'receive'])->middleware('permission:inventory.receive')->name('inventory.receive');
-        Route::post('/inventory/counts', [InventoryController::class, 'count'])->middleware('permission:inventory.count')->name('inventory.count');
+        Route::post('/inventory/receipts', [InventoryController::class, 'receive'])->middleware('permission:inventory.receive')->middleware('throttle:admin-write')->name('inventory.receive');
+        Route::post('/inventory/counts', [InventoryController::class, 'count'])->middleware('permission:inventory.count')->middleware('throttle:admin-write')->name('inventory.count');
         Route::get('/inventory.csv', [InventoryController::class, 'csv'])->middleware(['permission:inventory.export','throttle:exports'])->name('inventory.csv');
 
         Route::middleware('permission:system.manage_users')->group(function (): void {
