@@ -9,6 +9,7 @@ use App\Models\UserLoginSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -311,6 +312,27 @@ final class PortalSessionService
                 'revoked_by' => $actor->id,
                 'updated_at' => now(),
             ]);
+    }
+
+    /**
+     * A replaced password signs the account's phones out for good: no push destination, no token link and no
+     * restore credential (which would sign a phone back in without the password). Only this user's rows.
+     */
+    public function unlinkDevices(User $user): void
+    {
+        if (Schema::hasTable('mobile_devices')) {
+            $user->mobileDevices()->update([
+                'personal_access_token_id' => null,
+                'push_token' => null,
+                'push_token_hash' => null,
+                'notifications_enabled' => false,
+                'revoked_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+        if (Schema::hasTable('restore_credentials')) {
+            DB::table('restore_credentials')->where('user_id', (int) $user->getKey())->delete();
+        }
     }
 
     public function markLogout(Request $request, ?User $user): void

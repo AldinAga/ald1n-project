@@ -102,6 +102,8 @@ final class GoogleAuthService
         $group = UserGroup::query()
             ->where('slug', 'standardni-korisnik')
             ->where('status', 'active')
+            // Self-registration has no actor to ask, so it never lands in a group with reserved permissions.
+            ->whereDoesntHave('permissions', static fn ($query) => $query->whereIn('slug', UserGroupAdminService::RESERVED_PERMISSIONS))
             ->first();
 
         $autoActivate = (bool) config('mobile.google_auth.auto_activate_registration', false);

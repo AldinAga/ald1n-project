@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 final class CustomerPortalController extends Controller
@@ -136,6 +137,8 @@ final class CustomerPortalController extends Controller
         abort_unless($user->hasRole('user'), 404);
         try {
             $portal->invite($user, $request->user());
+        } catch (HttpExceptionInterface $exception) {
+            throw $exception; // a refusal is not a delivery problem
         } catch (Throwable $exception) {
             return back()->withErrors(['invitation' => 'Poziv nije poslat: '.$exception->getMessage()]);
         }
