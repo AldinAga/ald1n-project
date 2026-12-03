@@ -33,6 +33,7 @@ final class ExchangeRateService
     private const RELEASE_FAILED_MESSAGE = 'Kurs je sačuvan, ali provizije koje su čekale kurs nisu oslobođene. Pokušaj se ponavlja pri sledećem pokretanju kursa; po potrebi ponovo sačuvaj kurs.';
     private const MANUAL_SOURCE = 'Rucni override - Komercijalni prodajni EUR/RSD kurs';
     private const LARGE_CHANGE_RATIO = 0.05;
+    private const AUTO_WARNING_RATIO = 0.10;
     /** Kod izuzetka kada ručna promena traži potvrdu. */
     public const LARGE_CHANGE = 1;
 
@@ -265,7 +266,13 @@ final class ExchangeRateService
             'message' => mb_substr($message, 0, 500),
             'updated_by' => $userId,
         ]);
-        $this->audit->log('exchange_rate.auto_updated', 'Komercijalni prodajni EUR/RSD kurs', null, $before, $this->configuration(), ['triggered_by' => $triggeredBy, 'provider' => $provider]);
+        // Zapis i upozorenje ne smeju da preskoče oslobađanje provizija ispod.
+        try {
+            $this->audit->log('exchange_rate.auto_updated', 'Komercijalni prodajni EUR/RSD kurs', null, $before, $this->configuration(), ['triggered_by' => $triggeredBy, 'provider' => $provider]);
+        } catch (Throwable $exception) {
+            Log::warning('Audit of the automatic EUR/RSD update failed.', ['exception' => $exception]);
+        }
+        $this->reportLargeAutomaticChange((float) ($before['rate'] ?? 0), $rate, $triggeredBy, $provider);
         $this->releaseCommissionsWaitingForRate();
 
         return $result;
@@ -423,6 +430,30 @@ final class ExchangeRateService
     private function safeProviderError(Throwable $exception): string
     {
         return mb_substr(trim($exception->getMessage()), 0, 350);
+    }
+
+    /** Automatski kurs se ne blokira; odstupanje veće od 10 % ide u audit i kao obavezna poruka SuperAdministratorima. */
+    private function reportLargeAutomaticChange(float $previous, float $rate, string $triggeredBy, string $provider): void
+    {
+        if ($previous <= 0 || abs($rate - $previous) <= $previous * self::AUTO_WARNING_RATIO + 1e-9) {
+            return;
+        }
+        try {
+            $this->audit->log('exchange_rate.auto_large_change', 'Automatski EUR/RSD kurs odstupa više od 10 %', null, ['rate' => $previous], ['rate' => $rate], ['triggered_by' => $triggeredBy, 'provider' => $provider], level: 'warning');
+        } catch (Throwable $exception) {
+            Log::warning('Audit of the large automatic EUR/RSD change failed.', ['exception' => $exception]);
+        }
+        try {
+            app(OperationalNotificationService::class)->securityNoticeToSuperadmins(
+                'exchange_rate.auto_large_change',
+                'EUR/RSD kurs se promenio više od 10 %',
+                sprintf('Automatsko ažuriranje je promenilo kurs sa %s na %s RSD. Proveri kurs i po potrebi unesi ručni.', number_format($previous, 4, ',', '.'), number_format($rate, 4, ',', '.')),
+                route('admin.settings.exchange.index'),
+                'Otvori EUR/RSD kurs',
+            );
+        } catch (Throwable $exception) {
+            Log::warning('Notice about the large automatic EUR/RSD change failed.', ['exception' => $exception]);
+        }
     }
 
     private function assertSuperadmin(int $userId): void

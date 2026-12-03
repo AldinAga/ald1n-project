@@ -4736,7 +4736,7 @@ paths:
       operationId: getAdminTurnstileSettings
       summary: Read Turnstile state without exposing the secret value.
       responses:
-        '200': { description: Turnstile state }
+        '200': { description: 'Turnstile state; data.can_manage (boolean) je true samo za SuperAdministratora' }
     put:
       tags: [Admin System Settings]
       operationId: updateAdminTurnstileSettings
@@ -4747,6 +4747,7 @@ paths:
             schema: { type: object }
       responses:
         '200': { description: Updated Turnstile state }
+        '403': { description: Turnstile podešavanja čuva samo SuperAdministrator }
   /api/v1/admin/system-settings/appearance:
     get:
       tags: [Admin System Settings]
@@ -4777,7 +4778,7 @@ paths:
       tags: [Admin System Settings]
       operationId: getAdminOrderEmailSettings
       responses:
-        '200': { description: Order e-mail settings and safe outbox state }
+        '200': { description: 'Order e-mail settings and safe outbox state; data.can_manage (boolean) je true samo za SuperAdministratora' }
     put:
       tags: [Admin System Settings]
       operationId: updateAdminOrderEmailSettings
@@ -4788,6 +4789,7 @@ paths:
             schema: { type: object }
       responses:
         '200': { description: Updated e-mail settings }
+        '403': { description: E-mail podešavanja čuva samo SuperAdministrator }
   /api/v1/admin/system-settings/order-emails/dispatch:
     post:
       tags: [Admin System Settings]
@@ -4805,7 +4807,7 @@ paths:
       tags: [Admin System Settings]
       operationId: getAdminDocumentSettings
       responses:
-        '200': { description: Business document settings }
+        '200': { description: 'Business document settings; data.can_manage (boolean) je true samo za SuperAdministratora' }
     post:
       tags: [Admin System Settings]
       operationId: updateAdminDocumentSettings
@@ -4816,18 +4818,20 @@ paths:
             schema: { type: object }
       responses:
         '200': { description: Updated document settings }
+        '403': { description: Podatke na dokumentima čuva samo SuperAdministrator }
   /api/v1/admin/system-settings/documents/logo:
     delete:
       tags: [Admin System Settings]
       operationId: removeAdminDocumentLogo
       responses:
         '200': { description: Document settings after logo removal }
+        '403': { description: Podatke na dokumentima čuva samo SuperAdministrator }
   /api/v1/admin/system-settings/bank-accounts:
     get:
       tags: [Admin System Settings]
       operationId: getAdminBankAccounts
       responses:
-        '200': { description: Bank account directory }
+        '200': { description: 'Bank account directory; data.can_manage (boolean) je true samo za SuperAdministratora' }
     post:
       tags: [Admin System Settings]
       operationId: createAdminBankAccount
@@ -4838,6 +4842,7 @@ paths:
             schema: { type: object }
       responses:
         '200': { description: Bank account directory after create }
+        '403': { description: Žiro račune menja samo SuperAdministrator }
   /api/v1/admin/system-settings/bank-accounts/{bankAccount}:
     patch:
       tags: [Admin System Settings]
@@ -4851,6 +4856,7 @@ paths:
             schema: { type: object }
       responses:
         '200': { description: Bank account directory after update }
+        '403': { description: Žiro račune menja samo SuperAdministrator }
     delete:
       tags: [Admin System Settings]
       operationId: deleteAdminBankAccount
@@ -4858,6 +4864,7 @@ paths:
         - { in: path, name: bankAccount, required: true, schema: { type: integer } }
       responses:
         '200': { description: Bank account directory after delete }
+        '403': { description: Žiro račune menja samo SuperAdministrator }
 
   # MOBILE_V1_0_GLOBAL_SEARCH_PARITY_BATCH38
   /api/v1/global-search:

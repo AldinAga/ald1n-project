@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BankAccount;
-use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\BankAccountNumberService;
 use App\Services\OperationalNotificationService;
@@ -77,21 +76,13 @@ final class BankAccountController extends Controller
     private function notifyOwners(Request $request, string $change, string $title, string $message): void
     {
         try {
-            $notifications = app(OperationalNotificationService::class);
-            $owners = User::query()->where('status', 'active')->whereNull('retired_at')
-                ->whereHas('role', static fn ($role) => $role->where('slug', 'superadmin'))->get();
-            foreach ($owners as $owner) {
-                $notifications->send($owner, [
-                    'event' => 'payment.bank_account_'.$change,
-                    'title' => $title,
-                    'message' => $message.' Izmenu je uneo nalog: '.$request->user()->displayName().'.',
-                    'url' => route('admin.settings.bank-accounts.index'),
-                    'action_label' => 'Otvori žiro račune',
-                    'icon' => 'wallet',
-                    'severity' => 'warning',
-                    '_in_app' => true,
-                ]);
-            }
+            app(OperationalNotificationService::class)->securityNoticeToSuperadmins(
+                'payment.bank_account_'.$change,
+                $title,
+                $message.' Izmenu je uneo nalog: '.$request->user()->displayName().'.',
+                route('admin.settings.bank-accounts.index'),
+                'Otvori žiro račune',
+            );
         } catch (Throwable $exception) {
             Log::warning('Bank account change notification failed.', ['exception' => $exception::class]);
         }

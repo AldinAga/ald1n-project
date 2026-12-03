@@ -171,6 +171,7 @@ final class SystemSettingsController extends Controller
             'secret_configured' => $turnstile->secretConfigured(),
             'secret_source' => $databaseSecretConfigured ? 'Podešavanja aplikacije' : ($environmentSecretConfigured ? '.env fajl' : 'Nije podešen'),
             'site_key_source' => $settings->hasStoredValue('turnstile_site_key') ? 'Podešavanja aplikacije' : '.env fajl',
+            'can_manage' => $this->canManage(),
         ]]);
     }
 
@@ -259,6 +260,7 @@ final class SystemSettingsController extends Controller
             'stats' => $stats,
             'recent' => $recent,
             'intervals' => self::EMAIL_INTERVALS,
+            'can_manage' => $this->canManage(),
         ]]);
     }
 
@@ -302,6 +304,7 @@ final class SystemSettingsController extends Controller
             'settings' => $this->pick($values, self::DOCUMENT_KEYS),
             'document_logo_url' => $logoUrl,
             'upload_limits' => ['mime_types' => ['image/png', 'image/jpeg', 'image/webp'], 'max_bytes' => 4 * 1024 * 1024],
+            'can_manage' => $this->canManage(),
         ]]);
     }
 
@@ -329,7 +332,7 @@ final class SystemSettingsController extends Controller
             'payment_code' => (string) $account->payment_code,
             'is_active' => (bool) $account->is_active,
         ])->all() : [];
-        return $this->jsonNoStore(['data' => ['accounts' => $accounts]]);
+        return $this->jsonNoStore(['data' => ['accounts' => $accounts, 'can_manage' => $this->canManage()]]);
     }
 
     public function storeBankAccount(Request $request): JsonResponse
@@ -348,6 +351,12 @@ final class SystemSettingsController extends Controller
     {
         $this->delegate(WebBankAccountController::class, 'destroy', ['bankAccount' => $bankAccount]);
         return $this->bankAccounts();
+    }
+
+    /** Žiro račune, podatke dokumenata, Turnstile i e-mail podešavanja čuva samo SuperAdministrator; klijent po ovome zaključava forme. */
+    private function canManage(): bool
+    {
+        return request()->user()?->hasRole('superadmin') === true;
     }
 
     /** @param array<string,mixed> $values @param list<string> $keys @return array<string,mixed> */

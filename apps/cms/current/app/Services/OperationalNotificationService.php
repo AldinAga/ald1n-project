@@ -119,6 +119,33 @@ final class OperationalNotificationService
         }
     }
 
+    /**
+     * Obavezna poruka svim aktivnim SuperAdministratorima (izmena žiro računa, neuobičajen kurs).
+     * Ne zavisi od kategorije u podešavanjima obaveštenja; e-mail ide ako je taj kanal uključen na serveru.
+     */
+    public function securityNoticeToSuperadmins(string $event, string $title, string $message, string $url, string $actionLabel): void
+    {
+        try {
+            $owners = User::query()->where('status', 'active')->whereNull('retired_at')
+                ->whereHas('role', static fn ($role) => $role->where('slug', 'superadmin'))->get();
+        } catch (Throwable $exception) {
+            Log::warning('Security notice recipients could not be resolved.', ['event' => $event, 'exception' => $exception::class]);
+
+            return;
+        }
+        foreach ($owners as $owner) {
+            try {
+                $this->send($owner, [
+                    'event' => $event, 'title' => $title, 'message' => $message, 'url' => $url, 'action_label' => $actionLabel,
+                    'icon' => 'alert', 'severity' => 'warning', '_mandatory' => true, '_in_app' => true, '_email' => true,
+                ]);
+            } catch (Throwable $exception) {
+                // Jedan primalac ne sme da zaustavi ostale ni poslovnu izmenu.
+                Log::warning('Security notice failed.', ['event' => $event, 'recipient_id' => $owner->id, 'exception' => $exception::class]);
+            }
+        }
+    }
+
     /** @param array<string,mixed> $data */
     public function send(User $recipient, array $data): void
     {
@@ -126,6 +153,9 @@ final class OperationalNotificationService
             if ($recipient->status !== 'active') {
                 return;
             }
+            // Obavezne poruke ne gasi kategorija; oznaka ne ide u sačuvane podatke.
+            $mandatory = ($data['_mandatory'] ?? false) === true;
+            unset($data['_mandatory']);
 
             $preference = $this->preference($recipient);
             $event = (string) ($data['event'] ?? '');
@@ -138,7 +168,7 @@ final class OperationalNotificationService
             }
             // Expiry is a separate opt-in; ordinary warranty updates remain independently configurable.
             $category = $isWarrantyExpiry ? 'warranty_expiry_alerts' : $this->category($event);
-            if (!$this->categoryEnabled($preference, $category)) {
+            if (!$mandatory && !$this->categoryEnabled($preference, $category)) {
                 return;
             }
 
