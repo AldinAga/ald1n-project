@@ -47,7 +47,6 @@
 }
 .a1-g5-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--a1-space-12) var(--a1-space-16)}
 .a1-g5-meta .a1-dl__row{grid-template-columns:minmax(0,1fr);padding:0;border-bottom:0}
-.a1-g5-sectionhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a1-space-8) var(--a1-space-16)}
 .a1-g5-acc-title{display:grid;gap:var(--a1-space-4)}
 .a1-g5-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a1-space-8) var(--a1-space-12)}
 .a1-g5-actions .a1-g5-note{flex:1 1 220px}
@@ -79,11 +78,9 @@
 .a1-g5-group__head p{margin:0;color:var(--a1-text-secondary)}
 
 /* ---------- Conversations ---------- */
-.a1-g5-stream{display:grid;gap:var(--a1-space-12);margin:0;padding:0;list-style:none}
 .a1-g5-body{margin:0;overflow-wrap:break-word;color:var(--a1-text-primary)}
 
 /* ---------- Warranties ---------- */
-.a1-g5-rule-edit{display:grid;gap:var(--a1-space-12);min-width:0}
 .a1-g5-maint{display:grid;gap:var(--a1-space-12);padding-top:var(--a1-space-12);border-top:var(--a1x-border-width) solid var(--a1-border-normal)}
 .a1-g5-maint:first-child{padding-top:0;border-top:0}
 .a1-g5-maint__forms{display:grid;gap:var(--a1-space-16)}
@@ -99,7 +96,6 @@
 .a1-g5-submit{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--a1-space-8)}
 .a1-g5-num{text-align:right;font-variant-numeric:tabular-nums}
 .a1-g5-tablehead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a1-space-8) var(--a1-space-16);padding:var(--a1-space-20) var(--a1-space-24) 0}
-.a1-g5-tabs-icon{display:inline-flex;align-items:center;gap:var(--a1-space-8)}
 
 /* ---------- Audit log ---------- */
 .a1-g5-audit{display:grid;gap:var(--a1-space-12);min-width:0}
