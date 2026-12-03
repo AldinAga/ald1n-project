@@ -85,6 +85,7 @@ final class ProductImageDerivativeService
         }
 
         $source = $this->sourceAbsolutePath($image);
+        ProductImageMetadataService::assertDimensions($source);
         $paths = self::relativePaths($image);
         $renditions = [
             'thumbnail' => [self::THUMBNAIL_MAX_EDGE, self::THUMBNAIL_QUALITY],

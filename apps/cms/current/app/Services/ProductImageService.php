@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 final class ProductImageService
@@ -17,6 +18,7 @@ final class ProductImageService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly ProductImageDerivativeService $derivatives,
+        private readonly ProductImageMetadataService $metadata,
     ) {}
 
     /** @param list<UploadedFile> $files */
@@ -33,7 +35,14 @@ final class ProductImageService
         foreach ($files as $file) {
             if (!$file instanceof UploadedFile || !$file->isValid()) continue;
             $sourcePath = $file->getRealPath();
+            // Hash of the upload as received: duplicate detection compares incoming bytes with it.
             $fileHash = is_string($sourcePath) && is_file($sourcePath) ? (hash_file('sha256', $sourcePath) ?: null) : null;
+            try {
+                // Size check and metadata removal happen on the temporary upload, before anything is stored.
+                if (is_string($sourcePath)) $this->metadata->sanitize($sourcePath);
+            } catch (RuntimeException $exception) {
+                throw ValidationException::withMessages(['images' => $exception->getMessage()]);
+            }
             $directory = 'products/'.$product->id;
             $path = $file->store($directory, 'public');
             if (!is_string($path)) throw new RuntimeException('Slika nije mogla biti sačuvana.');
@@ -129,6 +138,7 @@ final class ProductImageService
         }
         $source = $this->sourceAbsolutePath($image);
         $mime = $this->supportedMime($source, (string) $image->mime_type);
+        ProductImageMetadataService::assertDimensions($source);
         $temporary = $this->temporaryCopy($source);
         $newPublicPath = null;
 
@@ -390,6 +400,7 @@ final class ProductImageService
             if (method_exists($image, 'autoOrientImage')) {
                 $image->autoOrientImage();
             }
+            $image->stripImage(); // rotated copy must not carry the original EXIF back in
             $image->setImageBackgroundColor(new \ImagickPixel('transparent'));
             $image->rotateImage(new \ImagickPixel('transparent'), $degrees);
             $image->setImageFormat(match ($mime) {
