@@ -1,27 +1,27 @@
-# B1165 – bezbjednosne izmjene i dva config fajla sa pinovanim digestima (28 fajlova)
+# B1165 – bezbjednosne izmjene i dva config fajla sa pinovanim digestima (85 fajlova)
 
 Autor: Ald1n <https://ald1n.com>
 
 Generator popunjava ovaj dokument na osnovu `README-SR.tpl.md`.
 
-Paket nastavlja lanac poslije B1164 (izvještaj 1132, 8667 fajlova, 602 rute, izvor `1d4e2d2a`) i dovodi produkciju na `origin/main` b8d4c8ab (`b8d4c8ab9251915181c9de04f76e7a2675bc24ca`). B1162 je vraćen (izvještaji 1129 i 1130) i ostaje sporedna grana lanca.
+Paket nastavlja lanac poslije B1164 (izvještaj 1132, 8667 fajlova, 602 rute, izvor `1d4e2d2a`) i dovodi produkciju na `origin/main` bc692589 (`bc692589b75310160ba785038e5ea81ae6eba19f`). B1162 je vraćen (izvještaji 1129 i 1130) i ostaje sporedna grana lanca.
 
 ## Šta se mijenja
 
-- PR 305 do 308 i PR 315: zaštita CSV izvoza od formula, ekstenzija dokaza uplate i isporuke iz sadržaja fajla, opseg dobavljača u portalu kupaca, vlasništvo rasporeda izvještaja u API-ju i isporuka samo u ime kreatora. Fajlova: 28 (grupe A2 B15 C10 F1), novih: 2, izmijenjenih: 26.
+- PR 305 do 308 i PR 315: zaštita CSV izvoza od formula, ekstenzija dokaza uplate i isporuke iz sadržaja fajla, opseg dobavljača u portalu kupaca, vlasništvo rasporeda izvještaja u API-ju i isporuka samo u ime kreatora. Fajlova: 85 (grupe A5 B38 C30 E1 F11), novih: 5, izmijenjenih: 80.
 - PR 297: `config/database.php` (bez `legacy` konekcije) i `config/release.php` (bez `legacy` i `release_integrity` provjera). Oba idu sa pinovanim digestima (`--ship-config`): prije instalacije na serveru moraju biti tačno bajtovi koje je B1164 ostavio (`8e84717d…` i `39ff8e03…`), poslije instalacije su `df6c8983…` i `9a5fb91b…`. Svaka druga putanja u `config/`, `composer.json` ili `.env` i dalje zaustavlja generator, paket i preflight.
 - Fajlovi obrisani na `main` ostaju na serveru sa svojim bajtovima: 0 (nema).
 - `vendor/` se ne dira. Pinovi iz B1160 i B1161 važe i dalje, novih nema (promijenjenih fajlova u `vendor/` za ovaj paket: 0).
 - Migracije: nema. Broj izvršenih migracija ostaje 80.
 - Rute: generator očekuje 602 (razlika 0). CI broji rute na pokrenutoj aplikaciji.
-- Očekivano stablo poslije instalacije ima 8669 fajlova. Provjera prevodi 1 Blade prikaza.
+- Očekivano stablo poslije instalacije ima 8672 fajlova. Provjera prevodi 12 Blade prikaza.
 
 ## Redoslijed
 
 1. Preflight, samo čitanje: izvještaj 1132 i stanje B1164, stanje B1162 (mora biti `ROLLED_BACK` ili ga nema), `APP_URL` tačno `https://cms.ald1n.com`, 80 migracija izvršeno i nijedna na čekanju, digest svakog fajla koji se mijenja (i oba config fajla), svaki pinovani fajl u `vendor/`, prozor rezervne kopije.
 2. Kopija svakog fajla koji se mijenja u privatni prostor B1165.
 3. Grupe redom, poslije svake grupe provjera da sajt radi.
-4. Prijem: stilovi, rute, izvorni markeri i ponovno stablo od 8669 fajlova.
+4. Prijem: stilovi, rute, izvorni markeri i ponovno stablo od 8672 fajlova.
 
 Bez migracija nema rezervne kopije baze ni koraka migracije. Vraćanje je običan povratak fajlova (`PASS_ROLLED_BACK_BY_OWNER`): novi fajlovi se brišu, ostali (i oba config fajla) dobijaju bajtove iz B1164.
 
@@ -54,7 +54,7 @@ Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj 
 
 ## Vraćanje
 
-- `--rollback` vraća svih 28 fajlova na bajtove iz B1164, obrnutim redom.
+- `--rollback` vraća svih 85 fajlova na bajtove iz B1164, obrnutim redom.
 - Greška prije kraja instalacije vraća fajlove i završava sa `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`.
 - Prijem koji ne može da se ocijeni (npr. stalni 429) završava sa `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`; ista komanda ponavlja samo prijem.
 
