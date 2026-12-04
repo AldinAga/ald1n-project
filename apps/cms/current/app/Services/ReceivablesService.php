@@ -324,7 +324,8 @@ final class ReceivablesService
             }
 
             $remaining = $this->remaining($freshOrder);
-            if ($remaining <= 0.004 || in_array((string) $freshOrder->payment_state, ['paid', 'overpaid'], true)) {
+            // Otkazana porudžbina nema šta da se naplati: refundacija na njoj ne sme ponovo da otvori slučaj.
+            if ($remaining <= 0.004 || in_array((string) $freshOrder->payment_state, ['paid', 'overpaid', 'cancelled'], true)) {
                 $locked->update(['status' => 'closed', 'closed_at' => $locked->closed_at ?: now(), 'next_action_at' => null, 'promised_payment_at' => null]);
             } else {
                 $nextInstallment = $installments->first(static fn (ReceivableInstallment $item): bool => $item->status !== 'paid');
@@ -409,7 +410,7 @@ final class ReceivablesService
             }
 
             $remaining = $this->remaining($freshOrder);
-            if ($remaining <= 0.004 || in_array((string) $freshOrder->payment_state, ['paid', 'overpaid'], true)) {
+            if ($remaining <= 0.004 || in_array((string) $freshOrder->payment_state, ['paid', 'overpaid', 'cancelled'], true)) {
                 $locked->update(['status' => 'closed', 'closed_at' => $locked->closed_at ?: now(), 'next_action_at' => null, 'promised_payment_at' => null]);
             } else {
                 $installments->each->refresh();

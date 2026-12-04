@@ -37,6 +37,9 @@ final class PaymentController extends Controller
             static fn (int $paymentId): OrderPayment => OrderPayment::query()->findOrFail($paymentId),
         );
 
+        if ((string) $order->fresh()->status === 'cancelled') {
+            return back()->with('status', 'Stavka '.$payment->payment_number.' je evidentirana.'); // otkazana porudžbina nema naplatu
+        }
         $left = round(max(0.0, (float) $order->fresh()->subtotal_rsd - (float) $order->fresh()->paid_total_rsd), 2);
 
         return back()->with('status', 'Stavka '.$payment->payment_number.' je evidentirana. '.($left > 0
