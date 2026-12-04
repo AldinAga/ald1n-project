@@ -2,6 +2,9 @@ name: B1108 read-only hosting inventory contract (NO HOST ACCESS)
 on:
   pull_request:
     paths: ['.github/workflows/b1108-host-inventory-contract.yml']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

@@ -10,7 +10,8 @@ const pkg=JSON.parse(fs.readFileSync(path.join(mobile,'package.json'),'utf8'));
 const eas=JSON.parse(fs.readFileSync(path.join(mobile,'eas.json'),'utf8'));
 const helper=fs.readFileSync(path.join(mobile,'scripts/submit-android-production.mjs'),'utf8');
 const controller=fs.readFileSync(path.join(mobile,'scripts/build25-release-controller.mjs'),'utf8');
-const wf=fs.readFileSync(path.join(root,'.github/workflows/ald1n-native-528.yml'),'utf8');
+// Retired workflow, archived in tag archive/ald1n-native-528-20261203.
+const retiredWorkflow=path.join(root,'.github/workflows/ald1n-native-528.yml');
 const app=fs.readFileSync(path.join(mobile,'app.config.js'),'utf8');
 const manager=fs.readFileSync(path.join(mobile,'src/features/catalog/product-image-manager.tsx'),'utf8');
 const creator=fs.readFileSync(path.join(mobile,'src/app/(app)/admin/catalog/create.tsx'),'utf8');
@@ -68,9 +69,7 @@ test('native npm builds require signed 16KiB release gates; historic Build25 con
 test('production build and legacy submit remain explicitly fail closed',()=>{
  marker(controller,'BUILD25_BLOCKED: Direct production CLI not enabled');
  marker(helper,'DIRECT_SUBMIT_DISABLED: use the verified release controller');
- assert.ok(!wf.includes('workflow_dispatch:'));
- assert.ok(!wf.includes('audit/build25-deep-offline-convergence-20261009'));
- marker(wf,'      - audit/build25-native-ci-explicit-trigger-20261009');
+ assert.ok(!fs.existsSync(retiredWorkflow));
 });
 test('production Android identity and API remain unchanged',()=>{
  marker(app,"'1.0.0-m17-sdk58-play3'");

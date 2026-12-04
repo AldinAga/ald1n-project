@@ -1,8 +1,5 @@
 name: Warranty expiry Laravel backend current-main QA (NO DEPLOY)
 on:
-  push:
-    branches:
-      - release/warranty-expiry-backend-current-main-20261021
   pull_request:
     paths:
       - 'apps/cms/current/**'

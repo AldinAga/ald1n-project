@@ -1,8 +1,5 @@
 name: Mobile LG04 Wave5 orders current-main QA (NO RELEASE)
 on:
-  push:
-    branches:
-      - feature/lg04-wave5-mobile-orders-main-20261021
   pull_request:
     paths:
       - 'apps/mobile/current/src/app/(app)/admin/orders/index.tsx'

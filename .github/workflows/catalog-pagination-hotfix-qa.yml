@@ -2,7 +2,6 @@ name: Ald1n catalog pagination hotfix source QA
 on:
   push:
     branches:
-      - fix/catalog-infinite-scroll-20261016
       - main
     paths:
       - 'apps/mobile/current/src/app/(app)/(tabs)/catalog.tsx'
