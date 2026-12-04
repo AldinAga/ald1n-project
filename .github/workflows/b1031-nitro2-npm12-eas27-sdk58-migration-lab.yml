@@ -9,9 +9,6 @@ on:
       - 'apps/mobile/current/app.config.js'
       - 'apps/mobile/current/scripts/validate-project.mjs'
       - 'apps/mobile/current/scripts/release25/m17-nitro-google-signin-sdk58.test.mjs'
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
