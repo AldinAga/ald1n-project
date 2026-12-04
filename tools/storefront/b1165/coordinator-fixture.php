@@ -974,7 +974,9 @@ check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('OVERLAY
     &&lastRaw($o,'B1165_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$tree()==='PRE','STATUS_FALSE_IS_NOT_WAITED_FOR_AND_STILL_ROLLS_BACK:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1165_FINAL'),$failuresOf($o)]));
 $reset();
 // 22c. A restart that never ends inside the bound (every probe request of the acceptance resets OPcache again, 1 + restartRetries of them): the coordinator gives up after restartRetries waits, the run fails and rolls back.
-[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['opcacheReset:'.(1+$restartFixture['restartRetries'])]],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');
+// One probe sends one token-gated request per partition (at most 40 targets each, as probeOnce splits them): the first request of every probe up to the last one resets OPcache, no count is left for the rollback.
+$probeParts=count(array_chunk($plan,max(1,(int)ceil(count($plan)/max(1,(int)ceil(count($plan)/40))))));
+[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['opcacheReset:'.($probeParts*$restartFixture['restartRetries']+1)]],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');
 check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode(B1165OverlayProbe::RESTARTING)&&count($waits)===$restartFixture['restartRetries']&&count($res)>=1&&$res[0]['opcacheRunning']===false&&$res[0]['reprobes']===$restartFixture['restartRetries']
     &&lastRaw($o,'B1165_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$tree()==='PRE','A_RESTART_BEYOND_THE_BOUND_FAILS_AND_ROLLS_BACK:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1165_FINAL'),count($waits),$res]));
 $reset();
