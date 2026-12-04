@@ -19,7 +19,7 @@ final class AuthRecoveryController extends Controller
     public function forgot(Request $request, PasswordResetService $passwords): JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email:rfc', 'max:190'],
+            'email' => ['bail', 'required', 'string', 'max:190', 'email:rfc'],
         ]);
 
         try {
