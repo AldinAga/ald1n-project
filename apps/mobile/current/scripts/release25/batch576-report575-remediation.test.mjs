@@ -10,8 +10,17 @@ const retiredWorkflow = path.join(repo, '.github/workflows/ald1n-native-528.yml'
 const pointer = fs.readFileSync(path.join(repo, 'docs/operations/000-LATEST.md'), 'utf8');
 const signatureTest = path.join(dir, 'verify-signature.test.mjs');
 
-test('P1: real signature crypto regression suite is present', () => {
+test('P1: real signature crypto regressions run in CI after JDK17 with the signing tools checked', () => {
   assert.ok(fs.statSync(signatureTest).isFile());
+  // Moved from the retired workflow: the release25 glob (includes verify-signature) now runs in mobile-source-qa.
+  const pkg = JSON.parse(fs.readFileSync(path.join(repo, 'apps/mobile/current/package.json'), 'utf8'));
+  assert.equal(pkg.scripts['test:release25'], 'node --test scripts/release25/*.test.mjs');
+  const qa = fs.readFileSync(path.join(repo, '.github/workflows/mobile-source-qa.yml'), 'utf8');
+  const jdk = qa.indexOf('actions/setup-java@');
+  const tools = qa.indexOf('for tool in jar keytool jarsigner zip unzip; do');
+  const run = qa.indexOf('npm run test:release25');
+  assert.ok(jdk >= 0 && tools > jdk && run > tools, 'JDK -> tool check -> release25 suite order');
+  assert.ok(qa.includes("java-version: '17'"));
 });
 
 test('P2: current B963/B962 operations index supersedes historical Build25 release authority', () => {
