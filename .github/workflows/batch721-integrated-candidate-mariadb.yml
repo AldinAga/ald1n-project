@@ -1,16 +1,5 @@
 name: Batch721 integrated candidate MariaDB QA
 on:
-  push:
-    branches:
-      - audit/b720-integrated-release-candidate-20261017
-    paths:
-      - .github/workflows/batch721-integrated-candidate-mariadb.yml
-      - apps/cms/**
-      - tools/**
-      - packages/**
-      - scripts/**
-      - '**/composer.json'
-      - '**/composer.lock'
   pull_request:
     branches:
       - main

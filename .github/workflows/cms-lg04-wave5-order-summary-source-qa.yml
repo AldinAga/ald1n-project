@@ -1,8 +1,5 @@
 name: CMS LG04 Wave5 order summary - source QA (NO RELEASE)
 on:
-  push:
-    branches:
-      - feature/lg04-wave5-order-summary-main-20261021
   pull_request:
     paths:
       - 'apps/cms/current/app/Services/OrderIndexService.php'

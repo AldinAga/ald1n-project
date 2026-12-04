@@ -103,7 +103,7 @@ final class PublicCheckoutController extends Controller
             'checkout_key'=>['required','string','size:48'],
             'merchant_policy_fingerprint'=>['required','regex:/^[a-f0-9]{64}$/D'],
             'shipping_full_name'=>['required','string','max:190'],
-            'email'=>['required','email:rfc','max:254'],
+            'email'=>['bail','required','string','max:254','email:rfc'],
             'shipping_phone'=>['required','string','min:6','max:40'],
             'shipping_address'=>['required','string','max:255'],
             'shipping_city'=>['required','string','max:120'],

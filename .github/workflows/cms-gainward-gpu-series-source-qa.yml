@@ -1,8 +1,5 @@
 name: CMS Gainward GPU series - source QA (NO RELEASE)
 on:
-  push:
-    branches:
-      - feat/cms-gainward-gpu-official-series-20261020
   pull_request:
     paths:
       - '.github/workflows/cms-gainward-gpu-series-source-qa.yml'

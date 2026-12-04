@@ -3,7 +3,6 @@ name: Android 16 KB ELF and RELRO verifier (no native build)
 on:
   push:
     branches:
-      - ops/cloudlinux-deploy-and-16kb-verifier-20261021
       - main
     paths:
       - apps/mobile/current/scripts/release25/elf64-archive-verifier.mjs

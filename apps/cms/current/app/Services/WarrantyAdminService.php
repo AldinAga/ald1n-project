@@ -81,13 +81,6 @@ final class WarrantyAdminService
         return $created;
     }
 
-    public function backfillCandidateCount(User $actor, int $limit = 500): int
-    {
-        return $this->backfillQuery($actor)
-            ->limit(max(1, min(500, $limit)))
-            ->count();
-    }
-
     /** @param array<string,mixed> $data @return array<string,mixed> */
     private function normalizeRuleData(array $data): array
     {

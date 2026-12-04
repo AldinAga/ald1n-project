@@ -20,7 +20,7 @@ final class ForgotPasswordRequest extends LocalAuthFormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email:rfc', 'max:190'],
+            'email' => ['bail', 'required', 'string', 'max:190', 'email:rfc'],
             'cf-turnstile-response' => ['nullable', 'string', 'max:4096'],
         ];
     }

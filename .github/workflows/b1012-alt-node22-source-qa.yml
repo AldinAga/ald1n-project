@@ -9,6 +9,9 @@ on:
       - '.github/workflows/b1012-alt-node22-source-qa.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   node22-source-contract:
     runs-on: ubuntu-latest

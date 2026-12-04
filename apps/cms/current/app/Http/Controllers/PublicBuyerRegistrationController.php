@@ -52,7 +52,7 @@ final class PublicBuyerRegistrationController extends Controller
         $data=$request->validate([
             'first_name'=>['required','string','min:2','max:100'],
             'last_name'=>['required','string','min:2','max:100'],
-            'email'=>['required','email:rfc','max:190'],
+            'email'=>['bail','required','string','max:190','email:rfc'],
             'address'=>['required','string','max:255'],
             'city'=>['required','string','max:120'],
             'phone'=>['required','string','max:40'],

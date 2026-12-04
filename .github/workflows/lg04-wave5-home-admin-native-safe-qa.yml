@@ -1,8 +1,5 @@
 name: LG04 Wave5 Home Admin native-safe source QA (NO BUILD)
 on:
-  push:
-    branches:
-      - feature/lg04-wave5-home-admin-shortcut-safe-20261021
   pull_request:
     paths:
       - 'apps/mobile/current/src/components/ui/operator-row.tsx'

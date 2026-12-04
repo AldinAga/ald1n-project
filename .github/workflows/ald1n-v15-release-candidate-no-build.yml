@@ -1,8 +1,5 @@
 name: Ald1n v1.5 native release candidate source QA (NO BUILD)
 on:
-  push:
-    branches:
-      - release/v1.5.0-android-native-candidate-20261021
   pull_request:
     paths:
       - 'apps/mobile/current/app.config.js'
