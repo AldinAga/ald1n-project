@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="{{ $seo['title'] }}">
 <meta name="twitter:description" content="{{ $seo['description'] }}">
 @if($seo['schema_json'])<script type="application/ld+json">{!! $seo['schema_json'] !!}</script>@endif
-<link rel="stylesheet" href="/assets/css/ald1n-public-gallery.css?v=202611106">
+<link rel="stylesheet" href="/assets/css/ald1n-public-gallery.css?v={{ @filemtime(public_path('assets/css/ald1n-public-gallery.css')) ?: config('app.version') }}">
 @endpush
 @section('content')
 @php($sortValue = in_array(request('sort'), array_keys(\App\Support\PublicCatalogPresentation::SORT_LABELS), true) ? request('sort') : 'newest')
