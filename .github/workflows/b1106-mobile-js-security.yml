@@ -39,8 +39,15 @@ jobs:
           const old=JSON.parse(show(lockPath)),oldPkg=JSON.parse(show(pkgPath)),bytes=fs.readFileSync(lockPath),now=JSON.parse(bytes),nowPkg=JSON.parse(fs.readFileSync(pkgPath));
           const num=v=>v.split('-')[0].split('.').map(Number),major=v=>num(v)[0];
           const cmp=(a,b)=>{const x=num(a),y=num(b);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;};
-          // Reviewed security floors (the six advisories of B1106). A lock may move up within the major, never below.
-          const floors={'node_modules/brace-expansion':'5.0.12','node_modules/node-forge':'1.4.3','node_modules/shell-quote':'1.12.0','node_modules/zod':'4.6.7'};
+          // Reviewed security floors. A lock may move up within the major, never below.
+          const floors={
+            'node_modules/brace-expansion':'5.0.12',
+            'node_modules/cross-spawn':'7.1.0',
+            'node_modules/node-forge':'1.4.3',
+            'node_modules/shell-quote':'1.12.0',
+            'node_modules/ws':'7.5.14',
+            'node_modules/zod':'4.6.7'
+          };
           const xmldomFloor={0.8:'0.8.15',0.9:'0.9.12'};
           assert(cmp('1.4.3','1.4.2')>0&&cmp('4.6.7','4.6.7')===0&&cmp('0.9.12','0.9.9')>0&&major('5.0.12')===5);
           // 1. Lock and package.json agree (npm ci proves it again after this step).
@@ -50,6 +57,13 @@ jobs:
           // 2. Security floors hold.
           for(const [k,v] of Object.entries(floors)){const n=now.packages[k];assert(n,'missing '+k);assert(cmp(n.version,v)>=0&&major(n.version)===major(v),k+' below reviewed floor '+v+': '+n.version);}
           for(const [k,n] of Object.entries(now.packages))if(k.endsWith('node_modules/@xmldom/xmldom')){const f=xmldomFloor[n.version.split('.').slice(0,2).join('.')];assert(f&&cmp(n.version,f)>=0,k+' not on a reviewed xmldom line: '+n.version);}
+          const transitiveFloors={'cross-spawn':{6:'6.0.7',7:'7.1.0'},ws:{5:'5.2.8',6:'6.2.7',7:'7.5.14',8:'8.23.0'}};
+          for(const [k,n] of Object.entries(now.packages)){
+            const name=k.split('node_modules/').at(-1);
+            if(!Object.hasOwn(transitiveFloors,name))continue;
+            const floor=transitiveFloors[name][major(n.version)];
+            assert(floor&&cmp(n.version,floor)>=0,k+' not on a reviewed '+name+' line: '+n.version);
+          }
           // 3. Declared dependency changes versus the PR base.
           const {dependencies:od,...oldRest}=oldPkg,{dependencies:nd,...nowRest}=nowPkg;
           assert.deepEqual(nowRest,oldRest,'package.json changed outside dependencies');
@@ -120,12 +134,14 @@ jobs:
           const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),dir=process.argv[2];
           const a=JSON.parse(fs.readFileSync(path.join(dir,'audit.json'))),v=a.metadata.vulnerabilities;
           assert.equal(v.critical,0);assert(v.total<=21);assert(v.high<=6);
+          assert(!a.vulnerabilities['cross-spawn'],'cross-spawn advisory remains');
+          assert(!a.vulnerabilities.ws,'ws advisory remains');
           const log=fs.readFileSync(path.join(dir,'release25.log'),'utf8');
           // Floor of 309 (the reviewed count): the suite may grow, never shrink, and every test must pass.
           const n=k=>Number((log.match(new RegExp('^# '+k+' (\\d+)$','m'))||[])[1]);
           assert(n('tests')>=309,'release25 test count fell below 309: '+n('tests'));assert.equal(n('pass'),n('tests'));
           for(const line of ['# fail 0','# cancelled 0','# skipped 0'])assert(log.split('\n').includes(line),line);
-          fs.writeFileSync(path.join(dir,'scope.json'),JSON.stringify({status:'BOUNDED_COMPATIBILITY_PASS',remainingAffectedPackages:v,releaseApproved:false,scope:'Six reviewed JS security updates; remaining advisories require separate resolution. No native build or OTA.'},null,2)+'\n');
+          fs.writeFileSync(path.join(dir,'scope.json'),JSON.stringify({status:'BOUNDED_COMPATIBILITY_PASS',remainingAffectedPackages:v,releaseApproved:false,scope:'Reviewed JS security updates; remaining advisories require separate resolution. No native build or OTA.'},null,2)+'\n');
           console.log('B1106_JS_COMPATIBILITY_PASS_NOT_RELEASE_APPROVAL '+JSON.stringify(v));
           NODE
       - name: Preserve actual compatibility and unresolved audit evidence
