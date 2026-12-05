@@ -156,7 +156,7 @@ final class B1165InstallCoordinator
     // ===== B1165_PAYLOAD (end) =====
     public const GUARDS=B1165Payload::GUARDS;
     public const ADMIN_CSS_PATHS=B1165Payload::ADMIN_CSS_PATHS;
-    public const STOREFRONT_APPROVED_SOURCE='993e38fa73d9fcccb574c40afaa5217db65c5fed';
+    public const STOREFRONT_APPROVED_SOURCE='33375c573c93f9f930bf555d13b55de36aaba55e';
     /** The B1154 stylesheet that this payload does not touch: still served with its B1154 payload bytes. */
     public const TOKENS_CSS_PATH='/assets/css/ald1n-tokens.css';
     public const TOKENS_CSS_SHA256='9fc9e850adee6325bce7edc75a4e70fe9d01a7076cfecdac80614147ad2c9701';
@@ -378,6 +378,7 @@ final class B1165InstallCoordinator
     private string $cssVersion;
     private string $oldCssVersion;
     private string $galleryVersion;
+    private string $oldGalleryVersion;
     public string $final='HOLD';
 
     public function __construct(private string $root,private string $home,array $package,private string $incoming,private string $mode='install',private bool $ignoreSchedule=false)
@@ -396,7 +397,33 @@ final class B1165InstallCoordinator
     private function load(array $package,string $incoming):void
     {
         $this->plan=self::plan($package,$incoming);$this->b1146=self::b1146Plan($package);$this->b1147=self::b1147Plan($package);$this->b1148=self::b1148Plan($package);$this->b1149=self::b1149Plan($package);$this->b1150=self::b1150Plan($package);$this->b1151=self::b1151Plan($package);$this->b1152=self::b1152Plan($package);$this->b1153=self::b1153Plan($package);$this->b1154=self::b1154Plan($package);$this->b1155=self::b1155Plan($package);$this->b1156=self::b1156Plan($package);$this->b1157=self::b1157Plan($package);$this->b1158=self::b1158Plan($package);$this->b1160=self::b1160Plan($package);$this->b1161=self::b1161Plan($package);$this->b1163=self::b1163Plan($package);$this->b1164=self::b1164Plan($package);$this->markers=self::markers($package);
-        foreach(['cssVersion','oldCssVersion','galleryVersion'] as $k){$v=$package[$k]??null;if(!is_string($v)||!preg_match('/^[0-9]{1,12}$/D',$v))throw new RuntimeException('CSS_VERSION_SCOPE');$this->$k=$v;}
+        $package['oldGalleryVersion']=$package['oldGalleryVersion']??$package['galleryVersion']??null;
+        foreach(['cssVersion','oldCssVersion','galleryVersion','oldGalleryVersion'] as $k){
+            $v=$package[$k]??null;
+            if(!is_string($v)||(!preg_match('/^[0-9]{1,12}$/D',$v)&&!($v==='filemtime'&&in_array($k,['cssVersion','galleryVersion'],true)&&self::SOURCE_COMMIT===self::STOREFRONT_APPROVED_SOURCE)))
+                throw new RuntimeException('CSS_VERSION_SCOPE');
+            $this->$k=$v;
+        }
+    }
+
+    /** Accept one numeric version or the exact mtime expression of the approved storefront source. */
+    public static function sourceCssVersion(string $view,string $path,bool $allowMtime=false):string
+    {
+        $link=$path.'?v=';
+        if(substr_count($view,$link)!==1)throw new RuntimeException('PACKAGE_CSS_VERSION');
+        $expr=$link."{{ @filemtime(public_path('".ltrim($path,'/')."')) ?: config('app.version') }}\"";
+        if($allowMtime&&str_contains($view,'href="'.$expr))return 'filemtime';
+        if(preg_match('~'.preg_quote($link,'~').'([0-9]{1,12})[\'"]~',$view,$m)!==1)throw new RuntimeException('PACKAGE_CSS_VERSION');
+        return $m[1];
+    }
+
+    private static function cssVersionFromFile(string $file,string $version):string
+    {
+        if($version!=='filemtime')return $version;
+        clearstatcache(true,$file);
+        $mtime=!is_link($file)&&is_file($file)?@filemtime($file):false;
+        if($mtime===false||$mtime<1||strlen((string)$mtime)>12)throw new RuntimeException('CSS_VERSION_MTIME_UNAVAILABLE');
+        return (string)$mtime;
     }
 
     /** A config/, composer.* (except composer.lock) or .env path: forbidden in the payload unless shippedConfig() holds. */
@@ -660,15 +687,12 @@ final class B1165InstallCoordinator
     }
 
     /**
-     * No Cloudflare change and no purge is needed: the views link the changed admin stylesheet and the new registration stylesheet as ?v=<file modification time>, a URL the edge has never
-     * seen (the new file did not exist, the changed one gets a new modification time, and the tool asks for both only with a random release marker, never under the URL the views link, so
-     * no stale copy or 404 can be cached under it). The stylesheets are written before the views that link them. The storefront stylesheet URL does not change.
-     * Cloudflare settings are not touched. After a rollback the old views link the old modification time again.
+     * The stylesheets are written before the views that link them. The full smokes check the storefront URLs in both states.
      */
     public function purgeStep(bool $rollback=false):string
     {
-        if($rollback)return '1_NO_CLOUDFLARE_PURGE_NEEDED_THE_RESTORED_VIEWS_LINK_THE_OLD_STYLESHEET_URLS_AND_THE_STOREFRONT_CSS_URL_DID_NOT_CHANGE';
-        return '1_NO_CLOUDFLARE_CHANGE_AND_NO_PURGE_NEEDED_(THE_VIEWS_LINK_THE_CHANGED_ADMIN_STYLESHEET_AND_THE_NEW_REGISTRATION_STYLESHEET_AS_?v=<FILE_MODIFICATION_TIME>_A_URL_THE_EDGE_HAS_NEVER_SEEN)_DO_NOT_CHANGE_ANY_CLOUDFLARE_SETTING_DURING_THE_INSTALLATION';
+        if($rollback)return '1_THE_RESTORED_VIEWS_LINK_THE_OLD_STYLESHEET_URLS';
+        return '1_DO_NOT_CHANGE_ANY_CLOUDFLARE_SETTING_DURING_THE_INSTALLATION';
     }
 
     private function open():void
@@ -1489,13 +1513,17 @@ final class B1165InstallCoordinator
             else $add($label,$r,'200_CSS',$okay&&$has,['cfCache'=>$r['cfCache'],'cssMarker'=>$has]);
         };
         // Keep the linked URL checks and separately verify the fresh CSS response against the payload.
-        $cssVersion=$installed?$this->cssVersion:$this->oldCssVersion;
+        $cssVersion=self::cssVersionFromFile($this->active().'/public'.self::CSS_PATH,$installed?$this->cssVersion:$this->oldCssVersion);
+        $galleryVersion=self::cssVersionFromFile($this->active().'/public'.self::GALLERY_CSS_PATH,$installed?$this->galleryVersion:$this->oldGalleryVersion);
+        $storefrontHref=self::CSS_PATH.'?v='.$cssVersion;
+        $galleryHref=self::GALLERY_CSS_PATH.'?v='.$galleryVersion;
         $publicCss=$installed?array_filter(B1165Payload::STOREFRONT_DIGESTS,static fn($p)=>str_starts_with($p,'public/assets/css/'),ARRAY_FILTER_USE_KEY):[];
         $css(self::CSS_PATH,[],$marker,self::CSS_PATH,$m['css'],$publicCss['public'.self::CSS_PATH]??null);
-        $css(self::CSS_PATH,['v'=>$cssVersion],null,self::CSS_PATH.'?v='.$cssVersion,$m['css']);
-        $css(self::CSS_PATH,['v'=>$cssVersion],null,self::CSS_PATH.'?v='.$cssVersion.' (view switch rules)','.shop-view-group');
+        $css(self::CSS_PATH,['v'=>$cssVersion],null,$storefrontHref,$m['css']);
+        $css(self::CSS_PATH,['v'=>$cssVersion],null,$storefrontHref.' (view switch rules)','.shop-view-group');
         $css(self::GALLERY_CSS_PATH,[],$marker,self::GALLERY_CSS_PATH,$m['gallery'],$publicCss['public'.self::GALLERY_CSS_PATH]??null);
-        $css(self::GALLERY_CSS_PATH,['v'=>$this->galleryVersion],null,self::GALLERY_CSS_PATH.'?v='.$this->galleryVersion,$m['gallery']);
+        $css(self::GALLERY_CSS_PATH,['v'=>$galleryVersion],null,$galleryHref,$m['gallery']);
+        $linkedCss=static fn(string $html):bool=>str_contains($html,'href="'.$storefrontHref.'"')&&str_contains($html,'href="'.$galleryHref.'"');
         unset($publicCss['public'.self::CSS_PATH],$publicCss['public'.self::GALLERY_CSS_PATH]);
         foreach($publicCss as $path=>$sha){
             $url=substr($path,strlen('public'));$r=$this->get($url,[],$marker);$f=self::assetFacts($r,$sha);
@@ -1537,7 +1565,8 @@ final class B1165InstallCoordinator
             $f=['cspShape'=>$shape($r),'originScripts'=>MediaWeb::scriptCount($r['body']),'edgeInjectedScripts'=>MediaWeb::edgeScriptCount($r['body']),'layoutMarker'=>str_contains($r['body'],$m['layout']),'galleryLink'=>str_contains($r['body'],$m['catalog']),'cacheControlPrivateNoStore'=>MediaWeb::privateNoStore($r['cache']),'jsonLd'=>CatalogWeb::jsonLdProblem($r['body'])??'PASS','varyCookie'=>$vary,'storageImageLinks'=>$storage,'mediaRouteLinks'=>$links,
                 'perPageControl'=>str_contains($r['body'],self::PER_PAGE_MARKER),'viewSwitch'=>str_contains($r['body'],self::VIEW_SWITCH_MARKER),'headerLogoHeight'=>self::headerLogoHeight($r['body'])];
             // The per-page form and the grid/list switch are B1153 features, live in BOTH states of this rollout (a page that shows no product has neither, which is why the fixture has products).
-            $pass=$ok($r,200)&&$f['cspShape']&&$f['layoutMarker']&&$f['galleryLink']&&$f['cacheControlPrivateNoStore']&&$f['jsonLd']==='PASS'&&$f['perPageControl']===true&&$f['viewSwitch']===true;
+            $f['stylesheetVersionsMatch']=$linkedCss($r['body']);
+            $pass=$ok($r,200)&&$f['cspShape']&&$f['layoutMarker']&&$f['galleryLink']&&$f['stylesheetVersionsMatch']&&$f['cacheControlPrivateNoStore']&&$f['jsonLd']==='PASS'&&$f['perPageControl']===true&&$f['viewSwitch']===true;
             // The storefront header logo (a data-dependent fact: only when a logo is set): its img carries a numeric height attribute, within the 24..80 px range of the setting.
             if($f['headerLogoHeight']==='NO_LOGO_IMG')$rows[]=['check'=>'SHOP_HEADER_LOGO_HEIGHT','result'=>'INFO_NO_HEADER_LOGO_IMG_ON_THE_CATALOG_PAGE_NOT_CHECKED_(THE_HEADER_SHOWS_A_LOGO_ONLY_WHEN_ONE_IS_SET)'];
             else{$hl=$f['headerLogoHeight']!=='NO_HEIGHT_ATTRIBUTE'&&$f['headerLogoHeight']>=24&&$f['headerLogoHeight']<=80;$rows[]=['check'=>'SHOP_HEADER_LOGO_HEIGHT','expected'=>'IMG_WITH_A_HEIGHT_ATTRIBUTE_24_TO_80','result'=>$hl?'PASS':'FAIL','heightAttribute'=>$f['headerLogoHeight']];if(!$hl)$failed[]='SHOP_HEADER_LOGO_HEIGHT';}
@@ -1585,7 +1614,8 @@ final class B1165InstallCoordinator
             else{$rows[]=['check'=>'FOREIGN_REFERER_REDIRECT','expected'=>'302_LOCATION_EXACTLY_THE_PINNED_ORIGIN_PLUS_/katalog','observed'=>$x['status'],'locationKind'=>$x['locationKind'],'result'=>$x['ok']?'PASS':'FAIL'];if(!$x['ok'])$failed[]='FOREIGN_REFERER_REDIRECT';}
             $r=$this->get('/porucivanje',[],$marker);$add('/porucivanje',$r,'302_OR_404',!$r['transport']&&in_array($r['status'],[302,404],true));
             if($product!==null){$r=$this->get($product,[],$marker);$f=['cspShape'=>$shape($r),'layoutMarker'=>str_contains($r['body'],$m['layout']),'galleryLink'=>str_contains($r['body'],$m['catalog']),'cacheControlPrivateNoStore'=>MediaWeb::privateNoStore($r['cache']),'storageImageLinks'=>MediaWeb::storageImageCount($r['body']),'mediaRouteLinks'=>MediaWeb::mediaLinkCount($r['body'])];
-                $add('PRODUCT_PAGE_FIRST_CATALOG_LINK',$r,'200_CSP_LAYOUT_PRIVATE_NO_STORE_GALLERY',$ok($r,200)&&$f['cspShape']&&$f['layoutMarker']&&$f['galleryLink']&&$f['cacheControlPrivateNoStore'],$f,true);
+                $f['stylesheetVersionsMatch']=$linkedCss($r['body']);
+                $add('PRODUCT_PAGE_FIRST_CATALOG_LINK',$r,'200_CSP_LAYOUT_PRIVATE_NO_STORE_GALLERY',$ok($r,200)&&$f['cspShape']&&$f['layoutMarker']&&$f['galleryLink']&&$f['stylesheetVersionsMatch']&&$f['cacheControlPrivateNoStore'],$f,true);
                 if($publicImage===null)$publicImage=MediaWeb::publicImagePath($r['body']);}
             else $rows[]=['check'=>'PRODUCT_PAGE_FIRST_CATALOG_LINK','result'=>'INFO_NO_PRODUCT_LINK_ON_THE_CATALOG_PAGE_NOT_CHECKED'];
         }else foreach(self::SHOP as $p){$r=$this->get($p,[],$marker);$add($p,$r,'404_SHOP_OFF',$ok($r,404),[],$p!=='/porucivanje');}
@@ -1641,7 +1671,10 @@ final class B1165InstallCoordinator
         // A failed check is judged against the shop state of the whole batch: if the owner changed it meanwhile, nothing is proven.
         $shopAfter=null;if($failed!==[]){try{$shopAfter=$this->shop();}catch(Throwable $e){$shopAfter=['unreadable'=>self::code($e)];}}
         $this->emit('PUBLIC_HTTP_SMOKES',['state'=>$state,'shop'=>$shop,'shopAfterFailure'=>$shopAfter,'rows'=>$rows,'failed'=>$failed,'inconclusive'=>$inconclusive,'rateLimited'=>$limited,'rateLimitWaitedSeconds'=>$this->limitBatch['waited'],'batch'=>$retried?2:1,'noindexPolicy'=>'OWNER_POLICY_NO_INDEXING_X_ROBOTS_TAG_NOINDEX_REQUIRED_ON_PUBLIC_SHOP_AND_LEGAL_PAGES_SENT_BY_THE_SERVER_WIDE_PUBLIC_HTACCESS','noindexMissing'=>$noindexMissing,'notices'=>$notices,'varyUnverified'=>$unverifiedVary,'requestsWrite'=>'NONE_GET_AND_HEAD_ONLY','login'=>'NEVER_LOGGED_IN','logo'=>'DATA_DEPENDENT_INFO_WHEN_NO_LINK','productImages'=>'DATA_DEPENDENT_INFO_WHEN_THE_CATALOG_SHOWS_NONE']);
-        if($inconclusive!==[])$this->state['cssEdgeStale']=true;
+        if(array_diff($inconclusive,['SITE_ASSET_LOGO'])!==[]){
+            $this->state['cssEdgeStale']=true;
+            $this->state['cssEdgeStaleVersions']=[$cssVersion,$galleryVersion];
+        }
         if($failed!==[]&&$shopAfter!==$shop)throw new RuntimeException('SHOP_STATE_CHANGED_DURING_ACCEPTANCE_STOREFRONT_NOT_VERIFIED');
         if($failed!==[])throw new RuntimeException($installed?'INSTALLED_SMOKE_FAILED':'OLD_STATE_SMOKE_FAILED');
         if($noindexMissing!==[])throw new RuntimeException('NOINDEX_POLICY_HEADER_MISSING_ON_PUBLIC_PAGES');
@@ -2422,7 +2455,10 @@ final class B1165InstallCoordinator
 
     private function cssNotice():void
     {
-        if(($this->state['cssEdgeStale']??false)===true)echo 'OWNER_NOTICE_CSS=CLOUDFLARE_SERVED_AN_EDGE_CACHED_CSS_COPY_DURING_THE_SMOKES_PURGE_EXACTLY_https://cms.ald1n.com'.self::CSS_PATH.'?v='.$this->cssVersion.'_AND_'.self::GALLERY_CSS_PATH.'?v='.$this->galleryVersion.'_AND_THE_BARE_URLS'.PHP_EOL;
+        if(($this->state['cssEdgeStale']??false)===true){
+            [$cssVersion,$galleryVersion]=$this->state['cssEdgeStaleVersions']??[$this->oldCssVersion,$this->oldGalleryVersion];
+            echo 'OWNER_NOTICE_CSS=CLOUDFLARE_SERVED_AN_EDGE_CACHED_CSS_COPY_DURING_THE_SMOKES_PURGE_EXACTLY_https://cms.ald1n.com'.self::CSS_PATH.'?v='.$cssVersion.'_AND_'.self::GALLERY_CSS_PATH.'?v='.$galleryVersion.'_AND_THE_BARE_URLS'.PHP_EOL;
+        }
         if(($this->state['assetsEdgeStale']??false)===true)echo 'OWNER_NOTICE_SITE_ASSETS=CLOUDFLARE_SERVED_AN_EDGE_CACHED_COPY_OF_THE_LOGO_WITHOUT_THE_NEW_HEADERS_PURGE_https://cms.ald1n.com/site-assets/*'.PHP_EOL;
     }
 

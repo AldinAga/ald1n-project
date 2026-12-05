@@ -76,4 +76,26 @@ $cfgSteps=array_values(array_filter(B1165Payload::STEPS,static fn($st)=>B1165Ins
 $ok($cfgSteps===[['config/database.php','modified','B','M'],['config/release.php','modified','B','M']],'PAYLOAD_CONFIG_STEPS_ARE_THE_TWO_IN_GROUP_B:'.json_encode($cfgSteps));
 $ok(array_intersect_key(B1165Payload::DIGESTS,$sc)===$sc,'PAYLOAD_DIGESTS_HOLD_THE_PINNED_PRE_AND_POST');
 $ok(B1165InstallCoordinator::DIGESTS===B1165Payload::DIGESTS&&B1165InstallCoordinator::STEPS===B1165Payload::STEPS,'COORDINATOR_READS_THE_PAYLOAD');
+
+// 6. The packer accepts the exact mtime link, and the smoke resolves it to a numeric version from the active file.
+$cssPath=B1165InstallCoordinator::CSS_PATH;
+$staticLink='<link rel="stylesheet" href="{{ \''.$cssPath.'?v=202611141\' }}">';
+$mtimeLink='<link rel="stylesheet" href="'.$cssPath.'?v={{ @filemtime(public_path(\''.ltrim($cssPath,'/').'\')) ?: config(\'app.version\') }}">';
+$ok(method_exists(B1165InstallCoordinator::class,'sourceCssVersion'),'PR332_CSS_VERSION_CONTRACT_MISSING');
+$ok(B1165InstallCoordinator::sourceCssVersion($staticLink,$cssPath)==='202611141','PREDECESSOR_CSS_VERSION_IS_STATIC');
+$ok(B1165InstallCoordinator::sourceCssVersion($mtimeLink,$cssPath,true)==='filemtime','APPROVED_CSS_VERSION_USES_FILE_MTIME');
+foreach([['',true],[$mtimeLink,false],[$mtimeLink.$staticLink,true],[str_replace('public_path','base_path',$mtimeLink),true],[str_replace('app.version','app.name',$mtimeLink),true]] as [$link,$allowMtime]){
+    try{B1165InstallCoordinator::sourceCssVersion($link,$cssPath,$allowMtime);$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
+    $ok($error==='PACKAGE_CSS_VERSION','UNSUPPORTED_CSS_LINK_IS_REFUSED');
+}
+$version=$rc->getMethod('cssVersionFromFile');
+$ok($version->invoke(null,__FILE__,'filemtime')===(string)filemtime(__FILE__),'CSS_SMOKE_VERSION_USES_ACTIVE_MTIME');
+$ok($version->invoke(null,__FILE__.'.absent','202611141')==='202611141','CSS_ROLLBACK_VERSION_USES_PREDECESSOR_PIN');
+try{$version->invoke(null,__FILE__.'.absent','filemtime');$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
+$ok($error==='CSS_VERSION_MTIME_UNAVAILABLE','CSS_SMOKE_REFUSES_MISSING_MTIME');
+if(B1165Payload::STOREFRONT_DIGESTS!==[]){
+    $path=array_key_first(B1165Payload::STOREFRONT_DIGESTS);
+    try{B1165InstallCoordinator::verifyStorefrontPayload([$path=>'tampered']);$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
+    $ok($error==='PACKAGE_STOREFRONT_DIGEST_MISMATCH_'.$path,'APPROVED_STOREFRONT_STILL_REFUSES_TAMPERED_BYTES');
+}
 echo 'B1165_HARDENING_TESTS_RUN=',$n,PHP_EOL,'B1165_HARDENING_TESTS=PASS',PHP_EOL;
