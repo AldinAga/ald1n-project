@@ -45,7 +45,7 @@ jobs:
            'package.json':'61ea0c487d0f945b7bc87ffa409d509fc7632825',
            'eas.json':'962921a34d4f1dfc5d4cd8313030e218358d9da4',
            'app.config.js':'31b4e100f38686dfd8c9f3bb4bf0172949c19d28',
-           'package-lock.json':'daca55c216543744f9f9518b782f5804c16428f6'
+           'package-lock.json':'5ff9ae6b1de5b00dcbe0a0d07fe10dfc952a7563'
           };
           for(const [path,sha] of Object.entries(files)){
             const r=cp.spawnSync('git',['hash-object',path],{encoding:'utf8'});
