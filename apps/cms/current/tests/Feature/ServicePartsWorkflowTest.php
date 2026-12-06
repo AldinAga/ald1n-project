@@ -88,18 +88,70 @@ final class ServicePartsWorkflowTest extends TestCase
             'items' => [['service_part_id' => $part->id, 'ordered_quantity' => 3, 'unit_cost_rsd' => 700]],
         ])->assertRedirect()->assertSessionHas('status');
         $purchase = ServicePartPurchaseRequest::query()->sole();
+        $other = $this->user('parts-other', 'admin');
         $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/submit')->assertRedirect();
-        $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/order')->assertRedirect();
-        $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')->assertRedirect()->assertSessionHas('status');
+        $this->actingAs($other)->post('/admin/service-part-purchases/'.$purchase->id.'/order')->assertRedirect();
+        $this->actingAs($other)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')->assertRedirect()->assertSessionHas('status');
 
         self::assertSame('received', $purchase->fresh()->status);
         self::assertSame(5.0, (float) $part->fresh()->stock_quantity);
         self::assertSame(620.0, (float) $part->fresh()->average_cost_rsd);
         self::assertSame(1, ServicePartMovement::query()->where('movement_type', 'purchase_receipt')->count());
 
-        $this->actingAs($admin)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')->assertRedirect();
+        $this->actingAs($other)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')->assertRedirect();
         self::assertSame(5.0, (float) $part->fresh()->stock_quantity);
         self::assertSame(1, ServicePartMovement::query()->where('movement_type', 'purchase_receipt')->count());
+    }
+
+    public function test_creator_cannot_order_or_receive_own_purchase_request(): void
+    {
+        $creator = $this->user('parts-creator', 'admin');
+        $purchase = $this->purchaseBy($creator, 'submitted');
+
+        $this->actingAs($creator)->post('/admin/service-part-purchases/'.$purchase->id.'/order')
+            ->assertSessionHasErrors('purchase_request');
+        self::assertSame('submitted', $purchase->fresh()->status);
+
+        $purchase->forceFill(['status' => 'ordered'])->save();
+        $this->actingAs($creator)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')
+            ->assertSessionHasErrors('purchase_request');
+        self::assertSame('ordered', $purchase->fresh()->status);
+        self::assertSame(0, ServicePartMovement::query()->where('movement_type', 'purchase_receipt')->count());
+
+        $this->actingAs($creator)->get('/admin/service-part-purchases/'.$purchase->id)
+            ->assertOk()->assertDontSee('Primi sve stavke');
+        $this->actingAs($this->user('parts-receiver', 'admin'))->get('/admin/service-part-purchases/'.$purchase->id)
+            ->assertOk()->assertSee('Primi sve stavke');
+    }
+
+    public function test_superadmin_may_order_and_receive_own_purchase_request(): void
+    {
+        $super = $this->user('parts-super', 'superadmin');
+        $purchase = $this->purchaseBy($super, 'submitted');
+
+        $this->actingAs($super)->post('/admin/service-part-purchases/'.$purchase->id.'/order')->assertSessionHasNoErrors();
+        $this->actingAs($super)->post('/admin/service-part-purchases/'.$purchase->id.'/receive')->assertSessionHasNoErrors();
+        self::assertSame('received', $purchase->fresh()->status);
+    }
+
+    private function purchaseBy(User $creator, string $status): ServicePartPurchaseRequest
+    {
+        $supplier = ServicePartSupplier::query()->create([
+            'code' => 'DOB-'.$creator->id, 'name' => 'Dobavljač', 'lead_time_days' => 3,
+            'is_active' => true, 'created_by' => $creator->id, 'updated_by' => $creator->id,
+        ]);
+        $part = ServicePart::query()->create([
+            'sku' => 'SERV-C'.$creator->id, 'name' => 'Deo', 'unit' => 'kom', 'stock_quantity' => 1,
+            'reserved_quantity' => 0, 'minimum_quantity' => 0, 'average_cost_rsd' => 100,
+            'preferred_supplier_id' => $supplier->id, 'is_active' => true, 'created_by' => $creator->id, 'updated_by' => $creator->id,
+        ]);
+        $this->actingAs($creator)->post('/admin/service-part-purchases', [
+            'supplier_id' => $supplier->id,
+            'items' => [['service_part_id' => $part->id, 'ordered_quantity' => 1, 'unit_cost_rsd' => 100]],
+        ])->assertRedirect();
+        $purchase = ServicePartPurchaseRequest::query()->latest('id')->firstOrFail();
+        $purchase->forceFill(['status' => $status])->save();
+        return $purchase;
     }
 
     public function test_part_creation_records_opening_balance_and_manual_adjustment_is_idempotent(): void

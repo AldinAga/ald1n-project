@@ -186,6 +186,7 @@ final class MobilePushTokenRotationB912Test extends TestCase
     {
         $token = 'ExponentPushToken[b912-'.$user->id.'-'.$suffix.']';
         return $user->mobileDevices()->create([
+            'personal_access_token_id' => $user->createToken('Synthetic push fixture', ['*'], now()->addDays(30))->accessToken->id,
             'installation_id' => (string) Str::uuid(),
             'platform' => 'android', 'device_name' => 'Synthetic B912',
             'push_provider' => 'expo', 'push_token' => $token,

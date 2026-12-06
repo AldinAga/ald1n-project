@@ -50,7 +50,7 @@ jobs:
           const p=JSON.parse(fs.readFileSync('apps/mobile/current/package.json'));
           const e=JSON.parse(fs.readFileSync('apps/mobile/current/eas.json'));
           const c=fs.readFileSync('apps/mobile/current/app.config.js','utf8');
-          if (p.dependencies.expo!=='~58.1.0' || p.dependencies['react-native']!=='0.88.1' ||
+          if (p.dependencies.expo!=='~58.1.1' || p.dependencies['react-native']!=='0.88.1' ||
               p.dependencies.react!=='19.3.0' || p.devDependencies['@types/react']!=='~19.3.0' ||
               p.packageManager!=='npm@12.2.1' ||
               e.cli.version!=='27.11.0' || e.cli.appVersionSource!=='remote' ||
@@ -88,9 +88,9 @@ jobs:
           const p=JSON.parse(fs.readFileSync('package.json','utf8'));
           const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
           const bundles=require('./node_modules/expo/bundledNativeModules.json');
-          if(lock.lockfileVersion!==3 || p.dependencies.expo!=='~58.1.0' ||
+          if(lock.lockfileVersion!==3 || p.dependencies.expo!=='~58.1.1' ||
              lock.packages[''].dependencies.expo!==p.dependencies.expo ||
-             lock.packages['node_modules/expo'].version!=='58.1.0' ||
+             lock.packages['node_modules/expo'].version!=='58.1.1' ||
              lock.packages['node_modules/react-native'].version!=='0.88.1' ||
              lock.packages['node_modules/react'].version!=='19.3.0' ||
              p.devDependencies['@types/react']!=='~19.3.0')throw Error('HOLD_M17_SOURCE_LOCK_DRIFT');
@@ -151,7 +151,7 @@ jobs:
           echo 'M17_EAS_BUILD_SUBMIT_OTA_PLAY=NONE'
       - name: Archive tested source manifests and lock for review (NO AUTO COMMIT)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: m17-sdk58-candidate-manifests-${{ github.run_id }}
           path: |

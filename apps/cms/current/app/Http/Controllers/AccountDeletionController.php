@@ -42,7 +42,7 @@ final class AccountDeletionController extends Controller
     public function request(Request $request, TurnstileService $turnstile, UserDeletionService $deletions): RedirectResponse
     {
         $validator = Validator::make($request->all(), [
-            'email' => ['required', 'email:rfc', 'max:190'],
+            'email' => ['bail', 'required', 'string', 'max:190', 'email:rfc'],
             'cf-turnstile-response' => ['nullable', 'string', 'max:4096'],
         ], ['email.required' => 'Unesite e-mail adresu.', 'email.email' => 'Unesite ispravnu e-mail adresu.']);
         if ($validator->fails()) {

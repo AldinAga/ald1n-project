@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 final class CustomerPortalController extends Controller
@@ -137,6 +138,11 @@ final class CustomerPortalController extends Controller
         try {
             $portal->invite($user, $request->user());
         } catch (Throwable $exception) {
+            // A refusal (403/404) is not a delivery problem; every other failure, a 422 for a retired account included, keeps the flash.
+            if ($exception instanceof HttpExceptionInterface && in_array($exception->getStatusCode(), [403, 404], true)) {
+                throw $exception;
+            }
+
             return back()->withErrors(['invitation' => 'Poziv nije poslat: '.$exception->getMessage()]);
         }
         return back()->with('status', 'Aktivacioni poziv je poslat na '.$user->email.'.');

@@ -270,6 +270,13 @@
                     </div>
                 </div>
 
+                @if(!$groupService->canManage(auth()->user(), $group))
+                    <div class="a1-alert" data-group-readonly>
+                        <div class="a1-alert__body">
+                            <p>Ova grupa nosi dozvole koje dodeljuje samo SuperAdministrator, pa je on i uređuje.</p>
+                        </div>
+                    </div>
+                @else
                 <details class="a1-acc">
                     <summary>
                         <span class="a1-g5-acc-title">
@@ -412,6 +419,7 @@
                         </div>
                     </div>
                 </details>
+                @endif
             </article>
         @empty
             <div class="a1-empty">

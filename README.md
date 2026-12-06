@@ -10,7 +10,7 @@ Monorepo (public repository on GitHub; never commit secrets) for the Ald1n busin
 | --- | --- |
 | Mobile app | `1.0.0` |
 | Mobile runtime | `1.0.0-m17-sdk58-play3` (no default runtime; config fails closed) |
-| Expo | SDK 58 (`expo ~58.1.0`) |
+| Expo | SDK 58 (`expo ~58.1.1`) |
 | React Native | 0.88.1 |
 | CMS | Laravel 13 / PHP 8.4 |
 | Public storefront | ON (live since 2026-11-10, SuperAdministrator switch in the CMS settings) |
@@ -117,7 +117,7 @@ apps/cms/current
 
 ### Mobile
 
-- Expo SDK 58 (`expo ~58.1.0`)
+- Expo SDK 58 (`expo ~58.1.1`)
 - React Native 0.88.1
 - TypeScript
 - Expo Router

@@ -134,7 +134,7 @@ jobs:
           const google=JSON.parse(fs.readFileSync('google-services.json','utf8'));
           const packages=(google.client||[]).map(x=>x.client_info?.android_client_info?.package_name);
           const okay=pkg.name==='ald1n-mobile' && pkg.version==='1.0.0' && pkg.packageManager==='npm@12.2.1' &&
-            pkg.dependencies?.expo==='~58.1.0' && pkg.dependencies?.['react-native']==='0.88.1' &&
+            pkg.dependencies?.expo==='~58.1.1' && pkg.dependencies?.['react-native']==='0.88.1' &&
             pkg.dependencies?.['react-native-nitro-google-signin']==='2.3.1' &&
             pkg.dependencies?.['react-native-nitro-modules']==='0.37.1' &&
             eas.cli?.version==='27.11.0' && eas.cli?.appVersionSource==='remote' &&
@@ -286,7 +286,7 @@ jobs:
 
       - name: Archive only sanitized dispatch intent and receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: b1141-m17-sdk58-aab-receipt-${{ github.run_id }}
           path: |

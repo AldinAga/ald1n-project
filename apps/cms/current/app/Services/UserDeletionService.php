@@ -405,6 +405,10 @@ final class UserDeletionService
             'updated_at' => now(),
         ]);
         $user->tokens()->delete();
+        // Restore credential prijavljuje telefon bez lozinke; ne sme da preživi blokadu.
+        if (Schema::hasTable('restore_credentials')) {
+            DB::table('restore_credentials')->where('user_id', $id)->delete();
+        }
     }
 
     public function cancelTokenIsValid(string $plain): bool

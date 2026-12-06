@@ -43,6 +43,8 @@ export type AdminTurnstileState = {
   secret_configured: boolean;
   secret_source: string;
   site_key_source: string;
+  // Izmene čuva samo SuperAdministrator; forma je za čitanje kad ovo nije true.
+  can_manage?: boolean;
 };
 
 export type AdminAppearanceSlide = {
@@ -87,12 +89,14 @@ export type AdminOrderEmailState = {
   stats: { pending: number; failed: number; sent_today: number };
   recent: AdminOrderEmailRow[];
   intervals: number[];
+  can_manage?: boolean;
 };
 
 export type AdminDocumentState = {
   settings: AdminSettingsMap;
   document_logo_url: string | null;
   upload_limits: AdminUploadLimits;
+  can_manage?: boolean;
 };
 
 export type AdminBankAccount = {
@@ -197,9 +201,9 @@ export const apiAdminSystemSettings = {
     removeLogo: () => apiRequest<Envelope<AdminDocumentState>>('admin/system-settings/documents/logo', { method: 'DELETE' }),
   },
   bankAccounts: {
-    state: () => apiRequest<Envelope<{ accounts: AdminBankAccount[] }>>('admin/system-settings/bank-accounts'),
-    create: (body: AdminBankAccountInput) => apiRequest<Envelope<{ accounts: AdminBankAccount[] }>>('admin/system-settings/bank-accounts', { method: 'POST', body: { ...body, is_active: boolValue(body.is_active) } }),
-    update: (id: number, body: AdminBankAccountInput) => apiRequest<Envelope<{ accounts: AdminBankAccount[] }>>(`admin/system-settings/bank-accounts/${id}`, { method: 'PATCH', body: { ...body, is_active: boolValue(body.is_active) } }),
-    remove: (id: number) => apiRequest<Envelope<{ accounts: AdminBankAccount[] }>>(`admin/system-settings/bank-accounts/${id}`, { method: 'DELETE' }),
+    state: () => apiRequest<Envelope<{ accounts: AdminBankAccount[]; can_manage?: boolean }>>('admin/system-settings/bank-accounts'),
+    create: (body: AdminBankAccountInput) => apiRequest<Envelope<{ accounts: AdminBankAccount[]; can_manage?: boolean }>>('admin/system-settings/bank-accounts', { method: 'POST', body: { ...body, is_active: boolValue(body.is_active) } }),
+    update: (id: number, body: AdminBankAccountInput) => apiRequest<Envelope<{ accounts: AdminBankAccount[]; can_manage?: boolean }>>(`admin/system-settings/bank-accounts/${id}`, { method: 'PATCH', body: { ...body, is_active: boolValue(body.is_active) } }),
+    remove: (id: number) => apiRequest<Envelope<{ accounts: AdminBankAccount[]; can_manage?: boolean }>>(`admin/system-settings/bank-accounts/${id}`, { method: 'DELETE' }),
   },
 };

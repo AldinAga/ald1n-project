@@ -53,7 +53,7 @@ function fixture(options = {}) {
     runInNewContext(compiled.outputText, {
       exports, require: load,
       process: { env: options.envAbsent ? {} : { EXPO_PUBLIC_API_URL: options.base ?? base } },
-      Headers, AbortController, URLSearchParams, Uint8Array, Error,
+      Headers, AbortController, URLSearchParams, Uint8Array, Error, __DEV__: Boolean(options.dev),
       setTimeout: (callback, ms) => { const timer = { callback, ms }; timers.add(timer); return timer; },
       clearTimeout: timer => timers.delete(timer),
       fetch: async (url, init) => {
@@ -123,7 +123,7 @@ test('relative admin PDF callers retain routes, bytes and sharing', async () => 
 });
 
 test('relative inputs and configuration normalization preserve existing destinations', async () => {
-  for (const options of [{}, { base: base + '/' }, { base: base + '///' }, { envAbsent: true, extra: base + '//' }, { base: 'http://local.example.invalid/api/v1' }, { base: 'https://custom.example.invalid' }, { base: 'https://custom.example.invalid/custom' }]) {
+  for (const options of [{}, { base: base + '/' }, { base: base + '///' }, { envAbsent: true, extra: base + '//' }, { base: 'http://local.example.invalid/api/v1', dev: true }, { base: 'https://custom.example.invalid' }, { base: 'https://custom.example.invalid/custom' }]) {
     for (const path of ['admin/orders/12.pdf', '/admin/orders/12.pdf']) {
       const h = fixture(options); await h.client.apiDownload(path);
       assert.equal(h.calls[0].url, h.client.API_URL + '/admin/orders/12.pdf');
@@ -140,11 +140,17 @@ test('host-only and custom bases retain rooted customer-path compatibility', asy
 });
 
 test('rooted customer paths normalize once with trailing slashes, Expo fallback and encoded query bytes', async () => {
-  for (const options of [{}, { base: base + '/' }, { base: base + '///' }, { envAbsent: true, extra: base + '//' }, { base: 'http://local.example.invalid/api/v1' }]) {
+  for (const options of [{}, { base: base + '/' }, { base: base + '///' }, { envAbsent: true, extra: base + '//' }, { base: 'http://local.example.invalid/api/v1', dev: true }]) {
     const h = fixture(options);
     await h.client.apiDownload('/api/v1/orders/12.pdf?q=a%20%26%2F%3F%C4%8D');
     assert.equal(h.calls[0].url, h.client.API_URL + '/orders/12.pdf?q=a%20%26%2F%3F%C4%8D');
   }
+});
+
+test('plain http API URL is refused outside development before any request', async () => {
+  const h = fixture({ base: 'http://local.example.invalid/api/v1' });
+  await assert.rejects(h.client.apiDownload('admin/orders/12.pdf'));
+  assert.equal(h.calls.length, 0);
 });
 
 test('real report query builders preserve encoded query bytes', async () => {

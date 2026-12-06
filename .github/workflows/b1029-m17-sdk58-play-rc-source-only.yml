@@ -9,6 +9,9 @@ on:
       - '.github/workflows/b1029-m17-sdk58-play-rc-source-only.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 

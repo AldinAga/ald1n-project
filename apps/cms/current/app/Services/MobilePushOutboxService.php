@@ -22,6 +22,7 @@ final class MobilePushOutboxService
             ->where('notifications_enabled', true)
             ->where('push_provider', 'expo')
             ->whereNotNull('push_token_hash')
+            ->withLiveAccessToken()
             ->orderBy('id')
             ->get(['id', 'push_token_hash']);
 

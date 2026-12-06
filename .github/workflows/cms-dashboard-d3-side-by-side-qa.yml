@@ -1,8 +1,5 @@
 name: CMS dashboard D3 paired analytics QA (NO DEPLOY)
 on:
-  push:
-    branches:
-      - feature/cms-dashboard-d3-side-by-side-trend-legend-20261021
   pull_request:
     paths:
       - 'apps/cms/current/resources/views/dashboard/index.blade.php'

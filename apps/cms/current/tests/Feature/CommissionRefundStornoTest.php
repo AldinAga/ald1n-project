@@ -707,7 +707,7 @@ final class CommissionRefundStornoTest extends TestCase
 
         $rates = app(ExchangeRateService::class);
         DB::transaction(function () use ($rates, $super, $commission, $count): void {
-            self::assertTrue($rates->saveManual(117.0, $super->id));
+            self::assertTrue($rates->saveManual(117.0, $super->id, true));
             $fresh = $commission->fresh();
             self::assertSame(['approved', '10.00'], [$fresh->status, $fresh->total_eur]);
             self::assertSame(0, $count());

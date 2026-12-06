@@ -85,6 +85,8 @@ final class ProductImageDerivativeService
         }
 
         $source = $this->sourceAbsolutePath($image);
+        $dimensions = ProductImageMetadataService::assertDimensions($source);
+        if (!class_exists(\Imagick::class)) ProductImageMetadataService::assertMemoryForDecode($source, $dimensions);
         $paths = self::relativePaths($image);
         $renditions = [
             'thumbnail' => [self::THUMBNAIL_MAX_EDGE, self::THUMBNAIL_QUALITY],

@@ -42,14 +42,14 @@ final class SystemAdministrationTest extends TestCase
 
     public function test_admin_can_set_manual_exchange_rate(): void
     {
-        $this->actingAs($this->admin())->post('/admin/settings/exchange-rate/manual', ['rate' => '117.2500'])->assertRedirect();
+        $this->actingAs($this->admin('superadmin'))->post('/admin/settings/exchange-rate/manual', ['rate' => '117.2500'])->assertRedirect();
         self::assertSame('117.250000', Setting::query()->where('setting_key', 'eur_rsd_rate')->value('setting_value'));
         self::assertTrue(ExchangeRateHistory::query()->where('mode', 'manual')->where('status', 'success')->exists());
     }
 
     public function test_admin_can_create_valid_bank_account(): void
     {
-        $this->actingAs($this->admin())->post('/admin/settings/bank-accounts', [
+        $this->actingAs($this->admin('superadmin'))->post('/admin/settings/bank-accounts', [
             'label' => 'Glavni račun',
             'recipient_name' => 'Ald1n',
             'recipient_address' => 'Novi Pazar',
@@ -73,7 +73,7 @@ final class SystemAdministrationTest extends TestCase
         config()->set('services.turnstile.secret_key', '');
         config()->set('services.turnstile.expected_hostname', 'env.example.com');
 
-        $this->actingAs($this->admin())->put('/admin/settings/turnstile', [
+        $this->actingAs($this->admin('superadmin'))->put('/admin/settings/turnstile', [
             'turnstile_enabled' => '1',
             'turnstile_site_key' => 'database-site-key',
             'turnstile_secret_key' => 'database-secret-key',
@@ -107,10 +107,11 @@ final class SystemAdministrationTest extends TestCase
             ->assertDontSee('env-site-key');
     }
 
-    private function admin(): User
+    /** Kurs, žiro račune i Turnstile menja samo SuperAdministrator; izgled sajta i dalje Administrator. */
+    private function admin(string $role = 'admin'): User
     {
         return User::query()->create([
-            'role_id' => Role::query()->where('slug', 'admin')->valueOrFail('id'),
+            'role_id' => Role::query()->where('slug', $role)->valueOrFail('id'),
             'username' => 'system-admin-test',
             'email' => 'system-admin@test.local',
             'password_hash' => Hash::make('Secret123!'),

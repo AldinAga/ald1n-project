@@ -43,7 +43,7 @@
         </div>
         <div class="a1-kpi">
             <p class="a1-kpi__label">Sistemske uloge</p>
-            <p class="a1-kpi__value">{{ $roles->count() }}</p>
+            <p class="a1-kpi__value">{{ $roleCount }}</p>
             <p class="a1-kpi__note">Fiksne uloge koje određuju osnovni nivo pristupa.</p>
         </div>
         <div class="a1-kpi">
@@ -132,6 +132,7 @@
                         <select class="a1-select" name="user_group_id">
                             <option value="">Bez grupe</option>
                             @foreach($groups as $group)
+                                @continue(!in_array($group->id, $assignableGroupIds, true))
                                 <option value="{{ $group->id }}" @selected((int) old('user_group_id') === (int) $group->id)>{{ $group->name }}</option>
                             @endforeach
                         </select>
@@ -167,7 +168,12 @@
                     ? \Illuminate\Support\Carbon::parse($user->last_login_at)->format('d.m.Y H:i')
                     : 'Nije evidentirano';
                 $fullAccessRole = in_array($roleSlug, ['admin', 'superadmin'], true);
-                $canManage = $roleSlug !== 'superadmin' || auth()->user()?->hasRole('superadmin');
+                $canManage = $userService->canManage(auth()->user(), $user);
+                // Own role and status are fixed for everyone except a SuperAdmin (AdminUserService::update enforces it).
+                $ownFixedAccess = (int) auth()->id() === (int) $user->id && !auth()->user()->hasRole('superadmin');
+                // Membership of a group the actor may not hand out is fixed both ways (AdminUserService::update enforces it).
+                $fixedMembership = $user->user_group_id !== null && !in_array((int) $user->user_group_id, $assignableGroupIds, true);
+                $lockAccess = $ownFixedAccess || $fixedMembership;
             @endphp
 
             <article class="a1-card a1-g5-user" data-access-user="{{ $user->id }}">
@@ -249,6 +255,15 @@
                                 <fieldset class="a1-fieldset">
                                     <legend class="a1-legend">Pristup i ovlašćenja</legend>
                                     <div class="a1-row">
+                                        @if($lockAccess)
+                                            <input type="hidden" name="role_id" value="{{ $user->role_id }}">
+                                            <input type="hidden" name="status" value="{{ $status }}">
+                                            <input type="hidden" name="user_group_id" value="{{ $user->user_group_id }}">
+                                            <div class="a1-field" data-access-readonly>
+                                                <span class="a1-label">Uloga, grupa i status</span>
+                                                <p class="a1-help">{{ $roleName }} · {{ $group?->name ?? 'Bez grupe' }} · {{ $statusLabel }}. {{ $ownFixedAccess ? 'Sopstvenu ulogu, grupu i status menja samo SuperAdministrator.' : 'Članstvo u ovoj grupi, ulogu i status menja samo SuperAdministrator.' }}</p>
+                                            </div>
+                                        @else
                                         <label class="a1-field">
                                             <span class="a1-label">Uloga</span>
                                             <select class="a1-select" name="role_id" required>
@@ -257,11 +272,14 @@
                                                 @endforeach
                                             </select>
                                         </label>
+                                        @endif
+                                        @unless($lockAccess)
                                         <label class="a1-field">
                                             <span class="a1-label">Grupa pristupa</span>
                                             <select class="a1-select" name="user_group_id">
                                                 <option value="">Bez grupe</option>
                                                 @foreach($groups as $availableGroup)
+                                                    @continue(!in_array($availableGroup->id, $assignableGroupIds, true) && (int) $user->user_group_id !== (int) $availableGroup->id)
                                                     <option value="{{ $availableGroup->id }}" @selected((int) $user->user_group_id === (int) $availableGroup->id)>{{ $availableGroup->name }}</option>
                                                 @endforeach
                                             </select>
@@ -274,6 +292,7 @@
                                                 @endforeach
                                             </select>
                                         </label>
+                                        @endunless
                                     </div>
                                 </fieldset>
                                 <fieldset class="a1-fieldset">
@@ -307,7 +326,7 @@
                 @else
                     <div class="a1-alert" data-superadmin-readonly>
                         <div class="a1-alert__body">
-                            <p>Nalog SuperAdministratora može da menja samo SuperAdministrator.</p>
+                            <p>{{ $roleSlug === 'superadmin' ? 'Nalog SuperAdministratora' : 'Nalog Administratora' }} može da menja samo SuperAdministrator.</p>
                         </div>
                     </div>
                 @endif

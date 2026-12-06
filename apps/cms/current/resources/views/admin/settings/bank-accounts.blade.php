@@ -10,7 +10,10 @@
         <p class="a1-lead">Računi za uplate putem bank transfera i buduće IPS QR porudžbine.</p>
     </div>
 </header>
+@php($canEdit = auth()->user()?->hasRole('superadmin') === true)
+@include('admin.settings.partials.owner-only-notice')
 <div class="a1-grid a1-grid--2">
+    @if($canEdit)
     <section class="a1-card" aria-labelledby="bank-add-title">
         <h2 class="a1-h2" id="bank-add-title">Dodaj račun</h2>
         <form method="post" action="{{ route('admin.settings.bank-accounts.store') }}" class="a1-form">
@@ -24,11 +27,13 @@
             <div><button class="a1-btn a1-btn--primary" type="submit">Dodaj račun</button></div>
         </form>
     </section>
+    @endif
     <section class="a1-card" aria-labelledby="bank-list-title">
         <h2 class="a1-h2" id="bank-list-title">Sačuvani računi</h2>
         <div class="a1-stack">
             @forelse($accounts as $account)
                 <article class="a1-set-asset">
+                    @unless($canEdit)<fieldset disabled style="border:0;margin:0;padding:0;min-width:0">@endunless
                     <form method="post" action="{{ route('admin.settings.bank-accounts.update', $account) }}" class="a1-form">
                         @csrf @method('put')
                         <label class="a1-field"><span class="a1-label">Naziv računa</span><input class="a1-input" name="label" value="{{ $account->label }}" required></label>
@@ -37,9 +42,10 @@
                         <label class="a1-field"><span class="a1-label">Broj računa</span><input class="a1-input" name="account_number" value="{{ $account->account_number_display }}" required></label>
                         <label class="a1-field"><span class="a1-label">Šifra plaćanja</span><input class="a1-input" name="payment_code" value="{{ $account->payment_code }}" required></label>
                         <label class="a1-check"><input class="a1-check__input" type="checkbox" name="is_active" value="1" @checked($account->is_active)><span class="a1-check__box" aria-hidden="true"></span><span>Aktivan račun</span></label>
-                        <div class="a1-set-actions"><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit">Sačuvaj</button><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" form="delete-account-{{ $account->id }}" data-confirm-message="Obrisati račun?">Obriši</button></div>
+                        @if($canEdit)<div class="a1-set-actions"><button class="a1-btn a1-btn--primary a1-btn--sm" type="submit">Sačuvaj</button><button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" form="delete-account-{{ $account->id }}" data-confirm-message="Obrisati račun?">Obriši</button></div>@endif
                     </form>
-                    <form id="delete-account-{{ $account->id }}" method="post" action="{{ route('admin.settings.bank-accounts.destroy', $account) }}">@csrf @method('delete')</form>
+                    @unless($canEdit)</fieldset>@endunless
+                    @if($canEdit)<form id="delete-account-{{ $account->id }}" method="post" action="{{ route('admin.settings.bank-accounts.destroy', $account) }}">@csrf @method('delete')</form>@endif
                 </article>
             @empty<div class="a1-empty"><p>Nema sačuvanih računa.</p></div>@endforelse
         </div>

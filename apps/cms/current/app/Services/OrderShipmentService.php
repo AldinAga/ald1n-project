@@ -8,6 +8,7 @@ use App\Models\CourierService;
 use App\Models\Order;
 use App\Models\OrderShipment;
 use App\Models\User;
+use App\Support\UploadExtension;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -286,15 +287,12 @@ final class OrderShipmentService
         if (!$proof->isValid()) throw ValidationException::withMessages(['shipment_proof' => 'Upload dokaza slanja nije uspeo.']);
         if ((int) $proof->getSize() > 10 * 1024 * 1024) throw ValidationException::withMessages(['shipment_proof' => 'Dokaz slanja ne sme biti veći od 10 MB.']);
 
-        $allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-        $mimeType = strtolower(trim((string) ($proof->getMimeType() ?: $proof->getClientMimeType())));
-        if ($mimeType === '' || !in_array($mimeType, $allowedMimeTypes, true)) {
+        // Ekstenzija i MIME dolaze iz sadržaja fajla, nikad iz imena ili tipa koji šalje klijent.
+        $extension = UploadExtension::fromContent($proof);
+        if ($extension === null) {
             throw ValidationException::withMessages(['shipment_proof' => 'Dokaz slanja mora biti validan PDF, JPG, PNG ili WebP fajl.']);
         }
-        $extension = strtolower((string) ($proof->extension() ?: $proof->getClientOriginalExtension() ?: 'bin'));
-        if (!in_array($extension, ['pdf', 'jpg', 'jpeg', 'png', 'webp'], true)) {
-            throw ValidationException::withMessages(['shipment_proof' => 'Dokaz slanja mora biti PDF, JPG, PNG ili WebP fajl.']);
-        }
+        $mimeType = strtolower((string) $proof->getMimeType());
 
         $directory = 'shipment-proofs/'.(int) $order->id.'/'.now()->format('Y/m');
         $path = $proof->storeAs($directory, Str::uuid()->toString().'.'.$extension, 'local');

@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\PortalSessionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -71,6 +72,7 @@ final class CreateSuperAdminCommand extends Command
             ]
         );
 
+        app(PortalSessionService::class)->unlinkDevices($user);
         $user->tokens()->delete();
         $this->info('SuperAdmin je spreman: '.$user->username.' <'.$user->email.'>');
         return self::SUCCESS;

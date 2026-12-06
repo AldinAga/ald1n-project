@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\PortalSessionService;
 use App\Services\UserLoginResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,7 @@ final class ResetUserPasswordCommand extends Command
                 'remember_token' => Str::random(60),
             ])->save();
 
+            app(PortalSessionService::class)->unlinkDevices($user);
             $user->tokens()->delete();
             DB::table('password_reset_tokens')->where('user_id', $user->id)->delete();
 

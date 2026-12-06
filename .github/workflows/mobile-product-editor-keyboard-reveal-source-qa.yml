@@ -1,8 +1,5 @@
 name: Mobile Product Editor Android keyboard reveal - source QA (NO RELEASE)
 on:
-  push:
-    branches:
-      - fix/mobile-product-editor-android-keyboard-reveal-20261020
   pull_request:
     paths:
       - '.github/workflows/mobile-product-editor-keyboard-reveal-source-qa.yml'

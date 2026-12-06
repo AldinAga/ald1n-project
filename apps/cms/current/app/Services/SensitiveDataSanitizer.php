@@ -9,7 +9,9 @@ final class SensitiveDataSanitizer
     /** @var list<string> */
     private const SENSITIVE_FRAGMENTS = [
         'password', 'passwd', 'secret', 'token', 'authorization', 'cookie', 'api_key', 'apikey',
-        'private_key', 'app_key', 'db_password', 'turnstile', 'remember_token',
+        'private_key', 'app_key', 'db_password', 'remember_token',
+        // Turnstile: ključevi i odgovor izazova ostaju sakriveni; uključeno/isključeno i hostname se beleže.
+        'site_key', 'turnstile-response', 'turnstile_response',
     ];
 
     public function sanitize(mixed $value): mixed

@@ -66,8 +66,8 @@ function assertRemoteImageUrl(url: string): void {
   } catch {
     throw new Error('URL originalne fotografije nije ispravan.');
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error('Originalna fotografija mora koristiti HTTP ili HTTPS adresu.');
+  if (parsed.protocol !== 'https:' && !(__DEV__ && parsed.protocol === 'http:')) {
+    throw new Error('Originalna fotografija mora koristiti HTTPS adresu.');
   }
 }
 

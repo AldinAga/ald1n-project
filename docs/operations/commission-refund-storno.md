@@ -58,15 +58,42 @@ Svaka promena upisuje audit (`commission.refund_storno_restored` po redu, `commi
 
 ## Šta nije okidač
 
-"Pošiljka vraćena" (`OrderShipmentService::markReturned`) ne pomera novac i ne menja proviziju. Void obične (pozitivne) uplate ne menja proviziju.
+"Pošiljka vraćena" (`OrderShipmentService::markReturned`) ne pomera novac i ne menja proviziju. Void obične (pozitivne) uplate ne menja neisplaćenu proviziju mimo pravila iznad; za isplaćenu vidi sledeći odeljak.
+
+## Poništena uplata i ponovo otvorena isporuka posle isplate
+
+Odluke vlasnika 01.12.2026 i 02.12.2026. Kod: `CommissionReversalService::syncLostCover`, test: `tests/Feature/CommissionVoidReopenLedgerTest.php`.
+
+Kad je provizija već isplaćena, a uplata se poništi ili se isporuka ponovo otvori, isplata ostaje i upisuje se predlog zaduženja (`kind = debit`, `status = proposed`, `source = payment_void` ili `order_reopen`). SuperAdmin ga potvrđuje ili odbija na listi provizija, isto kao predlog posle povrata robe. Neisplaćena provizija se i dalje sama vraća na čekanje.
+
+Osnova je vrednost porudžbine (`subtotal_rsd`), a ne plaćeni deo. Primer: račun 12.000 RSD, provizija 20,00 EUR, poništena uplata od 100 RSD daje predlog od 0,17 EUR.
+
+Princip: zbir svih zaduženja zavisi od činjenica (plaćeno, isporučeno, vraćeno) i nikad ne prelazi isplaćenu proviziju. Na neisporučenoj porudžbini zbir ne zavisi od toga da li je predlog potvrđen pre ili posle refundacije, uz izuzetak naveden u ograničenjima (potvrda pre nove uplate). Na isporučenoj porudžbini redosled još utiče; i to je u ograničenjima. Sopstveno stanje se sabira na jednom mestu: potvrđena zaduženja odavde, minus krediti `lost_cover_restore`, plus otvoreni predlozi.
+
+- **Porudžbina nije isporučena:** cilj = prvobitna provizija x nenaplaćeni deo računa, umanjeno za sve što je već stornirano ili zaduženo (refundacija, povrat robe, ručno). Računa se iznova na svakom događaju. Uplata cilj samo smanjuje: delimično ponovo uneta uplata smanjuje predlog, puna ga povlači, a predlog nikad ne dopunjuje.
+- **Porudžbina je isporučena:** provizija je dospela isporukom, pa je predlog samo signal. Poništena uplata dodaje pokriće koje je ta uplata nosila, nova uplata isto toliko skida. Korak je razlika kumulativnih ciljeva, pa tri poništene uplate od 4.000 daju 6,67 + 6,66 + 6,67, a 100 RSD vraćeno kao 50 + 50 ne ostavlja 0,01. Gornja granica je ista kao na neisporučenoj, pa se poništena uplata i refundacija ne broje dva puta.
+- **Potvrđena isporuka** povlači samo otvoren predlog, i kad isporuka sama evidentira naplatu pouzeća. Potvrđeno zaduženje ostaje.
+- **Predlog nastaje** na poništenoj uplati (najviše za deo te uplate) i na ponovnom otvaranju. Kad red odavde već postoji, refundacija, njeno poništenje i povrat robe dopunjuju ili smanjuju predlog do cilja. Uplata i isporuka nikad ne prave predlog.
+- **Odbijen predlog** se ne predlaže ponovo za iste činjenice: iznos koji je SuperAdmin odbio oduzima se od svake kasnije dopune. Nova poništena uplata ili novo otvaranje isporuke predlažu svoj deo. Predlog koji je povukao obračun (bez `decided_by`) nije odbijanje.
+- **Refundacija i povrat robe imaju prednost.** Ne vide otvorene predloge odavde, pa se njihova zaduženja računaju kao da predloga nema; predlog se posle toga svede na ostatak. Potvrđeno zaduženje odavde računaju kao već zaduženo, pa ga ne dupliraju.
+- **Potvrđeno zaduženje** se vraća samo kad se pokriće vrati: novom uplatom, naplatom pouzeća pri isporuci ili poništenjem refundacije. Neprebijeni deo se umanjuje (na 0 je `rejected`), a deo već prebijen iz isplate postaje kredit agentu (`source = lost_cover_restore`, audit `commission.lost_cover_debit_restored` i `commission.lost_cover_debit_returned`).
+- **Otkazana porudžbina** sa isplaćenom provizijom nosi jedno potvrđeno zaduženje za ceo iznos od otkazivanja. Refundacija na njoj (dozvoljena od 01.12.2026; uplata i dalje nije) ne piše drugo.
+
+Ograničenja. U prva dva slučaja zbir zavisi od redosleda; greška je uvek naniže i zbir nikad ne prelazi isplaćenu proviziju. Razliku SuperAdministrator nadoknađuje ručnim zaduženjem.
+
+- **Isporučena porudžbina, potvrda pre refundacije.** Refundacija posle potvrđenog zaduženja ne dodaje predlog, a poništena refundacija ne vraća predlog koji je refundacija potisnula. Primer: 6.000 + 6.000 plaćeno, isporučeno, provizija 20,00 EUR isplaćena, prva uplata poništena. Potvrda pa refundacija 3.000 daje 10,00 EUR; refundacija pa potvrda daje 15,00 EUR.
+- **Neisporučena porudžbina, potvrda pre nove uplate.** Uplata ne dopunjuje predlog. Primer: 6.000 + 6.000 plaćeno, provizija 20,00 EUR isplaćena, refundacija 3.000, prva uplata poništena. Potvrda pa uplata 3.000 daje 6,67 EUR; uplata pa potvrda daje 10,00 EUR. Predlog dopunjuju sledeća refundacija, poništenje refundacije ili povrat robe.
+- Potvrđeno zaduženje odavde i dalje zaustavlja automatski storno povrata robe (kao ručni storno bez artikla).
+- Predlog ne troši otvoren kredit agentu.
+- Izmena vrednosti porudžbine ne pokreće ponovni obračun do sledećeg događaja.
 
 ## Kredit agentu
 
-Kredit se računa u raspoloživ iznos za storno i za zaduženje pri otkazivanju. Nova refundacija ili otkazivanje prvo troše kredit (od najstarijeg, audit `commission.credit_consumed`), pa tek ostatak postaje zaduženje. Kredit se vidi u izveštaju (`credit_eur`) i kao otvorena obaveza pri brisanju korisnika. Povrat robe ne tretira kredit kao ručni storno.
+Kredit se računa u raspoloživ iznos za storno i za zaduženje pri otkazivanju. Krediti se vode po izvoru: kredit refundacije (`order_refund_void`, `order_refund_payment`) i kredit `lost_cover_restore` ne umanjuju jedan drugom iznos koji se vraća. Nova refundacija prvo troši kredit refundacije, a otkazivanje sve kredite (od najstarijeg, audit `commission.credit_consumed`), pa tek ostatak postaje zaduženje. Kredit se vidi u izveštaju (`credit_eur`) i kao otvorena obaveza pri brisanju korisnika. Povrat robe ne tretira kredit kao ručni storno.
 
 ## Ograničenja
 
 - Kredit agentu se ne isplaćuje automatski. `markPaidBulk` (CommissionWorkflowService, koji menja i PR 206) prebija samo zaduženja, pa kredit isplaćuje SuperAdmin ručno.
 - Postojeći prikaz na listi provizija (blade, koji menja i PR 206) kredit prikazuje kao "Storno -X EUR". Razlog počinje sa "Kredit agentu:". Oznaku treba dodati posle spajanja PR 206.
-- Povrat robe na isplaćenu proviziju i dalje pravi predlog zaduženja (`proposed`) koji SuperAdmin potvrđuje. Refundacija pravi potvrđeno zaduženje.
+- Povrat robe, poništena uplata i ponovo otvorena isporuka na isplaćenu proviziju prave predlog zaduženja (`proposed`) koji SuperAdmin potvrđuje. Refundacija pravi potvrđeno zaduženje.
 - Nema migracije.

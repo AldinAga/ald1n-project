@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\NotificationPreference;
+use App\Services\AccountSessionService;
 use App\Services\AuditLogger;
 use App\Services\PasswordChangeThrottle;
 use App\Services\PortalSessionService;
@@ -110,7 +111,7 @@ final class AccountController extends Controller
         return back()->with('status', 'Postavke obaveštenja su sačuvane.');
     }
 
-    public function password(Request $request, AuditLogger $audit, PortalSessionService $sessions, PasswordChangeThrottle $throttle): RedirectResponse
+    public function password(Request $request, AuditLogger $audit, PortalSessionService $sessions, PasswordChangeThrottle $throttle, AccountSessionService $accountSessions): RedirectResponse
     {
         $data = $request->validate([
             'current_password' => ['required', 'string', 'max:4096'],
@@ -135,7 +136,7 @@ final class AccountController extends Controller
             'password_changed_at' => now(),
             'remember_token' => Str::random(60),
         ])->save();
-        $user->tokens()->delete();
+        $accountSessions->revokeAllApiAccess($user);
         $revoked = $sessions->revokeOthers($request, $user, $user);
         $sessions->markLogout($request, $user);
         $request->session()->regenerate();

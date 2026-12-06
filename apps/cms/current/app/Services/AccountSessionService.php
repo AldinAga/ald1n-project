@@ -79,17 +79,23 @@ final class AccountSessionService
         ];
     }
 
+    /** Ends every phone sign-in of this account: devices and restore credentials (unlinkDevices), then the API tokens. */
+    public function revokeAllApiAccess(User $user): void
+    {
+        DB::transaction(function () use ($user): void {
+            $this->portalSessions->unlinkDevices($user);
+            $user->tokens()->delete();
+        }, 3);
+    }
+
     /** @return array{kind:string,id:int,reauthenticate:bool} */
     public function revoke(User $user, string $kind, int $sessionId, ?int $currentTokenId): array
     {
-        if ($kind === 'api') {
-            return $this->revokeApi($user, $sessionId, $currentTokenId);
-        }
-        if ($kind === 'web') {
-            return $this->revokeWeb($user, $sessionId);
-        }
-
-        throw ValidationException::withMessages(['kind' => ['Nepoznata vrsta prijave.']]);
+        return match ($kind) {
+            'api' => $this->revokeApi($user, $sessionId, $currentTokenId),
+            'web' => $this->revokeWeb($user, $sessionId),
+            default => throw ValidationException::withMessages(['kind' => ['Nepoznata vrsta prijave.']]),
+        };
     }
 
     /** @return array{kind:string,reauthenticate:bool,revoked_api_sessions:int,revoked_web_sessions:int} */
@@ -97,6 +103,7 @@ final class AccountSessionService
     {
         return DB::transaction(function () use ($user, $currentTokenId): array {
             $webCount = $this->portalSessions->revokeAll($user, $user);
+            $this->portalSessions->forgetRestoreCredentials($user);
             $apiCount = 0;
 
             if (Schema::hasTable('personal_access_tokens')) {
@@ -168,6 +175,8 @@ final class AccountSessionService
                         'updated_at' => now(),
                     ]);
             }
+            // Same transaction as the token: a restore credential must not outlive the phone sign-in it could renew.
+            $this->portalSessions->forgetRestoreCredentials($user);
             $token->delete();
         }, 3);
 

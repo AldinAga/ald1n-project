@@ -241,7 +241,7 @@ const prepare = {
 
 const DASH_DATA ='/?period=custom&date_from=2026-01-01&date_to=2026-01-31';
 // Planned rollout order. module = unit that later flips to strict.
-const PAGES = [
+const ALL_PAGES = [
   { module: 'shell', key: 'shell-plain', path: '/account', widths: SHELL_WIDTHS },
   { module: 'shell', key: 'shell-nav-dropdown', path: '/account', prepare: prepare.navDropdown, widths: SHELL_WIDTHS },
   { module: 'shell', key: 'shell-search-dialog', path: '/account', prepare: prepare.searchDialog, widths: SHELL_WIDTHS },
@@ -344,6 +344,25 @@ const PAGES = [
   // errors/minimal.blade.php hard-codes data-theme="dark": recorded as a finding, not an infra failure.
   { module: 'error', key: 'error-404', path: '/admin/ne-postoji-vizuelni-qa', status: 404, themeFixed: true },
 ].filter((p) => ONLY.length === 0 || ONLY.includes(p.key));
+
+// Sharding (CI speed): ADMIN_VISUAL_SHARD=i/n renders only the pages assigned to shard i of n. The split is deterministic
+// (greedy by width count, in table order), every page lands in exactly one shard, and each shard echoes the full page table
+// (allPages) so admin-visual-qa-report.cjs can prove that the shards together cover the whole matrix. Unset = 1/1 = everything.
+const [SHARD_INDEX, SHARD_COUNT] = (process.env.ADMIN_VISUAL_SHARD || '1/1').split('/').map(Number);
+if (!Number.isInteger(SHARD_INDEX) || !Number.isInteger(SHARD_COUNT) || SHARD_COUNT < 1 || SHARD_INDEX < 1 || SHARD_INDEX > SHARD_COUNT) {
+  console.error('HOLD: ADMIN_VISUAL_SHARD must look like 2/3 (index/count), got ' + process.env.ADMIN_VISUAL_SHARD);
+  process.exit(2);
+}
+const MENU_WEIGHT = 12; // shard 1 also runs the dropdown menu matrix and the confirm-dialog test
+const shardLoad = Array(SHARD_COUNT).fill(0);
+shardLoad[0] = SHARD_COUNT > 1 ? MENU_WEIGHT : 0;
+const pageShard = ALL_PAGES.map((p) => {
+  let k = 0;
+  for (let i = 1; i < SHARD_COUNT; i++) if (shardLoad[i] < shardLoad[k]) k = i;
+  shardLoad[k] += (p.widths || WIDTHS).length;
+  return k + 1;
+});
+const PAGES = ALL_PAGES.filter((_, i) => pageShard[i] === SHARD_INDEX);
 
 const infra = [];     // infrastructure failures: these fail the job
 const findings = [];  // recorded design violations: these never fail the baseline job
@@ -1168,16 +1187,20 @@ async function runMenuMatrix(browser, state) {
       }
       console.log(`done ${pg.module}/${pg.key} (${((Date.now() - started) / 60000).toFixed(1)} min)`);
     }
-    try { menuMatrix = await runMenuMatrix(browser, states.admin); } catch (e) { fail('MENU', e.message.split('\n')[0]); }
+    if (SHARD_INDEX === 1) {
+      try { menuMatrix = await runMenuMatrix(browser, states.admin); } catch (e) { fail('MENU', e.message.split('\n')[0]); }
+    }
     for (const c of [...Object.values(authCtx.admin), ...Object.values(authCtx.customer), ...Object.values(authCtx.administrator), ...Object.values(guestCtx)]) await c.close();
   }
   await browser.close();
   const out = {
     browser: browserName, generated_at_ci: new Date().toISOString(), rules: [...new Set([...AXE_RULES, ...ORDERS_AXE_RULES]), 'computed-contrast', 'unlabeled-control', 'orders-structure', 'inner-vertical-scroll', 'cell-line-count', 'row-height', 'action-cell-clipped', 'order-number-clipped', 'horizontal-overflow', 'console-error', 'failed-request'],
+    shard: { index: SHARD_INDEX, count: SHARD_COUNT },
     widths: WIDTHS, themes: THEMES, pages: PAGES.map((p) => ({ module: p.module, key: p.key, widths: p.widths || WIDTHS })),
+    allPages: ALL_PAGES.map((p) => p.key),
     infra_failures: infra, selfTests, menuMatrix, foldMetrics, softWarnings, pageHeights, cells, determinism, findings,
   };
-  fs.writeFileSync(path.join(artifactDir, `admin-visual-baseline-${browserName}.json`), JSON.stringify(out, null, 1));
-  console.log(`ADMIN_VISUAL ${browserName}: cells=${cells.length} findings=${findings.length} infra=${infra.length} minutes=${((Date.now() - started) / 60000).toFixed(1)}`);
+  fs.writeFileSync(path.join(artifactDir, `admin-visual-baseline-${browserName}${SHARD_COUNT > 1 ? `-${SHARD_INDEX}of${SHARD_COUNT}` : ''}.json`), JSON.stringify(out, null, 1));
+  console.log(`ADMIN_VISUAL ${browserName} shard ${SHARD_INDEX}/${SHARD_COUNT}: cells=${cells.length} findings=${findings.length} infra=${infra.length} minutes=${((Date.now() - started) / 60000).toFixed(1)}`);
   process.exit(infra.length ? 1 : 0);
 })().catch((e) => { console.error('FATAL ' + e.stack); process.exit(1); });

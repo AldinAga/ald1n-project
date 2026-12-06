@@ -108,7 +108,7 @@ jobs:
             false)
               # Reviewed lock (28.11.2026): Symfony http-foundation 8.2.0, http-kernel 8.1.13, mailer 8.1.12, mime 8.2.0, routing 8.1.12, serializer 8.1.13 + polyfill-deepclone (7 advisories closed). The baseline is the PR base, so this guard no longer freezes on an old main; the PR may change composer.lock only.
               test "$(git -C baseline rev-parse HEAD)" = "$B1125_EVENT_BASE"
-              echo '24591d62d0b669f1521fc435b5fb3cb3e9136d87882a61a552449f045a97ef5f  candidate/apps/cms/current/composer.lock' | sha256sum --check
+              echo 'aa29a0979a0e4f3d1859080fb4f44511e9c5c8385dcd7cbe4fcf60a5a1007414  candidate/apps/cms/current/composer.lock' | sha256sum --check
               git -C candidate diff --exit-code "$B1125_EVENT_BASE" HEAD -- apps/cms/current/app apps/cms/current/resources apps/cms/current/routes apps/cms/current/config apps/cms/current/database apps/cms/current/tests apps/cms/current/composer.json apps/mobile
               ;;
             *) exit 46 ;;

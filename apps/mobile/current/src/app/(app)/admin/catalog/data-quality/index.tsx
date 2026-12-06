@@ -16,13 +16,9 @@ import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { apiAdminDataQuality, type DataQualitySeverity, type DataQualityStatus } from '@/features/admin/data-quality-admin-api';
 import { openAdminDataQualityExport } from '@/features/admin/data-quality-admin-export';
 import { useAuth } from '@/features/auth/auth-provider';
-import { ApiError } from '@/lib/api/client';
+import { apiErrorMessage } from '@/lib/api/error-message';
 import { useAppTheme } from '@/theme/app-theme';
 
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.firstFieldError() ?? error.message;
-  return error instanceof Error ? error.message : 'Operacija nije uspela.';
-}
 function statusTone(status: DataQualityStatus): PillTone {
   if (status === 'healthy') return 'success';
   if (status === 'critical') return 'danger';
@@ -62,12 +58,12 @@ export default function AdminCatalogDataQualityScreen() {
     },
     onError: (error) => {
       setConfirmRepair(false);
-      feedback.notify({ tone: 'danger', title: 'Popravka nije uspela', message: errorMessage(error) });
+      feedback.notify({ tone: 'danger', title: 'Popravka nije uspela', message: apiErrorMessage(error, 'Operacija nije uspela.') });
     },
   });
   const exportMutation = useMutation({
     mutationFn: openAdminDataQualityExport,
-    onError: (error) => feedback.notify({ tone: 'danger', title: 'JSON izvoz nije uspeo', message: errorMessage(error) }),
+    onError: (error) => feedback.notify({ tone: 'danger', title: 'JSON izvoz nije uspeo', message: apiErrorMessage(error, 'Operacija nije uspela.') }),
   });
 
   if (!allowed) return <UnavailableState title="Data Quality Center nije dostupan" />;

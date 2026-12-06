@@ -32,7 +32,7 @@ final class ProductImageController extends Controller
         $this->authorizeProduct($product, $request);
         $validated = $request->validate([
             'images' => ['required', 'array', 'max:20'],
-            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:max_width=8000,max_height=8000'],
         ]);
         $count = $service->upload($product, $validated['images']);
         $message = 'Dodato slika: '.$count.'.';

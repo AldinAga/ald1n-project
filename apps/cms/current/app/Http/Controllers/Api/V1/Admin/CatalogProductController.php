@@ -414,11 +414,18 @@ final class CatalogProductController extends Controller
         $this->imageActor($request, $product);
         $validated = $request->validate([
             'images' => ['required', 'array', 'max:20'],
-            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'images.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:max_width=8000,max_height=8000'],
         ]);
 
+        // Hashes of the files as received, taken once: a retried transaction sees already stripped temporary files.
+        $receivedHashes = [];
+        foreach ($validated['images'] as $inputIndex => $upload) {
+            $uploadPath = $upload->getRealPath();
+            $receivedHashes[$inputIndex] = is_string($uploadPath) && is_file($uploadPath) ? (hash_file('sha256', $uploadPath) ?: null) : null;
+        }
+
         [$count, $beforeIds, $skippedDuplicates, $skippedInputIndexes] = \Illuminate\Support\Facades\DB::transaction(
-            function () use ($product, $images, $validated): array {
+            function () use ($product, $images, $validated, $receivedHashes): array {
                 Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
 
                 $beforeIds = ProductImage::query()
@@ -440,10 +447,7 @@ final class CatalogProductController extends Controller
                 $skippedDuplicates = 0;
                 $skippedInputIndexes = [];
                 foreach ($validated['images'] as $inputIndex => $file) {
-                    $source = $file->getRealPath();
-                    $hash = is_string($source) && is_file($source)
-                        ? (hash_file('sha256', $source) ?: null)
-                        : null;
+                    $hash = $receivedHashes[$inputIndex] ?? null;
                     if ($hash !== null && isset($knownHashes[$hash])) {
                         $skippedDuplicates++;
                         $skippedInputIndexes[] = (int) $inputIndex;

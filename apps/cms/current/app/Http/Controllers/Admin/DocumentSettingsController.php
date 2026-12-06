@@ -32,6 +32,7 @@ final class DocumentSettingsController extends Controller
 
     public function update(Request $request, SettingsService $settings, AuditLogger $audit): RedirectResponse
     {
+        $this->authorizeOwner($request);
         $data = $request->validate([
             'documents_company_name' => ['required', 'string', 'max:190'],
             'documents_company_address' => ['required', 'string', 'max:255'],
@@ -92,6 +93,7 @@ final class DocumentSettingsController extends Controller
 
     public function removeLogo(Request $request, SettingsService $settings, AuditLogger $audit): RedirectResponse
     {
+        $this->authorizeOwner($request);
         $oldPath = (string) $settings->get('documents_logo_path', '');
         $settings->putMany(['documents_logo_path' => ''], (int) $request->user()->getAuthIdentifier());
         $this->deleteManagedLogoIfUnused($oldPath);
@@ -105,6 +107,12 @@ final class DocumentSettingsController extends Controller
         );
 
         return back()->with('status', 'PDF logo je uklonjen. Ako je podešen logo sajta, koristiće se kao rezervni.');
+    }
+
+    /** Podaci firme stoje na računima i u uslovima prodaje: menja ih samo SuperAdministrator (odluka vlasnika 01.12.2026). */
+    private function authorizeOwner(Request $request): void
+    {
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
     }
 
     private function storePdfLogo(UploadedFile $file): string

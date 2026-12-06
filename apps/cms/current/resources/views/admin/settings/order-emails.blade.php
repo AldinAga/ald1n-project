@@ -13,6 +13,7 @@
         720 => 'Na 12 sati',
         1440 => 'Jednom dnevno',
     ];
+    $canEdit = auth()->user()?->hasRole('superadmin') === true;
 @endphp
 <div class="a1-ops a1-set">
 @if(!$schemaReady)
@@ -46,6 +47,8 @@
     <div class="a1-kpi"><span class="a1-kpi__label">Poslato danas</span><span class="a1-kpi__value a1-num">{{ $stats['sent_today'] }}</span></div>
 </div>
 
+@include('admin.settings.partials.owner-only-notice')
+@unless($canEdit)<fieldset disabled style="border:0;margin:0;padding:0;min-width:0">@endunless
 <form method="post" action="{{ route('admin.settings.order-emails.update') }}" class="a1-form">
     @csrf
     @method('PUT')
@@ -122,8 +125,9 @@
     </section>
     </div>
 
-    <div class="a1-actionbar"><span class="a1-actionbar__status">Izmene se primenjuju nakon čuvanja.</span><div class="a1-actionbar__buttons"><button class="a1-btn a1-btn--primary" type="submit">Sačuvaj podešavanja</button></div></div>
+    @if($canEdit)<div class="a1-actionbar"><span class="a1-actionbar__status">Izmene se primenjuju nakon čuvanja.</span><div class="a1-actionbar__buttons"><button class="a1-btn a1-btn--primary" type="submit">Sačuvaj podešavanja</button></div></div>@endif
 </form>
+@unless($canEdit)</fieldset>@endunless
 
 <section class="a1-stack" aria-labelledby="oe-recent-title">
     <div class="a1-card__head">

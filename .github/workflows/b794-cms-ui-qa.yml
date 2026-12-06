@@ -1,8 +1,5 @@
 name: B794 CMS UI isolated QA
 on:
-  push:
-    branches: [feat/b794-ui-polish-20261022]
-    paths: ['apps/cms/current/**', '.github/workflows/b794-cms-ui-qa.yml']
   pull_request:
     paths: ['apps/cms/current/**', '.github/workflows/b794-cms-ui-qa.yml']
 permissions:

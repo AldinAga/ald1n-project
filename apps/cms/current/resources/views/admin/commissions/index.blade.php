@@ -71,7 +71,7 @@
     <section class="a1-card" aria-labelledby="proposedDebitsTitle">
         <div class="a1-card__body">
             <h2 class="a1-h2" id="proposedDebitsTitle">Predlozi zaduženja <span class="a1-pill a1-pill--warning">{{ $proposedDebits->count() }}</span></h2>
-            <p class="a1-help">Povrat artikla na već isplaćenu proviziju. Predlog ne važi dok ga ne potvrdiš.</p>
+            <p class="a1-help">Povrat artikla, poništena uplata ili ponovo otvorena isporuka na već isplaćenu proviziju. Razlog stoji uz svaki predlog. Predlog ne važi dok ga ne potvrdiš.</p>
             <ul class="a1-list">
             @foreach($proposedDebits as $debit)
                 <li class="a1-item a1-item--stack a1-item--static">

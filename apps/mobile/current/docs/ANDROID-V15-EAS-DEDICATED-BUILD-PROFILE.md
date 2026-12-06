@@ -1,5 +1,7 @@
 # B989 — Dedicated EAS Android 16 KiB v1.5 production-channel AAB profile
 
+**RETIRED 2026-12-03:** the host `nodevenv/mobile-build.ald1n.com` command below is retired; builds run on the owner's PC with `eas-cli@27.11.0`. Historical record only.
+
 This is a **source-only build configuration**, not approval to run a production build, change signing credentials, submit Google Play, publish OTA or update the CloudLinux production checkout.
 
 ## Why the raw production build is unsafe

@@ -132,6 +132,7 @@ final class ManagementReportService
         $gross = $knownRevenue - $cogs;
         $net = $gross - $commissions - $refunds - $service;
         $outstanding = (float) DB::table('orders')->joinSub(clone $ids, 'report_orders', static fn ($join) => $join->on('report_orders.id', '=', 'orders.id'))
+            ->where('orders.status', '!=', 'cancelled') // otkazana porudžbina nema dug, ni kad joj je uplata refundirana
             ->selectRaw('COALESCE(SUM(GREATEST(0, orders.subtotal_rsd - COALESCE(orders.paid_total_rsd,0))),0) as total')->value('total');
 
         return [
@@ -455,6 +456,7 @@ final class ManagementReportService
     {
         $ids = $this->orderIds($user, $filters);
         $orders = DB::table('orders')->joinSub(clone $ids, 'report_orders', static fn ($join) => $join->on('report_orders.id', '=', 'orders.id'))
+            ->where('orders.status', '!=', 'cancelled')
             ->select('orders.id', 'orders.subtotal_rsd', 'orders.paid_total_rsd', 'orders.payment_due_at')->get();
         $aging = ['not_due' => 0.0, '1_7' => 0.0, '8_15' => 0.0, '16_30' => 0.0, '31_60' => 0.0, '61_90' => 0.0, 'over_90' => 0.0];
         $open = 0;

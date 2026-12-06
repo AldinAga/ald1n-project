@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Services\AdminUserService;
+use App\Services\UserGroupAdminService;
 use App\Services\UserRetirementService;
 use DateTimeInterface;
 use Illuminate\Http\JsonResponse;
@@ -160,13 +161,14 @@ final class UserController extends Controller
     {
         return [
             'roles' => Role::query()->orderBy('id')->get(['id', 'name', 'slug'])
-                ->reject(static fn (Role $role): bool => $role->slug === 'superadmin' && !$actor->hasRole('superadmin'))
+                ->filter(static fn (Role $role): bool => app(AdminUserService::class)->mayAssignRole($actor, (string) $role->slug))
                 ->map(static fn (Role $role): array => [
                     'id' => (int) $role->id,
                     'name' => (string) $role->name,
                     'slug' => (string) $role->slug,
                 ])->values()->all(),
             'groups' => UserGroup::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'slug', 'status'])
+                ->filter(static fn (UserGroup $group): bool => app(UserGroupAdminService::class)->canManage($actor, $group))
                 ->map(static fn (UserGroup $group): array => [
                     'id' => (int) $group->id,
                     'name' => (string) $group->name,
@@ -227,8 +229,8 @@ final class UserController extends Controller
             'last_login_at' => $this->dateValue($user->last_login_at),
             'password_changed_at' => $this->dateValue($user->password_changed_at),
             'approved_at' => $this->dateValue($user->approved_at),
-            // Only a SuperAdmin may edit a SuperAdmin account (AdminUserService enforces it; clients hide the editor).
-            'can_manage' => $actor->hasRole('superadmin') || $roleSlug !== 'superadmin',
+            // Only a SuperAdmin may edit Administrator accounts (AdminUserService enforces it; clients hide the editor).
+            'can_manage' => app(AdminUserService::class)->canManage($actor, $user),
             'last_active_superadmin_protected' => $roleSlug === 'superadmin'
                 && (string) $user->status === 'active'
                 && $activeSuperAdmins <= 1,

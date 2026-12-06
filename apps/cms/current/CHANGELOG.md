@@ -1,3 +1,11 @@
+## Upravljanje korisnicima 01.12.2026
+
+- naloge Administratora i ulogu Administrator uređuje SuperAdmin; Administrator upravlja subagentima i kupcima, a na svom nalogu mijenja sve osim uloge i statusa;
+- dozvole za korisnike, sistemska podešavanja, backup i automatizaciju grupi dodjeljuje SuperAdmin; grupu koja ih nosi on uređuje i on u nju dodaje naloge. Sopstvenu grupu, kao i ulogu i status, mijenja samo SuperAdmin;
+- plafon dozvola: grupi se mogu dati samo dozvole koje onaj ko je uređuje i sam ima, a nalog čija grupa nosi više od toga uređuje, poziva i odjavljuje SuperAdmin. Članstvo u grupi sa rezervisanim dozvolama (ulazak i izlazak, uključujući promjenu uloge i statusa) mijenja SuperAdmin;
+- aktivacija pozivnice odvezuje telefone tog naloga i briše restore credentials; promjena lozinke iz administracije poništava i neiskorišćene linkove za reset i pozivnice;
+- promjena lozinke iz administracije korisnika odjavljuje API tokene, web sesije i "zapamti me" kolačić tog naloga, odvezuje njegove telefone i briše restore credentials; reset lozinke takođe briše restore credentials.
+
 ## Audit 23.11.2026 - naknadne ispravke
 
 - izvještaji prodaje subagenata za prošle periode sada se računaju sa storno i zaduženjima provizije (isti izvor kao stranica provizija), pa se brojke za već zatvorene periode mogu razlikovati od ranije izvezenih; CSV kolone se zovu "Provizija isplaćena (neto) RSD" i "Provizija neisplaćena (neto) RSD";

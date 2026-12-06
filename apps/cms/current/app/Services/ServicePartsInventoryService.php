@@ -335,6 +335,9 @@ final class ServicePartsInventoryService
             if (in_array($target, ['submitted', 'ordered'], true) && (!$locked->supplier_id || !$locked->supplier?->is_active)) {
                 throw ValidationException::withMessages(['supplier_id' => 'Pre slanja ili poručivanja izaberite aktivnog dobavljača.']);
             }
+            if (in_array($target, ['ordered', 'received'], true) && !self::mayActOnOwnPurchase($locked, $actor)) {
+                throw ValidationException::withMessages(['purchase_request' => 'Zahtev koji ste sami kreirali ne možete da poručite ni primite. To mora da uradi druga osoba sa pravom nabavke.']);
+            }
             if ($target === 'cancelled' && trim((string) $reason) === '') {
                 throw ValidationException::withMessages(['cancellation_reason' => 'Unesite razlog otkazivanja nabavke.']);
             }
@@ -352,6 +355,12 @@ final class ServicePartsInventoryService
             $this->audit->log('service_parts.purchase_'.$target, 'Promenjen status nabavke '.$locked->request_number, $locked, $before, $locked->toArray(), null, $actor);
             return $locked->fresh(['supplier', 'items.part']);
         }, 5);
+    }
+
+    /** Razdvajanje dužnosti: kreator zahteva ne poručuje i ne prima sopstveni zahtev, osim SuperAdministratora. */
+    public static function mayActOnOwnPurchase(ServicePartPurchaseRequest $purchaseRequest, User $actor): bool
+    {
+        return (int) $purchaseRequest->created_by !== (int) $actor->id || $actor->hasRole('superadmin');
     }
 
     /** @param array<string,mixed> $data */

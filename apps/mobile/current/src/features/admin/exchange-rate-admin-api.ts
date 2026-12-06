@@ -56,11 +56,14 @@ export type AdminExchangeRateResponse = {
   };
 };
 
+export const EXCHANGE_RATE_CONFIRMATION_CODE = 'exchange_rate_change_requires_confirmation';
+
 export const apiAdminExchangeRate = {
   state: () => apiRequest<AdminExchangeRateResponse> ('admin/exchange-rate'),
-  manual: (rate: number) => apiRequest<AdminExchangeRateResponse> ('admin/exchange-rate/manual', {
+  // Server traži confirm_large_change kad se kurs menja više od 5 %; šalje se tek posle potvrde korisnika.
+  manual: (rate: number, confirmLargeChange = false) => apiRequest<AdminExchangeRateResponse> ('admin/exchange-rate/manual', {
     method: 'PUT',
-    body: { rate },
+    body: confirmLargeChange ? { rate, confirm_large_change: 1 } : { rate },
   }),
   automatic: (enabled: boolean, staleAfterHours: number) => apiRequest<AdminExchangeRateResponse> ('admin/exchange-rate/automatic', {
     method: 'PUT',
