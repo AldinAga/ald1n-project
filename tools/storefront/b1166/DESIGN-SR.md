@@ -77,7 +77,7 @@ Procjena: kopija i prilagodba lanca na 1134 je mehanička (oko 700 KB koda se ko
 
 ## 6. Rizici
 
-1. Prozor nekonzistentnog framework-a: 124 fajla se pišu jedan po jedan, a instalater ne koristi maintenance mode (gate traži da on nije aktivan). Ublažavanje: nove datoteke prve (inertne), zatim izmijenjene u fiksnom redu, atomsko pisanje po fajlu (postojeći `InstallFileOps`), `php -l` unaprijed, provjera sajta poslije grupe, OPcache čekanje. Ostatak rizika je jedan zahtjev u sekundama prozora koji dotakne dva različita izmijenjena fajla. Odluka vlasnika: prihvatiti ili tražiti poseban prozor sa niskim saobraćajem.
+1. Prozor nekonzistentnog framework-a: 124 fajla se pišu jedan po jedan, a instalater ne koristi maintenance mode (gate traži da on nije aktivan). Ublažavanje: nove datoteke prve (inertne), zatim izmijenjene u fiksnom redu, način pisanja fajla u koordinatoru treba provjeriti da li je atomski (privremeni fajl i preimenovanje; ovdje nije provjereno), `php -l` unaprijed, provjera sajta poslije grupe, OPcache čekanje. Ostatak rizika je jedan zahtjev u sekundama prozora koji dotakne dva različita izmijenjena fajla. Odluka vlasnika: prihvatiti ili tražiti poseban prozor sa niskim saobraćajem.
 2. Pre digest nije atestiran sa servera (tačka 3). Fail-closed, ali znači da prvi pokušaj može završiti sa `HOLD` ako server nije bajt-identičan zipball-u. Preflight je samo čitanje, bez izmjena.
 3. Nereproducibilna tri Composer fajla (tačka 4): funkcionalno bezopasno uz PSR-4, ali instalirani metapodaci ostaju 13.40.0.
 4. `composer.lock` na serveru mora biti `24591d62…` (B1161 stanje). Ako je drugačiji, preflight staje.
