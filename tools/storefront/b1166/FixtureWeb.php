@@ -23,6 +23,21 @@ final class B1166FixtureWeb
 
     public function __construct(private int $port,private string $secrets,private array $switches,private string $htaccess,private string $probeRoute='FIXTURE_LOOPBACK_HTTP_CLI_SERVER'){}
 
+    /** CI only: the throwaway login (login, password) of the fixture database for loginPostCheck(); null = not configured for this run. */
+    public ?array $loginCheck=null;
+
+    /**
+     * The coordinator's check after a rollback (CI only, the production client has no credentials): a real POST /login, the logged-in dashboard / and /up after it.
+     * A web worker that dies on the login path (seen after the framework swap under one long-lived php -S) fails it. Never prints the password or a cookie.
+     */
+    public function loginPostCheck():array
+    {
+        if(!is_array($this->loginCheck))return ['result'=>'NOT_CONFIGURED'];
+        $jar=[];$l=self::adminLogin($this->port,(string)$this->loginCheck['login'],(string)$this->loginCheck['password'],$jar);
+        $dash=$l['ok']?self::jarGet($this->port,'/',$jar)['status']:null;$up=self::get($this->port,'/up')['status'];
+        return ['result'=>$l['ok']&&$dash===200&&$up===200?'PASS':'FAIL','loginStep'=>$l['step'],'loginStatus'=>$l['status'],'dashboard'=>$dash,'up'=>$up];
+    }
+
     private function on(string $name):bool {$f=$this->switches[$name]??null;return is_string($f)&&is_file($f);}
 
     private function applyHtaccess(array $r):array

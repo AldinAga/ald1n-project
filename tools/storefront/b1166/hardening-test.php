@@ -38,6 +38,9 @@ $ok($with-$without===1000,'WINDOW_COUNTS_FIVE_RESTART_WAITS_5x10x20=1000:'.($wit
 $retries->setValue($probe,3);$wait->setValue($probe,7);$ok($need->invoke($probe,600)-$without===5*3*7,'WINDOW_FORMULA_FOLLOWS_THE_PROPERTIES');
 $src=(string)file_get_contents(__DIR__.'/B1166InstallCoordinator.php');
 $ok(substr_count($src,'$this->probeRun(')===5,'FIVE_PROBE_SITES:'.substr_count($src,'$this->probeRun('));
+// The invalidating probes pass the release-tree roots; a rollback ends with the login POST check before ROLLED_BACK; no OPcache reset anywhere.
+$ok(str_contains($src,'B1166OverlayProbe::plan($this->state[\'id\'],$targets,$this->viewsDirectory(),null,$trees)')&&str_contains($src,'if($invalidate&&$part===0)'),'INVALIDATING_PROBES_NAME_THE_RELEASE_TREE');
+$ok(str_contains($src,'$this->approvalReport(\'after-rollback\');$this->loginPostCheck(\'after-rollback\');')&&!str_contains($src,'opcache_reset'),'ROLLBACK_ENDS_WITH_THE_LOGIN_POST_CHECK_AND_NO_RESET');
 $ok(str_contains($src,"5*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"3*OPCACHE_RESTART_WAIT("),'THE_REPORTED_RULE_NAMES_FIVE_WAITS');
 
 // 2b. The class proof runs right before each guard group (CI run 46640228052): a proof class shipped in that group or later would always be the old file there.

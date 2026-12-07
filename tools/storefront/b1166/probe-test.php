@@ -92,6 +92,25 @@ if(is_array($j)){
 }
 @unlink($page);@unlink($runner);@rmdir($dir);
 
+// 6. Release-tree invalidation (B1166, after the vendor swap and after the rollback): the roots are scoped, only an invalidating request touches them, and a cached
+// script under a root is invalidated per file while a script outside every root and the listed targets are not counted as tree scripts.
+foreach(['relative/tree','/','/a/b/','/a/../b/c','/a/./b/c',"/a/b/c\n",'/ab'] as $bad){$thrown=false;try{B1166OverlayProbe::plan($id,[$path=>$sha],'/home/icaffeco/ald1n-project/apps/cms/current/storage/framework/views',null,[$bad]);}catch(RuntimeException $e){$thrown=$e->getMessage()==='OVERLAY_PROBE_TREE_SCOPE';}$check($thrown,'TREE_SCOPE_REFUSED_'.json_encode($bad));}
+$plan=B1166OverlayProbe::plan($id,[$path=>$sha],'/home/icaffeco/ald1n-project/apps/cms/current/storage/framework/views',null,['/home/icaffeco/ald1n-project/apps/cms/current']);
+$check(str_contains($plan['source'],"'/home/icaffeco/ald1n-project/apps/cms/current'")&&!str_contains($plan['source'],'opcache_reset'),'TREE_ROOT_IN_SOURCE_AND_NO_RESET');
+$check(str_contains(B1166OverlayProbe::source($id,hash('sha256',$token),time()+600,[$path],'/x/storage/framework/views'),'$trees='.var_export([],true).';'),'NO_TREE_ROOT_WITHOUT_A_PLAN_ROOT');
+if($opcacheOn==='1'&&function_exists('opcache_compile_file')){
+    $dir=sys_get_temp_dir().'/b1166-tree-test-'.bin2hex(random_bytes(6));mkdir($dir.'/tree/vendor',0700,true);mkdir($dir.'/other',0700);mkdir($dir.'/tree/storage/framework/views',0700,true);
+    file_put_contents($dir.'/tree/vendor/A.php',"<?php\nreturn 1;\n");file_put_contents($dir.'/other/B.php',"<?php\nreturn 2;\n");
+    $page=$dir.'/tree/probe.php';file_put_contents($page,B1166OverlayProbe::source($id,hash('sha256',$token),time()+600,[$dir.'/tree/vendor/A.php'],$dir.'/tree/storage/framework/views',[$dir.'/tree']));
+    // One child process: compile a tree script outside the target list and one outside the tree, then run the page with the invalidation header.
+    file_put_contents($dir.'/tree/C.php',"<?php\nreturn 3;\n");
+    $runner=$dir.'/run.php';file_put_contents($runner,'<?php opcache_compile_file($argv[3]."/tree/C.php");opcache_compile_file($argv[3]."/other/B.php");$_SERVER["REQUEST_METHOD"]="GET";$_SERVER["HTTP_HOST"]="cms.ald1n.com";$_SERVER["HTTP_X_ALD1N_RELEASE_PROBE"]=$argv[2];$_SERVER["HTTP_X_ALD1N_RELEASE_INVALIDATE"]="YES";$_SERVER["DOCUMENT_ROOT"]=dirname($argv[1]);require $argv[1];');
+    $out=(string)shell_exec(escapeshellarg(PHP_BINARY).' -d opcache.enable_cli=1 '.escapeshellarg($runner).' '.escapeshellarg($page).' '.escapeshellarg($token).' '.escapeshellarg($dir));
+    $j=json_decode($out,true);
+    $check(is_array($j)&&($j['trees']??null)===1&&($j['treeScriptsInvalidated']??null)===1&&($j['invalidationFailed']??null)===0&&($j['globalReset']??null)===false,'TREE_SCRIPT_INVALIDATED_PER_FILE_'.substr($out,0,300));
+    foreach([$dir.'/tree/vendor/A.php',$dir.'/tree/C.php',$dir.'/other/B.php',$page,$runner] as $f)@unlink($f);foreach([$dir.'/tree/storage/framework/views',$dir.'/tree/storage/framework',$dir.'/tree/storage',$dir.'/tree/vendor',$dir.'/tree',$dir.'/other',$dir] as $d)@rmdir($d);
+}else echo 'NOTE tree invalidation run needs OPcache CLI (the workflow runs this file with opcache.enable_cli=1 too)'.PHP_EOL;
+
 echo 'B1166_PROBE_TESTS_RUN='.$count.PHP_EOL;
 if($failed!==[]){echo 'B1166_PROBE_TESTS=FAIL'.PHP_EOL;foreach($failed as $f)echo 'FAILED '.$f.PHP_EOL;exit(1);}
 echo 'B1166_PROBE_TESTS=PASS'.PHP_EOL;

@@ -43,6 +43,8 @@ $set('ignoreSchedule',false);$set('backupTimeout',600);$set('verifyTimeout',300)
 // CI only: probeManifest = build the tree manifests of the real chain (hostManifest, installedManifest with the plan of this config) and stop before any check or change.
 if(!empty($cfg['probeManifest'])){$r=[];foreach(['hostManifest','installedManifest'] as $m){try{$r[$m]=count((new ReflectionMethod($o,$m))->invoke($o)['files']);}catch(Throwable $e){$r[$m]=$e->getMessage();}}echo 'MANIFEST_PROBE='.json_encode($r).PHP_EOL;exit(0);}
 $edgeWeb=new B1166FixtureWeb($cfg['port'],$cfg['secrets'],$cfg['switches'],$cfg['root'].'/apps/cms/current/public/.htaccess',(string)($cfg['overrides']['probeRoute']??'FIXTURE_LOOPBACK_HTTP_CLI_SERVER'));$set('web',$edgeWeb);
+// The throwaway login of the coordinator's post-rollback login check (set by the parent after its hard login gate passed).
+if(is_array($cfg['loginCheck']??null))$edgeWeb->loginCheck=$cfg['loginCheck'];
 $shopOff=static function()use($cfg):void{$active=$cfg['root'].'/apps/cms/current';(new PDO($cfg['db'][0],$cfg['db'][1],$cfg['db'][2],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]))->exec("DELETE FROM settings WHERE setting_key='public_storefront_open'");shell_exec('cd '.escapeshellarg($active).' && '.escapeshellarg(PHP_BINARY).' -d opcache.enable=0 artisan cache:clear --no-interaction > /dev/null 2>&1');};
 $actions=$cfg['actions']??[];$active=$cfg['root'].'/apps/cms/current';
 $busy=static function()use($active,$cfg):void{$pid=trim((string)shell_exec('cd '.escapeshellarg($active).' && { setsid bash -c "sleep 40; true" artisan > /dev/null 2>&1 < /dev/null & echo $!; }'));file_put_contents($cfg['busyPidFile'],$pid);};

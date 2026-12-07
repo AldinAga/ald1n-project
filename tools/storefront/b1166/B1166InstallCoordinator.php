@@ -1225,13 +1225,15 @@ final class B1166InstallCoordinator
     {
         $this->cleanupRecorded();FreshnessProbe::assertNoLeftover($this->active().'/public');$all=$this->probeTargets($installed);$route='UNKNOWN';$merged=null;$failures=[];$gates=[];$partitions=max(1,(int)ceil(count($all)/40));
         foreach(array_chunk($all,max(1,(int)ceil(count($all)/$partitions)),true) as $part=>$targets){
-            $this->cleanupRecorded();$plan=B1166OverlayProbe::plan($this->state['id'],$targets,$this->viewsDirectory());
+            // The invalidating probes (after the vendor swap, after the rollback) also drop every other cached script of the release tree, once (first partition), per file.
+            $trees=[];if($invalidate&&$part===0){$trees=[$this->active()];$real=realpath($this->active());if(is_string($real)&&$real!==$this->active())$trees[]=$real;}
+            $this->cleanupRecorded();$plan=B1166OverlayProbe::plan($this->state['id'],$targets,$this->viewsDirectory(),null,$trees);
             $staging=$this->state['private'].'/probe-'.bin2hex(random_bytes(8)).'.staging';$this->state['probes'][]=['name'=>$plan['name'],'sha256'=>$plan['sha256'],'label'=>$label.'-part'.($part+1),'staging'=>$staging];$this->persist();
             try{FreshnessProbe::write($this->active().'/public/'.$plan['name'],$plan['source'],$staging);$response=$this->web->probe($plan['name'],$plan['token'],$invalidate,null);}finally{$this->cleanupRecorded();}
             $route=is_string($response['_route']??null)?$response['_route']:'UNKNOWN';unset($response['_route']);$a=B1166OverlayProbe::assess($response,$this->state['id'],$targets,$this->allowedSapis,$invalidate,$requireFresh,posix_geteuid());
             foreach($a['gates'] as $g=>$c)if($c!==null)$gates[$g]=$c;else $gates[$g]??='PASS';
             $failures=array_merge($failures,$a['failures']);
-            if($merged===null)$merged=$a['values'];else foreach(['targets','targetsCached','invalidated','compiledViewsInvalidated','vanishedCachedScripts','contentMismatches','staleTargets'] as $k)$merged[$k]=(int)$merged[$k]+(int)$a['values'][$k];
+            if($merged===null)$merged=$a['values'];else foreach(['targets','targetsCached','invalidated','compiledViewsInvalidated','treeScriptsInvalidated','treeScriptsNoLongerCached','vanishedCachedScripts','contentMismatches','staleTargets'] as $k)$merged[$k]=(int)$merged[$k]+(int)$a['values'][$k];
             if($route!=='UNKNOWN'){$this->state['probeRoute']=$route;$this->persist();}
         }
         $failures=array_values(array_unique($failures));
@@ -2450,7 +2452,7 @@ final class B1166InstallCoordinator
             $manifestNow=$keepMigrations?['files'=>self::applied($this->hostManifest()['files'],$kept,'B1166_KEPT_MIGRATIONS')]:$this->hostManifest();
             $tree=LeanGates::verifyTree($this->active(),$manifestNow,self::CONFIG_SHA,$this->state['chain']['htaccessSHA256'],self::HOST_TREE_FILES+count($kept));$this->emit('ACTIVE_TREE_AFTER_ROLLBACK',$tree+['equalsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165'=>true,'migrationFilesKept'=>$keepMigrations]);
             try{$this->mailFingerprintUnchanged('after-rollback');}catch(Throwable $e){$this->emit('OWNER_NOTICE_MAIL_FINGERPRINT',self::code($e));}
-            $this->approvalReport('after-rollback');
+            $this->approvalReport('after-rollback');$this->loginPostCheck('after-rollback');
         }catch(Throwable $e){$problems[]=self::code($e);}
         if($problems!==[]){
             try{$this->save('ROLLBACK_INCOMPLETE');}catch(Throwable){$this->emit('ROLLBACK_STATE_UNWRITABLE','FIX_DISK_OR_PERMISSIONS_THEN_RUN_THE_SAME_COMMAND');}
@@ -2458,6 +2460,17 @@ final class B1166InstallCoordinator
         }
         if($keepMigrations){$this->save('ROLLED_BACK_SCHEMA_AHEAD');$this->emit('ROLLED_BACK_SCHEMA_AHEAD',['files'=>'EXACT_PRIVATE_COPIES_EXCEPT_THE_TWO_MIGRATION_FILES_WHICH_STAY','newFiles'=>'REMOVED_EXCEPT_THE_TWO_MIGRATIONS','database'=>'AHEAD_OF_THE_CODE_NO_DOWN_NO_DROP_NOTHING_UNDONE','tree'=>'EQUALS_8583_FILE_MANIFEST_PLUS_THE_TWO_MIGRATION_FILES','oldCodeAndTheNewSchema'=>'THE_OLD_CODE_USES_ELOQUENT_AND_EXPLICIT_COLUMN_LISTS_THE_NEW_TABLES_AND_COLUMNS_ARE_ADDITIVE_AND_UNUSED_BY_IT','backupBeforeTheMigration'=>$this->state['dbBackup']['key']??'UNKNOWN','shopSwitch'=>'NOT_WRITTEN']);return true;}
         $this->save('ROLLED_BACK');$this->emit('ROLLED_BACK',['files'=>'EXACT_PRIVATE_COPIES','newFiles'=>'REMOVED','routeCache'=>'NONE_NEVER_CREATED','compiledViews'=>'CLEARED_REBUILT_ON_DEMAND_NOT_PRECOMPILED','tree'=>'EQUALS_8583_FILE_MANIFEST_PLUS_B1146_B1147_B1148_B1149_B1150_B1151_B1152_B1153_B1154_B1155','shopSwitch'=>'NOT_WRITTEN']);return true;
+    }
+
+    /**
+     * A logged-in POST /login, the dashboard and /up after a rollback: a web worker that dies on the login path (one long-lived php -S did, after the framework swap) must not end as
+     * OLD_STATE_VERIFIED. Only a web client with throwaway credentials can run it (the CI double); the production client has none and this tool never logs in, so production records NOT_AVAILABLE.
+     */
+    private function loginPostCheck(string $label):void
+    {
+        if(!method_exists($this->web,'loginPostCheck')){$this->emit('LOGIN_POST_CHECK',['label'=>$label,'result'=>'NOT_AVAILABLE_NO_CREDENTIALS_THE_TOOL_NEVER_LOGS_IN']);return;}
+        $r=$this->web->loginPostCheck();$this->emit('LOGIN_POST_CHECK',['label'=>$label]+$r);
+        if(!in_array($r['result']??null,['PASS','NOT_CONFIGURED'],true))throw new RuntimeException('LOGIN_POST_CHECK_FAILED_'.strtoupper(str_replace('-','_',$label)));
     }
 
     /** Whether any overlay byte may have reached the tree: an applied step, a payload file, a created directory, a non-pre target. */
