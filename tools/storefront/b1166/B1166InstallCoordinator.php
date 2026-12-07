@@ -2463,8 +2463,9 @@ final class B1166InstallCoordinator
     /** Whether any overlay byte may have reached the tree: an applied step, a payload file, a created directory, a non-pre target. */
     private function touched():bool
     {
-        foreach((array)($this->state['applied']??[]) as $v)if($v==='DONE'||$v==='PENDING')return true;
-        if(($this->state['createdDirs']??[])!==[])return true;
+        // Staged mode marks a whole group PENDING before its first rename, so PENDING alone is not proof of a write: the target digests below decide.
+        foreach((array)($this->state['applied']??[]) as $v)if($v==='DONE')return true;
+        foreach($this->state['createdDirs']??[] as $dir)if(is_link($dir)||(is_dir($dir)&&(scandir($dir)?:[])!==['.','..']))return true;
         $t=$this->targets();return !$t['preState']||$t['payload']>0||$t['foreign']!==[]||$t['link']!==[];
     }
 
