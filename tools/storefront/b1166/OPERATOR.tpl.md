@@ -58,15 +58,17 @@ Za svaku grupu instalater prvo upiše sve nove bajtove u privremene fajlove pore
 
 Prvi zahtjev poslije svake grupe je proba koja izbacuje iz OPcache-a sve skripte release stabla (`opcache_invalidate` po fajlu, nikad `opcache_reset`). Tek poslije nje dolaze pauza i provjera sajta.
 
-Vraćanje radi isto, obrnutim redom: za grupu B se stari bajtovi iz privatnih kopija prvo upišu pored cilja, pa ide jedna kratka petlja preimenovanja, pa proba. Zatim pauza (oko 125 s), pa grupa A (novi fajlovi se brišu), pa opet proba, i tek onda `view:clear` i CLI provjere.
+Vraćanje radi isto, obrnutim redom: za grupu B se stari bajtovi iz privatnih kopija prvo upišu pored cilja, pa ide jedna kratka petlja preimenovanja, pa proba. Zatim pauza (oko 125 s), pa grupa A (novi fajlovi se brišu), pa opet proba, i tek onda `view:clear` i CLI provjere. Ako je u grupi ijedan fajl stran (ni novi, ni stari bajtovi), vraćanje te grupe ne počinje: nijedan fajl grupe se ne preimenuje i izvještaj imenuje taj fajl. Ako je vraćanje prekinuto, ista komanda ga nastavlja i proba grupe se izvrši i kada su svi njeni fajlovi već vraćeni.
+
+Poznato ograničenje: ako vraćanje stane zbog greške usred petlje jedne grupe, fajlovi te grupe koji su već vraćeni ostaju bez probe do sljedećeg pokretanja iste komande.
 
 ## B1162 i restart OPcache-a
 
-B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1166 prihvata samo to stanje ili stanje koje ne postoji. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Jedno pokretanje može da napravi najviše 9 proba: preflight, jedna poslije upisa svake od dvije vendor grupe, dvije poslije instalacije, jedna poslije vraćanja svake grupe i dvije na kraju vraćanja. Prozor do rezervne kopije zato računa `9 × 10 × 20 s = 1800 s` čekanja.
+B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1166 prihvata samo to stanje ili stanje koje ne postoji. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Jedno pokretanje može da napravi najviše 10 proba: preflight, jedna poslije upisa svake od dvije vendor grupe, tri poslije instalacije (proba sa invalidacijom i dvije provjere svježine, jer se provjere bez ograničenja ponove kada prijem ne može da se ocijeni), jedna poslije vraćanja svake grupe i dvije na kraju vraćanja. Prozor do rezervne kopije zato računa `10 × 10 × 20 s = 2000 s` čekanja.
 
 ## Trajanje i prozor
 
-Instalater računa najgori slučaj i upisuje ga u izvještaj kao `requiredWindowSeconds`. Paket nema migracija, pa nema ni rezervne kopije baze.
+Instalater računa najgori slučaj i upisuje ga u izvještaj kao `requiredWindowSeconds`. Paket nema migracija, pa nema ni rezervne kopije baze. Uz izmjereno zadržavanje od 600 s i posljednju rezervnu kopiju od 300 s to je 9396 s (2 h 36 min); uz podrazumijevanih 2400 s je 18396 s (5 h 6 min) i tada preflight odbija start.
 
 - Provjera obuhvata {{VIEWS}} Blade prikaza (`VIEW_COMPILE_CHECK`). Trajanje zabilježeno u CI provjeri je {{VIEW_SECONDS}}.
 - Stvarno trajanje B1166 na produkciji nije izmjereno.
@@ -85,5 +87,6 @@ Otvorite naslovnu, katalog, prijavu i administraciju i provjerite da rade. Pozna
 2. `HOLD_PREFLIGHT_BLOCKED`: ništa nije promijenjeno. Otklonite navedeni uzrok pa ponovite istu komandu. `TREE_MISMATCH_PATHS` imenuje fajlove koji se ne slažu sa pinom.
 3. `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`: fajlovi su vraćeni na stanje iz B1165 i alat je provjerio javne strane. Prijavu alat ne provjerava, jer se nikad ne prijavljuje: prijavite se sami i otvorite dashboard. Pošaljite izvještaj. **NE ponavljajte komandu poslije `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`: to bi bila nova instalacija.**
 4. `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`: fajlovi su instalirani, a provjera nije završena. Ista komanda ponavlja provjeru.
-5. `HOLD_ROLLBACK_INCOMPLETE`: vraćanje je stalo na pola. Otklonite uzrok iz izvještaja i pokrenite istu komandu još jednom; ona prvo ponavlja vraćanje. Samo ako i tada padne, izvršite blok komandi iz `RECOVERY_NOTE` tačno kako je napisan. Blok svaki stari fajl kopira pored cilja i onda ga jednim `mv` preimenuje preko cilja, pa fajl nikad nije djelimično upisan.
+5. `HOLD_ROLLBACK_INCOMPLETE`: vraćanje je stalo na pola. Otklonite uzrok iz izvještaja i pokrenite istu komandu još jednom; ona prvo ponavlja vraćanje. Samo ako i tada padne, izvršite blok komandi iz `RECOVERY_NOTE` tačno kako je napisan. Blok za svaki stari fajl prvo obriše eventualni zaostali privremeni fajl, kopira staru kopiju pored cilja, postavi mod i grupu, provjeri sha256 kopije i tek onda je jednim `mv` preimenuje preko cilja, pa fajl nikad nije djelimično upisan.
+5a. `HOLD_ROLLBACK_NOT_STARTED` ili `HOLD_RESUMED_ROLLBACK_NOT_STARTED`: vraćanje nije ni počelo i nijedan fajl nije promijenjen. Izvještaj navodi uzrok (`blockers`, na primjer artisan proces koji radi ili rezervna kopija u toku). Kada uzrok nestane, pokrenite istu komandu još jednom.
 6. Poslije `PASS` ne pokrećite ponovo instalaciju B1144 do B1166, vraćanja B1144 do B1165, niti Composer, dok vlasnik to ne odobri. `--rollback` za B1166 smijete pokrenuti kada ga izvještaj nudi (`ROLLBACK_IF_NEEDED`), na primjer ako nešto poslije prijave ne radi.

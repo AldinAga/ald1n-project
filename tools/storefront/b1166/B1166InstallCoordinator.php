@@ -337,7 +337,7 @@ final class B1166InstallCoordinator
     private ?int $runStartNs=null;
     /** Wall-clock budget from the start of this run to the first change; beyond it the run HOLDs before any change. */
     private int $budgetSeconds=900;
-    /** OVERLAY_OPCACHE_RESTARTING as the only probe failure: wait this long and probe again, at most this many times (200 s per probe execution, at most 9 per run, so requiredWindowSeconds reserves 1800 s; the CI fixture scales both down; hardening-test.php pins 10 and 20). */
+    /** OVERLAY_OPCACHE_RESTARTING as the only probe failure: wait this long and probe again, at most this many times (200 s per probe execution, at most 10 per run, so requiredWindowSeconds reserves 2000 s; the CI fixture scales both down; hardening-test.php pins 10 and 20). */
     private int $restartWaitSeconds=20;
     private int $restartRetries=10;
     /**
@@ -1210,7 +1210,7 @@ final class B1166InstallCoordinator
      * above 40 targets is probed in several equal partitions (a plan of up to 40 in one), each its own token-gated temporary
      * file and request, assessed collect-all and merged; every probe file is removed before the next one is written.
      * B1163 (Report1129), kept in B1166: when the ONLY failure is OVERLAY_OPCACHE_RESTARTING (OPcache configured on, loaded, status readable, a restart
-     * pending or in progress), the whole probe is repeated after restartWaitSeconds, at most restartRetries times (production 10 x 20 s = 200 s per execution; at most probeExecutions() = 9 per run, so requiredWindowSeconds() reserves 1800 s),
+     * pending or in progress), the whole probe is repeated after restartWaitSeconds, at most restartRetries times (production 10 x 20 s = 200 s per execution; at most probeExecutions() = 10 per run, so requiredWindowSeconds() reserves 2000 s),
      * each time with a new probe file and token; it passes only once OPcache runs again. Status false, the extension missing or any other
      * failure ends the run exactly as before (no wait, the first failure is thrown).
      */
@@ -1438,10 +1438,10 @@ final class B1166InstallCoordinator
     /**
      * The scheduled-backup window this run needs: install (the hold before each guard group D, E and F, the installed hold, and one revalidation pause per group), a full smokes() call, and if
      * the acceptance fails the rollback (the full hold after F, E and D are undone, the hold before the new files, the restored hold, a pause per group) with its smokes; 300 s for artisan,
-     * probes and helpers. Never below 30 min. Nine full holds in all (4 install, 5 rollback), plus one liveness retry hold per group (worst case), three backup durations (the file copy, the database backup, one retake of it), the 900 s migration limit and one full OPcache restart wait (retries x wait, 200 s by default) for each probe EXECUTION a run can make (probeExecutions(): preflight, installed and restored invalidation, installed and restored freshness, plus one after each vendor group is written and one after each is restored; 5 + 2 x 2 = 9 here, 9 x 10 x 20 s = 1800 s). With the 600 s hold, the two groups of this payload (A B) and a 300 s last backup this is 9196 s (2 h 33 min); with the 2400 s default 18196 s (5 h 3 min; computed 2026-12-07), and then the preflight refuses the start. The backup-window refusal of the preflight (02:30 daily, 03:10 Sunday) uses this value.
+     * probes and helpers. Never below 30 min. Nine full holds in all (4 install, 5 rollback), plus one liveness retry hold per group (worst case), three backup durations (the file copy, the database backup, one retake of it), the 900 s migration limit and one full OPcache restart wait (retries x wait, 200 s by default) for each probe EXECUTION a run can make (probeExecutions(): preflight, installed and restored invalidation, installed freshness twice (accept() and the unthrottled checks acceptanceFailed() repeats when the acceptance cannot be judged), restored freshness, plus one after each vendor group is written and one after each is restored; 6 + 2 x 2 = 10 here, 10 x 10 x 20 s = 2000 s). With the 600 s hold, the two groups of this payload (A B) and a 300 s last backup this is 9396 s (2 h 36 min); with the 2400 s default 18396 s (5 h 6 min; computed 2026-12-07), and then the preflight refuses the start. The backup-window refusal of the preflight (02:30 daily, 03:10 Sunday) uses this value.
      */
-    /** The most probe executions one run can make, each with its own OPcache restart wait: preflight, installed and restored invalidation, installed and restored freshness (5), plus one after each vendor group is written and one after each is restored. */
-    public static function probeExecutions():int {return 5+2*count(array_unique(array_column(array_filter(self::STEPS,static fn(array $r):bool=>$r[3]==='V'),2)));}
+    /** The most probe executions one run can make, each with its own OPcache restart wait: preflight, installed and restored invalidation, installed freshness twice (accept() and, when the acceptance then cannot be judged, acceptanceFailed() repeats unthrottledChecks()), restored freshness (6), plus one after each vendor group is written and one after each is restored: 6 + 2 x 2 = 10 for this payload. */
+    public static function probeExecutions():int {return 6+2*count(array_unique(array_column(array_filter(self::STEPS,static fn(array $r):bool=>$r[3]==='V'),2)));}
 
     private function requiredWindowSeconds(int $holdSeconds):int
     {
@@ -1967,7 +1967,7 @@ final class B1166InstallCoordinator
         if($targets!==null&&($targets['preState']||$targets['installed'])&&isset($this->state['id']))$v['webAppUrl']=$try('webAppUrlPinned',fn()=>$this->webAppUrlCheck('preflight-'.$stage));else $g['webAppUrlPinned']='NOT_EVALUATED_TARGETS';
         if(isset($v['web']['holdSeconds'])){
             $this->state['groupPauseSeconds']=(int)($v['web']['revalidateFreq']??2)+1;
-            $need=$this->requiredWindowSeconds((int)$v['web']['holdSeconds']);$v['timeBound']=['holdSeconds'=>(int)$v['web']['holdSeconds'],'groupPauseSeconds'=>$this->groupPause(),'smokeCapSeconds'=>$this->smokeCapSeconds(),'requiredWindowSeconds'=>$need,'rule'=>'('.(2*count(self::GUARDS)+3).'+GROUPS)*HOLD+2*SMOKE_CAP+(4*GROUPS-2)*PAUSE+(2*GROUPS-1)*LIVENESS('.self::LIVENESS_SECONDS.')+'.self::WEB_PROOF_REQUESTS.'*'.count(self::GUARDS).'*WEB_PROOF('.self::WEB_PROOF_SECONDS.')+300+3*BACKUP+MIGRATE+2*CENSUS+(5+2*VENDOR_GROUPS)*OPCACHE_RESTART_WAIT('.($this->restartRetries*$this->restartWaitSeconds).')<=WINDOW,GROUPS='.count(array_unique(array_column($this->plan,'group'))).',PROBE_EXECUTIONS='.self::probeExecutions()];
+            $need=$this->requiredWindowSeconds((int)$v['web']['holdSeconds']);$v['timeBound']=['holdSeconds'=>(int)$v['web']['holdSeconds'],'groupPauseSeconds'=>$this->groupPause(),'smokeCapSeconds'=>$this->smokeCapSeconds(),'requiredWindowSeconds'=>$need,'rule'=>'('.(2*count(self::GUARDS)+3).'+GROUPS)*HOLD+2*SMOKE_CAP+(4*GROUPS-2)*PAUSE+(2*GROUPS-1)*LIVENESS('.self::LIVENESS_SECONDS.')+'.self::WEB_PROOF_REQUESTS.'*'.count(self::GUARDS).'*WEB_PROOF('.self::WEB_PROOF_SECONDS.')+300+3*BACKUP+MIGRATE+2*CENSUS+(6+2*VENDOR_GROUPS)*OPCACHE_RESTART_WAIT('.($this->restartRetries*$this->restartWaitSeconds).')<=WINDOW,GROUPS='.count(array_unique(array_column($this->plan,'group'))).',PROBE_EXECUTIONS='.self::probeExecutions()];
             $this->scheduleNeedSeconds=max($this->scheduleNeedSeconds,$need);
             if($this->scheduleGate&&$app!==null){$s=$try('scheduleWindowFitsTimeBound',fn()=>$this->scheduleState($app));$v['scheduleTimeBound']=$s;if($s!==null&&$s['conflict']!==null)$g['scheduleWindowFitsTimeBound']='SCHEDULED_BACKUP_WITHIN_THE_'.$need.'_SECONDS_THIS_RUN_MAY_NEED';}
         }else $g['timeBound']='NOT_EVALUATED_WEB_PROBE';
@@ -2277,7 +2277,7 @@ final class B1166InstallCoordinator
 
     private function install():void
     {
-        $this->state['logBaseline']=LeanGates::logBaseline($this->active().'/storage/logs');$this->state['applied']=[];unset($this->state['webAssetProof'],$this->state['webClassProof'],$this->state['bootProof']);$this->save('INSTALL_INTENT');$group=null;
+        $this->state['logBaseline']=LeanGates::logBaseline($this->active().'/storage/logs');$this->state['applied']=[];unset($this->state['rollbackTouched'],$this->state['rollbackProbed'],$this->state['webAssetProof'],$this->state['webClassProof'],$this->state['bootProof']);$this->save('INSTALL_INTENT');$group=null;
         // Between groups every web worker revalidates the files of the previous group first (revalidate_freq + 1 s), so a
         // request never combines new bytecode of a later group with still-cached old bytecode of an earlier one.
         $pause=$this->groupPause();$staged=[];$receipts=[];
@@ -2296,7 +2296,8 @@ final class B1166InstallCoordinator
             if($group!==$s['group']&&$this->vendorGroup($s['group']))$staged=$this->stageGroup($s['group']);
             $group=$s['group'];
             // B1166: a staged step is ONE rename (or link) inside the tight loop of its group; its bytes, mode, group, mtime and php -l were proven while staging, the state is written once after the group.
-            if(isset($staged[$s['n']])){$this->fault('BEFORE_STEP_'.$s['n']);$receipts[$s['n']]=$s['kind']==='new'?B1166Files::commitNew($this->target($s),$staged[$s['n']],$s['payloadSHA256']):B1166Files::commitReplace($this->target($s),$staged[$s['n']],(string)$s['preSHA256']);$this->fault('AFTER_STEP_'.$s['n']);continue;}
+            // The first rename of a group saves the change time first, so a fresh process resuming after a kill in the loop times its holds from it.
+            if(isset($staged[$s['n']])){$this->fault('BEFORE_STEP_'.$s['n']);if($s['n']===array_key_first($staged))$this->changed();$receipts[$s['n']]=$s['kind']==='new'?B1166Files::commitNew($this->target($s),$staged[$s['n']],$s['payloadSHA256']):B1166Files::commitReplace($this->target($s),$staged[$s['n']],(string)$s['preSHA256']);$this->fault('AFTER_STEP_'.$s['n']);continue;}
             $this->fault('BEFORE_STEP_'.$s['n']);$this->guardGroupCheck($s['group']);$t=$this->target($s);$bytes=$this->payload($s);
             if($s['path']==='composer.lock'&&$this->lockAlreadyCurrent()){
                 if($this->classify($s)['state']!=='unchanged')throw new RuntimeException('COMPOSER_LOCK_CHANGED_BEFORE_NO_OP');
@@ -2379,11 +2380,16 @@ final class B1166InstallCoordinator
 
     /**
      * Rollback staging of one vendor group, the mirror of stageGroup(): every modified target that still holds the payload gets its old bytes (the digest-verified private copy, mode,
-     * group, an mtime newer than the target) in a temp next to it; all temps are recorded in ONE state write before any is created. Nothing visible changes. Returns n => temp.
+     * group, an mtime newer than the target) in a temp next to it; all temps are recorded in ONE state write before any is created. Nothing visible changes. A foreign target anywhere in
+     * the group refuses the whole group first (ROLLBACK_FOREIGN_..._n), so its loop never starts. Returns n => temp.
      */
     private function stageRestore(string $group,array $backup,bool $keepMigrations):array
     {
         $t0=hrtime(true);$steps=[];
+        // The whole group is refused before any rename when one of its targets is foreign (neither payload nor old bytes, a new file neither payload nor absent): no partial group.
+        foreach($this->plan as $s)if($s['group']===$group&&!($keepMigrations&&in_array($s['path'],self::migrationFiles(),true))){$st=$this->classify($s)['state'];
+            if($s['kind']==='modified'&&!in_array($st,['payload','pre','unchanged'],true))throw new RuntimeException('ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_'.$s['n']);
+            if($s['kind']==='new'&&!in_array($st,['payload','absent'],true))throw new RuntimeException('ROLLBACK_FOREIGN_NEW_FILE_NOT_REMOVED_'.$s['n']);}
         foreach($this->plan as $s)if($s['group']===$group&&$s['kind']==='modified'&&!($keepMigrations&&in_array($s['path'],self::migrationFiles(),true))&&$this->classify($s)['state']==='payload')$steps[$s['n']]=$s;
         $staged=[];foreach($steps as $n=>$s)$staged[$n]=B1166Files::tempFor($this->target($s));
         $this->state['temps']=array_values(array_merge($this->state['temps']??[],array_values($staged)));$this->persist();
@@ -2393,8 +2399,8 @@ final class B1166InstallCoordinator
     }
 
     /**
-     * After the tight rollback loop of a vendor group: every staged target verified (old digest, no link), the directories synced, the temps dropped from the state, and, when this run
-     * changed a file of the group, the invalidating probe of the release tree as the first request (the groups before this one still hold the payload, this one and the later ones the old bytes).
+     * After the tight rollback loop of a vendor group: every staged target verified (old digest, no link), the directories synced, the temps dropped from the state, and, when the saved state
+     * marks the group as touched by a rollback and not yet probed (a killed run included), the invalidating probe of the release tree as the first request (the groups before this one still hold the payload, this one and the later ones the old bytes).
      */
     private function restoredGroup(string $group,array $staged,int $changed):void
     {
@@ -2404,11 +2410,15 @@ final class B1166InstallCoordinator
             foreach(array_keys($dirs) as $d)B1166Files::syncDirectory($d);
             $this->state['temps']=array_values(array_diff($this->state['temps']??[],array_values($staged)));$this->persist();
         }
-        if($changed===0)return;
+        // Bound to the saved marks, not to this run's count: a group touched by a killed run and not yet probed is probed now even when all its files were already back.
+        if(empty($this->state['rollbackTouched'][$group])||!empty($this->state['rollbackProbed'][$group]))return;
         $this->changed();$order=array_values(array_unique(array_column($this->plan,'group')));$i=(int)array_search($group,$order,true);
         $this->emit('ROLLBACK_GROUP_RESTORED',['group'=>$group,'filesChanged'=>$changed,'renamedFromStaging'=>count($staged)]);
-        $this->probeRun('rollback-restored-'.$group,false,true,false,false,$i>0?$order[$i-1]:null);$this->fault('ROLLBACK_GROUP_DONE_'.$group);
+        $this->probeRun('rollback-restored-'.$group,false,true,false,false,$i>0?$order[$i-1]:null);$this->state['rollbackProbed'][$group]=true;$this->persist();$this->fault('ROLLBACK_GROUP_DONE_'.$group);
     }
+
+    /** The first change of $group in a rollback run: the group is marked touched (its probe is then due until it ran) and the change time is saved, both in one state write. */
+    private function rollbackTouched(string $group):void {$this->state['rollbackTouched'][$group]=true;$this->changed();}
 
     /**
      * Read-only acceptance step after the last group: the CLI helper compiles each changed or new Blade view (VIEW_CHECKS: every new and modified view of the payload) in memory (Blade::compileString, nothing is written to the
@@ -2475,6 +2485,9 @@ final class B1166InstallCoordinator
                     // B1166: a vendor group is restored like it was written: every old byte is staged next to its target first (digest-verified private copy), then one tight loop of renames and removals.
                     if($prev!==$key&&$this->vendorGroup($key))$staged=$this->stageRestore($key,$backup,$keepMigrations);
                     $this->fault('BEFORE_RESTORE_'.$s['n']);$c=$this->classify($s);$t=$this->target($s);
+                    // The first change of a group in this run records the group as touched and saves the change time BEFORE it happens: a run killed in the loop is resumed with the probe of
+                    // the group still due (restoredGroup()) and with every later hold timed from that change.
+                    if($changedInGroup===0&&$c['state']==='payload')$this->rollbackTouched($key);
                     if($s['kind']==='modified'){
                         if($c['state']==='payload'&&isset($staged[$s['n']])){B1166Files::commitReplace($t,$staged[$s['n']],$s['payloadSHA256']);$restored++;$changedInGroup++;}
                         elseif($c['state']==='payload'){$b=$backup['files'][$s['n']];$bytes=AtomicFile::readPrivate($b['copy'],$b['sha256']);B1166Files::replace($t,$bytes,$b['mode'],$b['gid'],$this->recordTemp(B1166Files::tempFor($t)),$s['payloadSHA256']);$restored++;$changedInGroup++;$this->changed();}
@@ -2575,6 +2588,9 @@ final class B1166InstallCoordinator
      * hold again before the new files, a sleep at every other group boundary, then the empty directories and view:clear.
      * The shop may stay ON: these files change no data.
      */
+    /** The temp of the manual block for $target: same directory, an isOwnTemp() name with an id derived from the path (stable, so the block can remove a leftover one). */
+    public static function manualTempFor(string $target):string {return dirname($target).'/.'.basename($target).'.b1166-'.substr(hash('sha256','manual:'.$target),0,16).'.tmp';}
+
     private function recoveryNote(array $problems,string $kind='ROLLBACK_INCOMPLETE'):void
     {
         $a=$this->active();$files=[];$q=static fn(string $v):string=>escapeshellarg($v);$keepMig=isset($this->state['migrateStartedAt'])&&$this->schemaAhead();
@@ -2586,7 +2602,8 @@ final class B1166InstallCoordinator
         $pause=$this->groupPause();$last=null;
         foreach(array_reverse($files) as $f){
             $t=$a.'/'.$f['path'];$key=$f['group'];$act=[];
-            if($f['kind']==='modified'&&$f['now']==='payload'&&$f['backupCopy']!==null)$act=['printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q((string)$f['backupCopy']).' | sha256sum --check --strict --quiet -','cp -- '.$q((string)$f['backupCopy']).' '.$q(dirname($t).'/.'.basename($t).'.b1166-manual.tmp'),'chmod '.$f['mode'].' -- '.$q(dirname($t).'/.'.basename($t).'.b1166-manual.tmp'),'chgrp '.(int)$f['gid'].' -- '.$q(dirname($t).'/.'.basename($t).'.b1166-manual.tmp'),'mv -f -- '.$q(dirname($t).'/.'.basename($t).'.b1166-manual.tmp').' '.$q($t)];
+            // The temp name matches B1166Files::isOwnTemp() (a fixed id per target), so a leftover one is removed first here and found by the tree gates and the cleanup of a later run.
+            if($f['kind']==='modified'&&$f['now']==='payload'&&$f['backupCopy']!==null){$tmp=self::manualTempFor($t);$act=['rm -f -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q((string)$f['backupCopy']).' | sha256sum --check --strict --quiet -','cp -- '.$q((string)$f['backupCopy']).' '.$q($tmp),'chmod '.$f['mode'].' -- '.$q($tmp),'chgrp '.(int)$f['gid'].' -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q($tmp).' | sha256sum --check --strict --quiet -','mv -f -- '.$q($tmp).' '.$q($t)];}
             elseif($f['kind']==='modified'&&$f['now']==='payload')$act=['echo '.$q('NO_BACKUP_COPY_FOR '.$t.' STOP').' >&2','exit 2'];
             elseif($f['kind']==='new'&&$f['now']==='payload'&&$record&&!($keepMig&&in_array($f['path'],self::migrationFiles(),true)))$act=['rm -f -- '.$q($t)];
             elseif($f['kind']==='modified'&&$f['now']==='absent')echo 'OWNER_INSPECT: '.$t.' IS_MISSING_NOT_REMOVED_BY_B1166_THE_OLD_BYTES_ARE_IN '.($f['backupCopy']??'NO_BACKUP_COPY').' SHA256 '.($f['sha256']??'UNKNOWN').PHP_EOL;

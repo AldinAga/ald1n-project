@@ -50,14 +50,14 @@ Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj 
 
 ## Vraćanje
 
-- `--rollback` vraća svih {{FILES}} fajlova na bajtove iz B1165 (13.40.0), obrnutim redom i grupu po grupu, isto kao instalacija: stari bajtovi iz privatnih kopija se prvo upišu pored cilja, pa ide jedna kratka petlja preimenovanja, pa proba koja invalidira release stablo. Proba poslije grupe B ide prije pauze od oko 125 s, a proba poslije grupe A prije `view:clear` i CLI provjera.
+- `--rollback` vraća svih {{FILES}} fajlova na bajtove iz B1165 (13.40.0), obrnutim redom i grupu po grupu, isto kao instalacija: stari bajtovi iz privatnih kopija se prvo upišu pored cilja, pa ide jedna kratka petlja preimenovanja, pa proba koja invalidira release stablo. Proba poslije grupe B ide prije pauze od oko 125 s, a proba poslije grupe A prije `view:clear` i CLI provjera. Grupa sa ijednim stranim fajlom se ne vraća uopšte (nula preimenovanja, izvještaj imenuje fajl). Prekinuto vraćanje ista komanda nastavlja, uz probu grupe i kada su njeni fajlovi već vraćeni.
 - Greška prije kraja instalacije vraća fajlove i završava sa `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`. Prijava tada nije dokazana (alat se ne prijavljuje): prijavite se i otvorite dashboard. Istu komandu poslije toga ne ponavljajte, jer bi to bila nova instalacija.
 - Prijem koji ne može da se ocijeni (npr. stalni 429) završava sa `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`; ista komanda ponavlja samo prijem.
 
 ## B1162 i restart OPcache-a
 
 - Instalater koristi svoju probu (`b1166-probe.php`). Kada je OPcache uključen, učitan i status čitljiv, a restart je na čekanju ili u toku, proba vraća `OVERLAY_OPCACHE_RESTARTING`.
-- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Broje se izvršavanja: jedno pokretanje pravi najviše `5 + 2 × 2 = 9` proba (preflight, dvije poslije instalacije, dvije na kraju vraćanja, plus jedna poslije upisa i jedna poslije vraćanja svake od dvije vendor grupe), pa prozor do rezervne kopije računa `9 × 10 × 20 s = 1800 s` čekanja.
+- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Broje se izvršavanja: jedno pokretanje pravi najviše `6 + 2 × 2 = 10` proba (preflight, tri poslije instalacije jer se provjere svježine ponove kada prijem ne može da se ocijeni, dvije na kraju vraćanja, plus jedna poslije upisa i jedna poslije vraćanja svake od dvije vendor grupe), pa prozor do rezervne kopije računa `10 × 10 × 20 s = 2000 s` čekanja. Cijeli prozor je 9396 s (2 h 36 min) uz zadržavanje od 600 s, odnosno 18396 s (5 h 6 min) uz podrazumijevanih 2400 s.
 - Stanje `~/.ald1n-b1162-state` se samo čita i mora biti `ROLLED_BACK` (ili ga nema).
 - Poslije B1166 nikad ne pokrećite B1162 do B1165 instalater ni njihov `--rollback`.
 

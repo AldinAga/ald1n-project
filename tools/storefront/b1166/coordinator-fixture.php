@@ -553,10 +553,11 @@ $allRestores=static fn():array=>['ROLLBACK_GROUP_DONE_B'=>['stepSmoke'],'ROLLBAC
 $stepRows=static fn():array=>array_map(static fn($l)=>json_decode($l,true),array_values(array_filter(explode("\n",(string)@file_get_contents($stepLog)))));
 $stepOf=static function(string $path)use($plan):array{foreach($plan as $s)if($s['path']===$path)return $s;throw new RuntimeException('B1166_FIXTURE_STEP_UNKNOWN');};
 $prefix=static function(int $k)use($plan,$active):void{foreach($plan as $s){$t=$active.'/'.$s['path'];$sha=is_file($t)?hash_file('sha256',$t):null;check($sha===($s['n']<=$k?$s['payloadSHA256']:$s['preSHA256']),'PREFIX_'.$k.'_STEP_'.$s['n']);}};
+$allLines=static function(string $o,string $key):array{preg_match_all('/^'.preg_quote($key,'/').'=(.*)$/m',$o,$m);return array_map(static fn(string $j)=>json_decode($j,true,64,JSON_THROW_ON_ERROR),$m[1]);};
 $block=static function(string $o):array{check(preg_match("/^bash -e <<'B1166_RECOVERY'\n(.*?)\nB1166_RECOVERY$/ms",$o,$m)===1,'RECOVERY_BLOCK_PRESENT');return explode("\n",$m[1]);};
 $kindOf=static function(string $l):?string{$last=preg_match("/'([^']*)'$/",$l,$m)?$m[1]:null;
     if(in_array($l,['set -euo pipefail','umask 022','echo B1166_MANUAL_RECOVERY_BLOCK_DONE'],true))return null;if(str_starts_with($l,'printf ')&&str_contains($l,'| sha256sum --check --strict --quiet -'))return 'verify';
-    if(str_starts_with($l,'mv -f -- '))return 'install:'.$last;if(str_starts_with($l,'cp -- ')||str_starts_with($l,'chmod ')||str_starts_with($l,'chgrp '))return 'stage';if(str_starts_with($l,'rm -f -- '))return 'rm:'.$last;if(str_starts_with($l,'rmdir --ignore-fail-on-non-empty -- '))return 'rmdir';if(preg_match('/^sleep [0-9]+$/D',$l))return 'sleep';if(str_contains($l,' artisan view:clear --no-interaction'))return 'view';return 'other';};
+    if(str_starts_with($l,'mv -f -- '))return 'install:'.$last;if(str_starts_with($l,'cp -- ')||str_starts_with($l,'chmod ')||str_starts_with($l,'chgrp '))return 'stage';if(str_starts_with($l,'rm -f -- '))return B1166Files::isOwnTemp((string)$last)?'stage':'rm:'.$last;if(str_starts_with($l,'rmdir --ignore-fail-on-non-empty -- '))return 'rmdir';if(preg_match('/^sleep [0-9]+$/D',$l))return 'sleep';if(str_contains($l,' artisan view:clear --no-interaction'))return 'view';return 'other';};
 $runBlock=static function(array $lines):array{$p=proc_open(['bash','-e'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);fwrite($pipes[0],implode("\n",$lines)."\n");fclose($pipes[0]);$out=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);return ['rc'=>proc_close($p),'out'=>$out];};
 $conflictNow=(new DateTimeImmutable('2026-11-11 02:10:00',new DateTimeZone('Europe/Belgrade')))->getTimestamp();
 $smokeRows=static function(string $o):array{$s=lastLine($o,'PUBLIC_HTTP_SMOKES');$by=[];foreach($s['rows'] as $r)$by[$r['check']]=$r;return [$s,$by];};
@@ -979,7 +980,7 @@ $results['killBeforeTheMigration']='GENERIC_RESTORE_TWO_POINTS';
 // Vendor scenario (e): the owner rollback puts the 13.40.0 bytes back: composer.lock 24591d62, installed.json 3f00af49, the autoloader files untouched, artisan on 13.40.0, no temp left; a new preflight then has no blocker.
 [$rc,$o]=$run($allRestores(),'rollback',[],$extraCfg);$rrows=array_values(array_filter($stepRows(),static fn($r)=>str_starts_with($r['point'],'ROLLBACK_GROUP_DONE_')));
 check($rc===0&&lastRaw($o,'B1166_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk(),'OWNER_ROLLBACK_FILES_BACK_NOTHING_IN_THE_DATABASE');
-check(count($rrows)===2,'THE_ROLLBACK_WAS_SMOKED_AFTER_GROUP_B_AND_AFTER_STEP_1:'.json_encode(array_column($rrows,'point')));$judge($rrows,'ROLLBACK_EVERY_WHOLE_TREE_POINT_SERVES_THE_SITE_AND_BOTH_USERS_PAGES');
+check(count($rrows)===2,'THE_ROLLBACK_WAS_SMOKED_AFTER_GROUP_B_AND_AFTER_GROUP_A_IS_RESTORED:'.json_encode(array_column($rrows,'point')));$judge($rrows,'ROLLBACK_EVERY_WHOLE_TREE_POINT_SERVES_THE_SITE_AND_BOTH_USERS_PAGES');
 check($vendorPre()&&$strayTemps()===[],'THE_OWNER_ROLLBACK_RESTORES_THE_VENDOR_PRE_BYTES:'.json_encode([$frameworkVersion(),$autoloadDigests(),$strayTemps()]));$reset();
 [$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$p=lastLine($o,'PREFLIGHT');check(is_array($p)&&$p['blockers']===[]&&$tree()==='PRE','AFTER_THE_ROLLBACK_THE_TREE_GATE_PASSES:'.json_encode($p['blockers']??null));$reset();
 $results['vendorRollback']=['framework'=>$frameworkVersion(),'lock'=>LOCK_PRE,'installedJson'=>INSTALLED_JSON_PRE,'autoloadUnchanged'=>true,'preflightBlockers'=>[]];
@@ -987,10 +988,11 @@ $results['vendorRollback']=['framework'=>$frameworkVersion(),'lock'=>LOCK_PRE,'i
 [$rc,$o]=$run(['AFTER_SMOKES_INSTALLED'=>['logError']],'install',[],$extraCfg);check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk()&&$vendorPre(),'AN_ERROR_LINE_IN_THE_LOG_AFTER_THE_FILES_IS_A_FULL_ROLLBACK');$reset();
 // Vendor scenario (b1), caught while staging, ZERO group-B renames: at STAGED_WRITTEN_B (every temp written, before the lint and the pre-digest recheck) a group-B target drifts
 // (PRE_STATE_CHANGED_WHILE_STAGING), or one staged PHP temp is overwritten with invalid PHP (VENDOR_STAGED_PHP_LINT_FAILED). No OVERLAY_STEP of group B, the rollback restores no
-// modified file (only the 14 new group-A files go), the tree is the pre tree, no temp is left. The drift is taken out right before the rollback reaches that step, as below.
+// modified file (only the 14 new group-A files go), the tree is the pre tree, no temp is left. The drift is taken out when the rollback starts (SAVED_ROLLBACK_INTENT): a foreign target
+// anywhere in a vendor group refuses the whole group before any rename (case b3 below), so it must be gone before group B is staged for the rollback.
 $driftStep=$modifiedSteps[intdiv(count($modifiedSteps),2)];check($driftStep['group']==='B'&&$isVendorStep($driftStep)&&str_ends_with($driftStep['path'],'.php')&&$driftStep['n']>$modifiedSteps[0]['n'],'THE_DRIFT_STEP_IS_A_LATER_GROUP_B_VENDOR_PHP_FILE');
 $groupBRenamed=static fn(string $o):bool=>preg_match('/^OVERLAY_STEP=\{"n":\d+,"group":"B"/m',$o)===1;
-foreach([[['STAGED_WRITTEN_B'=>['drift:'.$driftStep['path']],'BEFORE_RESTORE_'.$driftStep['n']=>['undrift:'.$driftStep['path']]],'PRE_STATE_CHANGED_WHILE_STAGING'],[['STAGED_WRITTEN_B'=>['badTemp:'.$driftStep['path']]],'VENDOR_STAGED_PHP_LINT_FAILED']] as [$acts,$code]){
+foreach([[['STAGED_WRITTEN_B'=>['drift:'.$driftStep['path']],'SAVED_ROLLBACK_INTENT'=>['undrift:'.$driftStep['path']]],'PRE_STATE_CHANGED_WHILE_STAGING'],[['STAGED_WRITTEN_B'=>['badTemp:'.$driftStep['path']]],'VENDOR_STAGED_PHP_LINT_FAILED']] as [$acts,$code]){
     [$rc,$o]=$run($acts,'install',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');
     check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode($code)&&!$groupBRenamed($o)&&!str_contains($o,'OVERLAY_GROUP_STAGED={"group":"B"')&&is_array($rf)&&$rf['modifiedRestored']===0&&$rf['newRemoved']===B1166Payload::NEW_FILES&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'
         &&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'STAGING_REFUSES_'.$code.'_WITH_ZERO_GROUP_B_RENAMES:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1166_FINAL'),$rf,$strayTemps()]));$reset();
@@ -998,11 +1000,23 @@ foreach([[['STAGED_WRITTEN_B'=>['drift:'.$driftStep['path']],'BEFORE_RESTORE_'.$
 $results['vendorStagingRefusals']=['preDigestDriftWhileStaging'=>'PRE_STATE_CHANGED_WHILE_STAGING_ZERO_RENAMES','stagedTempLint'=>'VENDOR_STAGED_PHP_LINT_FAILED_ZERO_RENAMES'];
 // Vendor scenario (b2), drift AFTER the recheck, caught by the per-file rename guard: every group-B temp is staged and its pre digest rechecked (STAGED_B); then one later group-B target changes (one LF appended) before its rename. The rename
 // of that step refuses (OVERLAY_TARGET_CHANGED_BEFORE_RENAME), the steps after it are never written, the run rolls back. A rollback never overwrites foreign content, so the drift is taken out
-// right before the rollback reaches that step (BEFORE_RESTORE_n): the tree is then exactly the pre tree and no temp is left.
-[$rc,$o]=$run(['STAGED_B'=>['drift:'.$driftStep['path']],'BEFORE_RESTORE_'.$driftStep['n']=>['undrift:'.$driftStep['path']]],'install',[],$extraCfg);
+// when the rollback starts (SAVED_ROLLBACK_INTENT, before group B is staged): the tree is then exactly the pre tree and no temp is left.
+[$rc,$o]=$run(['STAGED_B'=>['drift:'.$driftStep['path']],'SAVED_ROLLBACK_INTENT'=>['undrift:'.$driftStep['path']]],'install',[],$extraCfg);
 check($rc===2&&str_contains($o,'OVERLAY_GROUP_STAGED={"group":"B"')&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('OVERLAY_TARGET_CHANGED_BEFORE_RENAME')&&!str_contains($o,'OVERLAY_GROUP_WRITTEN={"group":"B"')&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'
     &&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'DRIFT_AFTER_STAGED_B_IS_REFUSED_AND_ROLLED_BACK_EXACTLY:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1166_FINAL'),$strayTemps()]));$reset();
 $results['vendorDriftAfterTheRecheck']='CAUGHT_BY_THE_PER_FILE_RENAME_GUARD_OVERLAY_TARGET_CHANGED_BEFORE_RENAME_ROLLED_BACK_EXACTLY';
+// Vendor scenario (b3): a foreign file in a vendor group refuses the WHOLE group before any rename. After a full install the FIRST group-B file (the last one the reverse loop reaches) gets
+// one LF appended; the owner rollback must restore no file of B and remove no file of A (the old per-file check would have restored every later B file first), stage nothing and leave
+// no temp. With the LF taken out the same command finishes the rollback exactly.
+$lowB=$modifiedSteps[0];check($lowB['group']==='B'&&$lowB['n']<$driftStep['n'],'THE_FOREIGN_STEP_IS_THE_FIRST_GROUP_B_FILE');$lowT=$active.'/'.$lowB['path'];
+[$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED','INSTALL_FOR_THE_FOREIGN_GROUP_CASE');
+file_put_contents($lowT,file_get_contents($lowT)."\n");clearstatcache();
+[$rc,$o]=$run([],'rollback',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');$othersPayload=true;foreach($plan as $s)if($s['n']!==$lowB['n']&&$tampered($s['path'])!==$s['payloadSHA256'])$othersPayload=false;
+check($rc===2&&is_array($rf)&&$rf['modifiedRestored']===0&&$rf['newRemoved']===0&&in_array('ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_'.$lowB['n'],$rf['problems'],true)&&!str_contains($o,'ROLLBACK_GROUP_STAGED={"group":"B"')&&$othersPayload&&$strayTemps()===[],
+    'A_FOREIGN_FILE_REFUSES_THE_WHOLE_VENDOR_GROUP_BEFORE_ANY_RENAME:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$rf,$othersPayload,$strayTemps()]));
+file_put_contents($lowT,substr((string)file_get_contents($lowT),0,-1));clearstatcache();
+[$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&lastRaw($o,'B1166_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'WITH_THE_FOREIGN_BYTES_GONE_THE_SAME_COMMAND_FINISHES_THE_ROLLBACK:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$strayTemps()]));$reset();
+$results['vendorForeignGroupRefusal']='WHOLE_GROUP_REFUSED_ZERO_RENAMES_THEN_FINISHED';
 // Vendor scenario (c): an interrupted write in the middle of the loop. SIGKILL right before a middle group-B rename (the tree is mixed: group A and the first group-B files are in), and
 // right after the composer.lock rename (the lock is aa29a097, installed.json is still 3f00af49). The same command restores the pre tree exactly: composer.lock back to 24591d62, no temp left.
 foreach([['BEFORE_STEP_'.$driftStep['n'],'BEFORE_A_MIDDLE_GROUP_B_RENAME',static fn():bool=>$tree()==='MIXED'],['AFTER_STEP_'.$byPath['composer.lock']['n'],'RIGHT_AFTER_THE_LOCK_RENAME',static fn():bool=>hash_file('sha256',$active.'/composer.lock')===LOCK_POST&&hash_file('sha256',$active.'/vendor/composer/installed.json')===INSTALLED_JSON_PRE]] as [$point,$label,$killedState]){
@@ -1010,6 +1024,19 @@ foreach([['BEFORE_STEP_'.$driftStep['n'],'BEFORE_A_MIDDLE_GROUP_B_RENAME',static
     [$rc,$o]=$run();check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&str_contains($o,'RESUMED_INTERRUPTED_INSTALL=')&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'RESUME_AFTER_A_KILL_'.$label.'_RESTORES_THE_PRE_TREE_LOCK_24591D62:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$strayTemps()]));$reset();
 }
 $results['vendorInterruptedWrite']='KILL_MID_LOOP_AND_AFTER_THE_LOCK_RESUMED_AS_EXACT_RESTORE_LOCK_24591D62';
+// Vendor scenario (c2): an interrupted ROLLBACK. After a full install the owner rollback is killed in the middle of the group-B restore loop, and (second point) right after the last
+// group-B rename, before its probe. The same --rollback command finishes exactly: the group-B probe still runs (the saved mark says B was touched and not probed, even when this run
+// renames nothing in B), and the hold before the new files go is timed from a change of THIS run (monotonic clock), never a stale wall clock that would make it ~0 s.
+$firstB=min(array_column(array_filter($plan,static fn($s)=>$s['group']==='B'),'n'));
+foreach([['BEFORE_RESTORE_'.$driftStep['n'],'IN_THE_MIDDLE_OF_THE_GROUP_B_RESTORE_LOOP'],['AFTER_RESTORE_'.$firstB,'RIGHT_AFTER_THE_LAST_GROUP_B_RESTORE_BEFORE_ITS_PROBE']] as [$point,$label]){
+    [$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED','INSTALL_FOR_THE_KILLED_ROLLBACK_'.$label);
+    [$rc,$o]=$run([$point=>['kill']],'rollback',[],$extraCfg);check($rc!==0&&$rc!==2&&$tree()==='MIXED'&&!str_contains($o,'WEB_OVERLAY_PROBE={"label":"rollback-restored-B"'),'KILLED_THE_ROLLBACK_'.$label);
+    [$rc,$o]=$run([],'rollback',[],$extraCfg);$hA=array_values(array_filter($allLines($o,'OVERLAY_HOLD_START'),static fn($h)=>$h['label']==='rollback-before-new-classes'));
+    $pB=strpos($o,'WEB_OVERLAY_PROBE={"label":"rollback-restored-B"');$pA=strpos($o,'WEB_OVERLAY_PROBE={"label":"rollback-restored-A"');
+    check($rc===0&&lastRaw($o,'B1166_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[]&&$pB!==false&&$pA!==false&&$pB<$pA&&count($hA)===1&&$hA[0]['clock']==='MONOTONIC_THIS_PROCESS',
+        'THE_SAME_ROLLBACK_COMMAND_FINISHES_'.$label.'_WITH_THE_GROUP_B_PROBE_AND_A_FRESH_HOLD:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$pB,$pA,$hA,$strayTemps()]));$reset();
+}
+$results['vendorInterruptedRollback']='KILL_MID_RESTORE_LOOP_AND_BEFORE_THE_B_PROBE_FINISHED_BY_THE_SAME_COMMAND_B_PROBED_HOLD_FRESH';
 // No staged-lint failure case: the staged bytes are the pinned payload (a lint failure would need bytes the package refuses) and there is no fault point between staging and the lint.
 $results['zeroMigrationCases']='OWNER_ROLLBACK_FAILURE_LOG_ERROR_KILL_DRIFT';
 }
@@ -1035,12 +1062,18 @@ check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('FAST_CH
 [$rc,$o]=$run(['AFTER_PREFLIGHT'=>['mkBroken'],'SAVED_ROLLBACK_INTENT'=>['rmBroken']],'install',['viewChecks'=>array_merge(B1166InstallCoordinator::VIEW_CHECKS,['resources/views/zz-b1166-broken.blade.php'])],$extraCfg);
 check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('BLADE_VIEW_COMPILE_OR_LINT_FAILED')&&lastRaw($o,'B1166_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$schemaNew()&&!is_file($active.'/resources/views/zz-b1166-broken.blade.php'),'A_BROKEN_VIEW_AFTER_THE_MIGRATION_IS_A_SCHEMA_AHEAD_ROLLBACK');$reset();
 // 20d. A schema-ahead rollback that stops half way: the recovery note's manual block is executed as pasted and never removes a migration file.
+$meta=static function()use($plan,$active):array{$m=[];foreach($plan as $s)if($s['kind']==='modified'){$t=$active.'/'.$s['path'];clearstatcache(true,$t);$m[$s['path']]=is_file($t)?[fileperms($t)&07777,filegroup($t)]:null;}return $m;};$metaPre=$meta();
 [$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED'&&$schemaNew(),'INSTALL_FOR_THE_MANUAL_BLOCK_CASE');
 [$rc,$o]=$run(['BEFORE_RESTORE_'.max(1,intdiv(count($plan),2))=>['fail']],'rollback',[],$extraCfg);
 check($rc===2&&str_contains($o,'ROLLBACK_INCOMPLETE')&&str_contains($o,'RECOVERY_NOTE='),'THE_INTERRUPTED_SCHEMA_AHEAD_ROLLBACK_PRINTS_A_RECOVERY_NOTE');
 $lines=$block($o);$rm=array_values(array_filter($lines,static fn($l)=>str_starts_with($l,'rm -f -- ')));
 check(array_filter($rm,static fn($l)=>str_contains($l,'database/migrations'))===[],'THE_MANUAL_BLOCK_NEVER_REMOVES_A_MIGRATION_FILE:'.json_encode(array_slice($rm,0,3)));
+// Every replace is rm (a leftover temp), verify the private copy, cp, chmod, chgrp, verify the temp, mv; every temp has an isOwnTemp() name. A leftover temp of the first one is planted: the block removes it.
+$tmps=[];foreach($lines as $i=>$l)if(str_starts_with($l,'mv -f -- ')&&preg_match("/^mv -f -- '([^']+)' '[^']+'$/",$l,$m)){$tm=$m[1];$tmps[]=$tm;
+    check(B1166Files::isOwnTemp($tm)&&$i>=6&&$lines[$i-6]==='rm -f -- '.escapeshellarg($tm)&&str_starts_with($lines[$i-4],'cp -- ')&&str_ends_with($lines[$i-4],' '.escapeshellarg($tm))&&str_starts_with($lines[$i-1],'printf ')&&str_contains($lines[$i-1],escapeshellarg($tm).' | sha256sum --check --strict --quiet -'),'THE_MANUAL_REPLACE_REMOVES_A_LEFTOVER_TEMP_AND_VERIFIES_ITS_COPY_BEFORE_THE_MV:'.json_encode(array_slice($lines,max(0,$i-6),7)));}
+check($tmps!==[],'THE_MANUAL_BLOCK_REPLACES_FILES');file_put_contents($tmps[0],'leftover from an earlier paste');
 $run1=$runBlock($lines);check($run1['rc']===0,'THE_MANUAL_BLOCK_RUNS_AS_PASTED:'.substr($run1['out'],-300));
+check($meta()===$metaPre&&$strayTemps()===[],'AFTER_THE_MANUAL_BLOCK_MODE_AND_GROUP_ARE_THE_OLD_ONES_AND_NO_TEMP_IS_LEFT:'.json_encode([array_diff_assoc(array_map('json_encode',$meta()),array_map('json_encode',$metaPre)),$strayTemps()]));
 $ok=true;foreach($plan as $s){$isMig=in_array($s['path'],B1166InstallCoordinator::migrationFiles(),true);$want=$isMig?$s['payloadSHA256']:($s['kind']==='new'?'ABSENT':$s['preSHA256']);if($tampered($s['path'])!==$want)$ok=false;}
 check($ok&&$schemaNew()&&$orphanOk(),'AFTER_THE_MANUAL_BLOCK_THE_FILES_ARE_BACK_THE_MIGRATION_FILES_STAY_THE_SCHEMA_IS_AHEAD');$reset();
 $results['portedCases']='PROVIDER_REGISTER_THROWS_FAST_CHECK_BROKEN_VIEW_SCHEMA_AHEAD_MANUAL_BLOCK';
@@ -1058,8 +1091,7 @@ file_put_contents($lockFile,$lockPre);check($tree()==='PRE','THE_VENDOR_TREE_STA
 $results['lockAlreadyCurrent']='HOLD_NOTHING_CHANGED_THE_LOCK_MOVES_WITH_THE_VENDOR_BYTES';
 }
 
-// 22. B1166 (Report1129): an OPcache restart during the acceptance probe. All JSON lines of one key in a run's output:
-$allLines=static function(string $o,string $key):array{preg_match_all('/^'.preg_quote($key,'/').'=(.*)$/m',$o,$m);return array_map(static fn(string $j)=>json_decode($j,true,64,JSON_THROW_ON_ERROR),$m[1]);};
+// 22. B1166 (Report1129): an OPcache restart during the acceptance probe ($allLines: every JSON line of one key in a run's output, defined with the block helpers).
 $failuresOf=static fn(string $o):array=>array_map(static fn(array $p)=>$p['failures'],$allLines($o,'WEB_OVERLAY_PROBE'));
 $restartFixture=['restartWaitSeconds'=>3,'restartRetries'=>3];
 // 22a. The acceptance probe request resets OPcache first (the prepend calls opcache_reset(), so the page runs while the restart is pending): the ONLY failure is

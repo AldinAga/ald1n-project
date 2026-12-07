@@ -3,9 +3,10 @@ declare(strict_types=1);
 /**
  * B1166 hardening tests, no CMS needed: php tools/storefront/b1166/hardening-test.php (prints B1166_HARDENING_TESTS=PASS, exit 0).
  *  1. applied() fails closed when a 'modified' change names a path the base layer does not list (it used to be dropped silently).
- *  2. requiredWindowSeconds() reserves one OPcache restart wait per probe EXECUTION a run can make: probeExecutions() = 5 + 2 x vendor groups (9 here), x restartRetries x restartWaitSeconds.
- *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (1800 s over the nine executions). 3b: probeTargets() expects the partly installed tree
- *     (the groups up to the given one hold the payload, the later ones the old bytes); the rollback restores each vendor group staged and probes it before any hold or CLI check.
+ *  2. requiredWindowSeconds() reserves one OPcache restart wait per probe EXECUTION a run can make: probeExecutions() = 6 + 2 x vendor groups (10 here), x restartRetries x restartWaitSeconds.
+ *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (2000 s over the ten executions). 3b: probeTargets() expects the partly installed tree
+ *     (the groups up to the given one hold the payload, the later ones the old bytes); the rollback restores each vendor group staged and probes it before any hold or CLI check. 3c: one foreign target refuses
+ *     the whole group in stageRestore() before any temp. 3d: the rollback probe follows the saved marks; the first change of a group saves its time first. 3e: the manual temp is an own temp.
  *  4. Report1134 of B1165 is the pinned chain predecessor (committed blob digest, state id, terminal PASS facts); the wrapper numbers the next report after 1134.
  *  5. No config file ships (SHIP_CONFIG empty). 5b: the vendor allowlist, vendor-ship.tsv = the 'V' steps, the lock pair, the order (new vendor files open A; composer.lock then
  *     installed.json close B), plan() refusing another vendor digest, pre or source. 5c: the staged tight-loop primitives (drift after staging, no clobber), Linux only.
@@ -35,15 +36,15 @@ $probe=$rc->newInstanceWithoutConstructor();$wait=$rc->getProperty('restartWaitS
 $need=$rc->getMethod('requiredWindowSeconds');$need->setAccessible(true);$plan=$rc->getProperty('plan');$plan->setAccessible(true);$plan->setValue($probe,array_map(static fn(string $g):array=>['group'=>$g],array_values(array_unique(array_column(B1166Payload::STEPS,2)))));
 $retries->setValue($probe,10);$wait->setValue($probe,0);$without=$need->invoke($probe,600);$wait->setValue($probe,20);$with=$need->invoke($probe,600);
 $ok($without>1800,'WINDOW_ABOVE_THE_FLOOR:'.$without);
-$ok(B1166InstallCoordinator::probeExecutions()===9,'NINE_PROBE_EXECUTIONS_5_PLUS_2x2_VENDOR_GROUPS:'.B1166InstallCoordinator::probeExecutions());
-$ok($with-$without===1800,'WINDOW_COUNTS_NINE_RESTART_WAITS_9x10x20=1800:'.($with-$without));
-$retries->setValue($probe,3);$wait->setValue($probe,7);$ok($need->invoke($probe,600)-$without===9*3*7,'WINDOW_FORMULA_FOLLOWS_THE_PROPERTIES');
+$ok(B1166InstallCoordinator::probeExecutions()===10,'TEN_PROBE_EXECUTIONS_6_PLUS_2x2_VENDOR_GROUPS:'.B1166InstallCoordinator::probeExecutions());
+$ok($with-$without===2000,'WINDOW_COUNTS_TEN_RESTART_WAITS_10x10x20=2000:'.($with-$without));
+$retries->setValue($probe,3);$wait->setValue($probe,7);$ok($need->invoke($probe,600)-$without===10*3*7,'WINDOW_FORMULA_FOLLOWS_THE_PROPERTIES');
 $src=(string)file_get_contents(__DIR__.'/B1166InstallCoordinator.php');
 $ok(substr_count($src,'$this->probeRun(')===7,'SEVEN_PROBE_CALL_SITES:'.substr_count($src,'$this->probeRun('));
 // The invalidating probes pass the release-tree roots; a rollback ends with the login POST check before ROLLED_BACK; no OPcache reset anywhere.
 $ok(str_contains($src,'B1166OverlayProbe::plan($this->state[\'id\'],$targets,$this->viewsDirectory(),null,$trees)')&&str_contains($src,'if($invalidate&&$part===0)'),'INVALIDATING_PROBES_NAME_THE_RELEASE_TREE');
 $ok(str_contains($src,'$this->approvalReport(\'after-rollback\');$this->loginPostCheck(\'after-rollback\');')&&!str_contains($src,'opcache_reset'),'ROLLBACK_ENDS_WITH_THE_LOGIN_POST_CHECK_AND_NO_RESET');
-$ok(str_contains($src,"(5+2*VENDOR_GROUPS)*OPCACHE_RESTART_WAIT(")&&preg_match('/[0-9]\*OPCACHE_RESTART_WAIT\(/',$src)===0,'THE_REPORTED_RULE_NAMES_THE_EXECUTION_COUNT');
+$ok(str_contains($src,"(6+2*VENDOR_GROUPS)*OPCACHE_RESTART_WAIT(")&&preg_match('/[0-9]\*OPCACHE_RESTART_WAIT\(/',$src)===0,'THE_REPORTED_RULE_NAMES_THE_EXECUTION_COUNT');
 // Every staged vendor group ends with the invalidating probe of the release tree (judged against the partly installed tree), before the pause, the liveness smoke or any other request.
 $gw=strpos($src,'$this->probeRun(\'group-written-\'.$group,false,true,false,false,$group);');
 $ok($gw!==false&&$gw>strpos($src,'private function finishStaged(')&&$gw<strpos($src,'private function stageRestore('),'EACH_VENDOR_GROUP_WRITE_ENDS_WITH_THE_TREE_INVALIDATION');
@@ -62,6 +63,23 @@ $exp=static fn(array $v):array=>array_values($v);
 $ok($exp($targetsOf->invoke($pt,false,'A'))===['pa','ob','oc'],'PARTLY_INSTALLED_AFTER_A:'.json_encode($exp($targetsOf->invoke($pt,false,'A'))));
 $ok($exp($targetsOf->invoke($pt,false,'B'))===['pa','pb','pc']&&$exp($targetsOf->invoke($pt,true))===['pa','pb','pc']&&$exp($targetsOf->invoke($pt,false))===[null,'ob','oc'],'THROUGH_THE_LAST_GROUP_IS_INSTALLED_NONE_IS_PRE');
 try{$targetsOf->invoke($pt,false,'Z');$unknown=null;}catch(RuntimeException $e){$unknown=$e->getMessage();}$ok($unknown==='PROBE_GROUP_UNKNOWN','AN_UNKNOWN_GROUP_IS_REFUSED');
+// 3c. stageRestore(): one foreign target refuses the WHOLE group before any temp is recorded (real digests: b holds the payload, c its old bytes; the control gets past the check and
+// stops later at the missing backup record, which the synthetic run does not have).
+$d=$tmpRoot.'/apps/cms/current/v';file_put_contents($d.'/b.php','new-b');file_put_contents($d.'/c.php','old-c');
+$plan->setValue($pt,[['n'=>1,'group'=>'A','kind'=>'new','path'=>'v/a.php','preSHA256'=>null,'payloadSHA256'=>hash('sha256','new-a')],['n'=>2,'group'=>'B','kind'=>'modified','path'=>'v/b.php','preSHA256'=>hash('sha256','old-b'),'payloadSHA256'=>hash('sha256','new-b')],['n'=>3,'group'=>'B','kind'=>'modified','path'=>'v/c.php','preSHA256'=>hash('sha256','old-c'),'payloadSHA256'=>hash('sha256','new-c')]]);
+$stageR=$rc->getMethod('stageRestore');$stageR->setAccessible(true);$stateP=$rc->getProperty('state');$stateP->setAccessible(true);
+$err=static function(callable $f):string{try{$f();return 'NONE';}catch(Throwable $e){return $e->getMessage();}};
+$ok(!str_starts_with($err(static fn()=>@$stageR->invoke($pt,'B',['files'=>[]],false)),'ROLLBACK_FOREIGN_'),'STAGE_RESTORE_CONTROL_PASSES_THE_FOREIGN_CHECK');
+$stateP->setValue($pt,[]);file_put_contents($d.'/c.php','someone else');
+$ok($err(static fn()=>$stageR->invoke($pt,'B',['files'=>[]],false))==='ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_3'&&!isset($stateP->getValue($pt)['temps']),'STAGE_RESTORE_REFUSES_THE_WHOLE_GROUP_FOR_ONE_FOREIGN_FILE_BEFORE_ANY_TEMP');
+file_put_contents($d.'/a.php','someone else');$ok($err(static fn()=>$stageR->invoke($pt,'A',['files'=>[]],false))==='ROLLBACK_FOREIGN_NEW_FILE_NOT_REMOVED_1','STAGE_RESTORE_REFUSES_A_FOREIGN_NEW_FILE');
+foreach(['a','b','c'] as $f)@unlink($d.'/'.$f.'.php');foreach(glob($d.'/.*')?:[] as $f)if(is_file($f))@unlink($f);
+// 3d. A resumed rollback: the group probe is bound to the saved marks (touched, not yet probed), the first change of a group saves the change time before it happens, in both directions.
+$ok(str_contains($src,'if(empty($this->state[\'rollbackTouched\'][$group])||!empty($this->state[\'rollbackProbed\'][$group]))return;')&&str_contains($src,'$this->state[\'rollbackProbed\'][$group]=true;$this->persist();$this->fault(\'ROLLBACK_GROUP_DONE_\'.$group);')
+    &&strpos($restoreSrc,'if($changedInGroup===0&&$c[\'state\']===\'payload\')$this->rollbackTouched($key);')<strpos($restoreSrc,'B1166Files::commitReplace(')&&str_contains($src,'unset($this->state[\'rollbackTouched\'],$this->state[\'rollbackProbed\']'),'THE_ROLLBACK_PROBE_FOLLOWS_THE_SAVED_MARKS');
+$ins=strpos($src,'if($s[\'n\']===array_key_first($staged))$this->changed();');$ok($ins!==false&&$ins<strpos($src,'B1166Files::commitNew($this->target($s)'),'THE_INSTALL_SAVES_THE_CHANGE_TIME_BEFORE_THE_FIRST_RENAME_OF_A_GROUP');
+// 3e. The manual block's temp is an own temp (removed first by the block, found by the gates and the cleanup), stable per target.
+$mt=B1166InstallCoordinator::manualTempFor('/x/vendor/a/B.php');$ok(B1166Files::isOwnTemp($mt)&&dirname($mt)==='/x/vendor/a'&&$mt===B1166InstallCoordinator::manualTempFor('/x/vendor/a/B.php')&&$mt!==B1166InstallCoordinator::manualTempFor('/x/vendor/a/C.php'),'THE_MANUAL_TEMP_IS_AN_OWN_TEMP:'.$mt);
 @rmdir($tmpRoot.'/apps/cms/current/v');@rmdir($tmpRoot.'/apps/cms/current');@rmdir($tmpRoot.'/apps/cms');@rmdir($tmpRoot.'/apps');@rmdir($tmpRoot);
 
 // 2b. The class proof runs right before each guard group (CI run 46640228052): a proof class shipped in that group or later would always be the old file there.
