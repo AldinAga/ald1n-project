@@ -139,7 +139,9 @@ file_put_contents($prependFile,"<?php\n(static function():void{if(defined('B1166
     ."if(preg_match('~^/ald1n-b1144-[a-f0-9]{48}\\.php\$~D',\$p)!==1||!is_file(\$f))return;\$n=(int)trim((string)file_get_contents(\$f));if(\$n<1)return;file_put_contents(\$f,(string)(\$n-1));file_put_contents(\$f.'.log',\$p.\"\\n\",FILE_APPEND);opcache_reset();})();\n");
 check(str_contains((string)file_get_contents($prependFile),"\\.php\$~D'")&&exec(escapeshellarg(PHP_BINARY).' -l '.escapeshellarg($prependFile).' 2>&1',$lintOut,$lintRc)!==false&&$lintRc===0,'OPCACHE_RESET_PREPEND_WRITTEN_AND_LINTED');
 // Real Laravel behind php -S (cli-server SAPI) with OPcache on; requests carry Host: cms.ald1n.com.
-$server=proc_open([PHP_BINARY,'-d','opcache.enable=1','-d','auto_prepend_file='.$prependFile,'-d','opcache.enable_cli=1','-d','opcache.validate_timestamps=1','-d','opcache.revalidate_freq=2','-d','opcache.file_update_protection=0','-d','realpath_cache_ttl=10','-S','127.0.0.1:'.PORT,'-t',$active.'/public',$active.'/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'],[0=>['pipe','r'],1=>['file',$base.'/server.log','a'],2=>['file',$base.'/server.log','a']],$pipes,$active.'/public',['PATH'=>getenv('PATH'),'HOME'=>$home]);
+// max_execution_time: a request that spins dies with a fatal naming its file and line in server.log (the CLI default 0 would hang the single-threaded server silently).
+$startServer=static fn(&$pipes)=>proc_open([PHP_BINARY,'-d','max_execution_time=60','-d','opcache.enable=1','-d','auto_prepend_file='.$prependFile,'-d','opcache.enable_cli=1','-d','opcache.validate_timestamps=1','-d','opcache.revalidate_freq=2','-d','opcache.file_update_protection=0','-d','realpath_cache_ttl=10','-S','127.0.0.1:'.PORT,'-t',$active.'/public',$active.'/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'],[0=>['pipe','r'],1=>['file',$base.'/server.log','a'],2=>['file',$base.'/server.log','a']],$pipes,$active.'/public',['PATH'=>getenv('PATH'),'HOME'=>$home]);
+$server=$startServer($pipes);
 $status=static fn(string $target):int=>B1166FixtureWeb::get(PORT,$target)['status'];$body=static fn(string $target,array $h=[]):string=>B1166FixtureWeb::get(PORT,$target,$h)['body'];
 $themePost=static fn(string $form):array=>B1166FixtureWeb::get(PORT,'/tema',['Content-Type: application/x-www-form-urlencoded'],$form);
 for($i=0;$i<60&&$status('/up')!==200;$i++)usleep(500000);check($status('/up')===200&&$status('/katalog')===404&&$status('/pravne-informacije')===404,'REAL_LARAVEL_SERVED_PRE_B1146');
@@ -793,12 +795,19 @@ if(!$baselineOk){
     $spid=(int)(proc_get_status($server)['pid']??0);$ticks=static fn():array=>array_slice(explode(' ',(string)@file_get_contents('/proc/'.$spid.'/stat')),13,2);
     $t0=$ticks();sleep(3);$t1=$ticks();
     $diag['serverProc']=['pid'=>$spid,'cpuTicks'=>[$t0,$t1],'wchan'=>@file_get_contents('/proc/'.$spid.'/wchan'),'syscall'=>@file_get_contents('/proc/'.$spid.'/syscall'),'fds'=>array_map(static fn($f)=>@readlink($f),glob('/proc/'.$spid.'/fd/*')?:[]),'locks'=>@file_get_contents('/proc/locks')];
-    $diag['serverProc']['gdb']=substr((string)shell_exec('sudo -n gdb -batch -p '.$spid.' -ex bt 2>&1'),-4000);
+    $diag['serverProc']+=['status'=>@file_get_contents('/proc/'.$spid.'/status'),'tools'=>shell_exec('command -v gdb strace 2>&1'),'kernelStack'=>shell_exec('sudo -n cat /proc/'.$spid.'/stack 2>&1')];
+    $diag['serverProc']['gdb']=substr((string)shell_exec('timeout 20 sudo -n gdb -batch -p '.$spid.' -ex bt 2>&1'),-4000);
     try{$diag['processlist']=array_map(static fn($r)=>array_intersect_key($r,array_flip(['Id','Command','Time','State','Info'])),$pdo()->query('SHOW FULL PROCESSLIST')->fetchAll(PDO::FETCH_ASSOC));}catch(Throwable $e){$diag['processlist']=$e->getMessage();}
-    sleep(65);$j=[];$diag['retryAfter65s']=['admin'=>B1166FixtureWeb::adminLogin(PORT,$winLogin,$winPassword,$j),'loginForm'=>$status('/login')];
+    $dirs=[];foreach(['storage/framework/sessions','storage/framework/cache/data','bootstrap/cache'] as $d){$fs=[];foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($active.'/'.$d,FilesystemIterator::SKIP_DOTS)) as $f)$fs[]=substr($f->getPathname(),strlen($active)+1).' '.date('H:i:s',$f->getMTime()).' '.$f->getSize();$dirs[$d]=array_slice($fs,-40);}$diag['stateDirs']=$dirs;
     $diag['laravelLogTail']=substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($logDir.'/laravel*.log')?:[])),-4000);
     $diag['serverLogTail']=substr((string)@file_get_contents($base.'/server.log'),-4000);
-    fwrite(STDERR,'BASELINE_DIAGNOSIS='.json_encode($diag,JSON_UNESCAPED_SLASHES)."\n");echo 'BASELINE_DIAGNOSIS='.json_encode($diag,JSON_UNESCAPED_SLASHES)."\n";
+    $say=static function(string $k,array $d):void{$l=$k.'='.json_encode($d,JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE)."\n";fwrite(STDERR,$l);echo $l;};
+    $say('BASELINE_DIAGNOSIS',$diag);
+    // In-process or on disk: the same login against a FRESH php -S (diagnosis only, the check below still fails this run).
+    proc_terminate($server,9);sleep(2);$server=$startServer($pipes);for($i=0;$i<60&&$status('/up')!==200;$i++)usleep(250000);
+    $j=[];$r2=['freshServerAdmin'=>B1166FixtureWeb::adminLogin(PORT,$winLogin,$winPassword,$j)];$r2['freshServerDashboard']=$r2['freshServerAdmin']['ok']?B1166FixtureWeb::jarGet(PORT,'/',$j)['status']:null;
+    $r2['serverLogTail']=substr((string)@file_get_contents($base.'/server.log'),-3000);$r2['laravelLogTail']=substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($logDir.'/laravel*.log')?:[])),-3000);
+    $say('BASELINE_FRESH_SERVER_RETRY',$r2);
 }
 check($baselineOk,'BASELINE_THE_OLD_CODE_SERVES_THE_MAIN_PAGES_OF_BOTH_USERS:'.json_encode($baselinePages));
 $results['baselinePages']=$baselinePages;
