@@ -789,6 +789,11 @@ $baselineUsers=static function()use($pdo,$winLogin,$subLogin):array{$o=[];foreac
 $baselineOk=($baselinePages['admin /']??0)===200&&($baselinePages['admin /admin/commissions']??0)===200&&($baselinePages['admin /admin/orders']??0)===200&&($baselinePages['sub /']??0)===200&&($baselinePages['sub /orders']??0)===200;
 if(!$baselineOk){
     $diag=['pages'=>$baselinePages,'logins'=>$baselineLogins,'users'=>$baselineUsers(),'serverRunning'=>proc_get_status($server)['running']??null];
+    // Where the single-threaded php -S process is: spinning (CPU ticks grow) or blocked (wchan, syscall, open files, POSIX locks), and its native stack.
+    $spid=(int)(proc_get_status($server)['pid']??0);$ticks=static fn():array=>array_slice(explode(' ',(string)@file_get_contents('/proc/'.$spid.'/stat')),13,2);
+    $t0=$ticks();sleep(3);$t1=$ticks();
+    $diag['serverProc']=['pid'=>$spid,'cpuTicks'=>[$t0,$t1],'wchan'=>@file_get_contents('/proc/'.$spid.'/wchan'),'syscall'=>@file_get_contents('/proc/'.$spid.'/syscall'),'fds'=>array_map(static fn($f)=>@readlink($f),glob('/proc/'.$spid.'/fd/*')?:[]),'locks'=>@file_get_contents('/proc/locks')];
+    $diag['serverProc']['gdb']=substr((string)shell_exec('sudo -n gdb -batch -p '.$spid.' -ex bt 2>&1'),-4000);
     try{$diag['processlist']=array_map(static fn($r)=>array_intersect_key($r,array_flip(['Id','Command','Time','State','Info'])),$pdo()->query('SHOW FULL PROCESSLIST')->fetchAll(PDO::FETCH_ASSOC));}catch(Throwable $e){$diag['processlist']=$e->getMessage();}
     sleep(65);$j=[];$diag['retryAfter65s']=['admin'=>B1166FixtureWeb::adminLogin(PORT,$winLogin,$winPassword,$j),'loginForm'=>$status('/login')];
     $diag['laravelLogTail']=substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($logDir.'/laravel*.log')?:[])),-4000);
