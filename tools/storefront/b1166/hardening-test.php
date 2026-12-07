@@ -3,8 +3,9 @@ declare(strict_types=1);
 /**
  * B1166 hardening tests, no CMS needed: php tools/storefront/b1166/hardening-test.php (prints B1166_HARDENING_TESTS=PASS, exit 0).
  *  1. applied() fails closed when a 'modified' change names a path the base layer does not list (it used to be dropped silently).
- *  2. requiredWindowSeconds() reserves the OPcache restart wait at all six probe sites: 6 x restartRetries x restartWaitSeconds.
- *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (1200 s over the six sites).
+ *  2. requiredWindowSeconds() reserves one OPcache restart wait per probe EXECUTION a run can make: probeExecutions() = 5 + 2 x vendor groups (9 here), x restartRetries x restartWaitSeconds.
+ *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (1800 s over the nine executions). 3b: probeTargets() expects the partly installed tree
+ *     (the groups up to the given one hold the payload, the later ones the old bytes); the rollback restores each vendor group staged and probes it before any hold or CLI check.
  *  4. Report1134 of B1165 is the pinned chain predecessor (committed blob digest, state id, terminal PASS facts); the wrapper numbers the next report after 1134.
  *  5. No config file ships (SHIP_CONFIG empty). 5b: the vendor allowlist, vendor-ship.tsv = the 'V' steps, the lock pair, the order (new vendor files open A; composer.lock then
  *     installed.json close B), plan() refusing another vendor digest, pre or source. 5c: the staged tight-loop primitives (drift after staging, no clobber), Linux only.
@@ -34,17 +35,34 @@ $probe=$rc->newInstanceWithoutConstructor();$wait=$rc->getProperty('restartWaitS
 $need=$rc->getMethod('requiredWindowSeconds');$need->setAccessible(true);$plan=$rc->getProperty('plan');$plan->setAccessible(true);$plan->setValue($probe,array_map(static fn(string $g):array=>['group'=>$g],array_values(array_unique(array_column(B1166Payload::STEPS,2)))));
 $retries->setValue($probe,10);$wait->setValue($probe,0);$without=$need->invoke($probe,600);$wait->setValue($probe,20);$with=$need->invoke($probe,600);
 $ok($without>1800,'WINDOW_ABOVE_THE_FLOOR:'.$without);
-$ok($with-$without===1200,'WINDOW_COUNTS_SIX_RESTART_WAITS_6x10x20=1200:'.($with-$without));
-$retries->setValue($probe,3);$wait->setValue($probe,7);$ok($need->invoke($probe,600)-$without===6*3*7,'WINDOW_FORMULA_FOLLOWS_THE_PROPERTIES');
+$ok(B1166InstallCoordinator::probeExecutions()===9,'NINE_PROBE_EXECUTIONS_5_PLUS_2x2_VENDOR_GROUPS:'.B1166InstallCoordinator::probeExecutions());
+$ok($with-$without===1800,'WINDOW_COUNTS_NINE_RESTART_WAITS_9x10x20=1800:'.($with-$without));
+$retries->setValue($probe,3);$wait->setValue($probe,7);$ok($need->invoke($probe,600)-$without===9*3*7,'WINDOW_FORMULA_FOLLOWS_THE_PROPERTIES');
 $src=(string)file_get_contents(__DIR__.'/B1166InstallCoordinator.php');
-$ok(substr_count($src,'$this->probeRun(')===6,'SIX_PROBE_SITES:'.substr_count($src,'$this->probeRun('));
+$ok(substr_count($src,'$this->probeRun(')===7,'SEVEN_PROBE_CALL_SITES:'.substr_count($src,'$this->probeRun('));
 // The invalidating probes pass the release-tree roots; a rollback ends with the login POST check before ROLLED_BACK; no OPcache reset anywhere.
 $ok(str_contains($src,'B1166OverlayProbe::plan($this->state[\'id\'],$targets,$this->viewsDirectory(),null,$trees)')&&str_contains($src,'if($invalidate&&$part===0)'),'INVALIDATING_PROBES_NAME_THE_RELEASE_TREE');
 $ok(str_contains($src,'$this->approvalReport(\'after-rollback\');$this->loginPostCheck(\'after-rollback\');')&&!str_contains($src,'opcache_reset'),'ROLLBACK_ENDS_WITH_THE_LOGIN_POST_CHECK_AND_NO_RESET');
-$ok(str_contains($src,"6*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"5*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"3*OPCACHE_RESTART_WAIT("),'THE_REPORTED_RULE_NAMES_SIX_WAITS');
-// Every staged vendor group ends with the invalidating probe of the release tree, before the pause, the liveness smoke or any other request.
-$gw=strpos($src,'$this->probeRun(\'group-written-\'.$group,$lastGroup,true,false,true);');
-$ok($gw!==false&&$gw>strpos($src,'private function finishStaged(')&&$gw<strpos($src,'private function viewsCheck('),'EACH_VENDOR_GROUP_WRITE_ENDS_WITH_THE_TREE_INVALIDATION');
+$ok(str_contains($src,"(5+2*VENDOR_GROUPS)*OPCACHE_RESTART_WAIT(")&&preg_match('/[0-9]\*OPCACHE_RESTART_WAIT\(/',$src)===0,'THE_REPORTED_RULE_NAMES_THE_EXECUTION_COUNT');
+// Every staged vendor group ends with the invalidating probe of the release tree (judged against the partly installed tree), before the pause, the liveness smoke or any other request.
+$gw=strpos($src,'$this->probeRun(\'group-written-\'.$group,false,true,false,false,$group);');
+$ok($gw!==false&&$gw>strpos($src,'private function finishStaged(')&&$gw<strpos($src,'private function stageRestore('),'EACH_VENDOR_GROUP_WRITE_ENDS_WITH_THE_TREE_INVALIDATION');
+// The rollback mirrors it: each vendor group is staged (stageRestore) and, at the next group boundary, verified and probed (restoredGroup) BEFORE the hold or pause; the last group before the CLI checks.
+$restoreSrc=substr($src,(int)strpos($src,'private function restore('),(int)strpos($src,'private function loginPostCheck(')-(int)strpos($src,'private function restore('));
+$ok(str_contains($restoreSrc,'$staged=$this->stageRestore($key,$backup,$keepMigrations);')&&str_contains($restoreSrc,'B1166Files::commitReplace($t,$staged[$s[\'n\']],$s[\'payloadSHA256\'])')
+    &&strpos($restoreSrc,'$this->restoredGroup($prev,$staged,$changedInGroup);')<strpos($restoreSrc,'$this->hold(\'rollback-before-new-classes\'')
+    &&strpos($restoreSrc,'$this->restoredGroup($group,$staged,$changedInGroup);')<strpos($restoreSrc,'$this->refreshViews(true)')&&strpos($restoreSrc,'$this->restoredGroup($group,$staged,$changedInGroup);')<strpos($restoreSrc,'$this->routesCheck(false)'),'THE_ROLLBACK_STAGES_EACH_VENDOR_GROUP_AND_PROBES_IT_BEFORE_ANY_HOLD_OR_CLI_CHECK');
+$ok(str_contains($src,'$this->probeRun(\'rollback-restored-\'.$group,false,true,false,false,$i>0?$order[$i-1]:null);'),'THE_ROLLBACK_PROBE_EXPECTS_THE_EARLIER_GROUPS_STILL_INSTALLED');
+// 3b. probeTargets(): a synthetic three-step plan (A new, B two modified) under a temporary root; the expectation per group follows $through exactly.
+$tmpRoot=sys_get_temp_dir().'/b1166-hardening-'.bin2hex(random_bytes(4));@mkdir($tmpRoot.'/apps/cms/current/v',0700,true);
+$pt=$rc->newInstanceWithoutConstructor();foreach(['root'=>$tmpRoot,'state'=>[]] as $k=>$v){$pp=$rc->getProperty($k);$pp->setAccessible(true);$pp->setValue($pt,$v);}
+$syn=[['n'=>1,'group'=>'A','kind'=>'new','path'=>'v/a.php','preSHA256'=>null,'payloadSHA256'=>'pa'],['n'=>2,'group'=>'B','kind'=>'modified','path'=>'v/b.php','preSHA256'=>'ob','payloadSHA256'=>'pb'],['n'=>3,'group'=>'B','kind'=>'modified','path'=>'v/c.php','preSHA256'=>'oc','payloadSHA256'=>'pc']];
+$plan->setValue($pt,$syn);$targetsOf=$rc->getMethod('probeTargets');$targetsOf->setAccessible(true);
+$exp=static fn(array $v):array=>array_values($v);
+$ok($exp($targetsOf->invoke($pt,false,'A'))===['pa','ob','oc'],'PARTLY_INSTALLED_AFTER_A:'.json_encode($exp($targetsOf->invoke($pt,false,'A'))));
+$ok($exp($targetsOf->invoke($pt,false,'B'))===['pa','pb','pc']&&$exp($targetsOf->invoke($pt,true))===['pa','pb','pc']&&$exp($targetsOf->invoke($pt,false))===[null,'ob','oc'],'THROUGH_THE_LAST_GROUP_IS_INSTALLED_NONE_IS_PRE');
+try{$targetsOf->invoke($pt,false,'Z');$unknown=null;}catch(RuntimeException $e){$unknown=$e->getMessage();}$ok($unknown==='PROBE_GROUP_UNKNOWN','AN_UNKNOWN_GROUP_IS_REFUSED');
+@rmdir($tmpRoot.'/apps/cms/current/v');@rmdir($tmpRoot.'/apps/cms/current');@rmdir($tmpRoot.'/apps/cms');@rmdir($tmpRoot.'/apps');@rmdir($tmpRoot);
 
 // 2b. The class proof runs right before each guard group (CI run 46640228052): a proof class shipped in that group or later would always be the old file there.
 $groupOf=[];foreach(B1166Payload::STEPS as $st)$groupOf[$st[0]]=$st[2];$firstGuard=B1166Payload::GUARDS===[]?'Z':min(array_keys(B1166Payload::GUARDS));

@@ -1,8 +1,8 @@
-# B1166 – dizajn: Laravel 13.40.0 na 13.44.1 u produkciji (nacrt, bez implementacije)
+# B1166 – dizajn: Laravel 13.40.0 na 13.44.1 u produkciji
 
 Autor: Ald1n <https://ald1n.com>
 
-Status: nacrt za odluku vlasnika. Ništa nije pokrenuto na serveru, ništa nije spojeno ni isporučeno. PR 335 (`4c264836`) je promijenio samo `apps/cms/current/composer.lock` i pin u `b1104-cms-security-lock.yml`. Od izvora B1165 (`33375c57`) do `main` (`17918c4a`) jedina promjena u `apps/cms/current` je taj `composer.lock`.
+Status: vlasnik je izabrao putanju B; instalater je implementiran u grani `codex/laravel-13441-installer` i prolazi CI. Ništa nije pokrenuto na serveru, ništa nije spojeno ni isporučeno. PR 335 (`4c264836`) je promijenio samo `apps/cms/current/composer.lock` i pin u `b1104-cms-security-lock.yml`. Od izvora B1165 (`33375c57`) do `main` (`17918c4a`) jedina promjena u `apps/cms/current` je taj `composer.lock`.
 
 ## 1. Šta su B1160 i B1161 uradili (putanja A)
 
@@ -77,7 +77,7 @@ Procjena: kopija i prilagodba lanca na 1134 je mehanička (oko 700 KB koda se ko
 
 ## 6. Rizici
 
-1. Prozor nekonzistentnog framework-a: 124 fajla se pišu jedan po jedan, a instalater ne koristi maintenance mode (gate traži da on nije aktivan). Ublažavanje: nove datoteke prve (inertne), zatim izmijenjene u fiksnom redu, način pisanja fajla u koordinatoru treba provjeriti da li je atomski (privremeni fajl i preimenovanje; ovdje nije provjereno), `php -l` unaprijed, provjera sajta poslije grupe, OPcache čekanje. Odmah poslije upisa svake vendor grupe, prije prvog zahtjeva aplikaciji, proba izbacuje iz OPcache-a sve keširane skripte release stabla (`opcache_invalidate` po fajlu; `opcache_reset` ostaje zabranjen). Proba tako radi na šest mjesta, a prozor rezervne kopije rezerviše `6 × 10 × 20 s = 1200 s` OPcache čekanja. Ostatak rizika je jedan zahtjev u sekundama prozora koji dotakne dva različita izmijenjena fajla. Odluka vlasnika: prihvatiti ili tražiti poseban prozor sa niskim saobraćajem.
+1. Prozor nekonzistentnog framework-a: instalater ne koristi maintenance mode (gate traži da on nije aktivan). Ublažavanje: nove datoteke prve (inertne), zatim izmijenjene u fiksnom redu. Svaka grupa se prvo cijela upiše u privremene fajlove pored cilja (`php -l`, digesti još jednom), pa ide jedna kratka petlja atomskih preimenovanja; vraćanje radi isto, obrnutim redom. Odmah poslije svake grupe, u oba smjera, prvi zahtjev je proba koja izbacuje iz OPcache-a sve keširane skripte release stabla (`opcache_invalidate` po fajlu; `opcache_reset` ostaje zabranjen) i provjerava djelimično instalirano stablo. Jedno pokretanje pravi najviše `5 + 2 × 2 = 9` proba, a prozor rezervne kopije rezerviše `9 × 10 × 20 s = 1800 s` OPcache čekanja. Ostatak rizika je jedan zahtjev u sekundama prozora koji dotakne dva različita izmijenjena fajla. Odluka vlasnika: prihvatiti ili tražiti poseban prozor sa niskim saobraćajem.
 2. Pre digest nije atestiran sa servera (tačka 3). Fail-closed, ali znači da prvi pokušaj može završiti sa `HOLD` ako server nije bajt-identičan zipball-u. Preflight je samo čitanje, bez izmjena.
 3. Nereproducibilna tri Composer fajla (tačka 4): funkcionalno bezopasno uz PSR-4, ali instalirani metapodaci ostaju 13.40.0.
 4. `composer.lock` na serveru mora biti `24591d62…` (B1161 stanje). Ako je drugačiji, preflight staje.
@@ -93,9 +93,9 @@ Procjena: kopija i prilagodba lanca na 1134 je mehanička (oko 700 KB koda se ko
 5. Skeniranje skripti: bez `<(`, `>(`, `/dev/fd`, `python3`; `bash -n`; prvi host korak je samo preflight (dry-run), kako traži AGENTS.md.
 6. Host (vlasnik, ne sada): jedan preflight, pa instalacija, pa izvještaj 1135. Kriterijum prijema: stablo 8686, 602 rute, sajt i API zdravi.
 
-## 8. Šta blokira implementaciju i odluke vlasnika
+## 8. Odluke vlasnika
 
-Blokira: obim. Ovo nije mali dodatak generatoru nego novi instalater (B1166) sa novim izvorom bajtova i novim tipom koraka u koordinatoru (tačka 5), uz CI krug i nezavisan pregled. Zato nije implementirano u ovoj sesiji.
+Sve odluke ispod su donesene (putanja B, tri Composer fajla ostaju stara, kratki mješoviti prozor prihvaćen). Ostaje GO za instalaciju na serveru.
 
 Odluke vlasnika:
 1. Putanja B (isporučiti vendor bajtove, preporuka) ili putanja A (GO za Composer na serveru, pa pinovi iz `host-state.tsv`).

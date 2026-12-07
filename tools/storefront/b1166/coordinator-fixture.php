@@ -546,16 +546,17 @@ $reset=static function()use($private,$secrets,$faultLog,$stepLog,$logDir,$artisa
 };
 // B1166: every step is a rename inside the tight loop of its staged vendor group, so the site is smoked where the tree is whole: at every group boundary (GROUP_DONE_g: after A the 14 new
 // files sit unused beside 13.40.0, after B the whole 13.44.1 ship is in) and after the invalidation. The mixed-framework window inside the loop is accepted and not judged.
-// The rollback restores file by file (no tight loop): it is smoked where its tree is whole again, after the last group-B file (13.40.0 plus the 14 new files) and after step 1.
+// The rollback restores each vendor group the same way (staged, one tight loop, then its invalidating probe): it is smoked right after each probe (ROLLBACK_GROUP_DONE_g), where the tree is whole
+// again: after B (13.40.0 plus the 14 new files) and after A (13.40.0).
 $allSteps=static function()use($groups):array{$a=[];foreach($groups as $g)$a['GROUP_DONE_'.$g]=['stepSmoke'];$a['AFTER_INVALIDATE']=['stepSmoke'];return $a;};
-$allRestores=static function()use($plan):array{$a=[];foreach($plan as $s)if($s['group']==='B')$firstB??=$s['n'];$a['AFTER_RESTORE_'.$firstB]=['stepSmoke'];$a['AFTER_RESTORE_1']=['stepSmoke'];return $a;};
+$allRestores=static fn():array=>['ROLLBACK_GROUP_DONE_B'=>['stepSmoke'],'ROLLBACK_GROUP_DONE_A'=>['stepSmoke']];
 $stepRows=static fn():array=>array_map(static fn($l)=>json_decode($l,true),array_values(array_filter(explode("\n",(string)@file_get_contents($stepLog)))));
 $stepOf=static function(string $path)use($plan):array{foreach($plan as $s)if($s['path']===$path)return $s;throw new RuntimeException('B1166_FIXTURE_STEP_UNKNOWN');};
 $prefix=static function(int $k)use($plan,$active):void{foreach($plan as $s){$t=$active.'/'.$s['path'];$sha=is_file($t)?hash_file('sha256',$t):null;check($sha===($s['n']<=$k?$s['payloadSHA256']:$s['preSHA256']),'PREFIX_'.$k.'_STEP_'.$s['n']);}};
 $block=static function(string $o):array{check(preg_match("/^bash -e <<'B1166_RECOVERY'\n(.*?)\nB1166_RECOVERY$/ms",$o,$m)===1,'RECOVERY_BLOCK_PRESENT');return explode("\n",$m[1]);};
 $kindOf=static function(string $l):?string{$last=preg_match("/'([^']*)'$/",$l,$m)?$m[1]:null;
     if(in_array($l,['set -euo pipefail','umask 022','echo B1166_MANUAL_RECOVERY_BLOCK_DONE'],true))return null;if(str_starts_with($l,'printf ')&&str_contains($l,'| sha256sum --check --strict --quiet -'))return 'verify';
-    if(str_starts_with($l,'install -m ')&&str_contains($l,' -g '))return 'install:'.$last;if(str_starts_with($l,'rm -f -- '))return 'rm:'.$last;if(str_starts_with($l,'rmdir --ignore-fail-on-non-empty -- '))return 'rmdir';if(preg_match('/^sleep [0-9]+$/D',$l))return 'sleep';if(str_contains($l,' artisan view:clear --no-interaction'))return 'view';return 'other';};
+    if(str_starts_with($l,'mv -f -- '))return 'install:'.$last;if(str_starts_with($l,'cp -- ')||str_starts_with($l,'chmod ')||str_starts_with($l,'chgrp '))return 'stage';if(str_starts_with($l,'rm -f -- '))return 'rm:'.$last;if(str_starts_with($l,'rmdir --ignore-fail-on-non-empty -- '))return 'rmdir';if(preg_match('/^sleep [0-9]+$/D',$l))return 'sleep';if(str_contains($l,' artisan view:clear --no-interaction'))return 'view';return 'other';};
 $runBlock=static function(array $lines):array{$p=proc_open(['bash','-e'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);fwrite($pipes[0],implode("\n",$lines)."\n");fclose($pipes[0]);$out=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);return ['rc'=>proc_close($p),'out'=>$out];};
 $conflictNow=(new DateTimeImmutable('2026-11-11 02:10:00',new DateTimeZone('Europe/Belgrade')))->getTimestamp();
 $smokeRows=static function(string $o):array{$s=lastLine($o,'PUBLIC_HTTP_SMOKES');$by=[];foreach($s['rows'] as $r)$by[$r['check']]=$r;return [$s,$by];};
@@ -918,7 +919,7 @@ $installedOutput=$o;
 
 if(!$zero){
 // 14. OWNER ROLLBACK after the migration: the files go back, the two migration files STAY (schema ahead), nothing is undone in the database; the OLD code then serves the new schema and the backfilled rows.
-[$rc,$o]=$run($allRestores(),'rollback',[],$extraCfg);$rrows=array_values(array_filter($stepRows(),static fn($r)=>str_starts_with($r['point'],'AFTER_RESTORE_')));
+[$rc,$o]=$run($allRestores(),'rollback',[],$extraCfg);$rrows=array_values(array_filter($stepRows(),static fn($r)=>str_starts_with($r['point'],'ROLLBACK_GROUP_DONE_')));
 check($rc===0&&lastRaw($o,'B1166_FINAL')==='PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD'&&lastLine($o,'ROLLED_BACK_SCHEMA_AHEAD')['database']==='AHEAD_OF_THE_CODE_NO_DOWN_NO_DROP_NOTHING_UNDONE','OWNER_ROLLBACK_AFTER_THE_MIGRATION_IS_SCHEMA_AHEAD');
 $prefixKept=true;foreach($plan as $s){$sh=$tampered($s['path']);$isMig=in_array($s['path'],B1166InstallCoordinator::migrationFiles(),true);$want=$isMig?$s['payloadSHA256']:($s['kind']==='new'?'ABSENT':$s['preSHA256']);if($sh!==$want)$prefixKept=false;}
 check($prefixKept&&$orphanOk()&&$schemaNew()&&count(glob($active.'/database/migrations/*.php'))===B1166InstallCoordinator::RAN+$nMig,'FILES_BACK_EXCEPT_THE_MIGRATION_FILES_ORPHANS_RETAINED_DATABASE_STILL_AHEAD');
@@ -976,7 +977,7 @@ $results['killBeforeTheMigration']='GENERIC_RESTORE_TWO_POINTS';
 }else{
 // Zero-migration payload: the owner rollback restores every file (nothing in the database is ahead), a failure in the middle rolls back completely, a kill in the middle is restored by the same command, a failed acceptance rolls back.
 // Vendor scenario (e): the owner rollback puts the 13.40.0 bytes back: composer.lock 24591d62, installed.json 3f00af49, the autoloader files untouched, artisan on 13.40.0, no temp left; a new preflight then has no blocker.
-[$rc,$o]=$run($allRestores(),'rollback',[],$extraCfg);$rrows=array_values(array_filter($stepRows(),static fn($r)=>str_starts_with($r['point'],'AFTER_RESTORE_')));
+[$rc,$o]=$run($allRestores(),'rollback',[],$extraCfg);$rrows=array_values(array_filter($stepRows(),static fn($r)=>str_starts_with($r['point'],'ROLLBACK_GROUP_DONE_')));
 check($rc===0&&lastRaw($o,'B1166_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk(),'OWNER_ROLLBACK_FILES_BACK_NOTHING_IN_THE_DATABASE');
 check(count($rrows)===2,'THE_ROLLBACK_WAS_SMOKED_AFTER_GROUP_B_AND_AFTER_STEP_1:'.json_encode(array_column($rrows,'point')));$judge($rrows,'ROLLBACK_EVERY_WHOLE_TREE_POINT_SERVES_THE_SITE_AND_BOTH_USERS_PAGES');
 check($vendorPre()&&$strayTemps()===[],'THE_OWNER_ROLLBACK_RESTORES_THE_VENDOR_PRE_BYTES:'.json_encode([$frameworkVersion(),$autoloadDigests(),$strayTemps()]));$reset();
@@ -1088,7 +1089,21 @@ file_put_contents($opcacheResetSwitch,'1');[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['f
 check(count($waits)===1&&str_starts_with((string)$waits[0]['label'],'preflight-')&&$waits[0]['restartPending']===true&&count($res)===1&&$res[0]['label']===$waits[0]['label']&&$res[0]['reprobes']===1&&$res[0]['failures']===[]&&$res[0]['opcacheRunning']===true
     &&trim((string)file_get_contents($opcacheResetSwitch))==='0'&&is_array($p)&&$p['blockers']===[]&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE','A_RESTART_DURING_THE_PREFLIGHT_PROBE_IS_WAITED_OUT_WITH_NO_BLOCKER:'.json_encode([$rc,$waits,$res,$p['blockers']??null]));
 $reset();
-$results['opcacheRestart']=['restartDuringAcceptance'=>'WAITED_ONCE_THEN_PASS','statusFalse'=>'NO_WAIT_ROLLED_BACK','restartBeyondTheBound'=>'GAVE_UP_AFTER_'.$restartFixture['restartRetries'].'_WAITS_ROLLED_BACK','restartDuringPreflight'=>'WAITED_ONCE_AT_PREFLIGHT_NO_BLOCKER'];
+// 22e. B1166: an OPcache restart met by the invalidating probe right after group A is written. That probe judges the partly installed tree (A payload, B old), so the restart is its ONLY
+// failure and is waited out like anywhere else; the run PASSES. Then the owner rollback, with a restart met right after group B is restored: the vendor groups are restored like they were
+// written (staged, one tight loop), each followed by its invalidating probe BEFORE the hold, the pause, view:clear or any CLI check.
+$lastA=0;foreach($plan as $s)if($s['group']==='A')$lastA=max($lastA,$s['n']);
+[$rc,$o]=$run(['AFTER_STEP_'.$lastA=>['opcacheReset:1']],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');
+$gw=array_values(array_filter($allLines($o,'WEB_OVERLAY_PROBE'),static fn($p)=>str_starts_with((string)$p['label'],'group-written-')));
+check($rc===0&&lastRaw($o,'B1166_FINAL')===B1166InstallCoordinator::FINAL_PASS&&count($waits)===1&&$waits[0]['label']==='group-written-A'&&count($res)===1&&$res[0]['failures']===[]&&$res[0]['opcacheRunning']===true
+    &&array_column($gw,'label')===['group-written-A','group-written-A','group-written-B']&&$gw[0]['failures']===[B1166OverlayProbe::RESTARTING]&&$gw[1]['failures']===[]&&$gw[2]['failures']===[]&&$tree()==='INSTALLED','A_RESTART_RIGHT_AFTER_GROUP_A_IS_WAITED_OUT_AGAINST_THE_PARTLY_INSTALLED_TREE:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$waits,array_map(static fn($p)=>[$p['label'],$p['failures']],$gw)]));
+[$rc,$o]=$run(['ROLLBACK_STAGED_B'=>['opcacheReset:1']],'rollback',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');
+$at=static fn(string $needle,int $from=0):int=>($p=strpos($o,$needle,$from))===false?PHP_INT_MAX:$p;$pB=$at('WEB_OVERLAY_PROBE={"label":"rollback-restored-B"');$pA=$at('WEB_OVERLAY_PROBE={"label":"rollback-restored-A"');
+check($rc===0&&lastRaw($o,'B1166_FINAL')===($zero?'PASS_ROLLED_BACK_BY_OWNER':'PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD')&&$tree()==='PRE'&&str_contains($o,'ROLLBACK_GROUP_STAGED={"group":"B"')&&count($waits)===1&&$waits[0]['label']==='rollback-restored-B'
+    &&$at('ROLLBACK_GROUP_RESTORED={"group":"B"')<$pB&&$pB<$at('OVERLAY_HOLD_START={"label":"rollback-before-new-classes"')&&$at('OVERLAY_HOLD_START={"label":"rollback-before-new-classes"')<$pA&&$pA<$at('ARTISAN=',$pA)&&$pA<$at('ROUTES_CHECK=',$pA)&&$pA<PHP_INT_MAX
+    &&str_contains($o,'2_THIS_TOOL_NEVER_LOGS_IN_SO_THE_LOGIN_AFTER_THE_ROLLBACK_IS_NOT_PROVEN_LOG_IN_AND_OPEN_THE_DASHBOARD_NOW'),'THE_ROLLBACK_RESTORES_EACH_VENDOR_GROUP_STAGED_AND_PROBES_IT_FIRST:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$waits,$pB,$pA]));
+$reset();
+$results['opcacheRestart']=['restartRightAfterGroupA'=>'WAITED_ONCE_THEN_PASS','restartRightAfterRollbackGroupB'=>'WAITED_ONCE_THEN_ROLLED_BACK','restartDuringAcceptance'=>'WAITED_ONCE_THEN_PASS','statusFalse'=>'NO_WAIT_ROLLED_BACK','restartBeyondTheBound'=>'GAVE_UP_AFTER_'.$restartFixture['restartRetries'].'_WAITS_ROLLED_BACK','restartDuringPreflight'=>'WAITED_ONCE_AT_PREFLIGHT_NO_BLOCKER'];
 
 // 23. The B1162 sibling, one part of the host shape changed at a time. Refused with nothing changed: a B1162 state in any phase but ROLLED_BACK (ROLLBACK_INCOMPLETE, the
 // phase B1163 still accepted, and INSTALL_INTENT, a run in flight), a B1162 run holding its operator lock, two reports with one number, a report that is not a terminal HOLD.

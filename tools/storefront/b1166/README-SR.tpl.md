@@ -20,7 +20,7 @@ Paket nastavlja lanac poslije B1165 (izvještaj {{CHAIN_REPORT}}, 8672 fajla, 60
 
 1. Preflight, samo čitanje: izvještaj {{CHAIN_REPORT}} i stanje B1165, `APP_URL` tačno `https://cms.ald1n.com`, migracije bez čekanja, digest svakog fajla koji se mijenja (svih vendor fajlova iz liste, `composer.lock` i `installed.json`), prozor rezervne kopije. Bilo koji drugačiji digest znači `HOLD` bez ijedne izmjene.
 2. Kopija svakog fajla koji se mijenja u privatni prostor B1166.
-3. Za svaku grupu: svi bajtovi se prvo upišu u privremene fajlove pored cilja, PHP fajlovi prođu `php -l`, digesti na serveru se provjere još jednom, pa tek onda ide jedna kratka petlja preimenovanja. U toj petlji framework je kratko mješavina 13.40.0 i 13.44.1; vlasnik je taj prozor prihvatio.
+3. Za svaku grupu: svi bajtovi se prvo upišu u privremene fajlove pored cilja, PHP fajlovi prođu `php -l`, digesti na serveru se provjere još jednom, pa tek onda ide jedna kratka petlja preimenovanja. U toj petlji framework je kratko mješavina 13.40.0 i 13.44.1; vlasnik je taj prozor prihvatio. Prvi zahtjev poslije petlje je proba koja izbacuje iz OPcache-a sve skripte release stabla (`opcache_invalidate` po fajlu, bez `opcache_reset`) i provjerava djelimično instalirano stablo (upisane grupe imaju nove bajtove, ostale stare). Tek onda dolaze pauza i provjera sajta.
 4. Prijem: stilovi, rute, izvorni markeri i ponovno stablo od {{TREE}} fajlova.
 
 Bez migracija nema rezervne kopije baze ni koraka migracije. Vraćanje je običan povratak fajlova (`PASS_ROLLED_BACK_BY_OWNER`): novi fajlovi se brišu, ostali dobijaju bajtove iz B1165 (13.40.0).
@@ -50,21 +50,21 @@ Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj 
 
 ## Vraćanje
 
-- `--rollback` vraća svih {{FILES}} fajlova na bajtove iz B1165 (13.40.0), obrnutim redom, fajl po fajl.
-- Greška prije kraja instalacije vraća fajlove i završava sa `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`.
+- `--rollback` vraća svih {{FILES}} fajlova na bajtove iz B1165 (13.40.0), obrnutim redom i grupu po grupu, isto kao instalacija: stari bajtovi iz privatnih kopija se prvo upišu pored cilja, pa ide jedna kratka petlja preimenovanja, pa proba koja invalidira release stablo. Proba poslije grupe B ide prije pauze od oko 125 s, a proba poslije grupe A prije `view:clear` i CLI provjera.
+- Greška prije kraja instalacije vraća fajlove i završava sa `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`. Prijava tada nije dokazana (alat se ne prijavljuje): prijavite se i otvorite dashboard. Istu komandu poslije toga ne ponavljajte, jer bi to bila nova instalacija.
 - Prijem koji ne može da se ocijeni (npr. stalni 429) završava sa `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`; ista komanda ponavlja samo prijem.
 
 ## B1162 i restart OPcache-a
 
 - Instalater koristi svoju probu (`b1166-probe.php`). Kada je OPcache uključen, učitan i status čitljiv, a restart je na čekanju ili u toku, proba vraća `OVERLAY_OPCACHE_RESTARTING`.
-- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Proba se pokreće na šest mjesta, pa prozor do rezervne kopije računa `6 × 10 × 20 s = 1200 s` čekanja. Šesto mjesto je odmah poslije upisa svake vendor grupe: prvi zahtjev poslije zamjene izbacuje iz OPcache-a sve skripte release stabla (`opcache_invalidate` po fajlu, bez `opcache_reset`), prije pauze i provjere sajta.
+- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Broje se izvršavanja: jedno pokretanje pravi najviše `5 + 2 × 2 = 9` proba (preflight, dvije poslije instalacije, dvije na kraju vraćanja, plus jedna poslije upisa i jedna poslije vraćanja svake od dvije vendor grupe), pa prozor do rezervne kopije računa `9 × 10 × 20 s = 1800 s` čekanja.
 - Stanje `~/.ald1n-b1162-state` se samo čita i mora biti `ROLLED_BACK` (ili ga nema).
 - Poslije B1166 nikad ne pokrećite B1162 do B1165 instalater ni njihov `--rollback`.
 
 ## Poznata ograničenja
 
 1. `installed.php`, `autoload_classmap.php` i `autoload_static.php` ostaju na 13.40.0 dok Composer ne bude odobren. `Composer\InstalledVersions` zato i dalje prijavljuje 13.40.0; verzija koju aplikacija koristi (`Application::VERSION`) je 13.44.1.
-2. Vraćanje ide fajl po fajl, pa je prozor mješovitih verzija pri vraćanju duži nego pri instalaciji.
+2. Vraćanje koristi istu kratku petlju preimenovanja kao instalacija, pa je prozor mješovitih verzija isti kratak u oba smjera.
 3. Bajtovi `installed.json` zavise od verzije Composera. CI zato gradi oba vendor stabla Composerom 2.10.2, koji daje tačno bajtove sa servera (`3f00af49…`, pin iz B1161); Composer 2.11.1 piše drugačiji raspored. Digest poslije je build tog istog Composera.
 4. Alat nikad ne prijavljuje korisnika, pa strane iza prijave provjerava vlasnik.
 5. Cloudflare se ne dira.
