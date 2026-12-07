@@ -58,7 +58,7 @@ Za svaku grupu instalater prvo upiše sve nove bajtove u privremene fajlove pore
 
 ## B1162 i restart OPcache-a
 
-B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1166 prihvata samo to stanje ili stanje koje ne postoji. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Proba radi na pet mjesta, pa prozor do rezervne kopije računa 1000 s čekanja.
+B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1166 prihvata samo to stanje ili stanje koje ne postoji. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Proba radi na šest mjesta, pa prozor do rezervne kopije računa 1200 s čekanja. Jedno od tih mjesta je odmah poslije upisa svake vendor grupe: prvi zahtjev poslije zamjene izbacuje iz OPcache-a sve skripte release stabla, prije pauze i provjere sajta.
 
 ## Trajanje i prozor
 

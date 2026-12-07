@@ -3,8 +3,8 @@ declare(strict_types=1);
 /**
  * B1166 hardening tests, no CMS needed: php tools/storefront/b1166/hardening-test.php (prints B1166_HARDENING_TESTS=PASS, exit 0).
  *  1. applied() fails closed when a 'modified' change names a path the base layer does not list (it used to be dropped silently).
- *  2. requiredWindowSeconds() reserves the OPcache restart wait at all five probe sites: 5 x restartRetries x restartWaitSeconds.
- *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (1000 s over the five sites).
+ *  2. requiredWindowSeconds() reserves the OPcache restart wait at all six probe sites: 6 x restartRetries x restartWaitSeconds.
+ *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (1200 s over the six sites).
  *  4. Report1134 of B1165 is the pinned chain predecessor (committed blob digest, state id, terminal PASS facts); the wrapper numbers the next report after 1134.
  *  5. No config file ships (SHIP_CONFIG empty). 5b: the vendor allowlist, vendor-ship.tsv = the 'V' steps, the lock pair, the order (new vendor files open A; composer.lock then
  *     installed.json close B), plan() refusing another vendor digest, pre or source. 5c: the staged tight-loop primitives (drift after staging, no clobber), Linux only.
@@ -34,14 +34,17 @@ $probe=$rc->newInstanceWithoutConstructor();$wait=$rc->getProperty('restartWaitS
 $need=$rc->getMethod('requiredWindowSeconds');$need->setAccessible(true);$plan=$rc->getProperty('plan');$plan->setAccessible(true);$plan->setValue($probe,array_map(static fn(string $g):array=>['group'=>$g],array_values(array_unique(array_column(B1166Payload::STEPS,2)))));
 $retries->setValue($probe,10);$wait->setValue($probe,0);$without=$need->invoke($probe,600);$wait->setValue($probe,20);$with=$need->invoke($probe,600);
 $ok($without>1800,'WINDOW_ABOVE_THE_FLOOR:'.$without);
-$ok($with-$without===1000,'WINDOW_COUNTS_FIVE_RESTART_WAITS_5x10x20=1000:'.($with-$without));
-$retries->setValue($probe,3);$wait->setValue($probe,7);$ok($need->invoke($probe,600)-$without===5*3*7,'WINDOW_FORMULA_FOLLOWS_THE_PROPERTIES');
+$ok($with-$without===1200,'WINDOW_COUNTS_SIX_RESTART_WAITS_6x10x20=1200:'.($with-$without));
+$retries->setValue($probe,3);$wait->setValue($probe,7);$ok($need->invoke($probe,600)-$without===6*3*7,'WINDOW_FORMULA_FOLLOWS_THE_PROPERTIES');
 $src=(string)file_get_contents(__DIR__.'/B1166InstallCoordinator.php');
-$ok(substr_count($src,'$this->probeRun(')===5,'FIVE_PROBE_SITES:'.substr_count($src,'$this->probeRun('));
+$ok(substr_count($src,'$this->probeRun(')===6,'SIX_PROBE_SITES:'.substr_count($src,'$this->probeRun('));
 // The invalidating probes pass the release-tree roots; a rollback ends with the login POST check before ROLLED_BACK; no OPcache reset anywhere.
 $ok(str_contains($src,'B1166OverlayProbe::plan($this->state[\'id\'],$targets,$this->viewsDirectory(),null,$trees)')&&str_contains($src,'if($invalidate&&$part===0)'),'INVALIDATING_PROBES_NAME_THE_RELEASE_TREE');
 $ok(str_contains($src,'$this->approvalReport(\'after-rollback\');$this->loginPostCheck(\'after-rollback\');')&&!str_contains($src,'opcache_reset'),'ROLLBACK_ENDS_WITH_THE_LOGIN_POST_CHECK_AND_NO_RESET');
-$ok(str_contains($src,"5*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"3*OPCACHE_RESTART_WAIT("),'THE_REPORTED_RULE_NAMES_FIVE_WAITS');
+$ok(str_contains($src,"6*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"5*OPCACHE_RESTART_WAIT(")&&!str_contains($src,"3*OPCACHE_RESTART_WAIT("),'THE_REPORTED_RULE_NAMES_SIX_WAITS');
+// Every staged vendor group ends with the invalidating probe of the release tree, before the pause, the liveness smoke or any other request.
+$gw=strpos($src,'$this->probeRun(\'group-written-\'.$group,$lastGroup,true,false,true);');
+$ok($gw!==false&&$gw>strpos($src,'private function finishStaged(')&&$gw<strpos($src,'private function viewsCheck('),'EACH_VENDOR_GROUP_WRITE_ENDS_WITH_THE_TREE_INVALIDATION');
 
 // 2b. The class proof runs right before each guard group (CI run 46640228052): a proof class shipped in that group or later would always be the old file there.
 $groupOf=[];foreach(B1166Payload::STEPS as $st)$groupOf[$st[0]]=$st[2];$firstGuard=B1166Payload::GUARDS===[]?'Z':min(array_keys(B1166Payload::GUARDS));
