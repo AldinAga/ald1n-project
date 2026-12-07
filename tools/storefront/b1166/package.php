@@ -520,7 +520,7 @@ foreach([$base,$payloadCommit] as $stateCommit){
     if(!str_contains($blob($stateCommit,$storeLayout).$blob($stateCommit,$themeForm),MARKERS['layout']))throw new RuntimeException('PACKAGE_MARKER_LAYOUT');
 }
 $approvedStorefront=$payloadCommit===DR::STOREFRONT_APPROVED_SOURCE;
-$approvedBase=$base===DR::STOREFRONT_APPROVED_SOURCE&&DR::STOREFRONT_DIGESTS===[];$approvedStorefront=$approvedStorefront||$approvedBase;
+$approvedBase=$base===DR::STOREFRONT_APPROVED_SOURCE&&B1166Payload::STOREFRONT_DIGESTS===[];$approvedStorefront=$approvedStorefront||$approvedBase;
 $oldCssVersion=DR::sourceCssVersion($blob($base,$storeLayout),DR::CSS_PATH,$approvedBase);
 $cssVersion=DR::sourceCssVersion($blob($payloadCommit,$storeLayout),DR::CSS_PATH,$approvedStorefront);
 if($oldCssVersion!=='filemtime'||$cssVersion!==$oldCssVersion)throw new RuntimeException('PACKAGE_STOREFRONT_CSS_VERSION_NOT_THE_B1165_MTIME_LINK_'.$oldCssVersion);
