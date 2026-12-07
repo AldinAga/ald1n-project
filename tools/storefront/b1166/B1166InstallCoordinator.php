@@ -2599,11 +2599,11 @@ final class B1166InstallCoordinator
         $next=$kind==='ROLLBACK_INCOMPLETE'?'FIX_THE_REPORTED_CAUSE_THEN_RUN_THE_SAME_COMMAND_IT_RETRIES_THE_ROLLBACK_FIRST':'NOTHING_WAS_ATTEMPTED_CLEAR_THE_BLOCKERS_AND_RUN_THE_SAME_COMMAND';
         $this->emit('RECOVERY_NOTE',['kind'=>$kind,'problems'=>$problems,'files'=>array_values($files),'backupDirectory'=>$this->state['backup']['directory']??null,'backupRecord'=>$record?'PRESENT':'MISSING_NEW_FILES_ARE_NOT_REMOVED_BY_THE_BLOCK','privateCopies'=>'KEPT_0600','next'=>$next,'manualBlock'=>'ONLY_IF_THE_SAME_COMMAND_KEEPS_FAILING_THE_SHOP_MAY_STAY_ON','order'=>'THE_AUTOMATIC_ROLLBACK_ORDER_REVERSE_INSTALL_ORDER_G_THEN_F_THEN_THE_FULL_HOLD_AFTER_EACH_OF_F_E_AND_D_THE_FULL_HOLD_BEFORE_THE_NEW_FILES_A_SLEEP_AT_EVERY_OTHER_GROUP_BOUNDARY_THEN_THE_CREATED_DIRECTORY_AND_VIEW_CLEAR']);
         $lines=['set -euo pipefail','umask 022'];$view='cd '.$q($a).' && '.$q($this->php).' -d opcache.enable=0 -d opcache.enable_cli=0 artisan view:clear --no-interaction';
-        $pause=$this->groupPause();$last=null;
+        $pause=$this->groupPause();$last=null;$manualTemps=[];
         foreach(array_reverse($files) as $f){
             $t=$a.'/'.$f['path'];$key=$f['group'];$act=[];
             // The temp name matches B1166Files::isOwnTemp() (a fixed id per target), so a leftover one is removed first here and found by the tree gates and the cleanup of a later run.
-            if($f['kind']==='modified'&&$f['now']==='payload'&&$f['backupCopy']!==null){$tmp=self::manualTempFor($t);$act=['rm -f -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q((string)$f['backupCopy']).' | sha256sum --check --strict --quiet -','cp -- '.$q((string)$f['backupCopy']).' '.$q($tmp),'chmod '.$f['mode'].' -- '.$q($tmp),'chgrp '.(int)$f['gid'].' -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q($tmp).' | sha256sum --check --strict --quiet -','mv -f -- '.$q($tmp).' '.$q($t)];}
+            if($f['kind']==='modified'&&$f['now']==='payload'&&$f['backupCopy']!==null){$tmp=self::manualTempFor($t);$manualTemps[]=$tmp;$act=['rm -f -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q((string)$f['backupCopy']).' | sha256sum --check --strict --quiet -','cp -- '.$q((string)$f['backupCopy']).' '.$q($tmp),'chmod '.$f['mode'].' -- '.$q($tmp),'chgrp '.(int)$f['gid'].' -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q($tmp).' | sha256sum --check --strict --quiet -','mv -f -- '.$q($tmp).' '.$q($t)];}
             elseif($f['kind']==='modified'&&$f['now']==='payload')$act=['echo '.$q('NO_BACKUP_COPY_FOR '.$t.' STOP').' >&2','exit 2'];
             elseif($f['kind']==='new'&&$f['now']==='payload'&&$record&&!($keepMig&&in_array($f['path'],self::migrationFiles(),true)))$act=['rm -f -- '.$q($t)];
             elseif($f['kind']==='modified'&&$f['now']==='absent')echo 'OWNER_INSPECT: '.$t.' IS_MISSING_NOT_REMOVED_BY_B1166_THE_OLD_BYTES_ARE_IN '.($f['backupCopy']??'NO_BACKUP_COPY').' SHA256 '.($f['sha256']??'UNKNOWN').PHP_EOL;
@@ -2613,6 +2613,8 @@ final class B1166InstallCoordinator
             $last=$key;array_push($lines,...$act);
         }
         if($record)foreach(array_reverse($this->state['createdDirs']??[]) as $dir)if(is_dir($dir)&&!is_link($dir))$lines[]='rmdir --ignore-fail-on-non-empty -- '.$q($dir);
+        // The block's temps are recorded like the tool's own: a block stopped between cp and mv leaves one, and the next run of the same command removes it (cleanupRecorded()).
+        try{foreach($manualTemps as $x)if(!in_array($x,$this->state['temps']??[],true))$this->state['temps'][]=$x;if($manualTemps!==[])$this->persist();}catch(Throwable $e){echo 'OWNER_INSPECT: MANUAL_TEMPS_NOT_RECORDED_'.self::code($e).PHP_EOL;}
         $lines[]=$view;$lines[]='echo B1166_MANUAL_RECOVERY_BLOCK_DONE';
         echo 'OWNER_COMMAND_BLOCK=PASTE_EVERYTHING_FROM_THE_bash_-e_LINE_TO_THE_B1166_RECOVERY_LINE_INTO_THE_SSH_SHELL_IT_STOPS_AT_THE_FIRST_FAILING_LINE'.PHP_EOL;
         echo "bash -e <<'B1166_RECOVERY'".PHP_EOL.implode(PHP_EOL,$lines).PHP_EOL.'B1166_RECOVERY'.PHP_EOL;

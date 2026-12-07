@@ -1075,7 +1075,10 @@ check($tmps!==[],'THE_MANUAL_BLOCK_REPLACES_FILES');file_put_contents($tmps[0],'
 $run1=$runBlock($lines);check($run1['rc']===0,'THE_MANUAL_BLOCK_RUNS_AS_PASTED:'.substr($run1['out'],-300));
 check($meta()===$metaPre&&$strayTemps()===[],'AFTER_THE_MANUAL_BLOCK_MODE_AND_GROUP_ARE_THE_OLD_ONES_AND_NO_TEMP_IS_LEFT:'.json_encode([array_diff_assoc(array_map('json_encode',$meta()),array_map('json_encode',$metaPre)),$strayTemps()]));
 $ok=true;foreach($plan as $s){$isMig=in_array($s['path'],B1166InstallCoordinator::migrationFiles(),true);$want=$isMig?$s['payloadSHA256']:($s['kind']==='new'?'ABSENT':$s['preSHA256']);if($tampered($s['path'])!==$want)$ok=false;}
-check($ok&&$schemaNew()&&$orphanOk(),'AFTER_THE_MANUAL_BLOCK_THE_FILES_ARE_BACK_THE_MIGRATION_FILES_STAY_THE_SCHEMA_IS_AHEAD');$reset();
+check($ok&&$schemaNew()&&$orphanOk(),'AFTER_THE_MANUAL_BLOCK_THE_FILES_ARE_BACK_THE_MIGRATION_FILES_STAY_THE_SCHEMA_IS_AHEAD');
+// A block stopped between cp and mv leaves its temp: the note recorded every block temp, so the next run of the same command removes it.
+file_put_contents($tmps[0],'left by a block stopped before its mv');[$rc,$o]=$run([],'rollback',[],$extraCfg);
+check($rc===0&&$strayTemps()===[]&&!is_file($tmps[0]),'THE_SAME_COMMAND_AFTER_THE_MANUAL_BLOCK_REMOVES_ITS_LEFTOVER_TEMP:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$strayTemps()]));$reset();
 $results['portedCases']='PROVIDER_REGISTER_THROWS_FAST_CHECK_BROKEN_VIEW_SCHEMA_AHEAD_MANUAL_BLOCK';
 
 // 21. B1166 (vendor ship): the target composer.lock already on the host while vendor/ is still 13.40.0 is NOT a start state. The lock moves together with the vendor bytes
