@@ -393,6 +393,7 @@ jobs:
           PY
       - name: Build the accepted host states (composer install with the B1160, then the B1161 composer.lock, as on the host), then the B1166 NEW runtime (target composer.lock, Laravel 13.44.1) and verify every vendor-ship.tsv row against both
         if: ${{ !cancelled() && steps.payload.outcome == 'success' }}
+        id: hoststate
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/b1166-runtime"
@@ -434,14 +435,27 @@ jobs:
           php -r 'require $argv[1];exit(B1165Payload::HOST_STATE===[]?0:2);' tools/storefront/b1165/Payload.php
           # B1166 has no host state either: its vendor bytes are payload steps (vendor-ship.tsv), written by the coordinator, never by composer on the host.
           php -r 'require $argv[1];exit(B1166Payload::HOST_STATE===[]?0:2);' tools/storefront/b1166/Payload.php
-          # The two runtimes of the vendor ship: OLD = the B1161 host state (composer.lock 24591d62, Laravel 13.40.0), NEW = composer install with the target composer.lock (aa29a097, Laravel 13.44.1) over a copy of it.
+          # The two runtimes of the vendor ship, both built by composer 2.10.2: composer 2.11.1 (above) writes vendor/composer/installed.json in another layout than the host's composer, whose bytes
+          # (3f00af49, the B1161 host pin) the 2.10.2 build reproduces. OLD = a fresh install of the B1161 composer.lock (24591d62, Laravel 13.40.0), NEW = composer install with the target composer.lock
+          # (aa29a097, Laravel 13.44.1) over a copy of OLD. The framework dist files of OLD must equal the B1161 host state build byte for byte.
+          c2102="$work/build/composer-2.10.2.phar"
+          curl --fail --silent --show-error --location https://getcomposer.org/download/2.10.2/composer.phar --output "$c2102"
+          sha256sum "$c2102"
+          echo "5ee7125f8a30a34d246cefdc0bc85b8a783b28f2aec968994118512350d28027  $c2102" | sha256sum --check --strict
           test "$(sha256sum < "$hs/runtime/composer.lock" | cut -d' ' -f1)" = "$B1166_LOCK_OLD"
+          vo="$RUNNER_TEMP/b1166-vendor-old"
+          mkdir -p "$vo"; cp -a "$hs/runtime/." "$vo/"; rm -rf "$vo/vendor"
+          php "$c2102" install --working-dir="$vo" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          diff -r "$hs/runtime/vendor/laravel/framework" "$vo/vendor/laravel/framework"
+          test "$(sha256sum < "$vo/vendor/composer/installed.json" | cut -d' ' -f1)" = "$(php -r 'require $argv[1];echo B1161Payload::HOST_STATE["vendor/composer/installed.json"][1];' tools/storefront/b1161/Payload.php)"
           vn="$RUNNER_TEMP/b1166-vendor-new"
-          cp -a "$hs/runtime" "$vn"
+          cp -a "$vo" "$vn"
           git show "$B1166_SRC:apps/cms/current/composer.lock" > "$vn/composer.lock"
           test "$(sha256sum < "$vn/composer.lock" | cut -d' ' -f1)" = "$B1166_LOCK_NEW"
-          php "$work/build/composer.phar" install --working-dir="$vn" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
-          for r in "$hs/runtime:13.40.0" "$vn:13.44.1"; do
+          php "$c2102" install --working-dir="$vn" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          # The fixture host gets the host's installed.json (3f00af49) with the B1161 host state, so the B1166 pre digest is the real pin there too (the other composer files stay measured).
+          cp "$vo/vendor/composer/installed.json" "$hs/files/vendor/composer/installed.json"
+          for r in "$vo:13.40.0" "$vn:13.44.1"; do
             php -r '$j=json_decode(file_get_contents($argv[1]."/vendor/composer/installed.json"),true,512,JSON_THROW_ON_ERROR);foreach($j["packages"] as $p)if($p["name"]==="laravel/framework"){echo $p["version"],"\n";exit($p["version"]==="v".$argv[2]?0:2);}exit(3);' "${r%%:*}" "${r##*:}"
           done
           # Every row of vendor-ship.tsv against the two runtimes (pre = OLD file or ABSENT, post = NEW file), and the complete vendor difference of the two runtimes is the tsv rows plus the three composer files that stay stale (package.php repeats this and takes the bytes from NEW).
@@ -455,11 +469,11 @@ jobs:
           foreach(["vendor/composer/installed.php","vendor/composer/autoload_classmap.php","vendor/composer/autoload_static.php"] as $p){if(!isset($diff[$p]))$bad[]="STALE_NOT_A_DIFFERENCE $p";unset($diff[$p]);}
           foreach(array_diff_key($diff,$rows) as $p=>$x)$bad[]="NOT_IN_THE_TSV $p";foreach(array_diff_key($rows,$diff) as $p=>$x)$bad[]="NOT_A_DIFFERENCE $p";
           foreach($bad as $x)echo $x,"\n";if($bad)exit(2);echo "vendor-ship.tsv: ",count($rows)," rows, every pre and post digest equals the CI runtimes\n";
-          ' "$hs/runtime" "$vn" tools/storefront/b1166/vendor-ship.tsv
-          echo "B1166_VENDOR_OLD=$hs/runtime" >> "$GITHUB_ENV"
+          ' "$vo" "$vn" tools/storefront/b1166/vendor-ship.tsv
+          echo "B1166_VENDOR_OLD=$vo" >> "$GITHUB_ENV"
           echo "B1166_VENDOR_NEW=$vn" >> "$GITHUB_ENV"
       - name: Build the B1146 to B1165 ZIPs (fixture predecessors) and the B1166 operator ZIP from git plus the vendor bytes of the NEW runtime (git part = the source diff, vendor part = vendor-ship.tsv), then prove that the checks can fail
-        if: ${{ !cancelled() && steps.payload.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.hoststate.outcome == 'success' }}
         id: package
         run: |
           set -euo pipefail
@@ -689,7 +703,7 @@ jobs:
           VN="$vm" vrefuse NEW_RUNTIME_WITH_THE_OLD_LOCK 'PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS'
           VO="$B1166_VENDOR_NEW" vrefuse OLD_RUNTIME_IS_THE_NEW_ONE 'PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS'
           rm -rf "$vm"
-          # 4. The vendor allowlist and the order: installed.json moved out of the last place, composer.lock flipped, a vendor path outside the allowlist must each be refused.
+          # 4. The order and the list: installed.json moved out of the last place and composer.lock flipped must be refused (the coordinator plan), and a framework path swapped in Payload.php only is not the pinned list (the allowlist itself is proven in the hardening tests and by the fixture's package mutations).
           rm -rf "$mut" "$RUNNER_TEMP/mutant-out"; cp -r "$s/b1166" "$mut"
           test "$(grep -c "\['vendor/composer/installed.json','modified','B','V'\]" "$mut/Payload.php")" = 1
           sed -i "s#\['vendor/composer/installed.json','modified','B','V'\]#['vendor/composer/installed.json','modified','A','V']#" "$mut/Payload.php"
@@ -698,8 +712,8 @@ jobs:
           rm -rf "$mut" "$RUNNER_TEMP/mutant-out"; cp -r "$s/b1166" "$mut"
           test "$(grep -c "'vendor/laravel/framework/src/Illuminate/Auth/SessionGuard.php'" "$mut/Payload.php")" -ge 2
           sed -i "s#'vendor/laravel/framework/src/Illuminate/Auth/SessionGuard.php'#'vendor/symfony/console/Application.php'#g" "$mut/Payload.php"
-          refuse A_VENDOR_PATH_OUTSIDE_THE_ALLOWLIST '\(PACKAGE\|OVERLAY\)_'
-          printf '{"mutation":"REFUSED_BY_THE_BUILD","vendorDigestInPayloadOnly":"PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN","forgedListAllPinsAgree":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","tamperedRuntimeFile":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","extraRuntimeFile":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","changeOutsideTheFramework":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","wrongLock":"PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS","installedJsonNotLast":"PACKAGE_OR_OVERLAY_REFUSAL","composerLockFlipped":"PACKAGE_OR_OVERLAY_REFUSAL","pathOutsideTheAllowlist":"PACKAGE_OR_OVERLAY_REFUSAL"}\n' | tee "$RUNNER_TEMP/mutation.json"
+          refuse A_PATH_SWAPPED_IN_THE_PAYLOAD_ONLY 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN'
+          printf '{"mutation":"REFUSED_BY_THE_BUILD","vendorDigestInPayloadOnly":"PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN","forgedListAllPinsAgree":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","tamperedRuntimeFile":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","extraRuntimeFile":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","changeOutsideTheFramework":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","wrongLock":"PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS","installedJsonNotLast":"PACKAGE_OR_OVERLAY_REFUSAL","composerLockFlipped":"PACKAGE_OR_OVERLAY_REFUSAL","pathSwappedInThePayloadOnly":"PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN"}\n' | tee "$RUNNER_TEMP/mutation.json"
       - name: Real coordinator on Laravel + MariaDB 10.11.19 after real B1146 to B1165 installs and the B1160 and B1161 host states, shop ON - chain gate on Report1134, the vendor ship (125 files + composer.lock, 13.40.0 to 13.44.1), tampered vendor file, drift after staging, interrupted write mid-loop, install, idempotent rerun, rollbacks, kills, B1162 rolled back, backup window
         if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.package.outcome == 'success' }}
         run: |

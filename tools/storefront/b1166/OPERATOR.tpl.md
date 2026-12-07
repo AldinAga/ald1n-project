@@ -54,7 +54,7 @@ Fajl se zove `<broj>-B1166-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/o
 
 ## Kako se pišu vendor fajlovi
 
-Za svaku grupu instalater prvo upiše sve nove bajtove u privremene fajlove pored cilja, provjeri PHP sintaksu i još jednom provjeri digeste na serveru. Tek tada ide jedna kratka petlja preimenovanja, uz kopiju svakog starog fajla. Za vrijeme te petlje framework je kratko mješavina dvije verzije; vlasnik je taj prozor prihvatio. Ako bilo koji digest ne odgovara, ništa se ne preimenuje.
+Za svaku grupu instalater prvo upiše sve nove bajtove u privremene fajlove pored cilja, provjeri PHP sintaksu i još jednom provjeri digeste na serveru. Tek tada ide jedna kratka petlja preimenovanja, uz kopiju svakog starog fajla. Za vrijeme te petlje framework je kratko mješavina dvije verzije; vlasnik je taj prozor prihvatio. Ako digest ne odgovara prije petlje, ništa se ne preimenuje. Ako se fajl promijeni za vrijeme petlje, instalater staje i vraća fajlove koje je već preimenovao.
 
 ## B1162 i restart OPcache-a
 

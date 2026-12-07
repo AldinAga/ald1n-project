@@ -65,7 +65,7 @@ Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj 
 
 1. `installed.php`, `autoload_classmap.php` i `autoload_static.php` ostaju na 13.40.0 dok Composer ne bude odobren. `Composer\InstalledVersions` zato i dalje prijavljuje 13.40.0; verzija koju aplikacija koristi (`Application::VERSION`) je 13.44.1.
 2. Vraćanje ide fajl po fajl, pa je prozor mješovitih verzija pri vraćanju duži nego pri instalaciji.
-3. Pinovi `installed.json` dolaze iz Composer builda: digest prije je pin sa servera iz B1161, digest poslije je build CI-ja sa istim Composerom 2.11.1.
+3. Bajtovi `installed.json` zavise od verzije Composera. CI zato gradi oba vendor stabla Composerom 2.10.2, koji daje tačno bajtove sa servera (`3f00af49…`, pin iz B1161); Composer 2.11.1 piše drugačiji raspored. Digest poslije je build tog istog Composera.
 4. Alat nikad ne prijavljuje korisnika, pa strane iza prijave provjerava vlasnik.
 5. Cloudflare se ne dira.
 

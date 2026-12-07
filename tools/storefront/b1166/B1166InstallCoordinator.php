@@ -2335,6 +2335,7 @@ final class B1166InstallCoordinator
             else{$b=$this->state['backup']['files'][$n];B1166Files::stageReplace($t,$bytes,$b['mode'],$b['gid'],$staged[$n],(string)$s['preSHA256']);}
             if(str_ends_with($s['path'],'.php'))$php[]=$staged[$n];
         }
+        $this->fault('STAGED_WRITTEN_'.$group);
         foreach(array_chunk($php,40) as $chunk){$r=$this->command(array_merge([$this->php,'-d','opcache.enable_cli=0','-l'],$chunk),null,120);if($r['rc']!==0||substr_count($r['stdout'],'No syntax errors detected')!==count($chunk))throw new RuntimeException('VENDOR_STAGED_PHP_LINT_FAILED');}
         foreach($steps as $n=>$s)if($s['kind']==='modified'&&!hash_equals((string)$s['preSHA256'],(string)hash_file('sha256',$this->target($s))))throw new RuntimeException('PRE_STATE_CHANGED_WHILE_STAGING');
         foreach(array_keys($staged) as $n)$this->state['applied'][$n]='PENDING';$this->persist();

@@ -941,14 +941,24 @@ check($vendorPre()&&$strayTemps()===[],'THE_OWNER_ROLLBACK_RESTORES_THE_VENDOR_P
 $results['vendorRollback']=['framework'=>$frameworkVersion(),'lock'=>LOCK_PRE,'installedJson'=>INSTALLED_JSON_PRE,'autoloadUnchanged'=>true,'preflightBlockers'=>[]];
 [$rc,$o]=$run(['AFTER_STEP_'.max(1,intdiv(count($plan),2))=>['fail']]);check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk()&&$vendorPre()&&$strayTemps()===[],'FAILURE_IN_THE_MIDDLE_OF_THE_LOOP_IS_A_FULL_ROLLBACK');$reset();
 [$rc,$o]=$run(['AFTER_SMOKES_INSTALLED'=>['logError']],'install',[],$extraCfg);check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk()&&$vendorPre(),'AN_ERROR_LINE_IN_THE_LOG_AFTER_THE_FILES_IS_A_FULL_ROLLBACK');$reset();
-// Vendor scenario (b): drift after STAGED_B. Every group-B temp is staged and its pre digest rechecked; then one later group-B target changes (one LF appended) before its rename. The rename
+// Vendor scenario (b1), caught while staging, ZERO group-B renames: at STAGED_WRITTEN_B (every temp written, before the lint and the pre-digest recheck) a group-B target drifts
+// (PRE_STATE_CHANGED_WHILE_STAGING), or one staged PHP temp is overwritten with invalid PHP (VENDOR_STAGED_PHP_LINT_FAILED). No OVERLAY_STEP of group B, the rollback restores no
+// modified file (only the 14 new group-A files go), the tree is the pre tree, no temp is left. The drift is taken out right before the rollback reaches that step, as below.
+$driftStep=$modifiedSteps[intdiv(count($modifiedSteps),2)];check($driftStep['group']==='B'&&$isVendorStep($driftStep)&&str_ends_with($driftStep['path'],'.php')&&$driftStep['n']>$modifiedSteps[0]['n'],'THE_DRIFT_STEP_IS_A_LATER_GROUP_B_VENDOR_PHP_FILE');
+$groupBRenamed=static fn(string $o):bool=>preg_match('/^OVERLAY_STEP=\{"n":\d+,"group":"B"/m',$o)===1;
+foreach([[['STAGED_WRITTEN_B'=>['drift:'.$driftStep['path']],'BEFORE_RESTORE_'.$driftStep['n']=>['undrift:'.$driftStep['path']]],'PRE_STATE_CHANGED_WHILE_STAGING'],[['STAGED_WRITTEN_B'=>['badTemp:'.$driftStep['path']]],'VENDOR_STAGED_PHP_LINT_FAILED']] as [$acts,$code]){
+    [$rc,$o]=$run($acts,'install',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');
+    check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode($code)&&!$groupBRenamed($o)&&!str_contains($o,'OVERLAY_GROUP_STAGED={"group":"B"')&&is_array($rf)&&$rf['modifiedRestored']===0&&$rf['newRemoved']===B1166Payload::NEW_FILES&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'
+        &&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'STAGING_REFUSES_'.$code.'_WITH_ZERO_GROUP_B_RENAMES:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1166_FINAL'),$rf,$strayTemps()]));$reset();
+}
+$results['vendorStagingRefusals']=['preDigestDriftWhileStaging'=>'PRE_STATE_CHANGED_WHILE_STAGING_ZERO_RENAMES','stagedTempLint'=>'VENDOR_STAGED_PHP_LINT_FAILED_ZERO_RENAMES'];
+// Vendor scenario (b2), drift AFTER the recheck, caught by the per-file rename guard: every group-B temp is staged and its pre digest rechecked (STAGED_B); then one later group-B target changes (one LF appended) before its rename. The rename
 // of that step refuses (OVERLAY_TARGET_CHANGED_BEFORE_RENAME), the steps after it are never written, the run rolls back. A rollback never overwrites foreign content, so the drift is taken out
 // right before the rollback reaches that step (BEFORE_RESTORE_n): the tree is then exactly the pre tree and no temp is left.
-$driftStep=$modifiedSteps[intdiv(count($modifiedSteps),2)];check($driftStep['group']==='B'&&$isVendorStep($driftStep)&&$driftStep['n']>$modifiedSteps[0]['n'],'THE_DRIFT_STEP_IS_A_LATER_GROUP_B_VENDOR_FILE');
 [$rc,$o]=$run(['STAGED_B'=>['drift:'.$driftStep['path']],'BEFORE_RESTORE_'.$driftStep['n']=>['undrift:'.$driftStep['path']]],'install',[],$extraCfg);
 check($rc===2&&str_contains($o,'OVERLAY_GROUP_STAGED={"group":"B"')&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('OVERLAY_TARGET_CHANGED_BEFORE_RENAME')&&!str_contains($o,'OVERLAY_GROUP_WRITTEN={"group":"B"')&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'
     &&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'DRIFT_AFTER_STAGED_B_IS_REFUSED_AND_ROLLED_BACK_EXACTLY:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1166_FINAL'),$strayTemps()]));$reset();
-$results['vendorDriftAfterStaging']='REFUSED_OVERLAY_TARGET_CHANGED_BEFORE_RENAME_ROLLED_BACK_EXACTLY';
+$results['vendorDriftAfterTheRecheck']='CAUGHT_BY_THE_PER_FILE_RENAME_GUARD_OVERLAY_TARGET_CHANGED_BEFORE_RENAME_ROLLED_BACK_EXACTLY';
 // Vendor scenario (c): an interrupted write in the middle of the loop. SIGKILL right before a middle group-B rename (the tree is mixed: group A and the first group-B files are in), and
 // right after the composer.lock rename (the lock is aa29a097, installed.json is still 3f00af49). The same command restores the pre tree exactly: composer.lock back to 24591d62, no temp left.
 foreach([['BEFORE_STEP_'.$driftStep['n'],'BEFORE_A_MIDDLE_GROUP_B_RENAME',static fn():bool=>$tree()==='MIXED'],['AFTER_STEP_'.$byPath['composer.lock']['n'],'RIGHT_AFTER_THE_LOCK_RENAME',static fn():bool=>hash_file('sha256',$active.'/composer.lock')===LOCK_POST&&hash_file('sha256',$active.'/vendor/composer/installed.json')===INSTALLED_JSON_PRE]] as [$point,$label,$killedState]){

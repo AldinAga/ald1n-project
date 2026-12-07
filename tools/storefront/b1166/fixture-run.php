@@ -59,9 +59,10 @@ $chmodFile=static function(string $rel,int $mode)use($active,$newPaths):void{if(
 $setAppUrl=static function(string $value)use($cfg):void{$env=$cfg['home'].'/.ald1n-b1134-retained/'.str_repeat('d',32).'/retained/.env';$t=(string)file_get_contents($env);$n=preg_replace('/^APP_URL=.*$/m','APP_URL='.$value,$t,-1,$c);if($c!==1||!is_string($n))throw new RuntimeException('FIXTURE_APP_URL_LINE');file_put_contents($env,$n);};
 $clearAssetProof=static function()use($o):void{$p=new ReflectionProperty($o,'state');$st=$p->getValue($o);unset($st['webAssetProof']);$p->setValue($o,$st);};
 $clearClassProof=static function(string $group)use($o):void{$p=new ReflectionProperty($o,'state');$st=$p->getValue($o);unset($st['webClassProof'][$group]);$p->setValue($o,$st);};
-// B1166, CI only: drift of one plan file while the run is under way (one LF appended), and its exact removal. Limited to the paths of STEPS.
+// B1166, CI only: drift of one plan file while the run is under way (one LF appended), its exact removal, and (undo null) invalid PHP written into the staged temp of that file. Limited to the paths of STEPS.
 $planPaths=[];foreach(B1166InstallCoordinator::STEPS as [$p])$planPaths[$p]=true;
-$drift=static function(string $rel,bool $undo)use($active,$planPaths):void{$t=$active.'/'.$rel;if(!isset($planPaths[$rel])||!is_file($t))throw new RuntimeException('FIXTURE_DRIFT_FILE');$b=(string)file_get_contents($t);
+$drift=static function(string $rel,?bool $undo)use($active,$planPaths):void{$t=$active.'/'.$rel;if(!isset($planPaths[$rel])||!is_file($t))throw new RuntimeException('FIXTURE_DRIFT_FILE');$b=(string)file_get_contents($t);
+    if($undo===null){$tmp=glob(dirname($t).'/.'.basename($t).'.b1166-*.tmp')?:[];if(count($tmp)!==1)throw new RuntimeException('FIXTURE_STAGED_TEMP_NOT_FOUND');file_put_contents($tmp[0],"<?php\nthis is not php;\n");clearstatcache();return;}
     if($undo){if(!str_ends_with($b,"\n"))throw new RuntimeException('FIXTURE_UNDRIFT_NOT_DRIFTED');$b=substr($b,0,-1);}else $b.="\n";file_put_contents($t,$b);clearstatcache();};
 
 // The throwaway SuperAdministrator and sub-agent sessions of this process (CI only). authGet()/subGet() log in again when the session is gone (a 302 to the login), so a window is never an artefact of an expired session.
@@ -149,6 +150,7 @@ $set('fault',static function(string $point)use($actions,$cfg,$stepSmoke,$busy,$c
             'shopOff'=>$shopOff(),
             'drift'=>$drift($arg,false),
             'undrift'=>$drift($arg,true),
+            'badTemp'=>$drift($arg,null),
             'mkBroken'=>file_put_contents($active.'/resources/views/zz-b1166-broken.blade.php',"<?php if( ?>\n"),
             'rmBroken'=>@unlink($active.'/resources/views/zz-b1166-broken.blade.php'),
             'clearDrops'=>array_map(static fn(string $f):bool=>!is_file($f)||unlink($f),[$sw['dropCsp'],$sw['dropJsonLd'],$sw['dropVaryEdge'],$sw['dropVaryAll'],$sw['rogueScript'],$sw['edgeKeepsEmailOff'],$sw['cssWrongType'],$sw['cssTamperBody'],$sw['upFails']]),
