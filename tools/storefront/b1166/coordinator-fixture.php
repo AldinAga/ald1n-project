@@ -1044,17 +1044,17 @@ $ok=true;foreach($plan as $s){$isMig=in_array($s['path'],B1166InstallCoordinator
 check($ok&&$schemaNew()&&$orphanOk(),'AFTER_THE_MANUAL_BLOCK_THE_FILES_ARE_BACK_THE_MIGRATION_FILES_STAY_THE_SCHEMA_IS_AHEAD');$reset();
 $results['portedCases']='PROVIDER_REGISTER_THROWS_FAST_CHECK_BROKEN_VIEW_SCHEMA_AHEAD_MANUAL_BLOCK';
 
-// 21. Production starts with the target composer.lock already on the host (the owner ran composer): the step is "unchanged", composer.lock is never written, the run is a PASS, and the owner
-// rollback keeps that lock (it was the start state). CI only: the B1160 lock is put back before the reset.
+// 21. B1166 (vendor ship): the target composer.lock already on the host while vendor/ is still 13.40.0 is NOT a start state. The lock moves together with the vendor bytes
+// (lockAlreadyCurrent() is false whenever VENDOR_SHIP_FILES>0), so the preflight HOLDs with nothing changed. CI only: the start lock is put back before the reset.
 if(isset(B1166InstallCoordinator::DIGESTS['composer.lock'])){
 $lockFile=$active.'/composer.lock';$lockPre=(string)file_get_contents($lockFile);$lockTarget=(string)file_get_contents(dirname($tools,3).'/apps/cms/current/composer.lock');
 check(hash('sha256',$lockPre)===B1166InstallCoordinator::DIGESTS['composer.lock'][0]&&hash('sha256',$lockTarget)===B1166InstallCoordinator::DIGESTS['composer.lock'][1],'THE_REPOSITORY_LOCK_IS_THE_PAYLOAD_LOCK');
 file_put_contents($lockFile,$lockTarget);
 [$rc,$o]=$run([],'install',[],$extraCfg);
-check($rc===0&&lastRaw($o,'B1166_FINAL')===B1166InstallCoordinator::FINAL_PASS&&str_contains($o,'"kind":"unchanged","path":"composer.lock"')&&hash_file('sha256',$lockFile)===B1166InstallCoordinator::DIGESTS['composer.lock'][1],'THE_LOCK_ALREADY_CURRENT_ON_THE_HOST_IS_A_PASS_WITHOUT_A_WRITE');
-[$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&hash_file('sha256',$lockFile)===B1166InstallCoordinator::DIGESTS['composer.lock'][1],'THE_OWNER_ROLLBACK_KEEPS_THE_START_LOCK');
-file_put_contents($lockFile,$lockPre);$reset();
-$results['lockAlreadyCurrent']='PASS_UNCHANGED_STEP_ROLLBACK_KEEPS_THE_START_LOCK';
+$hold=lastLine($o,'HOLD_NO_MUTATION');
+check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD'&&is_array($hold)&&in_array('UNKNOWN_PRE_STATE_REFUSED',$hold['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&hash_file('sha256',$lockFile)===B1166InstallCoordinator::DIGESTS['composer.lock'][1],'THE_TARGET_LOCK_WITH_THE_OLD_VENDOR_IS_A_HOLD_WITH_NOTHING_CHANGED:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$hold['blockers']??null]));
+file_put_contents($lockFile,$lockPre);check($tree()==='PRE','THE_VENDOR_TREE_STAYED_PRE_AFTER_THE_LOCK_HOLD');$reset();
+$results['lockAlreadyCurrent']='HOLD_NOTHING_CHANGED_THE_LOCK_MOVES_WITH_THE_VENDOR_BYTES';
 }
 
 // 22. B1166 (Report1129): an OPcache restart during the acceptance probe. All JSON lines of one key in a run's output:
