@@ -786,7 +786,16 @@ $extraCfg=['adminWindow'=>$winCfg,'orderId'=>$orderPaid];
 $baselinePages=[];$baselineLogins=[];foreach([['admin',$winLogin,$winPassword,['/','/admin/commissions','/admin/orders','/admin/orders/'.$orderPaid,'/admin/after-sales','/admin/settings/modules','/admin/reports']],['sub',$subLogin,$subPassword,['/','/orders','/orders/'.$orderPaid,'/commissions']]] as [$who,$lg,$pw,$pgs]){$j=[];$l=B1166FixtureWeb::adminLogin(PORT,$lg,$pw,$j);$baselineLogins[$who]=$l;foreach($pgs as $pg){$r=$l['ok']?B1166FixtureWeb::jarGet(PORT,$pg,$j):['status'=>0];$baselinePages[$who.' '.$pg]=$r['status'];}}
 // The diagnosis on failure: the login step and status, and the two users' rows without any secret column.
 $baselineUsers=static function()use($pdo,$winLogin,$subLogin):array{$o=[];foreach($pdo()->query("SELECT * FROM users WHERE username IN ('".$winLogin."','".$subLogin."')")->fetchAll(PDO::FETCH_ASSOC) as $u){foreach(array_keys($u) as $k)if(preg_match('/password|token|secret/i',$k)===1)unset($u[$k]);$o[]=$u;}return $o;};
-check(($baselinePages['admin /']??0)===200&&($baselinePages['admin /admin/commissions']??0)===200&&($baselinePages['admin /admin/orders']??0)===200&&($baselinePages['sub /']??0)===200&&($baselinePages['sub /orders']??0)===200,'BASELINE_THE_OLD_CODE_SERVES_THE_MAIN_PAGES_OF_BOTH_USERS:'.json_encode(['pages'=>$baselinePages,'logins'=>$baselineLogins,'users'=>$baselinePages['admin /']===200&&$baselinePages['sub /']===200?[]:$baselineUsers(),'laravelLogTail'=>substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($logDir.'/laravel*.log')?:[])),-3000)]));
+$baselineOk=($baselinePages['admin /']??0)===200&&($baselinePages['admin /admin/commissions']??0)===200&&($baselinePages['admin /admin/orders']??0)===200&&($baselinePages['sub /']??0)===200&&($baselinePages['sub /orders']??0)===200;
+if(!$baselineOk){
+    $diag=['pages'=>$baselinePages,'logins'=>$baselineLogins,'users'=>$baselineUsers(),'serverRunning'=>proc_get_status($server)['running']??null];
+    try{$diag['processlist']=array_map(static fn($r)=>array_intersect_key($r,array_flip(['Id','Command','Time','State','Info'])),$pdo()->query('SHOW FULL PROCESSLIST')->fetchAll(PDO::FETCH_ASSOC));}catch(Throwable $e){$diag['processlist']=$e->getMessage();}
+    sleep(65);$j=[];$diag['retryAfter65s']=['admin'=>B1166FixtureWeb::adminLogin(PORT,$winLogin,$winPassword,$j),'loginForm'=>$status('/login')];
+    $diag['laravelLogTail']=substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($logDir.'/laravel*.log')?:[])),-4000);
+    $diag['serverLogTail']=substr((string)@file_get_contents($base.'/server.log'),-4000);
+    fwrite(STDERR,'BASELINE_DIAGNOSIS='.json_encode($diag,JSON_UNESCAPED_SLASHES)."\n");echo 'BASELINE_DIAGNOSIS='.json_encode($diag,JSON_UNESCAPED_SLASHES)."\n";
+}
+check($baselineOk,'BASELINE_THE_OLD_CODE_SERVES_THE_MAIN_PAGES_OF_BOTH_USERS:'.json_encode($baselinePages));
 $results['baselinePages']=$baselinePages;
 $judge=static function(array $rows,string $label)use($stepRows,$baselinePages):void{
     $bad=[];
