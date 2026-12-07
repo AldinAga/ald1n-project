@@ -1,0 +1,85 @@
+# B1166: uputstvo za operatera
+
+Autor: Ald1n <https://ald1n.com>
+
+Paket nastavlja lanac poslije B1165 (izvještaj 1134, 8672 fajla, 602 rute, `origin/main` 33375c57) i dovodi produkciju na `origin/main` {{SRC8}}: {{FILES}} fajlova ({{NEW}} novih, {{MOD}} izmijenjenih), migracije: {{MIGRATIONS}}. Poslije instalacije: {{TREE}} fajlova i {{ROUTES_AFTER}} ruta. Instalater je u grani `{{BRANCH}}` (PR {{PR}}), CI je zelen (run {{RUN}}), a paket je napravljen iz tih bajtova.
+
+Paket podiže Laravel sa 13.40.0 na 13.44.1 bez Composera na serveru. Šalju se `composer.lock`, fajlovi `vendor/laravel/framework` iz `vendor-ship.tsv` i `vendor/composer/installed.json`, svaki sa pinovanim digestom prije i poslije. `installed.php`, `autoload_classmap.php` i `autoload_static.php` ostaju kakvi jesu. `config/`, `composer.json` i ostatak `vendor/` se ne diraju.
+
+## Šta se šalje na server
+
+Dva fajla, oba u `/home/icaffeco`:
+
+| Fajl | Veličina | SHA-256 |
+| --- | --- | --- |
+| `b1166-operator.zip` | {{ZIP_BYTES}} bajtova | `{{ZIP_SHA}}` |
+| `b1166-operator.zip.sha256` | {{SHA_FILE_BYTES}} bajtova | sadrži gornji zbir |
+
+Ništa drugo se ne šalje i ništa na serveru se ne briše.
+
+## Prije pokretanja
+
+1. Provjerite zbir. Komanda mora da ispiše `b1166-operator.zip: OK`:
+
+   ```
+   cd /home/icaffeco && sha256sum -c b1166-operator.zip.sha256
+   ```
+
+2. Mora da postoji tačno jedan izvještaj `1134-B1165-INSTALLER-*.md` sa `EXIT=0`, a stanje B1165 mora biti `INSTALLED_PASS` (SHA-256 izvještaja i id stanja su ugrađeni u paket). Ako nešto fali ili se razlikuje, instalater staje sa `HOLD` prije bilo koje izmjene.
+3. Poslije B1165 niste ručno mijenjali ništa u `vendor/`, `config/` ni u `apps/cms/current` i niste pokretali Composer. Svaki fajl koji se razlikuje od pina zaustavlja preflight.
+4. Prodavnica je uključena, saobraćaj mali, `APP_URL` je `https://cms.ald1n.com`.
+5. Alat odbija pokretanje ako se potreban prozor preklapa sa zakazanom rezervnom kopijom (02:30 svaki dan, 03:10 nedjeljom).
+
+## Komande (cPanel terminal, nalog `icaffeco`)
+
+```
+unzip -o /home/icaffeco/b1166-operator.zip -d ~/ald1n-project
+bash /home/icaffeco/ald1n-project/incoming/b1166-installer.sh
+```
+
+Radnik radi odvojeno od SSH sesije. Ako sesija padne, instalacija se nastavlja; pratite izvještaj komandom `tail -f` na fajlu iz sljedećeg odjeljka. Posljednja linija izvještaja je `EXIT=0` za uspjeh.
+
+Vraćanje fajlova na zahtjev:
+
+```
+bash /home/icaffeco/ald1n-project/incoming/b1166-installer.sh --rollback
+bash /home/icaffeco/ald1n-project/incoming/b1166-installer.sh --rollback --ignore-schedule
+```
+
+Druga komanda zaobilazi samo provjeru prozora rezervne kopije i koristi se isključivo za vraćanje. Vraćanje vraća svih {{FILES}} fajlova na bajtove iz B1165, odnosno Laravel 13.40.0 (novi fajlovi frameworka se brišu).
+
+## Izvještaj
+
+Fajl se zove `<broj>-B1166-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/operations`. Broj je najveći postojeći broj izvještaja plus 1 (wrapper ga računa sam, iz `docs/operations` na serveru i iz `origin/main`); očekuje se {{NEXT_REPORT}} (posljednji je izvještaj 1134 od B1165), osim ako već postoji veći. Uspjeh je `B1166_FINAL=PASS_...` i `EXIT=0`, uz {{TREE}} fajlova i {{ROUTES_AFTER}} ruta.
+
+## Kako se pišu vendor fajlovi
+
+Za svaku grupu instalater prvo upiše sve nove bajtove u privremene fajlove pored cilja, provjeri PHP sintaksu i još jednom provjeri digeste na serveru. Tek tada ide jedna kratka petlja preimenovanja, uz kopiju svakog starog fajla. Za vrijeme te petlje framework je kratko mješavina dvije verzije; vlasnik je taj prozor prihvatio. Ako bilo koji digest ne odgovara, ništa se ne preimenuje.
+
+## B1162 i restart OPcache-a
+
+B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1166 prihvata samo to stanje ili stanje koje ne postoji. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Proba radi na pet mjesta, pa prozor do rezervne kopije računa 1000 s čekanja.
+
+## Trajanje i prozor
+
+Instalater računa najgori slučaj i upisuje ga u izvještaj kao `requiredWindowSeconds`. Paket nema migracija, pa nema ni rezervne kopije baze.
+
+- Provjera obuhvata {{VIEWS}} Blade prikaza (`VIEW_COMPILE_CHECK`). Trajanje zabilježeno u CI provjeri je {{VIEW_SECONDS}}.
+- Stvarno trajanje B1166 na produkciji nije izmjereno.
+
+## Šta se mijenja za korisnike
+
+Ništa vidljivo: aplikacija je ista, mijenja se verzija frameworka (13.44.1). `Composer\InstalledVersions` do sljedećeg odobrenog Composera i dalje prijavljuje 13.40.0.
+
+## Poslije instalacije
+
+Otvorite naslovnu, katalog, prijavu i administraciju i provjerite da rade. Poznati rizici redoslijeda: {{HAZARDS}}
+
+## Šta ako padne (FAIL)
+
+1. Ne pokrećite ništa drugo i ne brišite ništa. Pročitajte posljednje linije izvještaja (`B1166_FINAL=...`).
+2. `HOLD_PREFLIGHT_BLOCKED`: ništa nije promijenjeno. Otklonite navedeni uzrok pa ponovite istu komandu. `TREE_MISMATCH_PATHS` imenuje fajlove koji se ne slažu sa pinom.
+3. `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`: fajlovi su vraćeni na stanje iz B1165. Pošaljite izvještaj.
+4. `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`: fajlovi su instalirani, a provjera nije završena. Ista komanda ponavlja provjeru.
+5. `HOLD_ROLLBACK_INCOMPLETE`: vraćanje je stalo na pola. Izvještaj ima `RECOVERY_NOTE` i blok komandi za ručno završavanje. Izvršite ga tačno kako je napisan.
+6. Poslije `PASS` nikad ne pokrećete ponovo B1144 do B1166 ni njihova vraćanja, niti Composer, dok vlasnik to ne odobri.
