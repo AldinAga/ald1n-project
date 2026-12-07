@@ -40,7 +40,12 @@ check(preg_match('/^10\.11\.19-MariaDB/',(string)$pdo()->query('SELECT VERSION()
 $manifest=json_decode((string)file_get_contents($payloadDir.'/runtime-manifest.json'),true,512,JSON_THROW_ON_ERROR);$directories=json_decode((string)file_get_contents($directoryDoc),true,512,JSON_THROW_ON_ERROR)['directories'];check(count($manifest['files'])===8531,'MANIFEST_8531');
 
 // Production topology: active tree from the pinned runtime; .env and storage are symlinks into the retained tree.
-$base=getenv('RUNNER_TEMP').'/b1166';mkdir($base);$base=realpath($base);$home=$base.'/home';$root=$home.'/ald1n-project';foreach([$root.'/incoming',$root.'/apps/cms',$root.'/docs/operations',$home.'/cms-backups'] as $d)mkdir($d,0755,true);
+$base=getenv('RUNNER_TEMP').'/b1166';mkdir($base);$base=realpath($base);
+// On a fixture failure: the web server's own messages (fatals, time limits; access lines dropped) and the request it was serving last.
+register_shutdown_function(static function()use($base):void{if((error_get_last()['type']??0)!==E_ERROR)return;$lines=explode("\n",(string)@file_get_contents($base.'/server.log'));
+    $msg=array_values(array_filter($lines,static fn($l)=>$l!==''&&preg_match('/ (Accepted|Closing)$|\] URI: |\]: (GET|HEAD|POST) /',$l)!==1));
+    echo 'SERVER_LOG_MESSAGES='.json_encode(array_slice($msg,-60),JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE)."\nSERVER_LOG_LAST_LINES=".json_encode(array_slice($lines,-25),JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE)."\n";
+    $ld=$GLOBALS['logDir']??null;if(is_string($ld))echo 'LARAVEL_LOG_TAIL='.json_encode(substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($ld.'/laravel*.log')?:[])),-4000),JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE)."\n";});$home=$base.'/home';$root=$home.'/ald1n-project';foreach([$root.'/incoming',$root.'/apps/cms',$root.'/docs/operations',$home.'/cms-backups'] as $d)mkdir($d,0755,true);
 $runtime=$home.'/.ald1n-b1134-retained/'.str_repeat('d',32);mkdir($runtime,0755,true);$retained=$runtime.'/retained';$active=$root.'/apps/cms/current';$candidate=$runtime.'/candidate';$old=$runtime.'/old';
 InstallFileOps::candidate($stage,$candidate,$manifest,$directories);if(!is_dir($candidate.'/bootstrap/cache'))mkdir($candidate.'/bootstrap/cache',0755,true);
 foreach(['storage/app/public','storage/logs','storage/framework/sessions','storage/framework/cache/data','storage/framework/views'] as $p)mkdir($old.'/'.$p,0755,true);
