@@ -105,9 +105,9 @@ if($opcacheOn==='1'&&function_exists('opcache_compile_file')){
     // One child process: compile a tree script outside the target list and one outside the tree, then run the page with the invalidation header.
     file_put_contents($dir.'/tree/C.php',"<?php\nreturn 3;\n");
     $runner=$dir.'/run.php';file_put_contents($runner,'<?php opcache_compile_file($argv[3]."/tree/C.php");opcache_compile_file($argv[3]."/other/B.php");$_SERVER["REQUEST_METHOD"]="GET";$_SERVER["HTTP_HOST"]="cms.ald1n.com";$_SERVER["HTTP_X_ALD1N_RELEASE_PROBE"]=$argv[2];$_SERVER["HTTP_X_ALD1N_RELEASE_INVALIDATE"]="YES";$_SERVER["DOCUMENT_ROOT"]=dirname($argv[1]);require $argv[1];');
-    $out=(string)shell_exec(escapeshellarg(PHP_BINARY).' -d opcache.enable_cli=1 '.escapeshellarg($runner).' '.escapeshellarg($page).' '.escapeshellarg($token).' '.escapeshellarg($dir));
+    $out=(string)shell_exec(escapeshellarg(PHP_BINARY).' -d opcache.enable_cli=1 -d opcache.file_update_protection=0 '.escapeshellarg($runner).' '.escapeshellarg($page).' '.escapeshellarg($token).' '.escapeshellarg($dir));
     $j=json_decode($out,true);
-    $check(is_array($j)&&($j['trees']??null)===1&&($j['treeScriptsInvalidated']??null)===1&&($j['invalidationFailed']??null)===0&&($j['globalReset']??null)===false,'TREE_SCRIPT_INVALIDATED_PER_FILE_'.substr($out,0,300));
+    $check(is_array($j)&&($j['trees']??null)===1&&($j['treeScriptsInvalidated']??null)===1&&($j['invalidationFailed']??null)===0&&($j['globalReset']??null)===false,'TREE_SCRIPT_INVALIDATED_PER_FILE_'.json_encode(is_array($j)?array_intersect_key($j,array_flip(['trees','treeScriptsInvalidated','treeScriptsNoLongerCached','invalidated','invalidationFailed','vanishedCachedScripts'])):substr($out,0,300)));
     foreach([$dir.'/tree/vendor/A.php',$dir.'/tree/C.php',$dir.'/other/B.php',$page,$runner] as $f)@unlink($f);foreach([$dir.'/tree/storage/framework/views',$dir.'/tree/storage/framework',$dir.'/tree/storage',$dir.'/tree/vendor',$dir.'/tree',$dir.'/other',$dir] as $d)@rmdir($d);
 }else echo 'NOTE tree invalidation run needs OPcache CLI (the workflow runs this file with opcache.enable_cli=1 too)'.PHP_EOL;
 
