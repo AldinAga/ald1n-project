@@ -1,60 +1,56 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-08-20
+Updated: 2026-12-08
+
+Author: Ald1n (https://ald1n.com)
 
 ## Canonical project
 
-- Project root: `/home/icaffeco/ald1n-project`
-- Laravel CMS: `/home/icaffeco/ald1n-project/apps/cms/current`
-- Mobile: `/home/icaffeco/ald1n-project/apps/mobile/current`
-- Git branch: `main`
-- GitHub backup: `AldinAga/ald1n-project`
-- GitHub checkpoint remote: `github-backup`
+- Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
+- Branch: `main`, tip `17918c4a` (PR 339, archive of report 1134).
+- Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
+- Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
-## Release and development state
+## Production (cms.ald1n.com)
 
-- Mobile v0.7.0: 100% complete, Google Play closed-test device accepted and release-frozen except critical defects.
-- v0.8.0 implementation progress: 100% (source/runtime certified; native release/device gate not consumed).
-- Batch 1 foundation audit: PASS.
-- Batch 2 product status + disk-storage cleanup: PASS.
-- Batch 3 purchase-cost entry + SuperAdmin inventory valuation KPI: PASS.
-- Batch 4 deferred payment through existing Receivables: PASS.
-- Batch 5 strict warranty customer ownership + notification scope: PASS.
-- Batch 6 final Web/Mobile parity + source/runtime certification: PASS.
-- v0.8.0 release metadata: LOCKED to app version 0.8.0.
-- Expo SDK 57 compatibility refresh for the v0.8 release candidate: PASS.
-- No EAS build was used for routine v0.8 source work.
-- Prior 008 accidental home-directory npm install contamination has been quarantined reversibly outside the project; no home npm artifacts remain active.
+- B1165 is installed. Report 1134 (`docs/operations/1134-B1165-INSTALLER-20261206-231728.md`): `B1165_FINAL=PASS_INSTALLED_B1165_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`. Overlay of 98 files (5 new, 93 modified), tree 8672 files.
+- Report 1134 numbers: 602 routes. The repo holds 80 migrations. Shop switch stayed on.
+- Chain under it: B1161 (report 1128), B1163 (report 1131), B1164 (report 1132, 1133). B1162 rolled itself back (reports 1129, 1130) and is not rerun.
+- B1166 is the Laravel 13.44.1 package. It is in preparation and not installed. `main` already has Laravel 13.44.1 in `apps/cms/current/composer.lock` (PR 335). The host vendor tree changes only when B1166 is installed.
+- The legacy database `icaffeco_cms` was dumped and dropped on 2026-12-01. The legacy code was removed in PR 297.
+- `mobile-build.ald1n.com` is retired. Native builds run on the owner's PC with `eas-cli@27.11.0`.
 
-## Current v0.8 certified state
+## Mobile
 
-- Manual active/inactive product status control exists without stock-driven auto-activation.
-- Duplicate `Interfejs diska` field is removed; `Tip diska` remains the canonical server-driven multi-disk source.
-- SuperAdministrator has one-time fast entry for canonical `products.purchase_price_rsd`.
-- SuperAdministrator Web/Mobile inventory valuation uses one Laravel `ManagementReportService` authority.
-- Three KPI cards exist: purchase value, sale value and expected profit. No fourth KPI was guessed.
-- `deferred_payment` / `Odloženo plaćanje` is available on Web and Mobile order creation.
-- Deferred payment requires an explicit non-past `payment_due_at` and does not require a bank account.
-- Existing `ReceivablesService` is the only debt authority for bank transfer + deferred payment.
-- Existing installment plans, payment ledger reconciliation and zero-balance auto-close are reused; no parallel debt tables exist.
-- Payment-proof upload remains bank-transfer-only.
-- Product Variants remain permanently decommissioned.
+- App version `1.0.0` (`apps/mobile/current/package.json`, `app.config.js`). The `1.5.0` variant exists only behind `isApprovedV15Build`.
+- Expo `~58.1.1`, React Native `0.88.1`, React `19.3.0`, `expo-updates ~58.0.23`.
+- Play runtime `1.0.0-m17-sdk58-play3`. Google Play Build 31 (versionCode 31) is published.
+- OTA group `7bb0622b-f4dd-4498-bee8-f29a089e4ce6` carries the `expo-file-system` `File.write` fix (commit `97bfb635`). In SDK 58 `write` is async. Every `.write(` must be awaited, and a static test enforces it.
+- Camera and barcode scanner are parked. Treat the app as camera-free.
+- The `X-Mobile-Client` header carries the real app version (PR 291).
 
-## Next implementation step
+## Done since the last handoff (2026-08-20)
 
-v0.8.0 implementation is complete and source/runtime certified at 100%.
+- v0.8.0 and the SDK 57 refresh are history. The app is 1.0.0 on SDK 58.
+- 2026-11-28 code audit: 17 of 22 items done, 2 partial, 3 open. Details in `status/STATUS-20261208.md`.
+- Security PRs 2026-12-01 to 2026-12-06: CSV formula injection (306), tenant scope in the customer portal (307), report schedules (308), user and group rules (309, 322), upload extension from content (305, 315), image EXIF and size limits (317), session revocation (320), money-affecting settings for SuperAdministrator only (321), write throttles on admin routes (316, 324), mobile hardening (323).
+- CI: shards for admin visual QA (328), workflow hygiene (329), pinned action SHAs (314).
 
-The v0.8.0 release candidate metadata is locked to app version 0.8.0 and the Expo SDK 57 dependency matrix is compatibility-clean. The native release/device gate was intentionally not run, so the final EAS slot remains preserved. The next action is the explicit final Android production EAS build/device gate when requested. Routine source changes must not consume an EAS build automatically.
+## Permanent rules
 
-## Permanent engineering guards
+- The host changes only after an explicit owner GO. Dry-run first. Never delete `~/.ald1n-stage`.
+- Composer is never run on the host. Vendor changes arrive as a pinned package (`composer.lock` digest) inside an installer.
+- The repo stays public. Never propose making it private. Never commit secrets, SQL dumps, archives, keystores or credentials.
+- Every mutating batch needs a backup, a rollback and passing quality gates. Installers never rerun an older batch.
+- Release worktrees use LF line endings (`autocrlf=false`).
+- Product Variants stay decommissioned. No global one-shot busy or pending tap guards.
+- The owner approves Play releases, OTA publishing and host installs separately. A native EAS build may start when ready.
+- Shell scripts: no process substitution, no descriptor-backed pseudo-file paths. Use Node 22 and npm 10 where a CLI is needed.
+- Standing host rules are in `AGENTS.md`, section "Host operations rules".
 
-- Shell scripts: never use process substitution or descriptor-backed pseudo-file paths; avoid unavailable Python CLI dependencies.
-- Use audited Node 22 + npm 10 CLI on CloudLinux.
-- Every mutating batch requires backup, rollback and quality gates.
-- Preserve unrelated Git state.
-- All Git commands for delivered batches run only through the universal full-safe backup helper after functional PASS gates.
-- The helper backs up the complete safe project state, blocks secrets/runtime payloads and never force-pushes.
-- Product Variants are permanently decommissioned.
-- Do not reintroduce global one-shot busy/pending tap guards.
-- GitHub stores the complete safe source/history/handoff project, not production DB, `.env`, private payloads or runtime backups.
-- Never commit secrets, SQL dumps, archives, keystores or credentials.
+## Remaining plan
+
+1. Finish and review the B1166 package (Laravel 13.44.1 vendor tree). Owner GO before it touches the host.
+2. Close the audit leftovers: FE-05, MOB-02 (5 screens with local error helpers), CMS-01 (remaining `bin/` smoke scripts), CMS-02 (`commissions:fix-norate`), MOB-07.
+3. Owner checks after B1165: see the next steps in report 1134.
+4. Keep `docs/operations/000-LATEST.md` and `AGENTS.md` in step with every install.
