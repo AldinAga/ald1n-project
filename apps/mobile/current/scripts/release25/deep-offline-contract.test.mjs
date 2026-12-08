@@ -73,8 +73,7 @@ test('production build and legacy submit remain explicitly fail closed',()=>{
 });
 test('production Android identity and API remain unchanged',()=>{
  marker(app,"'1.0.0-m17-sdk58-play3'");
- marker(app,"'1.5.0-native2'");
- marker(app,"ALD1N_V15_RELEASE_GATE === 'approved'");
+ assert.ok(!app.includes('1.5.0-native2') && !app.includes('ALD1N_V15_RELEASE_GATE'));
  marker(app,"'1.0.0'");
  marker(app,'com.ald1n.mobile');
  assert.equal(eas.build.production.channel,'production');

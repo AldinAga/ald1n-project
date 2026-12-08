@@ -104,6 +104,6 @@ test('M17 source candidate preserves existing app runtime identity and native br
   assert.equal(pkg.dependencies['expo-blur'], undefined);
   assert.equal(pkg.dependencies['react-native-android-liquid-glass'], '0.2.1');
   assert.doesNotMatch(appConfig, /1\.0\.0-build17/);
-  assert.match(appConfig, /'1\.5\.0-native2'/);
+  assert.doesNotMatch(appConfig, /1\.5\.0-native2/);
   assert.doesNotMatch(navSource, /from 'expo-blur'|from 'react-native-android-liquid-glass'/);
 });

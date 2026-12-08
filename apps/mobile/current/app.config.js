@@ -28,12 +28,7 @@ const hasIosGoogleServicesFile = Boolean(
 // MOBILE_IOS_GOOGLE_NATIVE_CONFIG_V06
 
 const isProduction = APP_ENV === 'production';
-// B989: A dedicated v1.5 Android AAB profile carries BOTH flags to the remote
-// EAS builder. The profile marker is also available during LOCAL config
-// resolution, where EAS_BUILD_PROFILE is not guaranteed to exist.
-// The ordinary production profile remains Build25 by default.
-const v15ReleaseProfile = 'production-v15-16kb';
-// M17: isolate the next SDK58 internal-UAT binary from Build25 and v1.5 OTA.
+// M17: isolate the next SDK58 internal-UAT binary from Build25 OTA.
 const M17_UAT_PROFILE = 'm17-sdk58-uat';
 const M17_UAT_RUNTIME = '1.0.0-m17-sdk58-uat2';
 const M17_PLAY_PROFILE = 'm17-sdk58-play-rc';
@@ -53,14 +48,7 @@ const isM17Sdk58Source =
 const suffix = isProduction ? '' : `.${APP_ENV}`;
 
 module.exports = ({ config }) => {
-  // Evaluate per call: release-candidate CI toggles the gate after requiring config.
-  const isApprovedV15Build = isProduction
-    && process.env.ALD1N_V15_RELEASE_GATE === 'approved'
-    && (
-      process.env.EAS_BUILD_PROFILE === 'production'
-      || process.env.EAS_BUILD_PROFILE === v15ReleaseProfile
-      || process.env.ALD1N_V15_RELEASE_PROFILE === v15ReleaseProfile
-    );
+  // Evaluate per call: env markers are read on every config resolution.
   // Exact isolated UAT markers are required locally and on EAS builders.
   // EAS_BUILD_PROFILE may be absent during local config resolution.
   const m17MarkerPresent = Boolean(
@@ -83,7 +71,6 @@ module.exports = ({ config }) => {
     && process.env.ALD1N_M17_SDK58_PLAY_RC === 'source-only'
     && process.env.ALD1N_M17_SDK58_PLAY_PROFILE === M17_PLAY_PROFILE
     && (!process.env.EAS_BUILD_PROFILE || process.env.EAS_BUILD_PROFILE === M17_PLAY_PROFILE)
-    && process.env.ALD1N_V15_RELEASE_GATE !== 'approved'
     && !m17MarkerPresent;
   if (playMarkerPresent && !isM17PlayRc) {
     throw new Error('HOLD_M17_SDK58_PLAY_PROFILE_OR_SOURCE');
@@ -91,10 +78,9 @@ module.exports = ({ config }) => {
   // Dev path: EXPO_PUBLIC_APP_ENV=development must be set explicitly (.env or EAS development profile).
   const isDevClient = process.env.EXPO_PUBLIC_APP_ENV === 'development'
     && (!process.env.EAS_BUILD_PROFILE || process.env.EAS_BUILD_PROFILE === 'development')
-    && process.env.ALD1N_V15_RELEASE_GATE !== 'approved'
     && !m17MarkerPresent && !playMarkerPresent;
   // Fail closed: no SDK57 default runtime. Only an approved identity gets a runtime.
-  if (!(isApprovedV15Build || isM17Uat || isM17PlayRc || isDevClient)) {
+  if (!(isM17Uat || isM17PlayRc || isDevClient)) {
     throw new Error(
       'HOLD_RUNTIME_IDENTITY_NOT_APPROVED: no approved SDK58 EAS profile or explicit dev '
       + `(EXPO_PUBLIC_APP_ENV=development) identity; EAS_BUILD_PROFILE=${process.env.EAS_BUILD_PROFILE || '(unset)'}`
@@ -115,7 +101,7 @@ module.exports = ({ config }) => {
     slug: 'ald1n-mobile',
     owner: 'ald1n',
 
-    version: isApprovedV15Build ? '1.5.0' : '1.0.0',
+    version: '1.0.0',
     icon: './assets/icon.png',
     scheme: 'ald1n',
     userInterfaceStyle: 'automatic',
@@ -126,7 +112,7 @@ module.exports = ({ config }) => {
     },
 
     // MOBILE_BUILD17_RUNTIME_ISOLATION_BATCH137
-    runtimeVersion: isApprovedV15Build ? '1.5.0-native2' : (isM17Uat ? M17_UAT_RUNTIME : (isM17PlayRc ? M17_PLAY_RUNTIME : DEV_RUNTIME)),
+    runtimeVersion: isM17Uat ? M17_UAT_RUNTIME : (isM17PlayRc ? M17_PLAY_RUNTIME : DEV_RUNTIME),
 
     ios: {
       ...(config.ios || {}),

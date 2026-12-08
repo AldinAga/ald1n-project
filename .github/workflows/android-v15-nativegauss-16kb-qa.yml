@@ -29,8 +29,9 @@ jobs:
       EXPO_NO_TELEMETRY: "1"
       EXPO_PUBLIC_APP_ENV: production
       EXPO_PUBLIC_API_URL: https://cms.ald1n.com/api/v1
-      EAS_BUILD_PROFILE: production
-      ALD1N_V15_RELEASE_GATE: approved
+      EAS_BUILD_PROFILE: m17-sdk58-play-rc
+      ALD1N_M17_SDK58_PLAY_RC: source-only
+      ALD1N_M17_SDK58_PLAY_PROFILE: m17-sdk58-play-rc
     steps:
       - name: Checkout isolated source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -67,11 +68,11 @@ jobs:
           if(pkg.dependencies['react-native-android-liquid-glass']!=='0.2.1'
              ||eas.build.production.channel!=='production'
              ||eas.build.production.android?.buildType!=='app-bundle'
-             ||app.version!=='1.5.0'||app.runtimeVersion!=='1.5.0-native2'
+             ||app.version!=='1.0.0'||app.runtimeVersion!=='1.0.0-m17-sdk58-play3'
              ||app.android?.package!=='com.ald1n.mobile'
              ||app.extra?.eas?.projectId!=='d43b3866-6838-4217-a23e-3dc7f2cc76cc')
              process.exit(41);
-          console.log('RELEASE_IDENTITY=PASS_APP_1.5.0_RUNTIME_native2_PROD_PACKAGE');
+          console.log('RELEASE_IDENTITY=PASS_APP_1.0.0_RUNTIME_m17_sdk58_play3_PROD_PACKAGE');
           NODE
       - name: Verify exact JitPack v2.0.11 AAR bytes and 16KB ELF
         shell: bash
