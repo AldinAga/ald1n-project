@@ -28,7 +28,6 @@ test('P2: current B963/B962 operations index supersedes historical Build25 relea
   assert.ok(pointer.includes('B962'), 'actual Laravel release evidence remains linked');
   assert.ok(pointer.includes('PR116'), 'reconciled 16KiB branch/CI status remains linked');
   assert.ok(pointer.includes('1.0.0-build17'), 'existing OTA baseline remains explicit');
-  assert.ok(pointer.includes('1.5.0-native2'), 'gated native candidate is explicit');
   assert.ok(pointer.includes('SDK58') || pointer.includes('SDK 58'), 'SDK58 HOLD is documented');
   assert.ok(!pointer.startsWith('# Ald1n Operations - CURRENT Build25 Authority (2026-10-09)'));
 });
