@@ -37,7 +37,7 @@ import { openAdminReportExport } from '@/features/admin/reports-admin-export';
 import { openAdminOperationalReportExport } from '@/features/admin/operational-reports-admin-export';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { useAuth } from '@/features/auth/auth-provider';
-import { formatMoney } from '@/lib/formatters';
+import { formatDateTime, formatMoney } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
 
 const SCOPE_OPTIONS: Array<{ value: AdminReportScope; label: string }> = [
@@ -172,12 +172,6 @@ function isScheduleFrequency(value: string): value is AdminReportScheduleFrequen
 
 function reportTypeLabel(value: AdminReportType): string {
   return REPORT_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value;
-}
-
-function displayDateTime(value: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('sr-RS');
 }
 
 function displayDate(value: string | null): string {
@@ -1042,10 +1036,10 @@ function ScheduleManagerSection({
               Prilozi: {schedule.formats.map((format) => format.toUpperCase()).join(' + ') || '—'}
             </Text>
             <Text style={styles.scheduleMeta}>
-              Sledeće slanje: {displayDateTime(schedule.next_run_at)}
+              Sledeće slanje: {formatDateTime(schedule.next_run_at, '—')}
             </Text>
             <Text style={styles.scheduleMeta}>
-              Poslednje uspešno: {displayDateTime(schedule.last_success_at)}
+              Poslednje uspešno: {formatDateTime(schedule.last_success_at, '—')}
             </Text>
             <View style={styles.actionsRow}>
               {data.capabilities.update ? (
@@ -1104,10 +1098,10 @@ function ScheduleManagerSection({
               Period: {displayDate(delivery.period_from)} – {displayDate(delivery.period_to)}
             </Text>
             <Text style={styles.scheduleMeta}>
-              Zakazano: {displayDateTime(delivery.scheduled_for)}
+              Zakazano: {formatDateTime(delivery.scheduled_for, '—')}
             </Text>
             <Text style={styles.scheduleMeta}>
-              Poslato: {displayDateTime(delivery.sent_at)}
+              Poslato: {formatDateTime(delivery.sent_at, '—')}
             </Text>
             {delivery.can_retry && data.capabilities.retry_delivery ? (
               <View style={styles.actionsRow}>

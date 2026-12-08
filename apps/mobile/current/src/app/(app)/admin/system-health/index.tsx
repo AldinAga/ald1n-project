@@ -21,6 +21,7 @@ import {
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { useAuth } from '@/features/auth/auth-provider';
 import { apiErrorMessage as errorMessage } from '@/lib/api/error-message';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
 
 function isObjectValue(
@@ -59,13 +60,6 @@ function statusLabel(status: string): string {
   if (normalized === 'warning' || normalized === 'degraded') return 'Upozorenje';
   if (normalized === 'critical' || normalized === 'error' || normalized === 'failed') return 'Kritično';
   return status || 'Nepoznato';
-}
-
-function formatCheckedAt(value: string | null): string {
-  if (!value) return 'Vreme nije dostupno';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('sr-RS');
 }
 
 function formatBytes(value: number): string {
@@ -154,7 +148,7 @@ export default function AdminSystemHealthScreen() {
       <Card style={styles.heroCard}>
         <Text style={styles.heroEyebrow}>Trenutni status</Text>
         <Text style={styles.heroStatus}>{statusLabel(report.status)}</Text>
-        <Text style={styles.muted}>Provereno: {formatCheckedAt(report.checked_at)}</Text>
+        <Text style={styles.muted}>Provereno: {formatDateTime(report.checked_at, 'Vreme nije dostupno')}</Text>
         <Text style={styles.muted}>Provera: {report.checks.length}</Text>
         <View style={styles.actions}>
           {response.capabilities.refresh ? (
@@ -264,7 +258,7 @@ function HistoryCard({ item, styles }: { item: AdminSystemHealthHistoryItem; sty
         <Text style={styles.cardTitle}>Snapshot #{item.id}</Text>
         <Text style={styles.statusText}>{statusLabel(item.status)}</Text>
       </View>
-      <Text style={styles.muted}>{formatCheckedAt(item.checked_at)}</Text>
+      <Text style={styles.muted}>{formatDateTime(item.checked_at, 'Vreme nije dostupno')}</Text>
       <Text style={styles.muted}>{item.checker_name ?? 'CLI/Scheduler'} · Provera: {item.checks.length}</Text>
     </Card>
   );
@@ -278,7 +272,7 @@ function BackupCard({ backup, styles }: { backup: AdminSystemHealthBackupItem; s
         <Text style={styles.statusText}>{backup.status}</Text>
       </View>
       <Text style={styles.muted}>{backup.backup_type} · {backup.creator_name ?? 'Scheduler'}</Text>
-      <Text style={styles.muted}>{formatBytes(backup.size_bytes)} · {formatCheckedAt(backup.started_at)}</Text>
+      <Text style={styles.muted}>{formatBytes(backup.size_bytes)} · {formatDateTime(backup.started_at, 'Vreme nije dostupno')}</Text>
     </Card>
   );
 }
@@ -292,7 +286,7 @@ function SecurityEventCard({ event, styles }: { event: AdminSystemHealthSecurity
         <Text style={styles.statusText}>{event.severity}</Text>
       </View>
       <Text style={styles.muted}>{event.actor_name ?? 'Gost/Sistem'} · {route}</Text>
-      <Text style={styles.muted}>{formatCheckedAt(event.created_at)}</Text>
+      <Text style={styles.muted}>{formatDateTime(event.created_at, 'Vreme nije dostupno')}</Text>
     </Card>
   );
 }
