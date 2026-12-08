@@ -1043,7 +1043,11 @@ foreach([['BEFORE_RESTORE_'.$driftStep['n'],'IN_THE_MIDDLE_OF_THE_GROUP_B_RESTOR
 $half=array_slice($newSteps,0,intdiv(count($newSteps),2));foreach($half as $s)unlink($active.'/'.$s['path']);clearstatcache();
 [$rc,$o]=$run([],'rollback',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');$restLeft=true;foreach(array_slice($newSteps,count($half)) as $s)if($tampered($s['path'])!==$s['payloadSHA256'])$restLeft=false;
 check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLBACK_INCOMPLETE'&&is_array($rf)&&in_array('OVERLAY_WEB_TREE_CONTENT',$rf['problems'],true)&&$rf['newRemoved']===0&&$restLeft&&str_contains($o,'WEB_OVERLAY_PROBE={"label":"rollback-restored-B"'),
-    'A_HALF_REMOVED_GROUP_A_FAILS_THE_GROUP_B_PROBE:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$rf,$restLeft]));$reset();
+    'A_HALF_REMOVED_GROUP_A_FAILS_THE_GROUP_B_PROBE:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$rf,$restLeft]));
+// As OPERATOR point 5 says: the block of that note run to its end (the removed A files are skipped by its guard), then the same command finishes with the B probe against the old tree.
+$runC3=$runBlock($block($o));check($runC3['rc']===0,'THE_BLOCK_AFTER_THE_HALF_REMOVED_GROUP_A_RUNS:'.substr($runC3['out'],-300));
+[$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&lastRaw($o,'B1166_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[]&&str_contains($o,'WEB_OVERLAY_PROBE={"label":"rollback-restored-B"'),
+    'AFTER_THE_BLOCK_THE_SAME_COMMAND_FINISHES_THE_ROLLBACK:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$strayTemps()]));$reset();
 $results['vendorHalfRemovedGroupA']='GROUP_B_PROBE_REFUSES_A_MIXED_GROUP_A_HOLD_ROLLBACK_INCOMPLETE';
 $results['vendorInterruptedRollback']='KILL_MID_RESTORE_LOOP_AND_BEFORE_THE_B_PROBE_FINISHED_BY_THE_SAME_COMMAND_B_PROBED_HOLD_FRESH';
 // No staged-lint failure case: the staged bytes are the pinned payload (a lint failure would need bytes the package refuses) and there is no fault point between staging and the lint.
