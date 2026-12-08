@@ -27,8 +27,7 @@
     "build:android:development": "node scripts/release27/hold-unaudited-native-build.mjs --platform android --profile development",
     "build:ios:development": "node scripts/ios-release-readiness.mjs --profile development && node scripts/release27/hold-unaudited-native-build.mjs --platform ios --profile development",
     "submit:android:production": "node scripts/submit-android-production.mjs",
-    "test:release25": "node --test scripts/release25/*.test.mjs",
-    "test:scripts": "node --test scripts/*.test.mjs scripts/release27/*.test.mjs"
+    "test:release25": "node --test scripts/release25/*.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

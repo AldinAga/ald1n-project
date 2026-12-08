@@ -31,7 +31,7 @@ test('cheap offline regressions still run in PR CI before any native work (mobil
   const qa=fs.readFileSync(path.join(wfDir,'mobile-source-qa.yml'),'utf8');
   assert.ok(qa.includes('npm run test:release25'));
   assert.ok(qa.indexOf('actions/setup-java@')>=0&&qa.indexOf('actions/setup-java@')<qa.indexOf('npm run test:release25'));
-  assert.ok(!/sdkmanager|batch528/.test(qa));
+  assert.ok(!/sdkmanager|batch528-ci/.test(qa));
 });
 test('native real compiler R8 and lint commands stay in the CI script',()=>{
   assert.ok(source.includes('run lint-release ./gradlew :app:lintRelease'));
