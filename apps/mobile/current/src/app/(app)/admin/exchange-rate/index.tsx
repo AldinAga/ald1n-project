@@ -22,6 +22,7 @@ import {
 } from '@/features/admin/exchange-rate-admin-api';
 import { useAuth } from '@/features/auth/auth-provider';
 import { ApiError } from '@/lib/api/client';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
 
 type Command =
@@ -33,12 +34,6 @@ function rateText(value: number | null): string {
   return value === null
     ? 'Nije podešeno'
     : `${value.toLocaleString('sr-RS', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RSD`;
-}
-
-function dateText(value: string | null): string {
-  if (!value) return 'Nije evidentirano';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('sr-RS');
 }
 
 function historyTone(status: AdminExchangeRateHistoryItem['status']): PillTone {
@@ -187,8 +182,8 @@ export default function AdminExchangeRateScreen() {
         <Text style={styles.meta}>Režim: {configuration.mode === 'auto' ? 'Automatski' : 'Ručni'}</Text>
         <Text style={styles.meta}>Izvor: {configuration.source}</Text>
         <Text style={styles.meta}>Datum izvora: {configuration.provider_date ?? 'Nije evidentirano'}</Text>
-        <Text style={styles.meta}>Ažurirano: {dateText(configuration.updated_at)}</Text>
-        <Text style={styles.meta}>Poslednji pokušaj: {dateText(configuration.last_attempt_at)}</Text>
+        <Text style={styles.meta}>Ažurirano: {formatDateTime(configuration.updated_at, 'Nije evidentirano')}</Text>
+        <Text style={styles.meta}>Poslednji pokušaj: {formatDateTime(configuration.last_attempt_at, 'Nije evidentirano')}</Text>
         {configuration.last_error ? <Text style={styles.errorText}>Poslednja greška: {configuration.last_error}</Text> : null}
         {canManage ? null : <Text style={styles.meta}>Kurs menja samo SuperAdministrator. Ovde vidiš trenutno stanje i istoriju.</Text>}
       </Card>
@@ -281,7 +276,7 @@ export default function AdminExchangeRateScreen() {
               </Pill>
             </View>
             <Text style={styles.meta}>{item.mode === 'auto' ? 'Automatski' : 'Ručni'} · {item.source}</Text>
-            <Text style={styles.meta}>Datum: {dateText(item.created_at)} · Izvorni datum: {item.provider_date ?? '—'}</Text>
+            <Text style={styles.meta}>Datum: {formatDateTime(item.created_at, 'Nije evidentirano')} · Izvorni datum: {item.provider_date ?? '—'}</Text>
             <Text style={styles.meta}>Pokrenuo: {item.updater?.name ?? item.triggered_by}</Text>
             {item.message ? <Text style={item.status === 'failed' ? styles.errorText : styles.copy}>{item.message}</Text> : null}
           </Card>

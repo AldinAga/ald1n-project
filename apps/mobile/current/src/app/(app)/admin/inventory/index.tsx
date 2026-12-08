@@ -24,6 +24,7 @@ import {
   type AdminInventoryReceiptInput,
 } from '@/features/admin/inventory-admin-api';
 import { useAuth } from '@/features/auth/auth-provider';
+import { formatDateTime } from '@/lib/formatters';
 import { useAppTheme } from '@/theme/app-theme';
 
 // MOBILE_V1_0_ADMIN_INVENTORY_UX_REORGANIZATION_BATCH82
@@ -99,12 +100,6 @@ function decimal(value: string, label: string): number | null {
 
 function numberLabel(value: number): string {
   return Number(value).toLocaleString('sr-RS');
-}
-
-function dateTime(value: string | null): string {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('sr-RS');
 }
 
 function ProductChoice({ product, onPress, label }: { product: AdminInventoryProduct; onPress: () => void; label: string }) {
@@ -475,7 +470,7 @@ export default function AdminInventoryScreen() {
               <View style={styles.rowBetween}>
                 <View style={styles.grow}>
                   <Text style={styles.title}>{product.sku} · {product.name}</Text>
-                  <Text style={styles.meta}>Status: {product.status} · Ažurirano: {dateTime(product.updated_at)}</Text>
+                  <Text style={styles.meta}>Status: {product.status} · Ažurirano: {formatDateTime(product.updated_at, '—')}</Text>
                 </View>
                 <Text style={styles.stock}>{numberLabel(product.stock_quantity)}</Text>
               </View>
@@ -557,7 +552,7 @@ export default function AdminInventoryScreen() {
               <Text style={styles.title}>{movement.product ? `${movement.product.sku} · ${movement.product.name}` : 'Artikal nije dostupan'}</Text>
               <Text style={styles.meta}>{movement.movement_type} · {movement.source}</Text>
               <Text style={styles.title}>{movement.quantity_change > 0 ? '+' : ''}{numberLabel(movement.quantity_change)} · {numberLabel(movement.quantity_before)} → {numberLabel(movement.quantity_after)}</Text>
-              <Text style={styles.meta}>{dateTime(movement.created_at)}{movement.note ? ` · ${movement.note}` : ''}</Text>
+              <Text style={styles.meta}>{formatDateTime(movement.created_at, '—')}{movement.note ? ` · ${movement.note}` : ''}</Text>
             </Card>
           ))}
           {movementsQuery.data ? (
