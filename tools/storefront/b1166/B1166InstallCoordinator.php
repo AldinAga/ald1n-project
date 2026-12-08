@@ -2414,7 +2414,10 @@ final class B1166InstallCoordinator
         if(empty($this->state['rollbackTouched'][$group])||!empty($this->state['rollbackProbed'][$group]))return;
         $this->changed();$order=array_values(array_unique(array_column($this->plan,'group')));$i=(int)array_search($group,$order,true);
         $this->emit('ROLLBACK_GROUP_RESTORED',['group'=>$group,'filesChanged'=>$changed,'renamedFromStaging'=>count($staged)]);
-        $this->probeRun('rollback-restored-'.$group,false,true,false,false,$i>0?$order[$i-1]:null);$this->state['rollbackProbed'][$group]=true;$this->persist();$this->fault('ROLLBACK_GROUP_DONE_'.$group);
+        // The earlier groups are expected installed only as far as they really still are (a resumed rollback may follow the manual block, which already removed them); a group that is
+        // neither fully payload nor fully old still fails the probe.
+        $through=null;foreach(array_slice($order,0,$i) as $g){foreach($this->plan as $x)if($x['group']===$g&&!in_array($this->classify($x)['state'],['payload','unchanged'],true))break 2;$through=$g;}
+        $this->probeRun('rollback-restored-'.$group,false,true,false,false,$through);$this->state['rollbackProbed'][$group]=true;$this->persist();$this->fault('ROLLBACK_GROUP_DONE_'.$group);
     }
 
     /** The first change of $group in a rollback run: the group is marked touched (its probe is then due until it ran) and the change time is saved, both in one state write. */
