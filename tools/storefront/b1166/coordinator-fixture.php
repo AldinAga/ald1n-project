@@ -1036,6 +1036,15 @@ foreach([['BEFORE_RESTORE_'.$driftStep['n'],'IN_THE_MIDDLE_OF_THE_GROUP_B_RESTOR
     check($rc===0&&lastRaw($o,'B1166_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[]&&$pB!==false&&$pA!==false&&$pB<$pA&&count($hA)===1&&$hA[0]['clock']==='MONOTONIC_THIS_PROCESS',
         'THE_SAME_ROLLBACK_COMMAND_FINISHES_'.$label.'_WITH_THE_GROUP_B_PROBE_AND_A_FRESH_HOLD:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$pB,$pA,$hA,$strayTemps()]));$reset();
 }
+// Vendor scenario (c3): the rollback stops in group B, then half of group A's new files are removed by hand. The next --rollback finishes B, but its probe sees A neither installed
+// nor removed (a mixed group is never the expected tree): OVERLAY_WEB_TREE_CONTENT, HOLD_ROLLBACK_INCOMPLETE, the remaining A files untouched.
+[$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED','INSTALL_FOR_THE_HALF_REMOVED_GROUP_A_CASE');
+[$rc,$o]=$run(['BEFORE_RESTORE_'.$driftStep['n']=>['fail']],'rollback',[],$extraCfg);check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLBACK_INCOMPLETE','THE_ROLLBACK_STOPPED_IN_GROUP_B:'.json_encode([$rc,lastRaw($o,'B1166_FINAL')]));
+$half=array_slice($newSteps,0,intdiv(count($newSteps),2));foreach($half as $s)unlink($active.'/'.$s['path']);clearstatcache();
+[$rc,$o]=$run([],'rollback',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');$restLeft=true;foreach(array_slice($newSteps,count($half)) as $s)if($tampered($s['path'])!==$s['payloadSHA256'])$restLeft=false;
+check($rc===2&&lastRaw($o,'B1166_FINAL')==='HOLD_ROLLBACK_INCOMPLETE'&&is_array($rf)&&in_array('OVERLAY_WEB_TREE_CONTENT',$rf['problems'],true)&&$rf['newRemoved']===0&&$restLeft&&str_contains($o,'WEB_OVERLAY_PROBE={"label":"rollback-restored-B"'),
+    'A_HALF_REMOVED_GROUP_A_FAILS_THE_GROUP_B_PROBE:'.json_encode([$rc,lastRaw($o,'B1166_FINAL'),$rf,$restLeft]));$reset();
+$results['vendorHalfRemovedGroupA']='GROUP_B_PROBE_REFUSES_A_MIXED_GROUP_A_HOLD_ROLLBACK_INCOMPLETE';
 $results['vendorInterruptedRollback']='KILL_MID_RESTORE_LOOP_AND_BEFORE_THE_B_PROBE_FINISHED_BY_THE_SAME_COMMAND_B_PROBED_HOLD_FRESH';
 // No staged-lint failure case: the staged bytes are the pinned payload (a lint failure would need bytes the package refuses) and there is no fault point between staging and the lint.
 $results['zeroMigrationCases']='OWNER_ROLLBACK_FAILURE_LOG_ERROR_KILL_DRIFT';
@@ -1070,8 +1079,14 @@ $lines=$block($o);$rm=array_values(array_filter($lines,static fn($l)=>str_starts
 check(array_filter($rm,static fn($l)=>str_contains($l,'database/migrations'))===[],'THE_MANUAL_BLOCK_NEVER_REMOVES_A_MIGRATION_FILE:'.json_encode(array_slice($rm,0,3)));
 // Every replace is rm (a leftover temp), verify the private copy, cp, chmod, chgrp, verify the temp, mv; every temp has an isOwnTemp() name. A leftover temp of the first one is planted: the block removes it.
 $tmps=[];foreach($lines as $i=>$l)if(str_starts_with($l,'mv -f -- ')&&preg_match("/^mv -f -- '([^']+)' '[^']+'$/",$l,$m)){$tm=$m[1];$tmps[]=$tm;
-    check(B1166Files::isOwnTemp($tm)&&$i>=6&&$lines[$i-6]==='rm -f -- '.escapeshellarg($tm)&&str_starts_with($lines[$i-4],'cp -- ')&&str_ends_with($lines[$i-4],' '.escapeshellarg($tm))&&str_starts_with($lines[$i-1],'printf ')&&str_contains($lines[$i-1],escapeshellarg($tm).' | sha256sum --check --strict --quiet -'),'THE_MANUAL_REPLACE_REMOVES_A_LEFTOVER_TEMP_AND_VERIFIES_ITS_COPY_BEFORE_THE_MV:'.json_encode(array_slice($lines,max(0,$i-6),7)));}
+    check(B1166Files::isOwnTemp($tm)&&$i>=7&&$lines[$i-7]==='rm -f -- '.escapeshellarg($tm)&&str_starts_with($lines[$i-5],'cp -- ')&&str_ends_with($lines[$i-5],' '.escapeshellarg($tm))&&str_starts_with($lines[$i-2],'printf ')&&str_contains($lines[$i-2],escapeshellarg($tm).' | sha256sum --check --strict --quiet -')
+        &&str_starts_with($lines[$i-1],'case "$(sha256sum -- ')&&str_contains($lines[$i-1],'exit 2;; esac'),'THE_MANUAL_REPLACE_REMOVES_A_LEFTOVER_TEMP_VERIFIES_ITS_COPY_AND_THE_TARGET_BEFORE_THE_MV:'.json_encode(array_slice($lines,max(0,$i-7),8)));}
 check($tmps!==[],'THE_MANUAL_BLOCK_REPLACES_FILES');file_put_contents($tmps[0],'leftover from an earlier paste');
+// A target that is neither new nor old stops the block right before its mv (exit 2, the target untouched); with the bytes back the same block runs through.
+foreach($lines as $l)if(str_starts_with($l,'mv -f -- ')&&preg_match("/^mv -f -- '[^']+' '([^']+)'$/",$l,$m)){$guarded=$m[1];break;}
+$gb=(string)file_get_contents($guarded);file_put_contents($guarded,$gb."\n");$run0=$runBlock($lines);
+check($run0['rc']===2&&str_contains($run0['out'],'TARGET_NOT_NEW_OR_OLD')&&file_get_contents($guarded)===$gb."\n",'A_TARGET_NEITHER_NEW_NOR_OLD_STOPS_THE_MANUAL_BLOCK_BEFORE_ITS_MV:'.json_encode([$run0['rc'],substr($run0['out'],-200)]));
+file_put_contents($guarded,$gb);clearstatcache();
 $run1=$runBlock($lines);check($run1['rc']===0,'THE_MANUAL_BLOCK_RUNS_AS_PASTED:'.substr($run1['out'],-300));
 check($meta()===$metaPre&&$strayTemps()===[],'AFTER_THE_MANUAL_BLOCK_MODE_AND_GROUP_ARE_THE_OLD_ONES_AND_NO_TEMP_IS_LEFT:'.json_encode([array_diff_assoc(array_map('json_encode',$meta()),array_map('json_encode',$metaPre)),$strayTemps()]));
 $ok=true;foreach($plan as $s){$isMig=in_array($s['path'],B1166InstallCoordinator::migrationFiles(),true);$want=$isMig?$s['payloadSHA256']:($s['kind']==='new'?'ABSENT':$s['preSHA256']);if($tampered($s['path'])!==$want)$ok=false;}

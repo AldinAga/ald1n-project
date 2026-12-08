@@ -57,7 +57,7 @@ Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj 
 ## B1162 i restart OPcache-a
 
 - Instalater koristi svoju probu (`b1166-probe.php`). Kada je OPcache uključen, učitan i status čitljiv, a restart je na čekanju ili u toku, proba vraća `OVERLAY_OPCACHE_RESTARTING`.
-- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Broje se izvršavanja: jedno pokretanje pravi najviše `6 + 2 × 2 = 10` proba (preflight, tri poslije instalacije jer se provjere svježine ponove kada prijem ne može da se ocijeni, dvije na kraju vraćanja, plus jedna poslije upisa i jedna poslije vraćanja svake od dvije vendor grupe), pa prozor do rezervne kopije računa `10 × 10 × 20 s = 2000 s` čekanja. Cijeli prozor je 9396 s (2 h 36 min) uz zadržavanje od 600 s, odnosno 18396 s (5 h 6 min) uz podrazumijevanih 2400 s.
+- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Broje se izvršavanja: jedno pokretanje pravi najviše `6 + 2 × 2 = 10` proba (preflight, tri poslije instalacije jer se provjere svježine ponove kada prijem ne može da se ocijeni, dvije na kraju vraćanja, plus jedna poslije upisa i jedna poslije vraćanja svake od dvije vendor grupe), pa prozor do rezervne kopije računa `10 × 10 × 20 s = 2000 s` čekanja. Cijeli prozor je 9396 s (2 h 36 min) uz zadržavanje od 600 s, odnosno 18396 s (5 h 6 min) uz zadržavanje od 2400 s.
 - Stanje `~/.ald1n-b1162-state` se samo čita i mora biti `ROLLED_BACK` (ili ga nema).
 - Poslije B1166 nikad ne pokrećite B1162 do B1165 instalater ni njihov `--rollback`.
 

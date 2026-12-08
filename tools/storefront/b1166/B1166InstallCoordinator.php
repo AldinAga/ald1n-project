@@ -2421,7 +2421,7 @@ final class B1166InstallCoordinator
     }
 
     /** The first change of $group in a rollback run: the group is marked touched (its probe is then due until it ran) and the change time is saved, both in one state write. */
-    private function rollbackTouched(string $group):void {$this->state['rollbackTouched'][$group]=true;$this->changed();}
+    private function rollbackTouched(string $group):void {$this->state['rollbackTouched'][$group]=true;unset($this->state['rollbackProbed'][$group]);$this->changed();}
 
     /**
      * Read-only acceptance step after the last group: the CLI helper compiles each changed or new Blade view (VIEW_CHECKS: every new and modified view of the payload) in memory (Blade::compileString, nothing is written to the
@@ -2597,18 +2597,20 @@ final class B1166InstallCoordinator
     private function recoveryNote(array $problems,string $kind='ROLLBACK_INCOMPLETE'):void
     {
         $a=$this->active();$files=[];$q=static fn(string $v):string=>escapeshellarg($v);$keepMig=isset($this->state['migrateStartedAt'])&&$this->schemaAhead();
-        foreach($this->plan as $s){try{$now=$this->classify($s)['state'];}catch(Throwable){$now='UNREADABLE';}$b=$this->state['backup']['files'][$s['n']]??null;$files[$s['n']]=['n'=>$s['n'],'group'=>$s['group'],'kind'=>$s['kind'],'path'=>$s['path'],'now'=>$now,'backupCopy'=>$b['copy']??null,'sha256'=>$b['sha256']??null,'mode'=>isset($b['mode'])?sprintf('%04o',$b['mode']):null,'gid'=>$b['gid']??null];}
+        foreach($this->plan as $s){try{$now=$this->classify($s)['state'];}catch(Throwable){$now='UNREADABLE';}$b=$this->state['backup']['files'][$s['n']]??null;$files[$s['n']]=['n'=>$s['n'],'group'=>$s['group'],'kind'=>$s['kind'],'path'=>$s['path'],'now'=>$now,'payload'=>$s['payloadSHA256'],'backupCopy'=>$b['copy']??null,'sha256'=>$b['sha256']??null,'mode'=>isset($b['mode'])?sprintf('%04o',$b['mode']):null,'gid'=>$b['gid']??null];}
         $record=is_array($this->state['backup']['files']??null);
         $next=$kind==='ROLLBACK_INCOMPLETE'?'FIX_THE_REPORTED_CAUSE_THEN_RUN_THE_SAME_COMMAND_IT_RETRIES_THE_ROLLBACK_FIRST':'NOTHING_WAS_ATTEMPTED_CLEAR_THE_BLOCKERS_AND_RUN_THE_SAME_COMMAND';
         $this->emit('RECOVERY_NOTE',['kind'=>$kind,'problems'=>$problems,'files'=>array_values($files),'backupDirectory'=>$this->state['backup']['directory']??null,'backupRecord'=>$record?'PRESENT':'MISSING_NEW_FILES_ARE_NOT_REMOVED_BY_THE_BLOCK','privateCopies'=>'KEPT_0600','next'=>$next,'manualBlock'=>'ONLY_IF_THE_SAME_COMMAND_KEEPS_FAILING_THE_SHOP_MAY_STAY_ON','order'=>'THE_AUTOMATIC_ROLLBACK_ORDER_REVERSE_INSTALL_ORDER_G_THEN_F_THEN_THE_FULL_HOLD_AFTER_EACH_OF_F_E_AND_D_THE_FULL_HOLD_BEFORE_THE_NEW_FILES_A_SLEEP_AT_EVERY_OTHER_GROUP_BOUNDARY_THEN_THE_CREATED_DIRECTORY_AND_VIEW_CLEAR']);
         $lines=['set -euo pipefail','umask 022'];$view='cd '.$q($a).' && '.$q($this->php).' -d opcache.enable=0 -d opcache.enable_cli=0 artisan view:clear --no-interaction';
         $pause=$this->groupPause();$last=null;$manualTemps=[];
+        // Right before each mv or rm the target must still hold the new or the old bytes (a missing new file may be skipped); anything else stops the block.
+        $guard=static fn(string $t,array $ok,bool $absentOk):string=>($absentOk?'[ ! -e '.$q($t).' ] || ':'').'case "$(sha256sum -- '.$q($t).' | cut -c1-64)" in '.implode('|',$ok).') ;; *) echo '.$q('TARGET_NOT_NEW_OR_OLD '.$t.' STOP').' >&2; exit 2;; esac';
         foreach(array_reverse($files) as $f){
             $t=$a.'/'.$f['path'];$key=$f['group'];$act=[];
             // The temp name matches B1166Files::isOwnTemp() (a fixed id per target), so a leftover one is removed first here and found by the tree gates and the cleanup of a later run.
-            if($f['kind']==='modified'&&$f['now']==='payload'&&$f['backupCopy']!==null){$tmp=self::manualTempFor($t);$manualTemps[]=$tmp;$act=['rm -f -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q((string)$f['backupCopy']).' | sha256sum --check --strict --quiet -','cp -- '.$q((string)$f['backupCopy']).' '.$q($tmp),'chmod '.$f['mode'].' -- '.$q($tmp),'chgrp '.(int)$f['gid'].' -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q($tmp).' | sha256sum --check --strict --quiet -','mv -f -- '.$q($tmp).' '.$q($t)];}
+            if($f['kind']==='modified'&&$f['now']==='payload'&&$f['backupCopy']!==null){$tmp=self::manualTempFor($t);$manualTemps[]=$tmp;$act=['rm -f -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q((string)$f['backupCopy']).' | sha256sum --check --strict --quiet -','cp -- '.$q((string)$f['backupCopy']).' '.$q($tmp),'chmod '.$f['mode'].' -- '.$q($tmp),'chgrp '.(int)$f['gid'].' -- '.$q($tmp),'printf '.$q('%s  %s\n').' '.$q((string)$f['sha256']).' '.$q($tmp).' | sha256sum --check --strict --quiet -',$guard($t,[(string)$f['payload'],(string)$f['sha256']],false),'mv -f -- '.$q($tmp).' '.$q($t)];}
             elseif($f['kind']==='modified'&&$f['now']==='payload')$act=['echo '.$q('NO_BACKUP_COPY_FOR '.$t.' STOP').' >&2','exit 2'];
-            elseif($f['kind']==='new'&&$f['now']==='payload'&&$record&&!($keepMig&&in_array($f['path'],self::migrationFiles(),true)))$act=['rm -f -- '.$q($t)];
+            elseif($f['kind']==='new'&&$f['now']==='payload'&&$record&&!($keepMig&&in_array($f['path'],self::migrationFiles(),true)))$act=[$guard($t,[(string)$f['payload']],true),'rm -f -- '.$q($t)];
             elseif($f['kind']==='modified'&&$f['now']==='absent')echo 'OWNER_INSPECT: '.$t.' IS_MISSING_NOT_REMOVED_BY_B1166_THE_OLD_BYTES_ARE_IN '.($f['backupCopy']??'NO_BACKUP_COPY').' SHA256 '.($f['sha256']??'UNKNOWN').PHP_EOL;
             elseif(!in_array($f['now'],['pre','absent','payload','unchanged'],true))echo 'OWNER_INSPECT: '.$t.' IS_'.strtoupper($f['now']).'_NOT_TOUCHED_BY_B1166'.PHP_EOL;
             if($act===[])continue;
@@ -2700,8 +2702,8 @@ final class B1166InstallCoordinator
                 if(!in_array($phase,['INSTALLED_PASS','ACCEPTANCE_NOT_VERIFIED','ROLLBACK_INCOMPLETE','ROLLBACK_INTENT','ACCEPTANCE_INTENT','MIGRATED','MIGRATE_INTENT','DB_BACKUP_VERIFIED','DB_BACKUP_INTENT','FILES_INSTALLED','INSTALL_INTENT','BACKED_UP'],true)){$this->emit('HOLD_NOTHING_TO_ROLL_BACK',['phase'=>$phase]);return 2;}
                 $this->state['chain']??=$this->chain();
                 $blockers=$this->rollbackGates(true);
-                if($blockers!==[]){$this->emit('HOLD_ROLLBACK_NOT_STARTED',['blockers'=>$blockers,'filesChanged'=>'NONE','next'=>'CLEAR_THE_BLOCKERS_THEN_RUN_THE_SAME_COMMAND']);$this->manualNoteIfTouched($blockers);return 2;}
-                if(!$this->restoreAuto('OWNER_REQUESTED_ROLLBACK'))return 2;$ahead=($this->state['phase']??'')==='ROLLED_BACK_SCHEMA_AHEAD';$this->final=$ahead?'PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD':'PASS_ROLLED_BACK_BY_OWNER';$this->emit('OWNER_NOTICE',$ahead?'THE_B1165_FILES_ARE_BACK_THE_DATABASE_STAYS_AHEAD_NO_DOWN_NO_DROP_THE_TWO_MIGRATION_FILES_STAY_A_LATER_RUN_IS_REFUSED_ASK_FOR_A_NEW_INSTALLER':'THE_B1165_STATE_LARAVEL_13.40.0_IS_ACTIVE_AGAIN_A_LATER_RUN_OF_THE_SAME_COMMAND_WITHOUT_OPTIONS_INSTALLS_AGAIN');
+                if($blockers!==[]){$this->emit('HOLD_ROLLBACK_NOT_STARTED',['blockers'=>$blockers,'filesChanged'=>'NONE','next'=>'CLEAR_THE_BLOCKERS_THEN_RUN_THE_SAME_COMMAND']);$this->manualNoteIfTouched($blockers);$this->final='HOLD_ROLLBACK_NOT_STARTED';return 2;}
+                if(!$this->restoreAuto('OWNER_REQUESTED_ROLLBACK')){$this->final='HOLD_ROLLBACK_INCOMPLETE';return 2;}$ahead=($this->state['phase']??'')==='ROLLED_BACK_SCHEMA_AHEAD';$this->final=$ahead?'PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD':'PASS_ROLLED_BACK_BY_OWNER';$this->emit('OWNER_NOTICE',$ahead?'THE_B1165_FILES_ARE_BACK_THE_DATABASE_STAYS_AHEAD_NO_DOWN_NO_DROP_THE_TWO_MIGRATION_FILES_STAY_A_LATER_RUN_IS_REFUSED_ASK_FOR_A_NEW_INSTALLER':'THE_B1165_STATE_LARAVEL_13.40.0_IS_ACTIVE_AGAIN_A_LATER_RUN_OF_THE_SAME_COMMAND_WITHOUT_OPTIONS_INSTALLS_AGAIN');
                 $this->cssNotice();$this->emit('OWNER_NEXT_STEPS',[$this->purgeStep(true),self::LOGIN_AFTER_ROLLBACK_STEP,'3_THE_SHOP_STAYS_IN_THE_STATE_YOU_SET_THIS_TOOL_NEVER_CHANGES_IT']);return 0;
             }
             if($phase==='INSTALLED_PASS')return $this->alreadyInstalled();
@@ -2710,7 +2712,7 @@ final class B1166InstallCoordinator
             if($phase==='ACCEPTANCE_NOT_VERIFIED')return $this->resumeAcceptance();
             if(in_array($phase,self::IN_FLIGHT,true)){
                 $this->emit('RESUMED_INTERRUPTED_INSTALL',['phase'=>$phase]);$this->state['chain']??=$this->chain();
-                $blockers=$this->rollbackGates(false);if($blockers!==[]){$this->emit('HOLD_RESUMED_ROLLBACK_NOT_STARTED',['blockers'=>$blockers,'filesChanged'=>'NONE','next'=>'RUN_THE_SAME_COMMAND_AGAIN_WHEN_THE_BLOCKERS_ARE_GONE']);$this->manualNoteIfTouched($blockers);return 2;}
+                $blockers=$this->rollbackGates(false);if($blockers!==[]){$this->emit('HOLD_RESUMED_ROLLBACK_NOT_STARTED',['blockers'=>$blockers,'filesChanged'=>'NONE','next'=>'RUN_THE_SAME_COMMAND_AGAIN_WHEN_THE_BLOCKERS_ARE_GONE']);$this->manualNoteIfTouched($blockers);$this->final='HOLD_RESUMED_ROLLBACK_NOT_STARTED';return 2;}
                 $ok=$this->restoreAuto('RESUMED_INTERRUPTED_'.$phase);$this->final=$this->finalAfterRestore($ok);if($ok)$this->emit('OWNER_NEXT_STEPS',[$this->purgeStep(true),self::LOGIN_AFTER_ROLLBACK_STEP,self::NO_RERUN_AFTER_ROLLBACK_STEP]);return 2;
             }
             if(!in_array($phase,['PREFLIGHT','HOLD_PREFLIGHT_BLOCKED'],true))throw new RuntimeException('UNKNOWN_SAVED_PHASE');
