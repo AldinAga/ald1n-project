@@ -569,7 +569,7 @@ async function dashboardChecks(page, pg, width, theme) {
       .filter((e) => Math.abs(e.getBoundingClientRect().height - 48) > 1)
       .map((e) => 'date ' + Math.round(e.getBoundingClientRect().height) + 'px (control is 48px)');
     const clipped = [...root.querySelectorAll('*')]
-      .filter((e) => shown(e) && !e.closest('.a1-sr, .a1-tablewrap, [data-scroll-row], [data-ellipsis]') && !e.matches('input, select, textarea, svg, svg *'))
+      .filter((e) => shown(e) && !e.closest('.a1-sr, .a1-tablewrap, [data-ellipsis]') && !e.matches('input, select, textarea, svg, svg *'))
       .filter((e) => { const o = getComputedStyle(e).overflowX; return o !== 'visible' && e.scrollWidth > e.clientWidth + 1; })
       .map((e) => label(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
     return { missing: false, small, unlabeled, pressed, dates, clipped, h1: document.querySelectorAll('h1').length, checkedControls: controls.length };
