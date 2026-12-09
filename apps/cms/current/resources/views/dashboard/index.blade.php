@@ -73,7 +73,7 @@
         </div>
     @endif
     {{-- Quick actions, each only for a user who may open its target. Direktna prodaja stays in the catalog; the account stays in the avatar menu. --}}
-    <div class="a1-hero__actions" data-scroll-row>
+    <div class="a1-hero__actions">
         @can('catalog.manage_products')
             <a class="a1-btn a1-btn--primary a1-btn--sm" href="{{ route('admin.products.create') }}" title="Unesi novi artikal u katalog"><x-icon name="plus-circle" :size="20" :shell="true" /> Dodaj artikal</a>
         @endcan
