@@ -7,7 +7,7 @@ Author: Ald1n (https://ald1n.com)
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`, tip `17918c4a` (PR 339, archive of report 1134).
+- Branch: `main`, tip `746708ee` (PR 340) when this file was last verified. No open PRs at that time.
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
@@ -16,7 +16,8 @@ Author: Ald1n (https://ald1n.com)
 - B1165 is installed. Report 1134 (`docs/operations/1134-B1165-INSTALLER-20261206-231728.md`): `B1165_FINAL=PASS_INSTALLED_B1165_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`. Overlay of 98 files (5 new, 93 modified), tree 8672 files.
 - Report 1134 numbers: 602 routes. The repo holds 80 migrations. Shop switch stayed on.
 - Chain under it: B1161 (report 1128), B1163 (report 1131), B1164 (report 1132, 1133). B1162 rolled itself back (reports 1129, 1130) and is not rerun.
-- B1166 is the Laravel 13.44.1 package. It is in preparation and not installed. `main` already has Laravel 13.44.1 in `apps/cms/current/composer.lock` (PR 335). The host vendor tree changes only when B1166 is installed.
+- B1166 is the Laravel 13.44.1 overlay installer. It is merged into `main` (PR 344, `tools/storefront/b1166`) and NOT installed on the host. `main` has Laravel 13.44.1 in `apps/cms/current/composer.lock` (PR 335). The host vendor tree changes only when B1166 is installed, after the owner's explicit GO.
+- B1167 design is pending (no file or branch in the repo yet).
 - The legacy database `icaffeco_cms` was dumped and dropped on 2026-12-01. The legacy code was removed in PR 297.
 - `mobile-build.ald1n.com` is retired. Native builds run on the owner's PC with `eas-cli@27.11.0`.
 
@@ -32,7 +33,7 @@ Author: Ald1n (https://ald1n.com)
 ## Done since the last handoff (2026-08-20)
 
 - v0.8.0 and the SDK 57 refresh are history. The app is 1.0.0 on SDK 58.
-- 2026-11-28 code audit: 17 of 22 items done, 2 partial, 3 open. Details in `status/STATUS-20261208.md`.
+- 2026-11-28 code audit: 17 of 22 items done, 2 partial, 3 open. Details in `status/STATUS-20261208.md`. Merged on 2026-12-08: MOB-04 leftovers (3 tests into CI, PR 340) and MOB-08 leftovers (4 local `formatDateTime` copies, PR 343).
 - Security PRs 2026-12-01 to 2026-12-06: CSV formula injection (306), tenant scope in the customer portal (307), report schedules (308), user and group rules (309, 322), upload extension from content (305, 315), image EXIF and size limits (317), session revocation (320), money-affecting settings for SuperAdministrator only (321), write throttles on admin routes (316, 324), mobile hardening (323).
 - CI: shards for admin visual QA (328), workflow hygiene (329), pinned action SHAs (314).
 
@@ -50,7 +51,14 @@ Author: Ald1n (https://ald1n.com)
 
 ## Remaining plan
 
-1. Finish and review the B1166 package (Laravel 13.44.1 vendor tree). Owner GO before it touches the host.
-2. Close the audit leftovers: FE-05, MOB-02 (5 screens with local error helpers), CMS-01 (remaining `bin/` smoke scripts), CMS-02 (`commissions:fix-norate`), MOB-07.
-3. Owner checks after B1165: see the next steps in report 1134.
+Owner decisions pending:
+
+1. B1166 install GO (package is merged, nothing installed).
+2. Mobile: OTA or a new native build. `main` bumped native-code Expo packages above Build 31 (PR 337); see chapter B of `status/OWNER-HOST-CHECKS-20261208.md`.
+3. Host checks in `status/OWNER-HOST-CHECKS-20261208.md` (includes the CMS-02 dry-run), plus the next steps in report 1134.
+
+Work open in the repo:
+
+4. Audit leftovers: FE-05, MOB-07 and the rest of CMS-01 (44 files in `apps/cms/current/bin`) are being worked by other agents; no PRs yet. MOB-02 (5 screens with local error helpers) stays because replacing them changes the shown text. CMS-02 waits for the owner's dry-run.
+5. B1167 design.
 4. Keep `docs/operations/000-LATEST.md` and `AGENTS.md` in step with every install.

@@ -43,8 +43,8 @@ jobs:
           const cp=require('node:child_process'),p=require('./package.json'),e=require('./eas.json'),lock=require('./package-lock.json');
           const files={
            'package.json':'bcb0c9b1b0f55df68caafdd112dccf0bee88a0a4',
-           'eas.json':'962921a34d4f1dfc5d4cd8313030e218358d9da4',
-           'app.config.js':'e1a6f096c857f112dac961bade8705bf0f25d61d',
+           'eas.json':'bf06269a1add5497c1fee65c7c51055f1f507fec',
+           'app.config.js':'a6d42be448ee336acd7c694fa3223d7a4c00d214',
            'package-lock.json':'d354291ea962630bf9c3efe133b28bfcdfb77d40'
           };
           for(const [path,sha] of Object.entries(files)){

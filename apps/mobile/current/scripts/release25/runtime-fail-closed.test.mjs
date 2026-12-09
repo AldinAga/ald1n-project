@@ -18,7 +18,6 @@ const EXPECTED={
  'm17-sdk58-uat':'1.0.0-m17-sdk58-uat2',
  'm17-sdk58-play-rc':'1.0.0-m17-sdk58-play3',
  production:null,
- 'production-v15-16kb':'1.5.0-native2',
 };
 const clearEnv=/^(EXPO_PUBLIC_|ALD1N_|EAS_)/;
 const command='const c=require(process.argv[1])({config:{}});console.log(JSON.stringify({runtime:c.runtimeVersion,package:c.android.package}));';
@@ -70,13 +69,12 @@ test('unknown profile throws',()=>{
 });
 
 test(`requesting the SDK57 default ${OLD_DEFAULT} is impossible`,()=>{
- // The Build25 identity (plain production env, with or without the approved-gate markers lacking a v1.5 profile) must not resolve.
+ // The Build25 identity (plain production env) must not resolve.
  for(const env of [
   {...profileEnv('production'),EAS_BUILD_PROFILE:'production'},
   {...profileEnv('production')},
   {...profileEnv('preview'),EAS_BUILD_PROFILE:'preview'},
   {...profileEnv('development'),EAS_BUILD_PROFILE:'production'},
-  {...profileEnv('production-v15-16kb'),ALD1N_V15_RELEASE_PROFILE:'',EAS_BUILD_PROFILE:'preview'},
   {ALD1N_RUNTIME_VERSION:OLD_DEFAULT,RUNTIME_VERSION:OLD_DEFAULT,EXPO_PUBLIC_RUNTIME_VERSION:OLD_DEFAULT},
  ]){
   const r=resolve(env);

@@ -14,7 +14,6 @@ const RUNTIME = '1.0.0-m17-sdk58-uat2';
 const profile = eas.build[PROFILE];
 const clearKeys = [
   'EXPO_PUBLIC_APP_ENV', 'EAS_BUILD_PROFILE',
-  'ALD1N_V15_RELEASE_GATE', 'ALD1N_V15_RELEASE_PROFILE',
   'ALD1N_M17_SDK58_UAT', 'ALD1N_M17_SDK58_PROFILE',
 ];
 const evaluateConfig = [
@@ -62,7 +61,6 @@ test('SDK58 Android UAT profile is internal, isolated and not a release profile'
   assert.equal(eas.build.preview.channel, 'preview');
   assert.equal(eas.build.production.channel, 'production');
   assert.equal(eas.build.production.autoIncrement, true);
-  assert.equal(eas.build['production-v15-16kb'].channel, 'production');
   assert.deepEqual(eas.submit.production.android, {track:'production',releaseStatus:'completed'});
   assert.equal(profile.autoSubmit, undefined);
 });
@@ -79,15 +77,13 @@ test('SDK58 M17 profile resolves identical isolated runtime locally and on remot
   assert.notEqual(RUNTIME, '1.5.0-native2');
 });
 
-test('existing production, v1.5 release and ordinary preview identities are unaffected', () => {
+test('existing production and ordinary preview identities are unaffected', () => {
   // The SDK57 default runtime is gone: plain production and preview fail closed.
   for (const name of ['production', 'preview']) {
     const held = evaluate({...eas.build[name].env,EAS_BUILD_PROFILE:name});
     assert.equal(held.ok, false);
     assert.match(held.reason, /HOLD_RUNTIME_IDENTITY_NOT_APPROVED/);
   }
-  assertConfig({...eas.build['production-v15-16kb'].env,EAS_BUILD_PROFILE:'production-v15-16kb'},
-    '1.5.0','1.5.0-native2','com.ald1n.mobile');
 });
 
 test('incorrect, incomplete or cross-profile SDK58 markers cannot select UAT runtime', () => {

@@ -66,7 +66,7 @@ jobs:
              ||p.dependencies['react-native-nitro-modules']!==baseline.nitro)process.exit(36);
           console.log('LG03_EXACT_'+baseline.label+'_RN_AND_GOOGLE_BRIDGE_BASELINE=PASS');
           if(p.dependencies['expo-blur']||p.dependencies['react-native-android-liquid-glass']!=='0.2.1')process.exit(32);
-          if(!c.includes("ALD1N_V15_RELEASE_GATE === 'approved'"))process.exit(33);
+          if(c.includes('ALD1N_V15_RELEASE_GATE'))process.exit(33);
           const config=require('./app.config.js');
           let normal=null;try{normal=config({config:{}})}catch(e){}
           // SDK57 keeps the Build25 default; SDK58 has no default runtime and must throw.

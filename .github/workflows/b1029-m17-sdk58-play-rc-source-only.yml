@@ -40,8 +40,7 @@ jobs:
           node --check scripts/release25/m17-sdk58-play-rc-source.test.mjs
           node --test \
             scripts/release25/m17-sdk58-play-rc-source.test.mjs \
-            scripts/release25/m17-sdk58-uat-runtime.test.mjs \
-            scripts/release25/b989-production-v15-eas-profile.test.mjs
+            scripts/release25/m17-sdk58-uat-runtime.test.mjs
           echo 'B1029_SDK58_RELEASE_IDENTITY_SOURCE_ONLY=PASS'
           echo 'B1029_PLAY_BUILD_SUBMISSION_AND_OTA=NONE'
       - name: Enforce no repository mutation or release side effects

@@ -17,7 +17,6 @@ const removeKeys=[
  'EXPO_PUBLIC_APP_ENV','EAS_BUILD_PROFILE',
  'ALD1N_M17_SDK58_UAT','ALD1N_M17_SDK58_PROFILE',
  'ALD1N_M17_SDK58_PLAY_RC','ALD1N_M17_SDK58_PLAY_PROFILE',
- 'ALD1N_V15_RELEASE_GATE','ALD1N_V15_RELEASE_PROFILE',
 ];
 const command=[
  'const make=require(process.argv[1]);',
@@ -77,17 +76,16 @@ test('local and remote profile use new SDK58 runtime and exact production packag
    assert.notEqual(RUNTIME,forbidden);
 });
 
-test('bare production Build25, v1.5 and preview SDK58 UAT retain their original identities',()=>{
+test('bare production Build25 and preview SDK58 UAT retain their original identities',()=>{
  // The SDK57 default runtime is gone: bare production fails closed.
  const held=resolveConfig({...eas.build.production.env,EAS_BUILD_PROFILE:'production'});
  assert.equal(held.ok,false);
  assert.match(held.stderr,/HOLD_RUNTIME_IDENTITY_NOT_APPROVED/);
- accepted({...eas.build['production-v15-16kb'].env,EAS_BUILD_PROFILE:'production-v15-16kb'},'1.5.0-native2','com.ald1n.mobile');
  const preview=eas.build['m17-sdk58-uat'];
  accepted({...preview.env,EAS_BUILD_PROFILE:'m17-sdk58-uat'},'1.0.0-m17-sdk58-uat2','com.ald1n.mobile.preview');
 });
 
-test('missing, cross-profile, wrong environment and v1.5 overlap reject Play marker',()=>{
+test('missing, cross-profile, wrong environment and marker overlap reject Play marker',()=>{
  const bad=[
   {...profile.env,EAS_BUILD_PROFILE:'production'},
   {...profile.env,EAS_BUILD_PROFILE:'m17-sdk58-uat'},
@@ -96,7 +94,6 @@ test('missing, cross-profile, wrong environment and v1.5 overlap reject Play mar
   {...profile.env,ALD1N_M17_SDK58_PLAY_PROFILE:'production'},
   {EXPO_PUBLIC_APP_ENV:'production',ALD1N_M17_SDK58_PLAY_RC:'source-only'},
   {EXPO_PUBLIC_APP_ENV:'production',ALD1N_M17_SDK58_PLAY_PROFILE:PROFILE},
-  {...profile.env,ALD1N_V15_RELEASE_GATE:'approved'},
   {...profile.env,ALD1N_M17_SDK58_UAT:'isolated'},
   {...profile.env,ALD1N_M17_SDK58_PROFILE:'m17-sdk58-uat'},
  ];
