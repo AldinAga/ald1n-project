@@ -98,9 +98,10 @@ final class CustomerPortalController extends Controller
         return redirect()->route('admin.customer-portal.users.show', $user)
             ->with('status', 'Kupac je kreiran i aktivacioni poziv je poslat.');
     }
-    public function show(Request $request, User $user, PortalSessionService $sessions, OrderAccessService $access): View
+    public function show(Request $request, User $user, PortalSessionService $sessions, OrderAccessService $access, CustomerPortalAdminService $portal): View
     {
         abort_unless($user->hasRole('user'), 404);
+        $portal->assertWithinReach($user, $request->user());
         $user->load(['role', 'group', 'latestActivationToken']);
         $orders = $access->applyManagedScope(Order::query(), $request->user())->where('user_id', $user->id)->latest('id')->limit(50)->get();
         $orderSearch = collect();

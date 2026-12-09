@@ -102,6 +102,7 @@ final class CustomerPortalAdminService
     public function appendCrmNote(User $customer, string $body, User $actor): CustomerCrmNote
     {
         $this->assertCustomer($customer);
+        $this->assertWithinReach($customer, $actor);
         $body = trim($body);
         $length = mb_strlen($body);
         if ($length < 2 || $length > 5000) {
@@ -145,6 +146,7 @@ final class CustomerPortalAdminService
         $currentOrder = Order::query()->findOrFail($orderId);
         // Pre provere confirm_reassign: 422 ne sme da otkrije vlasnika tuđe porudžbine.
         $this->orderAccess->authorizeManage($currentOrder, $actor);
+        $this->assertLinkable($currentOrder);
         // Porudžbina bez vlasnika nema od koga da se prenese, pa potvrda nije potrebna.
         if ($currentOrder->user_id !== null && (int) $currentOrder->user_id !== (int) $customer->id && !$confirmReassign) {
             throw ValidationException::withMessages([
@@ -161,6 +163,7 @@ final class CustomerPortalAdminService
         ): array {
             $order = Order::query()->lockForUpdate()->findOrFail($orderId);
             $this->orderAccess->authorizeManage($order, $actor);
+            $this->assertLinkable($order);
             // NULL ostaje NULL: from_user_id ima strani ključ na users.id, a 0 nije korisnik.
             $previousUserId = $order->user_id !== null ? (int) $order->user_id : null;
             if ($previousUserId === (int) $customer->id) {
@@ -282,8 +285,18 @@ final class CustomerPortalAdminService
         }
     }
 
+    /** Javna maloprodaja ostaje van naloga uloge user: tamo se provizija ne računa, a nalog bi mogao da menja porudžbinu. */
+    private function assertLinkable(Order $order): void
+    {
+        if ((string) $order->sales_channel === 'public_retail') {
+            throw ValidationException::withMessages([
+                'order_id' => ['Porudžbina iz javne prodavnice ne može da se poveže sa nalogom kupca.'],
+            ]);
+        }
+    }
+
     /** An invitation sets a new password and a revoke signs the account out: same reach as editing it (AdminUserService). */
-    private function assertWithinReach(User $customer, User $actor): void
+    public function assertWithinReach(User $customer, User $actor): void
     {
         $users = app(AdminUserService::class);
         abort_unless($users->canManage($actor, $customer), 403, $users->denial($customer));

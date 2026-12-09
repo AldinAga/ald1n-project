@@ -114,9 +114,11 @@ final class CustomerPortalController extends Controller
         Customer360Service $customer360,
         ModuleVisibilityService $modules,
         OrderAccessService $access,
+        CustomerPortalAdminService $portal,
     ): JsonResponse {
         $this->ensureEnabled($modules);
         abort_unless($user->hasRole('user'), 404);
+        $portal->assertWithinReach($user, $request->user());
         $user->load(['role', 'group', 'latestActivationToken']);
 
         $orders = $access->applyManagedScope(Order::query(), $request->user())
