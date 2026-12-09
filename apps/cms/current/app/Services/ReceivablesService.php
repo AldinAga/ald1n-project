@@ -11,6 +11,7 @@ use App\Models\ReceivableContact;
 use App\Models\ReceivableInstallment;
 use App\Models\ReceivablePaymentAllocation;
 use App\Models\User;
+use App\Support\CommissionMoney;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -127,6 +128,7 @@ final class ReceivablesService
 
             $normalized = [];
             $sum = 0.0;
+            $sumCents = 0;
             $previous = null;
             foreach ($installments as $index => $row) {
                 $amount = round((float) ($row['amount_rsd'] ?? 0), 2);
@@ -140,6 +142,7 @@ final class ReceivablesService
                 if ($previous !== null && $due->lt($previous)) throw ValidationException::withMessages(['installments' => 'Datumi rata moraju biti hronološki poređani.']);
                 $previous = $due;
                 $sum += $amount;
+                $sumCents += CommissionMoney::rsdCents(number_format($amount, 2, '.', ''));
                 $normalized[] = [
                     'sequence_no' => $index + 1,
                     'due_at' => $due,
@@ -149,7 +152,7 @@ final class ReceivablesService
                     'note' => trim((string) ($row['note'] ?? '')) ?: null,
                 ];
             }
-            if (abs(round($sum, 2) - $remaining) > 0.01) {
+            if ($sumCents !== CommissionMoney::rsdCents(number_format($remaining, 2, '.', ''))) {
                 throw ValidationException::withMessages(['installments' => 'Zbir rata mora biti jednak preostalom dugu '.number_format($remaining, 2, ',', '.').' RSD.']);
             }
 
