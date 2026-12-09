@@ -26,6 +26,8 @@ export default function AdminSystemSettingsHub() {
   const { colors: theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
+  const isSuperAdmin = bootstrap?.user.role?.slug === 'superadmin';
+
   if (!can('system.manage_settings')) {
     return <Screen><PageHeader title="Sistemska podešavanja" /><Text style={styles.muted}>Nemaš dozvolu za sistemska podešavanja.</Text></Screen>;
   }
@@ -37,7 +39,7 @@ export default function AdminSystemSettingsHub() {
         <Text style={styles.title}>Centralna konfiguracija</Text>
         <Text style={styles.muted}>Podešavanja su podeljena po odgovornosti kako bi ekran ostao brz i pregledan.</Text>
         <View style={styles.actions}>
-          {DESTINATIONS.filter(([, route]) => route !== '/admin/settings/automation' || can('automation.manage')).map(([label, route]) => (
+          {DESTINATIONS.filter(([, route]) => (route !== '/admin/settings/automation' || can('automation.manage')) && (route !== '/admin/settings/order-emails' || isSuperAdmin)).map(([label, route]) => (
             <Button key={route} variant="secondary" onPress={() => router.push(route as Href)}>{label}</Button>
           ))}
         </View>

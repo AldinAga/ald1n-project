@@ -39,11 +39,23 @@ test('settings screens lock the form unless the server says can_manage is true',
   assert.match(screens['order-emails'], /SelectSheet key=\{key\} label=\{label\} disabled=\{!canManage\}/);
 });
 
-test('order e-mail outbox actions stay available without can_manage', () => {
-  const source = screens['order-emails'];
-  const dispatch = source.indexOf('Pošalji outbox sada');
-  assert.ok(dispatch > 0);
-  assert.ok(!source.slice(source.indexOf('<Text style={styles.title}>Outbox</Text>'), dispatch).includes('canManage'));
+test('order e-mail screen, outbox and receivables scan/settings are SuperAdmin-only (PR 355)', () => {
+  const helper = read('features/admin/superadmin-only.ts');
+  assert.match(helper, /error\.status === 403\) return SUPERADMIN_ONLY_MESSAGE/);
+  const isSuper = /role\?\.slug === 'superadmin'/;
+  const emails = screens['order-emails'];
+  assert.match(emails, /const allowed = can\('system\.manage_settings'\) && bootstrap\?\.user\.role\?\.slug === 'superadmin';/);
+  assert.match(emails, /query\.error instanceof ApiError && query\.error\.status === 403/);
+  assert.equal((emails.match(/superAdminAwareMessage\(error\)/g) ?? []).length, 2, 'save and outbox actions');
+  const hub = read('app/(app)/admin/settings/index.tsx');
+  assert.match(hub, isSuper);
+  assert.match(hub, /route !== '\/admin\/settings\/order-emails' \|\| isSuperAdmin/);
+  const receivables = read('app/(app)/admin/receivables/index.tsx');
+  assert.match(receivables, /const isSuperAdmin = bootstrap\?\.user\.role\?\.slug === 'superadmin';/);
+  assert.match(receivables, /option\.value !== 'settings' \|\| \(isSuperAdmin && response\.capabilities\.can_update_settings\)/);
+  assert.match(receivables, /if \(!isSuperAdmin \|\| !response\.capabilities\.can_update_settings\) return;/);
+  assert.match(receivables, /disabled=\{!isSuperAdmin \|\| !response\.capabilities\.can_run_scan\}/);
+  assert.equal((receivables.match(/superAdminAwareMessage\(error, 'Poku/g) ?? []).length, 2, 'scan and settings errors');
 });
 
 test('exchange rate screen is read-only without the manage capability', () => {

@@ -22,6 +22,7 @@ import {
   type AdminReceivableSettingsInput,
   type AdminReceivableSummary,
 } from '@/features/admin/receivables-admin-api';
+import { superAdminAwareMessage } from '@/features/admin/superadmin-only';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useAppFeedback } from '@/components/ui/app-feedback';
 import { formatDate } from '@/lib/formatters';
@@ -95,6 +96,8 @@ export default function AdminReceivablesListScreen() {
   const feedback = useAppFeedback();
   const client = useQueryClient();
   const { bootstrap, can } = useAuth();
+  // Server javlja can_run_scan/can_update_settings kao true, ali scan i podešavanja su samo za SuperAdministratora (PR 355).
+  const isSuperAdmin = bootstrap?.user.role?.slug === 'superadmin';
   const allowed = can('receivables.manage');
 
   const [workspace, setWorkspace] = useState<ReceivablesListWorkspace> ('overview');
@@ -201,7 +204,7 @@ export default function AdminReceivablesListScreen() {
       setWorkspace('overview');
       feedback.notify({ tone: 'success', title: 'Podešavanja su sačuvana', message: 'Server je prihvatio Receivables podešavanja.' });
     } catch (error) {
-      feedback.notify({ tone: 'danger', title: 'Podešavanja nisu sačuvana', message: error instanceof Error ? error.message : 'Pokušaj ponovo.' });
+      feedback.notify({ tone: 'danger', title: 'Podešavanja nisu sačuvana', message: superAdminAwareMessage(error, 'Pokušaj ponovo.') });
     }
   };
 
@@ -217,7 +220,7 @@ export default function AdminReceivablesListScreen() {
         message: `Pregledano ${scan.data.examined}, novi predmeti ${scan.data.cases_created}, opomene ${scan.data.reminders}, zatvoreno ${scan.data.closed}.`,
       });
     } catch (error) {
-      feedback.notify({ tone: 'danger', title: 'Provera nije završena', message: error instanceof Error ? error.message : 'Pokušaj ponovo.' });
+      feedback.notify({ tone: 'danger', title: 'Provera nije završena', message: superAdminAwareMessage(error, 'Pokušaj ponovo.') });
     }
   };
 
@@ -238,7 +241,7 @@ export default function AdminReceivablesListScreen() {
   const selectWorkspace = (next: ReceivablesListWorkspace) => {
     setScanConfirmOpen(false);
     if (next === 'settings') {
-      if (!response.capabilities.can_update_settings) return;
+      if (!isSuperAdmin || !response.capabilities.can_update_settings) return;
       openSettings();
       return;
     }
@@ -258,7 +261,7 @@ export default function AdminReceivablesListScreen() {
         <Text style={styles.sectionTitle}>Radni prostor potraživanja</Text>
         <Text style={styles.meta}>{workspaceMeta?.description ?? 'Izaberi deo naplate koji zelis da obradis.'}</Text>
         <FilterBar>
-          {RECEIVABLES_LIST_WORKSPACE_OPTIONS.filter((option) => option.value !== 'settings' || response.capabilities.can_update_settings).map((option) => (
+          {RECEIVABLES_LIST_WORKSPACE_OPTIONS.filter((option) => option.value !== 'settings' || (isSuperAdmin && response.capabilities.can_update_settings)).map((option) => (
             <FilterChip
               key={option.value}
               label={option.label}
@@ -328,7 +331,7 @@ export default function AdminReceivablesListScreen() {
           <Button variant="secondary" loading={exporting} disabled={!response.capabilities.can_export_csv} onPress={() => void exportCsv()}>
             Izvezi CSV
           </Button>
-          <Button disabled={!response.capabilities.can_run_scan} onPress={() => setScanConfirmOpen(true)}>Pokreni proveru</Button>
+          <Button disabled={!isSuperAdmin || !response.capabilities.can_run_scan} onPress={() => setScanConfirmOpen(true)}>Pokreni proveru</Button>
         </View>
         </Card>
       ) : null}
