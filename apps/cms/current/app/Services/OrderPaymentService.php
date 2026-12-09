@@ -9,6 +9,7 @@ use App\Models\CommissionAdjustment;
 use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Models\User;
+use App\Support\CommissionMoney;
 use App\Support\UploadExtension;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,19 @@ final class OrderPaymentService
                 if ($locked->payment_method !== 'bank_transfer') {
                     throw ValidationException::withMessages(['proof' => 'Potvrda uplate je dostupna samo za uplatu na račun.']);
                 }
+                $reference = trim((string) ($data['reference'] ?? '')) ?: null;
+                // Dupli klik ili ponovljen zahtev: ista poslata potvrda (iznos + referenca) za isti nalog se ne upisuje dvaput.
+                $duplicate = OrderPayment::query()
+                    ->where('order_id', $locked->id)
+                    ->where('entry_type', 'payment')
+                    ->where('status', 'submitted')
+                    ->where('amount_rsd', round((float) $data['amount_rsd'], 2))
+                    ->when($reference === null, static fn ($q) => $q->whereNull('reference'), static fn ($q) => $q->where('reference', $reference))
+                    ->lockForUpdate()
+                    ->exists();
+                if ($duplicate) {
+                    throw ValidationException::withMessages(['proof' => 'Potvrda uplate sa istim iznosom i referencom je već poslata i čeka proveru.']);
+                }
                 $payment = OrderPayment::query()->create([
                     'order_id' => $locked->id,
                     'payment_number' => $this->numbers->next('payment', (int) now()->format('Y')),
@@ -78,7 +92,7 @@ final class OrderPaymentService
                     'amount_rsd' => (float) $data['amount_rsd'],
                     'payment_method' => 'bank_transfer',
                     'paid_at' => $data['paid_at'],
-                    'reference' => trim((string) ($data['reference'] ?? '')) ?: null,
+                    'reference' => $reference,
                     'note' => trim((string) ($data['note'] ?? '')) ?: null,
                     'proof_path' => $path,
                     'proof_original_name' => $file->getClientOriginalName(),
@@ -252,6 +266,10 @@ final class OrderPaymentService
             $this->assertOrderOpen($order, 'payment');
             if ($locked->status === 'verified') return $locked;
             if ($locked->status !== 'submitted') throw ValidationException::withMessages(['payment' => 'Samo poslata potvrda može biti verifikovana.']);
+            $netPaid = $this->financial->derive($order, lockPayments: true)['paid_total_rsd'];
+            if (CommissionMoney::rsdCents($netPaid) + CommissionMoney::rsdCents($locked->amount_rsd) > CommissionMoney::rsdCents($order->subtotal_rsd)) {
+                throw ValidationException::withMessages(['payment' => 'Verifikacija bi prebacila ukupnu uplatu iznad iznosa porudžbine. Proveri da li je potvrda duplirana.']);
+            }
             $locked->update(['status' => 'verified', 'verified_by' => $actor->id, 'verified_at' => now(), 'rejected_by' => null, 'rejected_at' => null, 'rejection_reason' => null]);
             // verifikovana uplata kupca posle refundacije vraća storno, isto kao record()
             $this->commissionReversal->reverseForRefund($order, $actor, (string) $locked->payment_number, CommissionReversalService::EVENT_PAYMENT);
