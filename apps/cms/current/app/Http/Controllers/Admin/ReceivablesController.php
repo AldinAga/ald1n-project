@@ -188,6 +188,7 @@ final class ReceivablesController extends Controller
 
     public function scan(Request $request, ReceivablesService $service): RedirectResponse
     {
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
         $result = $service->runAutomation(true);
         return back()->with('status', sprintf(
             'Provera završena: %d porudžbina, %d novih predmeta, %d pripremljenih opomena, %d zatvorenih predmeta.',

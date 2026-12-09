@@ -20,8 +20,9 @@ final class OrderEmailSettingsController extends Controller
     /** @var list<int> */
     private const INTERVALS = [0, 5, 15, 30, 60, 120, 240, 720, 1440];
 
-    public function index(SettingsService $settings): View
+    public function index(Request $request, SettingsService $settings): View
     {
+        $this->authorizeSuperAdmin($request);
         $ready = Schema::hasTable('order_email_outbox');
         return view('admin.settings.order-emails', [
             'settings' => $settings->all(),
@@ -39,7 +40,7 @@ final class OrderEmailSettingsController extends Controller
     public function update(Request $request, SettingsService $settings, AuditLogger $audit): RedirectResponse
     {
         // Primaoci dobijaju porudžbine i dokumente: podešavanja čuva samo SuperAdministrator (odluka vlasnika 01.12.2026).
-        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
+        $this->authorizeSuperAdmin($request);
         $data = $request->validate([
             'order_email_custom_recipients' => ['nullable', 'string', 'max:5000'],
             'order_email_creation_interval_minutes' => ['required', 'integer', Rule::in(self::INTERVALS)],
@@ -84,6 +85,7 @@ final class OrderEmailSettingsController extends Controller
 
     public function dispatch(Request $request, OrderEmailDispatcher $dispatcher, AuditLogger $audit): RedirectResponse
     {
+        $this->authorizeSuperAdmin($request);
         $result = $dispatcher->dispatch(500);
         $audit->log('order_emails.manual_dispatch', 'Ručno pokrenuto slanje e-mail outbox reda.', null, metadata: $result, user: $request->user());
         return back()->with('status', sprintf('Slanje završeno: %d poslato, %d neuspešno.', $result['sent'], $result['failed']));
@@ -91,10 +93,17 @@ final class OrderEmailSettingsController extends Controller
 
     public function retry(Request $request): RedirectResponse
     {
+        $this->authorizeSuperAdmin($request);
         if (!Schema::hasTable('order_email_outbox')) return back()->withErrors(['email' => 'Pokreni php artisan migrate --force pre ponovnog slanja.']);
         $count = OrderEmailOutbox::query()->where('status', 'failed')->update([
             'status' => 'retry', 'scheduled_for' => now(), 'last_error' => null, 'updated_at' => now(),
         ]);
         return back()->with('status', 'Za ponovno slanje pripremljeno je '.$count.' poruka.');
+    }
+
+    /** E-mail outbox sadrži primaoce i tekstove poruka: sve radnje su samo za SuperAdministratora. */
+    private function authorizeSuperAdmin(Request $request): void
+    {
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
     }
 }

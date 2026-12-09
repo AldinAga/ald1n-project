@@ -9,7 +9,8 @@ use Illuminate\Validation\Rule;
 
 final class UpdateReceivableSettingsRequest extends FormRequest
 {
-    public function authorize(): bool { return $this->user()?->can('receivables.manage') === true; }
+    /** Dodatni primaoci opomena su globalna postavka: samo SuperAdministrator (Gate::before daje adminu receivables.manage). */
+    public function authorize(): bool { return $this->user()?->hasRole('superadmin') === true && $this->user()->can('receivables.manage'); }
 
     public function rules(): array
     {

@@ -386,12 +386,15 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
     public function test_api_settings_payloads_say_who_can_manage(): void
     {
         $this->account();
-        $routes = ['bank-accounts', 'documents', 'turnstile', 'order-emails'];
+        $routes = ['bank-accounts', 'documents', 'turnstile'];
 
         Sanctum::actingAs($this->person('admin', 'adm-cap'), ['*']);
         foreach ($routes as $name) {
             $this->getJson(route('api.v1.admin.system-settings.'.$name.'.index'))->assertOk()->assertJsonPath('data.can_manage', false);
         }
+        // E-mail outbox (primaoci, adrese, greške slanja) admin ne vidi uopšte.
+        $this->getJson(route('api.v1.admin.system-settings.order-emails.index'))->assertForbidden();
+        $routes[] = 'order-emails';
         Sanctum::actingAs($this->person('superadmin', 'owner-cap'), ['*']);
         foreach ($routes as $name) {
             $this->getJson(route('api.v1.admin.system-settings.'.$name.'.index'))->assertOk()->assertJsonPath('data.can_manage', true);
@@ -581,10 +584,10 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
         $pages = [
             'admin.settings.bank-accounts.index' => 'Dodaj račun</button>',
             'admin.settings.exchange.index' => 'Sačuvaj ručni kurs</button>',
-            'admin.settings.order-emails.index' => 'Sačuvaj podešavanja</button>',
             'admin.settings.turnstile.index' => 'Sačuvaj Turnstile</button>',
             'admin.settings.documents.index' => 'Sačuvaj podešavanja</button>',
         ];
+        $superadminOnlyPage = ['admin.settings.order-emails.index' => 'Sačuvaj podešavanja</button>'];
         $sync = 'data-exchange-rate-sync-url';
 
         $this->actingAs($this->person('admin', 'adm-ui'));
@@ -596,8 +599,10 @@ final class SuperadminOnlyFinancialSettingsTest extends TestCase
             self::assertStringNotContainsString($sync, $html, $route);
         }
 
+        $this->get(route('admin.settings.order-emails.index'))->assertForbidden();
+
         $this->actingAs($this->person('superadmin', 'owner-ui'));
-        foreach ($pages as $route => $submit) {
+        foreach ($pages + $superadminOnlyPage as $route => $submit) {
             $html = (string) $this->get(route($route))->assertOk()->getContent();
             self::assertStringContainsString($submit, $html, $route);
             self::assertStringNotContainsString('<fieldset disabled', $html, $route);
