@@ -122,7 +122,7 @@ final class PublicRetailPaymentB803Test extends TestCase
         $workflow=app(OrderWorkflowService::class);
         $confirmed=$workflow->changeStatus($order,'confirmed',$this->owner,null,
             app(\App\Services\OrderVersionService::class)->token($order));
-        $receipt=['delivery_method'=>$delivery,'delivered_at'=>now()->subMinute()->toDateTimeString(),'recipient_name'=>'Synthetic B803 Buyer'];
+        $receipt=['delivery_method'=>$delivery,'delivered_at'=>now()->toDateTimeString(),'recipient_name'=>'Synthetic B803 Buyer'];
         // Isporuka je odvojena od naplate: potvrda isporuke prolazi, ali NE izmišlja naplaćeni iznos (samo pouzeće ga evidentira).
         $completed=$workflow->complete($confirmed,$this->owner,$receipt);
         self::assertNotNull($completed->completed_at);

@@ -139,7 +139,8 @@ final class OrderMutationController extends Controller
 
         $data = $request->validate([
             'delivery_method' => ['required', Rule::in(['own_transport', 'courier', 'customer_pickup', 'other'])],
-            'delivered_at' => ['required', 'date'],
+            // Ne u budućnosti i ne pre nastanka porudžbine (ulazi u uplatu pouzećem, zapis isporuke i početak garancije).
+            'delivered_at' => ['required', 'date', 'before_or_equal:now', 'after_or_equal:'.$order->created_at->copy()->startOfMinute()->toDateTimeString()],
             'recipient_name' => ['required', 'string', 'max:190'],
             'recipient_phone' => ['nullable', 'string', 'max:190'],
             'delivery_note' => ['nullable', 'string', 'max:3000'],

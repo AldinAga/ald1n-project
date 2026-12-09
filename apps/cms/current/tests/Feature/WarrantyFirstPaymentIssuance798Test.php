@@ -138,7 +138,7 @@ final class WarrantyFirstPaymentIssuance798Test extends TestCase
     {
         [$seller,$admin,$order]=$this->fixture('cod-first-payment');
         $order->update(['status'=>'confirmed','payment_method'=>'cash_on_delivery']);
-        $deliveredAt=now()->subMinute()->toDateTimeString();
+        $deliveredAt=now()->toDateTimeString();
 
         $completed=app(\App\Services\OrderWorkflowService::class)->complete($order,$admin,[
             'delivery_method'=>'own_transport',
@@ -182,7 +182,7 @@ final class WarrantyFirstPaymentIssuance798Test extends TestCase
         try {
             app(\App\Services\OrderWorkflowService::class)->complete($rollbackOrder, $rollbackAdmin, [
                 'delivery_method' => 'own_transport',
-                'delivered_at' => now()->subMinute()->toDateTimeString(),
+                'delivered_at' => now()->toDateTimeString(),
                 'recipient_name' => 'Sinteticki Kupac',
             ]);
             self::fail('COD completion must roll back if active warranty creation fails.');

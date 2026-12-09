@@ -321,6 +321,12 @@ final class OrderWorkflowService
                 } catch (Throwable) {
                     throw ValidationException::withMessages(['delivered_at' => 'Datum i vreme isporuke nisu ispravni.']);
                 }
+                if ($deliveredAt->isFuture()) {
+                    throw ValidationException::withMessages(['delivered_at' => 'Datum i vreme isporuke ne mogu biti u budućnosti.']);
+                }
+                if ($locked->created_at !== null && $deliveredAt->lt($locked->created_at->copy()->startOfMinute())) {
+                    throw ValidationException::withMessages(['delivered_at' => 'Datum i vreme isporuke ne mogu biti pre kreiranja porudžbine.']);
+                }
 
                 $recipientName = trim((string) ($deliveryData['recipient_name'] ?? ''));
                 if ($recipientName === '') {
