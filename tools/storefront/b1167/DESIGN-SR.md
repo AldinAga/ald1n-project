@@ -104,3 +104,74 @@ Ukupno nizak. Fajl je mrtav kod: `main` ga nigdje ne poziva, a komanda se regist
 5. Host (vlasnik, ne sada): jedan preflight, pa instalacija, pa izvještaj 1136. Kriterijum prijema: stablo 8685, 602 rute, sajt i API zdravi, komande `app:release-integrity` nema u `artisan list`.
 
 Nije provjereno: stvarno stanje servera poslije B1166 (nije instaliran); postoji li `MANIFEST-SHA256.txt` na serveru; sve reference na komandu van `app/` i `routes/`; ponašanje na Linux CI-ju.
+
+## 11. Dopuna: FE-05, uklanjanje `ald1n-liquid-glass-r3.js` i `vendor/liquid-glass-web/`
+
+Odluka vlasnika (u chatu, dopuna dizajna): FE-05 ide u B1167. Samo dizajn, bez koda. Baza je ista kao gore (`main` `746708ee`), a sve o hostu je očekivanje, ne provjera.
+
+### 11.1 Šta se briše i zašto je bezbjedno za aplikaciju
+
+Četiri fajla, sva u `apps/cms/current/public/assets/js/`:
+
+| Putanja | SHA-256 (bajtovi na `main`) |
+|---|---|
+| `ald1n-liquid-glass-r3.js` | `758c1185796e3b4ab831ae9caf59e4edad258738e102ecb56965844c0a777839` |
+| `vendor/liquid-glass-web/LICENSE` | `5a2ca216f7082505d22e4edd29a3fe35f87ec416f9496abd9e06f4c3c26c5bad` |
+| `vendor/liquid-glass-web/geometry.js` | `3427113da4a325db1970598199d76217c491eee98f7e0c48b71f8243e0828157` |
+| `vendor/liquid-glass-web/liquid-glass.js` | `35b6ae3fb6f6a3ec4cc9f141c98a6fca89cc274494b12b0473f7d23eb935268b` |
+
+Dokaz da je kod mrtav, iz pretrage `main` stabla: `app/` i `resources/` ne sadrže nijednu referenciju na `ald1n-liquid-glass-r3` ni na `liquid-glass-web/`; jedini uvoz je unutar samog `r3.js` (`import ... from './vendor/liquid-glass-web/liquid-glass.js'`). Testovi: `BackToTopContractTest` pominje `vendor/liquid-glass-web.css` (to je CSS orphan, drugi fajl, ostaje) a `liquid-glass-browser-smoke.cjs` samo komentar. U `public/assets/js/` ostaju `cart-ui.js`, `dictionary-sort-manager.js`, `product-media-manager.js`, `ux-runtime.js`, pa folder `public/assets/js/` ostaje; folder `vendor/` ispod njega nema drugog sadržaja na `main`.
+
+### 11.2 Šta je u tom stanju na hostu
+
+- `r3.js`: B1158 ga mijenja (`Payload.php` red 44 i 147: pre `3a40e01d…`, post `758c1185…`). Poslije B1158 nijedan payload ga ne dira (pretraga `tools/storefront`: samo B1158). Digest na `main` je identičan B1158 post digestu, pa je očekivani digest na hostu `758c1185…`.
+- Tri vendor fajla: nijedan instalater ih ne mijenja. Njihov host digest dolazi iz osnovnog runtime manifesta B1134 (`runtime-manifest.json` u payloadu, izvor `ef3f927b`), koji nije u repozitoriju kao tekst. Digesti iz tabele su bajtovi sa `main`; u repozitoriju su poslednji put dirnuti u starim `vendor(cms): pin kwlck…` komitovima, pa se očekuje da su isti, ali to NIJE dokazano dok se ne uporedi sa manifestom. Generator B1167 mora to da provjeri i da stane ako se razlikuju.
+- Nijedan od ova četiri fajla nije ni u jednom `ORPHANS`/`ORPHANS_ALL` do B1166 (to su CSS/Blade orphani i `ReleaseIntegrityCommand.php`). Dakle nisu "zadržani orphani", nego redovni fajlovi stabla od 8686 koje će B1167 prvi put obrisati po odluci vlasnika. `public/assets/css/vendor/liquid-glass-web.css` je zasebna stvar: ostaje među zadržanim orphanima i ne briše se (nije u odluci FE-05).
+
+### 11.3 `runtime-directories.json` i njegov pin
+
+- Red 43 je `"public/assets/js/vendor/liquid-glass-web"`. Fajl je pinovan na `1e790c20fb9712d416399975d6cbcce3be1bd2dc12ede59a95f2e1cc75ea7e3e`. Isti red `printf` pina nalazi se u svih osam workflowa: `b1158`, `b1160`, `b1161`, `b1162`, `b1163`, `b1164`, `b1165`, `b1166` (provjereno pretragom `.github/workflows`; `b1159` workflow ne postoji).
+- Fajl opisuje direktorijume istorijskog B1134 runtime tara (`sourceCommit` `ef3f927b`, `runtimeTarSHA256` `be650042…`). Koordinator-fixture ga učitava samo da napravi kandidat stablo iz tog starog manifesta (`InstallFileOps::candidate($stage,$candidate,$manifest,$directories)`), a svi stari instalateri i njihovi fixture-i moraju i dalje da grade to stablo, uključujući ta tri fajla.
+- Odluka: `runtime-directories.json` se NE mijenja. Izmjena bi slomila pin u svih osam workflowa istovremeno, a ništa ne dobija: red opisuje stanje iz kojeg lanac polazi, ne stanje poslije B1167. Direktorij na hostu se uklanja drugim putem (11.5).
+- Ako bi vlasnik ipak tražio izmjenu: novi SHA-256 ide u svih osam workflowa u istom PR-u, sa jednim komitom, a B1167 workflow ga nosi od početka. Ne preporučuje se.
+
+### 11.4 Šta instalateri od B1161 naviše očekuju u hostovom stablu
+
+- B1161 do B1166 računaju očekivano stablo iz manifesta (`hostManifest()`, `applied()`, `installedTreeFiles()`), i provjera stabla poredi stvarno stablo sa tim manifestom: `activeTreeEqualsManifestPlusB1146…B1165` u B1166. Ta ista cjelina uključuje ova četiri fajla sa digestima iz 11.2. Brojevi: B1166 očekuje 8686 prije i poslije sebe; dodavanje B1167 mijenja to u 8686 − 1 (`ReleaseIntegrityCommand.php`) − 4 = 8681.
+- Zato poslije B1167 svi stariji instalateri (B1161 do B1166, i njihovi `--rollback`) staju sa `HOLD` bez izmjena, jer stablo ima 8681 fajlova, a oni traže 8686 sa ovim fajlovima. To je ponašanje koje želimo (fail-closed) i isti princip kao u tački 4: B1167 README to izričito kaže.
+- `Payload.php` fajlovi B1158 do B1166 su izlaz generatora; `--check` pada ako se ručno mijenjaju. Pinovi na `ald1n-liquid-glass-r3.js` u `b1158/Payload.php` (red 44 i 147) ostaju netaknuti kao istorijski dokaz. B1167 `Payload.php` dobija nova polja:
+  - `DELETIONS`: lista od 5 putanja sa pre digestom (4 fajla iz tabele u 11.1 plus `ReleaseIntegrityCommand.php` iz tačke 3). `ORPHANS_ALL` ima 23 reda (24 minus `ReleaseIntegrityCommand.php`); ova četiri fajla nikad nisu bila u njemu.
+  - `TREE_FILES_BEFORE=8686`, `TREE_FILES_AFTER=8681`.
+  - `FOLDERS_REMOVED`: `public/assets/js/vendor/liquid-glass-web` i `public/assets/js/vendor` (samo ako su prazni, 11.5).
+- Generator B1167 uzima `--prev-payload` B1166 i diff sa `main`; brisanje je novi tip koraka `delete` (već opisan u tački 5), sa pre digestom koji mora da se poklopi, inače `HOLD`.
+
+### 11.5 Kako B1167 skida fajlove sa hosta bez lomljenja starih lanaca
+
+Redoslijed koraka, svaki sa provjerom pre digesta i bez linkova:
+
+1. Preflight (samo čitanje): stablo 8686, 602 rute, 80 migracija; digesti ova četiri fajla poklapaju se sa 11.1 i sa B1134 manifestom; nijedan nije link; `ReleaseIntegrityCommand.php` kao u tački 3 ovog dokumenta. Ako se bilo koji digest razlikuje: `HOLD`, nula izmjena.
+2. Kopija sva četiri fajla u privatni prostor B1167 (kao `ReleaseIntegrityCommand.php` u tački 5), provjera digesta kopija.
+3. `rename` u privatni prostor, ne `unlink`: prvo `ald1n-liquid-glass-r3.js` (uvoznik), pa `liquid-glass.js`, `geometry.js`, `LICENSE`. Redoslijed je važan samo za čitljivost greške: nijedna stranica ne učitava ove fajlove, pa nema prozora u kojem bi nešto pucalo.
+4. `rmdir` za `public/assets/js/vendor/liquid-glass-web`, pa za `public/assets/js/vendor`, samo ako su prazni (`rmdir` odbija neprazan direktorijum, što je tražena zaštita). Ništa drugo se ne briše u tim folderima; ako se nađe neočekivan fajl, korak staje sa `HOLD` i ne dira ga.
+5. OPcache: ovo su statički JS fajlovi, PHP ih ne kešira. `opcache_invalidate` je potreban samo za `ReleaseIntegrityCommand.php` (tačka 5). Cloudflare i browser keš: nijedna stranica ne referencira ove URL-ove, pa nema potrebe za purge-om; informativno se bilježi HTTP odgovor za `/assets/js/ald1n-liquid-glass-r3.js` poslije (očekuje se 404, ne gate).
+6. Provjere poslije: stablo 8681, rute 602, `/`, `/katalog`, `/api/v1/` kao prije, i da nijedan Blade/CSS ne traži obrisane fajlove (već dokazano u 11.1 na izvoru, na hostu se provjerava `grep -rl` nad `resources/views`).
+7. Jedan izvještaj, isti kao za `ReleaseIntegrityCommand.php`; jedan lanac koraka, jedno stanje u `~/.ald1n-b1167-state`.
+
+Rollback: ista komanda `--rollback` vraća svih pet fajlova iz privatnog prostora (provjera digesta, `rename` natrag, `mkdir` roditelja ako ih nema, mode i grupa kao ostali fajlovi), stablo opet 8686. Ako je privatni prostor izgubljen: `HOLD`, bajtovi iz gita (`git show 746708ee:apps/cms/current/public/assets/js/...` za sva četiri fajla, i `0958f2f2^:` za `ReleaseIntegrityCommand.php`), uz provjeru digesta.
+
+### 11.6 Šta se mijenja u repozitoriju (budući PR, ne ovaj dizajn)
+
+- Brisanje četiri fajla iz `apps/cms/current/public/assets/js/` na `main` (zasebni PR, FE-05), prije nego što se generiše B1167 paket.
+- Generator, `Payload.php`, koordinator i workflow `b1167-installer.yml` (sa svih osam postojećih `printf` pinova plus pinovima B1167, pa se provjerava da `runtime-directories.json` ostaje `1e790c20…`).
+- `docs/operations/000-LATEST.md` i `AGENTS.md` tek poslije instalacije na hostu.
+- U `apps/cms/current` nema drugih izmjena za FE-05. `UPGRADE-MANIFEST-SHA256.txt`/`UPGRADE-FILE-LIST.txt` ne pominju ova četiri fajla (provjereno), pa se ne diraju.
+
+### 11.7 Rizici i otvorena pitanja za ovu dopunu
+
+1. Host digest tri vendor fajla nije provjeren u odnosu na B1134 manifest (11.2). Prije pisanja koda: uporediti sa `runtime-manifest.json` iz B1134 payloada; ako se razlikuju, B1167 nosi te digeste, ne ove sa `main`.
+2. Poslije B1167 stari lanac ne smije da se pokrene (11.4). README mora da kaže da je B1161 do B1166 zabranjen, uključujući `--rollback` istih.
+3. Prvo brisanje `.js` fajlova i direktorijuma na hostu proširuje izuzetak iz pitanja 1 u tački 9: vlasnik za FE-05 dopušta brisanje četiri fajla i foldera koji ostanu prazni, pored jednog fajla `ReleaseIntegrityCommand.php`. Pravilo "nema brisanja na hostu" ostaje za sve ostalo (preporuka).
+4. Ako vlasnik želi da `runtime-directories.json` ipak bude ažuriran (11.3), to postaje odvojen PR sa izmjenom pina u osam workflowa; preporuka je da se ne radi.
+5. `tools/storefront/b1167/` je trenutno samo dizajn. Fixture za brisanje mora imati negativne testove: neočekivan fajl u `vendor/liquid-glass-web`, pogrešan pre digest, symlink na putanji, fajl već odsutan (idempotentno), prekid između kopije i rename-a.
+
+Nije provjereno u ovoj dopuni: stvarno stanje hosta, digesti tri vendor fajla u B1134 manifestu, ponašanje na Linux CI-ju, i da li je pretraga `main` stabla za reference potpuna van `apps/cms/current/app`, `resources`, `tests`, `bin`, `public` i `tools/storefront`.
