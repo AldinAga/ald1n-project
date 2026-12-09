@@ -1,0 +1,949 @@
+# B1168 overlay installer: the application changes merged after B1166 (PR 353, 355, 357, 358, 361, 362) and the web-auth/webauthn-lib 5.3.18, spomky-labs/pki-framework 1.6.4, spomky-labs/cbor-php 3.5.0 bump of PR 356 (path B, no composer on the host).
+# The payload is the git diff between the B1166 source 17918c4a and the target commit, plus the vendor files and vendor/composer/installed.json listed in tools/storefront/b1168/vendor-ship.tsv (pre digest = the tree B1166 leaves on the host,
+# post digest = the tree that composer 2.10.2 builds here in CI from the target composer.lock). vendor/composer/installed.php, autoload_classmap.php and autoload_static.php stay as they are until a later composer GO. Chained to Report1135 (B1166 PASS). CI only, nothing is deployed.
+#
+# PAYLOAD GATE. The payload source (the target commit) and the code base it is applied to (17918c4a, the B1166 payload commit: the code that is live after B1166, Report1135) are named in ONE place: the block marked
+# B1168_PAYLOAD in tools/storefront/b1168/Payload.php, written by `php tools/storefront/b1168/generate.php <target sha> --base 17918c4a... --chain-report docs/operations/1135-B1166-INSTALLER-*.md --ship-vendor tools/storefront/b1168/vendor-ship.tsv`. To move to another commit: run that command, commit the result, nothing else changes; this file reads the commits
+# from it (step with id "payload") and exports them as B1168_SRC to the later steps. The step fails when a commit is missing or malformed.
+name: B1168 overlay installer, webauthn 5.3.18 vendor bytes and application changes (NO DEPLOY)
+on:
+  push:
+    branches: [b1168-cms-installer]
+    paths: ['.github/workflows/b1168-installer.yml', 'tools/storefront/b1168/**']
+permissions:
+  contents: read
+  actions: read
+env:
+  # The B1155 payload commit and its code base, the B1154 payload commit and its code base, the B1153 payload commit and its code base, the B1152 payload heads and their code base, the B1151 payload heads and the B1150
+  # payload head, the B1149 payload head, the operator tooling heads (B1150 2c74fd7b and B1149 bf5ac045) and the code base of this rollout (d2c07f62, the B1155 payload commit; the payload source 94de4be5 is read from the coordinator).
+  B1152_URL: 8505b11064589ea5514944fea954a6d5ef8acdb1
+  B1152_PDF: cfe97253bf4c441b06d2ea6194e2180bf4e23f98
+  B1152_CODE_BASE: 7e22afd4b7cde338d5198d9e1ad0e2e3c72f1d9a
+  B1152_MAIN: fc954517a5bfafe0ab6029f938aa956ca27c9575
+  B1151_EMAIL: 43d3ab6eac41bfb8f69554f2c933e880c5a1e00e
+  B1151_THROTTLE: ae00c5f668a8385815f5b6fbdba8a66e55ca4d2e
+  B1150_SOURCE: 14e628ba61b77e3c6854bed100c634d1999b5f33
+  B1150_TOOLING: 2c74fd7b84ecfb242df9d2a94b8a22a707c858d6
+  B1149_SOURCE: 7e7481582fa0be3e95503a81b316be63836e508c
+  B1149_TOOLING: bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0
+  B1153_CODE_BASE: af1e46a30169a410ebb269bdfc021f656a4538e9
+  B1153_COMMIT: d760bb2c87a5365db305df8aa6f79226770a32f3
+  B1154_CODE_BASE: 482d2fa51e12617cc5a29fba7ab5802954fa07e2
+  B1154_COMMIT: ad901a580ea85fffbd6567f1f12965b396680d79
+  B1155_COMMIT: d2c07f62cee09b22248bcff2d4a8361523d7fee6
+  B1156_BASE: d2c07f62cee09b22248bcff2d4a8361523d7fee6
+  B1156_COMMIT: 94de4be58da7b016870720b22d0ca0d79d3586de
+  B1157_COMMIT: 2ed96694c33581c33d565b08703da78abdfe973b
+  B1157_BASE: 94de4be58da7b016870720b22d0ca0d79d3586de
+  B1158_COMMIT: 8fc5a4c7744d97683dfae825b9e25c0d7c2b8f0f
+  B1158_BASE: 2ed96694c33581c33d565b08703da78abdfe973b
+  B1158_TOOLING: fa597102953cd650f00735c76d9fe81228557579
+  B1160_COMMIT: 993e38fa73d9fcccb574c40afaa5217db65c5fed
+  B1160_BASE: 8fc5a4c7744d97683dfae825b9e25c0d7c2b8f0f
+  B1160_TOOLING: 04a0d289e419ebcd9e46fa73f535fca688d3a44a
+  B1161_COMMIT: fffd817f90b4f0288d14f4aa621743111b88db34
+  B1161_BASE: 993e38fa73d9fcccb574c40afaa5217db65c5fed
+  B1161_TOOLING: b75f0d456e23d88cdea7d901b1fe4c5efdd4effe
+  B1163_COMMIT: 0958f2f225ed5a7737eb1e2f432e150a84646bcc
+  B1163_BASE: fffd817f90b4f0288d14f4aa621743111b88db34
+  B1163_TOOLING: 29b3f4402cc683deb6455b4bc29d4b0eb037ec9e
+  B1164_COMMIT: 1d4e2d2ac1771e7bd4eea01eb2e801fbd1f21f76
+  B1164_BASE: 0958f2f225ed5a7737eb1e2f432e150a84646bcc
+  B1164_TOOLING: f6ad2c93344ce4f93c0b3b3435591ab98df819b3
+  B1165_COMMIT: 33375c573c93f9f930bf555d13b55de36aaba55e
+  B1165_BASE: 1d4e2d2ac1771e7bd4eea01eb2e801fbd1f21f76
+  B1165_TOOLING: c128156b70ee8f4164619f29eafb50433ae7758d
+  B1166_COMMIT: 17918c4aa612a8bf53cc899f57d1718683d9c7cd
+  B1166_BASE: 33375c573c93f9f930bf555d13b55de36aaba55e
+  B1166_TOOLING: 4555206762fcf85898b285499cbab8fd6535e4e5
+  B1168_BASE: 17918c4aa612a8bf53cc899f57d1718683d9c7cd
+  # The B1166 vendor list belongs to the lock pair 24591d62 (Laravel 13.40.0) to aa29a097 (13.44.1); the reviewed B1168 vendor list (path, pre digest, post digest) to aa29a097 to e285e5f3 (webauthn-lib 5.3.18).
+  B1168_SHIP_VENDOR: --ship-vendor tools/storefront/b1168/vendor-ship.tsv
+  B1166_LOCK_OLD: 24591d62d0b669f1521fc435b5fb3cb3e9136d87882a61a552449f045a97ef5f
+  B1166_LOCK_NEW: aa29a0979a0e4f3d1859080fb4f44511e9c5c8385dcd7cbe4fcf60a5a1007414
+  B1168_LOCK_OLD: aa29a0979a0e4f3d1859080fb4f44511e9c5c8385dcd7cbe4fcf60a5a1007414
+  B1168_LOCK_NEW: e285e5f316e2e3c49a24584d512d22edd07eb53a896b39fc95865fcc6b8b7a68
+  B1157_TOOLING: 99dc75fb87f92053dc7811af47e2d78c6b52ec56
+  B1156_TOOLING: 789011b3a2a606fda90a0855052427b30b29779b
+jobs:
+  installer:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 300
+    services:
+      mariadb:
+        image: mariadb:10.11.19
+        env:
+          MARIADB_ROOT_PASSWORD: isolated-ci-only
+          MARIADB_DATABASE: ald1n_b1168_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -u root -pisolated-ci-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Fetch the chain commits (B1146 base, B1146-B1156 heads, main eca7755c, the code bases 7e22afd4, af1e46a3, 482d2fa5, ad901a58 and d2c07f62, origin/main 94de4be5, tooling bases) by SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          B1168_MAIN="$(grep -o "SOURCE_COMMIT='[a-f0-9]\{40\}'" tools/storefront/b1168/Payload.php | cut -d"'" -f2)"
+          test -n "$B1168_MAIN"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          chain="77a3efeabf59281fd820b4afffa14c4ebc209049 ef3f927b77ba573881c2b6dba341732c417e6725 eabe16af8c19fade882e25c70425eb43c3e17ed9 764bf5135ad6241d64f728e4b141cc2713dc6c48 560828458974a56a8f7173b986a40d46629e4d8b eca7755c6efe05143a6d3cd19f8c9e70b9ee3515 55d06b9cc010c976dfc56743763dbfeb09b87acf 7e7481582fa0be3e95503a81b316be63836e508c c41f78fcd0382c2f161a717a0061d5883d641730 6558e7a1584c58753af8b2bdfc7c0c7274d8f291 bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 14e628ba61b77e3c6854bed100c634d1999b5f33 2c74fd7b84ecfb242df9d2a94b8a22a707c858d6 $B1151_EMAIL $B1151_THROTTLE $B1152_URL $B1152_PDF $B1152_CODE_BASE $B1152_MAIN $B1153_CODE_BASE $B1153_COMMIT $B1154_CODE_BASE $B1154_COMMIT $B1155_COMMIT $B1156_COMMIT $B1156_TOOLING $B1157_COMMIT $B1157_TOOLING $B1158_COMMIT $B1158_TOOLING $B1160_COMMIT $B1160_TOOLING $B1161_COMMIT $B1161_TOOLING $B1163_COMMIT $B1163_TOOLING $B1164_COMMIT $B1164_TOOLING $B1165_COMMIT $B1165_TOOLING $B1166_COMMIT $B1166_TOOLING $B1168_MAIN"
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin 84facde9ff138d1e7dd0de7af5c811d800b0ccfe afa0c704a1c4ad096918f904b98a77e223398e22 $chain
+          for c in $chain; do
+            test "$(git rev-parse --verify "$c^{commit}")" = "$c"
+          done
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: opcache,pdo_mysql,mysqli,pdo_sqlite,sqlite3,mbstring,dom,libxml,fileinfo,curl,gd,intl,bcmath,zip,posix
+          coverage: none
+      - name: Pin cms.ald1n.com to loopback so CI can never reach production
+        run: |
+          set -euo pipefail
+          printf '\n127.0.0.1 cms.ald1n.com\n::1 cms.ald1n.com\n' | sudo tee -a /etc/hosts >/dev/null
+          python3 -c 'import socket,sys;a={i[4][0] for i in socket.getaddrinfo("cms.ald1n.com",443)};print(sorted(a));sys.exit(0 if a and a<={"127.0.0.1","::1"} else 2)'
+      - name: Syntax, portable operator shell, pinned helpers, tooling base and forbidden mechanisms absent from shipped code
+        run: |
+          set -euo pipefail
+          for f in tools/storefront/b1168/*.php tools/storefront/b1166/*.php tools/storefront/b1165/*.php tools/storefront/b1164/*.php tools/storefront/b1163/*.php tools/storefront/b1161/*.php tools/storefront/b1160/*.php tools/storefront/b1158/*.php tools/storefront/b1157/*.php tools/storefront/b1156/*.php tools/storefront/b1155/*.php tools/storefront/b1154/*.php tools/storefront/b1153/*.php tools/storefront/b1152/*.php tools/storefront/b1151/*.php tools/storefront/b1150/*.php tools/storefront/b1149/*.php tools/storefront/b1148/*.php tools/storefront/b1147/*.php tools/storefront/b1146/*.php tools/storefront/b1145/*.php tools/storefront/b1144/*.php tools/storefront/b1134/*.php; do php -l "$f"; done
+          w=tools/storefront/b1168/operator-wrapper.sh
+          bash -n "$w"
+          if grep -nE '<\(|>\(|/dev/fd|python3' "$w"; then exit 2; fi
+          grep -q 'setsid nohup bash "$SCRIPT" --worker > /dev/null 2>&1 < /dev/null &' "$w"
+          test "$(grep -v '^#' "$w" | head -n 1)" = "clear 2>/dev/null || printf '\033c'"
+          grep -q 'exec >> "$REPORT" 2>&1 < /dev/null' "$w"
+          grep -q 'if($highest<1135)exit(2)' "$w"
+          printf '%s\n' \
+            '9dce8324bd4464a1689918775736bcd3a850f2b1c2b1b0ca7e130a9e486da12b  tools/storefront/b1134/InstallFileOps.php' \
+            '20ba7d5baa2affa719f8e858a5d5c6e89d46341cb20d2dbef4d8cfb2ca64b077  tools/storefront/b1134/ReleasePrimitives.php' \
+            '1e790c20fb9712d416399975d6cbcce3be1bd2dc12ede59a95f2e1cc75ea7e3e  tools/storefront/b1134/runtime-directories.json' \
+            '7e62150fcad0884255ddb3c18063f5e2a23852a3eb0fdecb978c2955392ccf6e  tools/storefront/b1144/LeanGates.php' \
+            '3dbf4762e419d8df053fa7e642bd1b85df07d66dbffdb94fe0d8d5cdc1b50616  tools/storefront/b1144/FreshnessProbe.php' \
+            '54a04bc4dea81d56ad5fe0e6b25a141d4a86acf803f6df95f1c5d2b7adff6a73  tools/storefront/b1144/LeanWeb.php' \
+            '04a4bbd13b8aef346247d8641445ccb9f0a2d7fd3f26f7a03723724fc0132f69  tools/storefront/b1145/EnvFlags.php' \
+            '642ddede76db8f1ea66bfc6a8d1ad74c894a70b665204cac4c96de17e97113a5  tools/storefront/b1145/AppState.php' \
+            '46b159fbeab6c4f849dbb1a9291bbf13245b511ea58fd51646f26f28caa53fb9  tools/storefront/b1145/MigrateUnclampCoordinator.php' \
+            'abcc9c64c6b9918d180afd387ec917a4924e1ce28c0099c0bbdae500e811c01f  tools/storefront/b1146/OverlayProbe.php' \
+            '68b4b2af5ad5a6399991adf474cfc753abf77a483fb12d2c1669a4b307ce2c2b  tools/storefront/b1146/AppCheck.php' \
+            'c4e4c0935b4c14e7fbee1089243f5be4784c5b25c5c0a62d11551d5dfa1461ce  tools/storefront/b1147/CatalogWeb.php' \
+            '278b03d1914580063a71f4f12c99e741376fbedb268e4570614dc3ccf3213b73  tools/storefront/b1147/AppCheck.php' \
+            'd52bf4d475d3b3b1e6bd33fb6e766d24414b19b0fb3ee4dc0e9cdce59ed9cde9  tools/storefront/b1147/CatalogOverlayCoordinator.php' \
+            '69bbdca104bfcbc62948e06a464fcaff55b5bf100a7ab513299fb19d00600c7c  tools/storefront/b1148/GlassWeb.php' \
+            '0951b1ca3e9fcf6b7a2c722ce412903b593a9aa0b63dca5200f810a54c39e16a  tools/storefront/b1148/AppCheck.php' \
+            '332a13a5014845051aea3ffa68591b6075d798e94be5428e3cb288d222d3641b  tools/storefront/b1148/GlassOverlayCoordinator.php' \
+            '3742a8c1100f9d7bab9c4c489cc2e22d789a4d954fb47e01eeb112c52067e1d3  tools/storefront/b1149/StorefrontInstallCoordinator.php' \
+            'c090e207891fe0e70efaaa6c09ffb6eb00b44c475ccf4acc5790ac672a07c2ca  tools/storefront/b1149/StorefrontWeb.php' \
+            'da100fde8e75fd0885e81366bc95d695f01bbedf31842dccec5fa5b2baa7aed3  tools/storefront/b1149/AppCheck.php' \
+            'cf85b7822a0acba558c4c8a1b52a2dbdd24ee3c168be297cd1c663126e1402cb  tools/storefront/b1150/MediaInstallCoordinator.php' \
+            '6c570b0c89be1e11d35a3155972c661d6af4b504d0ba6c68a9d8f397415227a8  tools/storefront/b1150/MediaWeb.php' \
+            'd438f04becd62f226902d0cb66f9cb7cf2cb12a11d1b0dd624f44344c982f196  tools/storefront/b1150/AppCheck.php' \
+            '2c29266b5f7c6f5d995f2fed17f4fd6515a9fa9a98bc972a5478cff5e2703016  tools/storefront/b1150/operator-entry.php' \
+            '6842828a326e0397022479c6cd6a46ebf6da04a40326b7c03be5facffe8182ec  tools/storefront/b1151/AppCheck.php' \
+            'becac22c0582f69338a27bf5acd82aa3e6583d846f939c9b4bb079300fee8872  tools/storefront/b1151/LegalAccountInstallCoordinator.php' \
+            '96cb4550a6e2f0d5158788cdb62eff4fd4bf8d217ab0955d138bbe826f548262  tools/storefront/b1152/AppCheck.php' \
+            '721ffe3f7387ef0326c798d50217bcdefee4b0a2aaebed190b75debb9c0ae97f  tools/storefront/b1152/OriginPinInstallCoordinator.php' \
+            '457f3da1776654bf69930075e5c1851062e597a7e136217eae57a07ee6388a4b  tools/storefront/b1152/LoadProbe.php' \
+            '3049f0a741bc47f4f32a3f0314d4509a9f61b0a047a995f2a5ae1ac7e044ca19  tools/storefront/b1153/AppCheck.php' \
+            'c040b3b2afe9f5401d3a93b3e73edc3894174d250db49cdd362ead8185584cdd  tools/storefront/b1153/LogoCatalogInstallCoordinator.php' \
+            '4b110fa05ba8f18e192a3332525c56dc0e5a8217daef21d2299ef1494e8ace97  tools/storefront/b1153/LoadProbe.php' \
+            '6da48e7998be940c4cca83f5afbe82c59c79121c036ac4efaf2e02cb08037385  tools/storefront/b1154/AppCheck.php' \
+            '51dd96f6798bbebc74def1d1ddaed9f85a632ea93abcbe22b2ffd8866a05d016  tools/storefront/b1154/AdminShellInstallCoordinator.php' \
+            'ada769856ff6d7c498bb952cb2f1df12e11f8079cccae7f7740e79a27c96613e  tools/storefront/b1155/AppCheck.php' \
+            'bff6b32639318b7b1f174c675aa7aa336c8e9efdae10b6fdd4dfd167f95c8e34  tools/storefront/b1155/DashboardReportsInstallCoordinator.php' \
+            '4076dca6f60f5229fc5b6866d9e69846eece0128a6372a398bdd08061ae9cc96  tools/storefront/b1156/AppCheck.php' \
+            'a04c4b8ff245973f6d14a777407d13dab1ec3a8c26d7836a92f77a9bff0f3c71  tools/storefront/b1157/AppCheck.php' \
+            '04664649bc263fbf38493b04f75b9a87952ccab05043ffc71ad124721b8e5eb4  tools/storefront/b1157/B1157InstallCoordinator.php' \
+            'eea52df61d18ae5abea455d957bcc844402c6e5400cba5d2cd541e2450d8d108  tools/storefront/b1157/Payload.php' \
+            '436abbe5b274186a185e29fe3c9fee39abd5cea497da6bbf3d321b78ec84009c  tools/storefront/b1156/CommissionsInstallCoordinator.php' \
+            '06eb94195e2740218e728b00751be069b7700df501fadec48d219b0a86f4184e  tools/storefront/b1158/AppCheck.php' \
+            'ea036df77a9df784cd3cb30126610a199486e09464d30f646ccb45ae0e0c55e6  tools/storefront/b1158/B1158InstallCoordinator.php' \
+            '9224b947decdd01669a45f1722d90c807967082da66d87973fb33f9ce25a51fd  tools/storefront/b1158/Payload.php' \
+            '2637418f86f1a72022190a7fff1491bbb3202ef9ed1f1b6f9c83be5e71402973  tools/storefront/b1160/AppCheck.php' \
+            'c4074e044c756733c259e024119239270699904f07d45610c99ac79c9b4e04fe  tools/storefront/b1160/B1160InstallCoordinator.php' \
+            'ce5fd944949217444bca85e12f931b504841286d2ac275e1062efef60c68c8eb  tools/storefront/b1160/Payload.php' \
+            '2e203a64dd3e0b8f9b3c3d701d63a5f404c539aa0be0404e6440a863d8334338  tools/storefront/b1161/AppCheck.php' \
+            '82976f6ef5037d0b04231af925c91555be96ced39ab58a629c193abf5fbd76d9  tools/storefront/b1161/B1161InstallCoordinator.php' \
+            '47067a0417cab4009b8dac7b6b707c30263913248e4bfc17e149b318485522a3  tools/storefront/b1161/Payload.php' \
+            '73de2c35dc624a14fa1592e9baeeb1040559019f69dbaa2770fabd3ef3b8bf9f  tools/storefront/b1163/AppCheck.php' \
+            'b9611e627c33f5e8cf3609ded744d6d868fe8bb6f3007a5d3bc516f3f6fdba8d  tools/storefront/b1163/B1163InstallCoordinator.php' \
+            '3f96c9511ff0bc92a708ab868d53a0f0c3525359c6a1941636c4642a7bb639e9  tools/storefront/b1163/Payload.php' \
+            '3424d65fce12be2b387344da3f5dccd69d9477831d5dc90ebcc114180e1843c2  tools/storefront/b1164/AppCheck.php' \
+            '39f46e9984bc9aeac024378775507b7ee83f16e51163a6696de91cdf173424fe  tools/storefront/b1164/B1164InstallCoordinator.php' \
+            '6e38550fe75e066a43e8c21cbc9ed358e48ecc62ff4aec7ce6932ec232dec98a  tools/storefront/b1164/Payload.php' \
+            '7919b33522ec64293e288c8d2463cd10297266bad1885d91d24550bea7a7464b  tools/storefront/b1165/AppCheck.php' \
+            '1d573d1eca0d7044d91a567848cda72e2f9ffe8312a394b2439ad25c0118fc31  tools/storefront/b1165/B1165InstallCoordinator.php' \
+            '308c4ecc9c8559811981b3535baa9156e8d920632f953bc949794eddf0c10153  tools/storefront/b1165/Payload.php' \
+            '3b9958cdb2530d6304230f34884f8f666007b9b615fa912848e21a8fe81dc907  tools/storefront/b1166/AppCheck.php' \
+            '51da359a3593c9a5606563eed6646deaae3ccacb7fb057d1595d2931151c6b2e  tools/storefront/b1166/B1166InstallCoordinator.php' \
+            '26990bb589c4d6d71fb331a0d3cd683f455f549777c2744cfd0729579c1570ec  tools/storefront/b1166/Payload.php' \
+            | sha256sum --check --strict
+          # The B1134-B1149 tooling is the reviewed bf5ac045 copy (B1149 PASS, Report1115), byte for byte; it installs B1146 to B1149 for real below.
+          git diff --quiet bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 HEAD -- tools/storefront/b1134 tools/storefront/b1144 tools/storefront/b1145 tools/storefront/b1146 tools/storefront/b1147 tools/storefront/b1148 tools/storefront/b1149
+          # The B1150 tooling is the reviewed 2c74fd7b copy (B1150 PASS, Report1116); it installs B1150 for real below.
+          git diff --quiet 2c74fd7b84ecfb242df9d2a94b8a22a707c858d6 HEAD -- tools/storefront/b1150
+          # The B1151 to B1156 tooling is what origin/main carries (B1151 PASS Report1117 ... B1156 PASS Report1122); they install B1151 to B1154 for real below. The pins above are their git blob digests.
+          git diff --quiet "$B1160_COMMIT" HEAD -- tools/storefront/b1151 tools/storefront/b1152 tools/storefront/b1153 tools/storefront/b1154 tools/storefront/b1155
+          git diff --quiet "$B1156_TOOLING" HEAD -- tools/storefront/b1156
+          git diff --quiet "$B1157_TOOLING" HEAD -- tools/storefront/b1157
+          git diff --quiet "$B1158_TOOLING" HEAD -- tools/storefront/b1158
+          git diff --quiet "$B1160_TOOLING" HEAD -- tools/storefront/b1160
+          git diff --quiet "$B1161_TOOLING" HEAD -- tools/storefront/b1161
+          git diff --quiet "$B1163_TOOLING" HEAD -- tools/storefront/b1163
+          git diff --quiet "$B1164_TOOLING" HEAD -- tools/storefront/b1164
+          git diff --quiet "$B1165_TOOLING" HEAD -- tools/storefront/b1165
+          git diff --quiet "$B1166_TOOLING" HEAD -- tools/storefront/b1166
+          shipped='tools/storefront/b1168/operator-entry.php tools/storefront/b1168/B1168InstallCoordinator.php tools/storefront/b1168/Payload.php tools/storefront/b1168/AppCheck.php tools/storefront/b1168/OverlayProbe.php tools/storefront/b1168/operator-wrapper.sh'
+          if grep -niE '/usr/local/cpanel|uapi|DomainInfo|opcache_reset|php_flag|HostProcessGuard|--seed|migrate:fresh|migrate:rollback|migrate:refresh|migrate:reset|db:wipe|config:cache|view:cache|route:cache|public_storefront_open|Mail::|mail\(|CURLOPT_POST|CURLOPT_CUSTOMREQUEST|->set\(' $shipped; then exit 2; fi
+          if grep -n $'\r' $shipped tools/storefront/b1168/README-SR.md; then exit 2; fi
+          # The shipped code never names a password endpoint or a reset request (the view file name auth/forgot-password.blade.php in the file list is a path, not a request).
+          if grep -nE '/account/password|/me/password|/auth/password|password/email|forgot-password([^.]|$)' $shipped; then exit 2; fi
+          # Reports 1128 to 1135 may be archived (1128 B1161 PASS, 1129 and 1130 the rolled back B1162, 1131 B1163 PASS, 1132 B1164, 1133 the B1164 re-run, 1134 B1165 PASS, 1135 B1166 PASS), at most one per number; no other numbered operation report newer than Report1135 may ride along (the owner's wrapper would number the live report one higher).
+          if git ls-files docs/operations | grep -E '/(1129|11[3-9][0-9])-' | grep -vE '/(1129|1130)-B1162-INSTALLER(-ROLLBACK)?-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1131-B1163-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/113[23]-B1164-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1134-B1165-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1135-B1166-INSTALLER-[0-9]{8}-[0-9]{6}\.md$'; then exit 2; fi
+          for n in 1128 1129 1130 1131 1132 1133 1134 1135; do test "$(git ls-files docs/operations | grep -cE "/$n-" || true)" -le 1; done
+          # Report1135 (B1166 PASS) is the chain predecessor. Its digest and state id are pinned in Payload.php (generate.php --chain-report). It is committed byte for byte (no line-ending normalisation).
+          report="$(git ls-files docs/operations | grep -E '/1135-B1166-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' || true)"
+          test -n "$report" && test "$(printf '%s\n' "$report" | wc -l)" = 1
+          grep -q "CHAIN_PINS_FILLED=true" tools/storefront/b1168/Payload.php
+          test "$(git cat-file blob "HEAD:$report" | sha256sum | cut -d' ' -f1)" = "$(grep -o "CHAIN_REPORT_SHA256='[a-f0-9]\{64\}'" tools/storefront/b1168/Payload.php | cut -d"'" -f2)"
+          git cat-file blob "HEAD:$report" > "$RUNNER_TEMP/report1135.md"
+          if grep -q $'\r' "$RUNNER_TEMP/report1135.md"; then exit 2; fi
+          grep -qx 'B1166_FINAL=PASS_INSTALLED_B1166_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED' "$RUNNER_TEMP/report1135.md"
+          grep -qx 'EXIT=0' "$RUNNER_TEMP/report1135.md"
+          grep -qx 'B1166_PHASE="INSTALLED_PASS"' "$RUNNER_TEMP/report1135.md"
+          grep -q '"verifiedFiles":8686' "$RUNNER_TEMP/report1135.md"
+          grep -q '"routeCount":602' "$RUNNER_TEMP/report1135.md"
+          grep -q "\.ald1n-b1166-state/$(grep -o "CHAIN_STATE_ID='[a-f0-9]\{32\}'" tools/storefront/b1168/Payload.php | cut -d"'" -f2)/" "$RUNNER_TEMP/report1135.md"
+          echo "Report1135 archived and pinned: ok"
+      - name: B1168 probe unit tests - assess() over ini x loaded x status readable x running x restart flags (the Report1129 case is OVERLAY_OPCACHE_RESTARTING), the generated page with OPcache on and off
+        run: |
+          set -euo pipefail
+          test "$(sha256sum < tools/storefront/b1146/OverlayProbe.php | cut -d' ' -f1)" = abcc9c64c6b9918d180afd387ec917a4924e1ce28c0099c0bbdae500e811c01f
+          php -d opcache.enable_cli=1 tools/storefront/b1168/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-on.txt"
+          grep -qx 'B1168_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-on.txt"
+          grep -q '^PAGE_OPCACHE=.*"statusAccess":true' "$RUNNER_TEMP/probe-test-opcache-on.txt"
+          php -d opcache.enable_cli=0 tools/storefront/b1168/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-off.txt"
+          grep -qx 'B1168_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-off.txt"
+          grep -q '^PAGE_OPCACHE=.*"statusAccess":false' "$RUNNER_TEMP/probe-test-opcache-off.txt"
+      - name: B1168 hardening tests - Report1135 pins, the vendor allowlist and vendor-ship.tsv, plan() refusals, staged write primitives (drift after staging, no clobber), no config change
+        run: |
+          set -euo pipefail
+          php tools/storefront/b1168/hardening-test.php | tee "$RUNNER_TEMP/hardening-test.txt"
+          grep -qx 'B1168_HARDENING_TESTS=PASS' "$RUNNER_TEMP/hardening-test.txt"
+      - name: PAYLOAD GATE - the code base and the payload source are read from the B1168_PAYLOAD block of Payload.php, which must be exactly what generate.php writes for that source
+        id: payload
+        continue-on-error: false
+        run: |
+          set -euo pipefail
+          c=tools/storefront/b1168/Payload.php
+          test "$(grep -c 'B1168_PAYLOAD (begin)' "$c")" = 1
+          test "$(grep -c 'B1168_PAYLOAD (end)' "$c")" = 1
+          block="$(sed -n '/B1168_PAYLOAD (begin)/,/B1168_PAYLOAD (end)/p' "$c")"
+          base="$(grep -o "BASE_COMMIT='[a-f0-9]\{40\}'" <<<"$block" | cut -d"'" -f2)"
+          src="$(grep -o "SOURCE_COMMIT='[a-f0-9]\{40\}'" <<<"$block" | cut -d"'" -f2)"
+          test -n "$base" && test -n "$src"
+          test "$base" = "$B1168_BASE"
+          test "$src" != "$base"
+          grep -q "public const STEPS=\[" <<<"$block"
+          grep -q "public const DIGESTS=\[" <<<"$block"
+          echo "B1168_SRC=$src" >> "$GITHUB_ENV"
+          echo "payload: source=$src base=$base"
+          # Payload.php is the output of the generator for this source (nothing hand edited); the report pins are kept as they are.
+          report_arg="--base $B1168_BASE --chain-report $(git ls-files docs/operations | grep -E '/1135-B1166-INSTALLER-[0-9]{8}-[0-9]{6}\.md$')"
+          # The vendor bytes (webauthn-lib 5.3.17 to 5.3.18) ship from the reviewed list; generate.php refuses any path outside the three packages and vendor/composer/installed.json.
+          report_arg="$report_arg $B1168_SHIP_VENDOR"
+          php tools/storefront/b1168/generate.php "$src" --check $report_arg $(grep -q "ROUTES_AFTER_IS_ESTIMATE=false" "$c" && echo "--routes-after $(grep -o 'ROUTES_AFTER=[0-9]*' "$c" | head -n1 | cut -d= -f2)")
+      - name: Fetch the B1168 payload source by SHA and prove the ancestry and that the application diff stays out of config, composer.json, .env, migrations and routes
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "$B1168_SRC"
+          test "$(git rev-parse --verify "$B1168_SRC^{commit}")" = "$B1168_SRC"
+          git merge-base --is-ancestor "$B1168_BASE" "$B1168_SRC"
+          test "$B1168_BASE" = "$B1166_COMMIT"
+          git merge-base --is-ancestor "$B1166_BASE" "$B1166_COMMIT"
+          test "$B1166_BASE" = "$B1165_COMMIT"
+          git merge-base --is-ancestor "$B1165_BASE" "$B1165_COMMIT"
+          test "$B1165_BASE" = "$B1164_COMMIT"
+          git merge-base --is-ancestor "$B1164_BASE" "$B1164_COMMIT"
+          test "$B1164_BASE" = "$B1163_COMMIT"
+          git merge-base --is-ancestor "$B1163_BASE" "$B1163_COMMIT"
+          test "$B1163_BASE" = "$B1161_COMMIT"
+          git merge-base --is-ancestor "$B1161_BASE" "$B1161_COMMIT"
+          test "$B1161_BASE" = "$B1160_COMMIT"
+          git merge-base --is-ancestor "$B1160_BASE" "$B1160_COMMIT"
+          test "$B1160_BASE" = "$B1158_COMMIT"
+          git merge-base --is-ancestor "$B1157_COMMIT" "$B1158_COMMIT"
+          test "$B1158_BASE" = "$B1157_COMMIT"
+          git merge-base --is-ancestor "$B1156_COMMIT" "$B1157_COMMIT"
+          test "$B1157_BASE" = "$B1156_COMMIT"
+          git merge-base --is-ancestor "$B1155_COMMIT" "$B1156_COMMIT"
+          test "$(git rev-parse "$B1156_BASE")" = "$B1155_COMMIT"
+          git merge-base --is-ancestor "$B1154_COMMIT" "$B1155_COMMIT"
+          git merge-base --is-ancestor "$B1154_CODE_BASE" "$B1154_COMMIT"
+          git merge-base --is-ancestor "$B1153_COMMIT" "$B1154_CODE_BASE"
+          for c in "$B1152_URL" "$B1152_PDF" "$B1152_CODE_BASE"; do git merge-base --is-ancestor "$c" "$B1153_CODE_BASE"; done
+          git merge-base --is-ancestor "$B1153_CODE_BASE" "$B1153_COMMIT"
+          git merge-base --is-ancestor "$B1150_SOURCE" "$B1152_CODE_BASE"
+          git merge-base --is-ancestor "$B1149_SOURCE" "$B1150_SOURCE"
+          # The application diff between the B1166 source and the target: composer.lock (aa29a097 to e285e5f3) and the application files of the merged PRs; no config, composer.json, .env or migration change.
+          test -z "$(git diff --name-only "$B1168_BASE" "$B1168_SRC" -- apps/cms/current | grep -E '^apps/cms/current/(config/|composer\.json$|\.env|database/migrations/)' || true)"
+          git diff --name-only "$B1168_BASE" "$B1168_SRC" -- apps/cms/current | grep -qx apps/cms/current/composer.lock
+          test "$(git show "$B1168_BASE:apps/cms/current/composer.lock" | sha256sum | cut -d' ' -f1)" = "$B1168_LOCK_OLD"
+          test "$(git show "$B1168_SRC:apps/cms/current/composer.lock" | sha256sum | cut -d' ' -f1)" = "$B1168_LOCK_NEW"
+          # No config step, nothing excluded; every vendor step is the 'V' source; composer.lock is directly followed by installed.json, which is the last vendor step.
+          php -r 'require $argv[1];$S=B1168Payload::STEPS;$c=array_filter($S,static fn($s)=>preg_match("~^(config/|composer\.(?!lock$)|\.env)~",$s[0])===1);$i=array_search("composer.lock",array_column($S,0),true);$v=array_values(array_filter($S,static fn($s)=>$s[3]==="V"));exit($c===[]&&B1168Payload::EXCLUDED_FILES===[]&&$i!==false&&$S[$i]===["composer.lock","modified","B","M"]&&$S[$i+1]===["vendor/composer/installed.json","modified","B","V"]&&end($v)[0]==="vendor/composer/installed.json"?0:2);' tools/storefront/b1168/Payload.php
+          test -z "$(git diff --name-only "$B1168_BASE" "$B1168_SRC" -- apps/cms/current/database | grep -vE 'apps/cms/current/database/(migrations|seeders)/' || true)"
+          git diff --no-renames --name-status "$B1168_BASE" "$B1168_SRC" -- apps/cms/current/database/migrations | sort > "$RUNNER_TEMP/database-diff.txt"
+          php -r 'require "tools/storefront/b1168/Payload.php";$l=[];foreach(B1168Payload::NEW_MIGRATIONS as $m)$l[]="A\tapps/cms/current/database/migrations/".$m.".php";sort($l);if($l!==[])echo implode("\n",$l),"\n";' | cmp - "$RUNNER_TEMP/database-diff.txt"
+          git diff --name-only "$B1168_BASE" "$B1168_SRC" -- apps/cms/current/routes | sort > "$RUNNER_TEMP/routes-diff.txt"
+          if test -s "$RUNNER_TEMP/routes-diff.txt"; then grep -vxE 'apps/cms/current/routes/(api|web|console)\.php' "$RUNNER_TEMP/routes-diff.txt" && exit 2 || true; fi
+          echo "application diff: composer.lock (aa29a097 to e285e5f3) and application files; no config step; migrations diff equals the payload (none)"
+          # Production is the B1160 tree (B1158 and B1157 below it): the B1155 payload commit tree (tests included) is the B1156 code base, and the B1156 payload commit is BASE itself.
+          git diff --quiet "$B1153_COMMIT" "$B1154_CODE_BASE" -- apps/cms/current
+          echo "apps/cms/current of the B1153 payload commit equals the B1154 code base; BASE is the B1157 payload commit"
+      - name: Rebuild the inert runtime bundle of ef3f927b (the 7-day artifact 13363389798 has expired) and pin its manifest digest
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' }}
+        id: runtime
+        run: |
+          set -euo pipefail
+          # The bundle is built exactly as the B1130 job of b1082-storefront-current-main.yml built it (same source commit, same composer
+          # 2.11.1, same locked dependencies, same manifest layout). The manifest holds the sha256 of every file, so the pinned manifest
+          # digest d737387e... proves the rebuilt tree is byte for byte the tree that is on the host. The tar.gz itself carries a gzip
+          # timestamp and is not byte-reproducible; nothing downstream pins its digest (the stage is made from the manifest).
+          work="$RUNNER_TEMP/b1168-runtime"
+          mkdir -p "$work/payload" "$work/stage" "$work/build/runtime"
+          export B1130_BUILD="$work/build" B1130_HEAD_SHA=ef3f927b77ba573881c2b6dba341732c417e6725 B1130_OUT="$work/payload" B1130_WS="$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          work=pathlib.Path(os.environ['B1130_BUILD']); dest=work/'runtime'; ws=os.environ['B1130_WS']
+          source=os.environ['B1130_HEAD_SHA']; prefix='apps/cms/current/'
+          roots=('app/','bootstrap/','config/','database/migrations/','database/seeders/','resources/','routes/','public/','bin/')
+          files={'artisan','composer.json','composer.lock','VERSION','RELEASE-TAG','CHANGELOG.md'}
+          entries=subprocess.check_output(['git','-C',ws,'ls-tree','-r','-z',source,prefix]).split(b'\0')
+          selected=[]
+          for raw in entries:
+              if not raw: continue
+              meta,name=raw.decode().split('\t',1); mode,kind,blob=meta.split(); rel=name.removeprefix(prefix)
+              if rel not in files and not rel.startswith(roots): continue
+              parts=pathlib.PurePosixPath(rel).parts
+              assert not rel.startswith('/') and '..' not in parts and '\\' not in rel,rel
+              assert mode in ('100644','100755') and kind=='blob',(rel,mode,kind)
+              assert not any(x in ('storage','node_modules','.git','tests','test','fixtures') or x.startswith('.env') for x in parts),rel
+              if rel.startswith('bootstrap/cache/'): continue
+              assert not rel.endswith(('.sql','.sql.gz','.gpg','.p12','.pfx','.key','.sqlite','.sqlite3','.dump')),rel
+              body=subprocess.check_output(['git','-C',ws,'cat-file','blob',blob])
+              target=dest/rel; target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(body); target.chmod(0o755 if mode=='100755' else 0o644)
+              selected.append({'path':rel,'blob':blob,'sha256':hashlib.sha256(body).hexdigest()})
+          assert files.issubset({x['path'] for x in selected}),files
+          assert hashlib.sha256((dest/'composer.lock').read_bytes()).hexdigest()=='4937d2e652bd41f83005faebfa5f238e4425db3a02506985695b4f3da2b8613b'
+          (work/'source-files.json').write_text(json.dumps(selected,indent=2))
+          PY
+          curl --fail --silent --show-error --location https://getcomposer.org/download/2.11.1/composer.phar --output "$work/build/composer.phar"
+          echo "6f1b891e1d4927d62740276c540fb490e47689e19e102c49e8da849794882f8c  $work/build/composer.phar" | sha256sum --check --strict
+          export COMPOSER_HOME="$work/build/composer-home" COMPOSER_CACHE_DIR="$work/build/composer-cache"
+          php "$work/build/composer.phar" install --working-dir="$work/build/runtime" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          php "$work/build/composer.phar" check-platform-reqs --working-dir="$work/build/runtime" --no-dev
+          (cd "$work/build/runtime" && php -r 'require "vendor/autoload.php";foreach(json_decode(file_get_contents("vendor/composer/installed.json"),true,512,JSON_THROW_ON_ERROR)["packages"] as $package){$name=$package["name"];echo $name,"\t",Composer\InstalledVersions::getPrettyVersion($name),"\n";}') > "$work/build/installed-versions.tsv"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re,stat,subprocess,tarfile
+          work=pathlib.Path(os.environ['B1130_BUILD']); root=work/'runtime'; out=pathlib.Path(os.environ['B1130_OUT']); ws=os.environ['B1130_WS']
+          source=os.environ['B1130_HEAD_SHA']; lock=json.loads((root/'composer.lock').read_text())
+          expected={p['name']:p['version'] for p in lock['packages']}
+          actual={}
+          for line in (work/'installed-versions.tsv').read_text().splitlines():
+              name,version=line.split('\t'); actual[name]=version
+          project=json.loads((root/'composer.json').read_text())['name']; actual.pop(project,None)
+          assert actual==expected,{'missing':sorted(set(expected)-set(actual)),'extra':sorted(set(actual)-set(expected)),'different':[n for n in expected.keys() & actual.keys() if expected[n]!=actual[n]]}
+          for item in json.loads((work/'source-files.json').read_text()):
+              assert hashlib.sha256((root/item['path']).read_bytes()).hexdigest()==item['sha256'],item['path']
+          installed=json.loads((root/'vendor/composer/installed.json').read_text())
+          assert installed.get('dev') is False and not installed.get('dev-package-names'),installed.get('dev')
+          files=[]; dirs=[]; total=0
+          for item in sorted(root.rglob('*')):
+              rel=item.relative_to(root).as_posix(); parts=pathlib.PurePosixPath(rel).parts; mode=item.lstat().st_mode
+              assert not item.is_symlink() and (stat.S_ISDIR(mode) or stat.S_ISREG(mode)),rel
+              assert not rel.startswith('/') and '..' not in parts and '\\' not in rel,rel
+              assert not any(p.startswith('.env') or p in ('.git','node_modules','storage','tests','test','fixtures','__fixtures__') for p in parts),rel
+              assert not rel.startswith('bootstrap/cache/'),rel
+              if item.is_dir(): dirs.append(rel); continue
+              assert item.stat().st_nlink==1,rel
+              assert not rel.endswith(('.sql','.sql.gz','.gpg','.p12','.pfx','.key','.sqlite','.sqlite3','.dump')),rel
+              content=item.read_bytes(); size=len(content); assert size<=16*1024*1024,rel
+              total+=size; files.append({'path':rel,'size':size,'sha256':hashlib.sha256(content).hexdigest()})
+          assert 0<len(files)<=30000 and total<=192*1024*1024,(len(files),total)
+          archive=out/'cms-runtime.tar.gz'
+          with tarfile.open(archive,'w:gz',format=tarfile.PAX_FORMAT) as tar:
+              for rel in dirs+[f['path'] for f in files]:
+                  p=root/rel; info=tar.gettarinfo(str(p),arcname=rel); info.uid=info.gid=0; info.uname=info.gname=''; info.mtime=0
+                  if info.isfile():
+                      with p.open('rb') as stream: tar.addfile(info,stream)
+                  else: tar.addfile(info)
+          tree=subprocess.check_output(['git','-C',ws,'rev-parse',source+'^{tree}'],text=True).strip()
+          manifest={'schemaVersion':1,'sourceCommit':source,'sourceTree':tree,'composerLockSHA256':hashlib.sha256((root/'composer.lock').read_bytes()).hexdigest(),'prodPackages':expected,'files':files,'totalFiles':len(files),'totalBytes':total,'archiveRoot':'CMS relative','productionMutation':False,'deploymentAuthorized':False,'storefrontActivationAuthorized':False}
+          (out/'runtime-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          print(json.dumps({'files':len(files),'bytes':total,'manifestSHA256':hashlib.sha256((out/'runtime-manifest.json').read_bytes()).hexdigest()}))
+          assert len(files)==8531,len(files)
+          assert hashlib.sha256((out/'runtime-manifest.json').read_bytes()).hexdigest()=='d737387e60a981b3b404e0980d9b70cb95b6e1d506a39211981d49dcd12be4c6','MANIFEST_DIGEST_DIFFERS_FROM_THE_ONE_ON_THE_HOST'
+          with tarfile.open(archive) as tar:
+              assert all((m.isfile() or m.isdir()) and not m.name.startswith('/') and '..' not in pathlib.PurePosixPath(m.name).parts for m in tar.getmembers())
+              tar.extractall(work.parent/'stage',filter='data')
+          PY
+      - name: Build the accepted host states (composer install with the B1160, then the B1161 composer.lock, as on the host), then the three composer 2.10.2 runtimes (B1161 lock, B1166 lock, target lock) and verify every vendor-ship.tsv row against the last two
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' }}
+        id: hoststate
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/b1168-runtime"
+          export COMPOSER_HOME="$work/build/composer-home" COMPOSER_CACHE_DIR="$work/build/composer-cache"
+          # $1 Payload.php, $2 its class, $3 the runtime before, $4 the runtime after, $5 output directory, $6 = 1: an OLD vendor/composer digest may differ from the pin (it is the CI build of the layer before, not the host's).
+          hostdiff() {
+            php -r '
+            require $argv[1];$pinned=constant($argv[2]."::HOST_STATE");
+            $old=$argv[3];$new=$argv[4];$out=$argv[5];$relaxOld=$argv[6]==="1";
+            $map=static function(string $root):array{$m=[];$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root."/vendor",FilesystemIterator::SKIP_DOTS));foreach($it as $f)if($f->isFile())$m[substr($f->getPathname(),strlen($root)+1)]=hash_file("sha256",$f->getPathname());return $m;};
+            $a=$map($old);$b=$map($new);$diff=[];foreach(array_unique(array_merge(array_keys($a),array_keys($b))) as $p)if(($a[$p]??null)!==($b[$p]??null))$diff[]=$p;sort($diff);
+            $pins=array_keys($pinned);sort($pins);
+            if($diff!==$pins){fwrite(STDERR,"HOST_STATE_SET_DIFFERS missing=".json_encode(array_values(array_diff($pins,$diff)))." extra=".json_encode(array_values(array_diff($diff,$pins)))."\n");exit(2);}
+            $bad=[];foreach($pinned as $p=>[$o,$n]){if(($a[$p]??null)!==$o)$bad[]=($relaxOld&&str_starts_with($p,"vendor/composer/")?"INFO_COMPOSER_FILE_OLD_DIFFERS_FROM_THE_HOST ":"OLD ").$p;if(($b[$p]??null)!==$n)$bad[]=(str_starts_with($p,"vendor/composer/")?"INFO_COMPOSER_FILE_DIFFERS_FROM_THE_HOST ":"NEW ").$p." ".($b[$p]??"ABSENT");
+              @mkdir(dirname($out."/".$p),0755,true);copy($new."/".$p,$out."/".$p);}
+            foreach($bad as $x)echo $x,"\n";
+            if(array_filter($bad,static fn($x)=>!str_starts_with($x,"INFO_")))exit(3);
+            echo $argv[2]," host state: ",count($pins)," files, every dist file equals its pinned digest\n";
+            ' "$@"
+          }
+          # B1160 (Report1127): composer install with the 993e38fa composer.lock over the ef3f927b runtime (the B1160 accepted host state; the fixture puts it on before the real B1160 run).
+          hs0="$RUNNER_TEMP/b1160-hoststate"
+          mkdir -p "$hs0"; cp -a "$work/build/runtime" "$hs0/runtime"
+          git show "$B1160_COMMIT:apps/cms/current/composer.lock" > "$hs0/runtime/composer.lock"
+          php "$work/build/composer.phar" install --working-dir="$hs0/runtime" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          hostdiff tools/storefront/b1160/Payload.php B1160Payload "$work/build/runtime" "$hs0/runtime" "$hs0/files" 0
+          echo "B1160_HOST_STATE_DIR=$hs0/files" >> "$GITHUB_ENV"
+          # B1161 (Report1128): the Symfony upgrade composer made on the host after Report1127, i.e. composer install with the fffd817f composer.lock over that B1160 runtime (the B1161 accepted host state; the fixture puts it on before the real B1161 run).
+          hs="$RUNNER_TEMP/b1161-hoststate"
+          mkdir -p "$hs"; cp -a "$hs0/runtime" "$hs/runtime"
+          git show "$B1161_COMMIT:apps/cms/current/composer.lock" > "$hs/runtime/composer.lock"
+          php "$work/build/composer.phar" install --working-dir="$hs/runtime" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          hostdiff tools/storefront/b1161/Payload.php B1161Payload "$hs0/runtime" "$hs/runtime" "$hs/files" 1
+          echo "B1161_HOST_STATE_DIR=$hs/files" >> "$GITHUB_ENV"
+          # B1163, B1164 and B1165 add no host state: their composer.lock is the B1161 one (24591d62, Laravel 13.40.0), and their generated HOST_STATE is empty.
+          for c in "$B1163_COMMIT" "$B1164_COMMIT" "$B1165_COMMIT"; do git show "$B1161_COMMIT:apps/cms/current/composer.lock" | cmp - <(git show "$c:apps/cms/current/composer.lock"); done
+          php -r 'require $argv[1];exit(B1163Payload::HOST_STATE===[]?0:2);' tools/storefront/b1163/Payload.php
+          php -r 'require $argv[1];exit(B1164Payload::HOST_STATE===[]?0:2);' tools/storefront/b1164/Payload.php
+          php -r 'require $argv[1];exit(B1165Payload::HOST_STATE===[]?0:2);' tools/storefront/b1165/Payload.php
+          # B1166 and B1168 have no host state either: their vendor bytes are payload steps (vendor-ship.tsv), written by the coordinator, never by composer on the host.
+          php -r 'require $argv[1];exit(B1166Payload::HOST_STATE===[]?0:2);' tools/storefront/b1166/Payload.php
+          php -r 'require $argv[1];exit(B1168Payload::HOST_STATE===[]?0:2);' tools/storefront/b1168/Payload.php
+          # Three vendor runtimes, all built by composer 2.10.2: composer 2.11.1 (above) writes vendor/composer/installed.json in another layout than the host's composer, whose bytes
+          # the 2.10.2 build reproduces. T0 = a fresh install of the B1161 composer.lock (24591d62, Laravel 13.40.0): the OLD runtime of B1166, and equal to the B1161 host state build.
+          # T1 = composer install with the B1166 composer.lock (aa29a097, Laravel 13.44.1) over a copy of T0: the NEW runtime of B1166 and the OLD runtime of B1168 (its installed.json is the B1166 post pin).
+          # T2 = composer install with the target composer.lock (e285e5f3, webauthn-lib 5.3.18) over a copy of T1: the NEW runtime of B1168.
+          c2102="$work/build/composer-2.10.2.phar"
+          curl --fail --silent --show-error --location https://getcomposer.org/download/2.10.2/composer.phar --output "$c2102"
+          sha256sum "$c2102"
+          echo "5ee7125f8a30a34d246cefdc0bc85b8a783b28f2aec968994118512350d28027  $c2102" | sha256sum --check --strict
+          test "$(sha256sum < "$hs/runtime/composer.lock" | cut -d' ' -f1)" = "$B1166_LOCK_OLD"
+          vo="$RUNNER_TEMP/b1166-vendor-old"
+          mkdir -p "$vo"; cp -a "$hs/runtime/." "$vo/"; rm -rf "$vo/vendor"
+          php "$c2102" install --working-dir="$vo" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          diff -r "$hs/runtime/vendor/laravel/framework" "$vo/vendor/laravel/framework"
+          test "$(sha256sum < "$vo/vendor/composer/installed.json" | cut -d' ' -f1)" = "$(php -r 'require $argv[1];echo B1161Payload::HOST_STATE["vendor/composer/installed.json"][1];' tools/storefront/b1161/Payload.php)"
+          vn="$RUNNER_TEMP/b1166-vendor-new"
+          cp -a "$vo" "$vn"
+          git show "$B1166_COMMIT:apps/cms/current/composer.lock" > "$vn/composer.lock"
+          test "$(sha256sum < "$vn/composer.lock" | cut -d' ' -f1)" = "$B1166_LOCK_NEW"
+          php "$c2102" install --working-dir="$vn" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          # The T1 installed.json is the post digest B1166 pinned (and the pre digest of this rollout).
+          test "$(sha256sum < "$vn/vendor/composer/installed.json" | cut -d' ' -f1)" = "$(php -r 'require $argv[1];echo B1166Payload::DIGESTS["vendor/composer/installed.json"][1];' tools/storefront/b1166/Payload.php)"
+          v2="$RUNNER_TEMP/b1168-vendor-new"
+          cp -a "$vn" "$v2"
+          git show "$B1168_SRC:apps/cms/current/composer.lock" > "$v2/composer.lock"
+          test "$(sha256sum < "$v2/composer.lock" | cut -d' ' -f1)" = "$B1168_LOCK_NEW"
+          php "$c2102" install --working-dir="$v2" --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --optimize-autoloader --no-progress
+          # The fixture host gets the host's installed.json (3f00af49) with the B1161 host state, so the B1166 pre digest is the real pin there too (the other composer files stay measured).
+          cp "$vo/vendor/composer/installed.json" "$hs/files/vendor/composer/installed.json"
+          for r in "$vo:laravel/framework:13.40.0" "$vn:laravel/framework:13.44.1" "$v2:laravel/framework:13.44.1" "$vn:web-auth/webauthn-lib:5.3.17" "$v2:web-auth/webauthn-lib:5.3.18"; do
+            IFS=: read -r rdir rname rver <<<"$r"
+            php -r '$j=json_decode(file_get_contents($argv[1]."/vendor/composer/installed.json"),true,512,JSON_THROW_ON_ERROR);foreach($j["packages"] as $p)if($p["name"]===$argv[2]){echo $argv[2]," ",$p["version"],"\n";exit(ltrim($p["version"],"v")===$argv[3]?0:2);}exit(3);' "$rdir" "$rname" "$rver"
+          done
+          # Every row of vendor-ship.tsv against the two runtimes (pre = T1 file or ABSENT, post = T2 file), and the complete vendor difference of the two runtimes is the tsv rows plus the three composer files that stay stale (package.php repeats this and takes the bytes from T2).
+          php -r '
+          $old=$argv[1];$new=$argv[2];$rows=[];$bad=[];
+          foreach(file($argv[3],FILE_IGNORE_NEW_LINES) as $i=>$l){if($i===0||$l==="")continue;[$p,$pre,$post]=explode("\t",$l);$rows[$p]=true;
+            $o=is_file("$old/$p")?hash_file("sha256","$old/$p"):"ABSENT";$n=is_file("$new/$p")?hash_file("sha256","$new/$p"):"ABSENT";
+            if($o!==$pre)$bad[]="PRE $p $o";if($n!==$post)$bad[]="POST $p $n";}
+          $map=static function(string $r):array{$m=[];foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$r/vendor",FilesystemIterator::SKIP_DOTS)) as $f)if($f->isFile())$m[substr($f->getPathname(),strlen($r)+1)]=hash_file("sha256",$f->getPathname());return $m;};
+          $a=$map($old);$b=$map($new);$diff=[];foreach(array_unique(array_merge(array_keys($a),array_keys($b))) as $p)if(($a[$p]??null)!==($b[$p]??null))$diff[$p]=true;
+          foreach(["vendor/composer/installed.php","vendor/composer/autoload_classmap.php","vendor/composer/autoload_static.php"] as $p){if(!isset($diff[$p]))$bad[]="STALE_NOT_A_DIFFERENCE $p";unset($diff[$p]);}
+          foreach(array_diff_key($diff,$rows) as $p=>$x)$bad[]="NOT_IN_THE_TSV $p";foreach(array_diff_key($rows,$diff) as $p=>$x)$bad[]="NOT_A_DIFFERENCE $p";
+          foreach($bad as $x)echo $x,"\n";if($bad)exit(2);echo "vendor-ship.tsv: ",count($rows)," rows, every pre and post digest equals the CI runtimes\n";
+          ' "$vn" "$v2" tools/storefront/b1168/vendor-ship.tsv
+          echo "B1166_VENDOR_OLD=$vo" >> "$GITHUB_ENV"
+          echo "B1166_VENDOR_NEW=$vn" >> "$GITHUB_ENV"
+          echo "B1168_VENDOR_OLD=$vn" >> "$GITHUB_ENV"
+          echo "B1168_VENDOR_NEW=$v2" >> "$GITHUB_ENV"
+      - name: Build the B1146 to B1166 ZIPs (fixture predecessors) and the B1168 operator ZIP from git plus the vendor bytes of the NEW runtime (git part = the source diff, vendor part = vendor-ship.tsv), then prove that the checks can fail
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.hoststate.outcome == 'success' }}
+        id: package
+        run: |
+          set -euo pipefail
+          s="$GITHUB_WORKSPACE/tools/storefront"
+          manifest="$RUNNER_TEMP/b1168-runtime/payload/runtime-manifest.json"
+          php "$s/b1146/package.php" "$GITHUB_WORKSPACE" "$s/b1146" "$s/b1134" "$s/b1144" "$s/b1145" "$manifest" "$RUNNER_TEMP/package-b1146" 84facde9ff138d1e7dd0de7af5c811d800b0ccfe > "$RUNNER_TEMP/package-b1146.json"
+          php "$s/b1147/package.php" "$GITHUB_WORKSPACE" "$s/b1147" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$manifest" "$RUNNER_TEMP/package-b1147" afa0c704a1c4ad096918f904b98a77e223398e22 > "$RUNNER_TEMP/package-b1147.json"
+          php "$s/b1148/package.php" "$GITHUB_WORKSPACE" "$s/b1148" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$manifest" "$RUNNER_TEMP/package-b1148" c41f78fcd0382c2f161a717a0061d5883d641730 560828458974a56a8f7173b986a40d46629e4d8b > "$RUNNER_TEMP/package-b1148.json"
+          # B1149 exactly as the owner's ZIP was built: helper source 6558e7a1, payload head 7e748158.
+          php "$s/b1149/package.php" "$GITHUB_WORKSPACE" "$s/b1149" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$manifest" "$RUNNER_TEMP/package-b1149" 6558e7a1584c58753af8b2bdfc7c0c7274d8f291 "$B1149_SOURCE" > "$RUNNER_TEMP/package-b1149.json"
+          # B1150 exactly as the owner's ZIP was built: helper source bf5ac045 (HELPER_SOURCE_SHA of Report1116), payload head 14e628ba.
+          php "$s/b1150/package.php" "$GITHUB_WORKSPACE" "$s/b1150" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$manifest" "$RUNNER_TEMP/package-b1150" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1150_SOURCE" > "$RUNNER_TEMP/package-b1150.json"
+          unzip -p "$RUNNER_TEMP/package-b1150/b1150-operator.zip" incoming/b1150-package.sha256 | grep -E '  b1150-(app-check|coordinator|web)\.php$' | sort -k2 > "$RUNNER_TEMP/b1150-members.txt"
+          cat "$RUNNER_TEMP/b1150-members.txt"
+          printf '%s\n' \
+            'd438f04becd62f226902d0cb66f9cb7cf2cb12a11d1b0dd624f44344c982f196  b1150-app-check.php' \
+            'cf85b7822a0acba558c4c8a1b52a2dbdd24ee3c168be297cd1c663126e1402cb  b1150-coordinator.php' \
+            '6c570b0c89be1e11d35a3155972c661d6af4b504d0ba6c68a9d8f397415227a8  b1150-web.php' | cmp - "$RUNNER_TEMP/b1150-members.txt"
+          # B1151 (Report1117): helper source bf5ac045, payload heads 43d3ab6e and ae00c5f6. The ZIP built here must carry the two B1151 members that this package pins.
+          php "$s/b1151/package.php" "$GITHUB_WORKSPACE" "$s/b1151" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$manifest" "$RUNNER_TEMP/package-b1151" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1151_EMAIL" "$B1151_THROTTLE" > "$RUNNER_TEMP/package-b1151.json"
+          unzip -p "$RUNNER_TEMP/package-b1151/b1151-operator.zip" incoming/b1151-package.sha256 | grep -E '  b1151-(app-check|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1151-members.txt"
+          cat "$RUNNER_TEMP/b1151-members.txt"
+          printf '%s\n' \
+            '6842828a326e0397022479c6cd6a46ebf6da04a40326b7c03be5facffe8182ec  b1151-app-check.php' \
+            'becac22c0582f69338a27bf5acd82aa3e6583d846f939c9b4bb079300fee8872  b1151-coordinator.php' | cmp - "$RUNNER_TEMP/b1151-members.txt"
+          # B1152 (the predecessor the owner ran, Report1118): helper source bf5ac045, payload heads 8505b110 and cfe97253. The ZIP built here must carry the three B1152 members that this package pins
+          # (the owner's ZIP carried exactly these: its b1152-package.sha256, run 43469605280, hashes to the CHECKSUMS_SHA256 of Report1118).
+          php "$s/b1152/package.php" "$GITHUB_WORKSPACE" "$s/b1152" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$manifest" "$RUNNER_TEMP/package-b1152" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1152_URL" "$B1152_PDF" > "$RUNNER_TEMP/package-b1152.json"
+          unzip -p "$RUNNER_TEMP/package-b1152/b1152-operator.zip" incoming/b1152-package.sha256 | grep -E '  b1152-(app-check|coordinator|load-probe)\.php$' | sort -k2 > "$RUNNER_TEMP/b1152-members.txt"
+          cat "$RUNNER_TEMP/b1152-members.txt"
+          printf '%s\n' \
+            '96cb4550a6e2f0d5158788cdb62eff4fd4bf8d217ab0955d138bbe826f548262  b1152-app-check.php' \
+            '721ffe3f7387ef0326c798d50217bcdefee4b0a2aaebed190b75debb9c0ae97f  b1152-coordinator.php' \
+            '457f3da1776654bf69930075e5c1851062e597a7e136217eae57a07ee6388a4b  b1152-load-probe.php' | cmp - "$RUNNER_TEMP/b1152-members.txt"
+          # B1153 (the predecessor the owner ran, Report1119): helper source bf5ac045, payload d760bb2c. The ZIP built here must carry the three B1153 members that this package pins
+          # (the owner's ZIP carried exactly these: its b1153-package.sha256, run 43637960668 head ab967b45, hashes to 6a1169580386dd8d818d25f74d693ae1bd4f4d58b9905d045469e5670f8749f3, the CHECKSUMS_SHA256 of Report1119).
+          php "$s/b1153/package.php" "$GITHUB_WORKSPACE" "$s/b1153" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$manifest" "$RUNNER_TEMP/package-b1153" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1153_COMMIT" > "$RUNNER_TEMP/package-b1153.json"
+          unzip -p "$RUNNER_TEMP/package-b1153/b1153-operator.zip" incoming/b1153-package.sha256 | grep -E '  b1153-(app-check|coordinator|load-probe)\.php$' | sort -k2 > "$RUNNER_TEMP/b1153-members.txt"
+          cat "$RUNNER_TEMP/b1153-members.txt"
+          printf '%s\n' \
+            '3049f0a741bc47f4f32a3f0314d4509a9f61b0a047a995f2a5ae1ac7e044ca19  b1153-app-check.php' \
+            'c040b3b2afe9f5401d3a93b3e73edc3894174d250db49cdd362ead8185584cdd  b1153-coordinator.php' \
+            '4b110fa05ba8f18e192a3332525c56dc0e5a8217daef21d2299ef1494e8ace97  b1153-load-probe.php' | cmp - "$RUNNER_TEMP/b1153-members.txt"
+          # B1154 (the predecessor the owner ran, Report1120): helper source bf5ac045, payload ad901a58 (its code base 482d2fa5). The ZIP built here must carry the two B1154 members that this package pins
+          # (git blobs of tools/storefront/b1154 on origin/main; the pins are the same two digests as in the sha256sum list of the syntax step).
+          php "$s/b1154/package.php" "$GITHUB_WORKSPACE" "$s/b1154" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$manifest" "$RUNNER_TEMP/package-b1154" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1154_COMMIT" > "$RUNNER_TEMP/package-b1154.json"
+          unzip -p "$RUNNER_TEMP/package-b1154/b1154-operator.zip" incoming/b1154-package.sha256 | grep -E '  b1154-(app-check|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1154-members.txt"
+          cat "$RUNNER_TEMP/b1154-members.txt"
+          printf '%s\n' \
+            '6da48e7998be940c4cca83f5afbe82c59c79121c036ac4efaf2e02cb08037385  b1154-app-check.php' \
+            '51dd96f6798bbebc74def1d1ddaed9f85a632ea93abcbe22b2ffd8866a05d016  b1154-coordinator.php' | cmp - "$RUNNER_TEMP/b1154-members.txt"
+          # B1155 (the predecessor the owner ran, Report1121): helper source bf5ac045, payload d2c07f62. The ZIP built here must carry the two B1155 members that this package pins; they also equal the members of the owner's package
+          # (CI run 43764935044, artifact b1155-operator-package: its b1155-package.sha256 hashes to 40916a069bbef1deeb8ff7b3f9cc5783b608fd4682d6eaaa7b1254a23c75f0fa, the CHECKSUMS_SHA256 of Report1121).
+          php "$s/b1155/package.php" "$GITHUB_WORKSPACE" "$s/b1155" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$manifest" "$RUNNER_TEMP/package-b1155" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1155_COMMIT" > "$RUNNER_TEMP/package-b1155.json"
+          unzip -p "$RUNNER_TEMP/package-b1155/b1155-operator.zip" incoming/b1155-package.sha256 | grep -E '  b1155-(app-check|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1155-members.txt"
+          cat "$RUNNER_TEMP/b1155-members.txt"
+          printf '%s\n' \
+            'ada769856ff6d7c498bb952cb2f1df12e11f8079cccae7f7740e79a27c96613e  b1155-app-check.php' \
+            'bff6b32639318b7b1f174c675aa7aa336c8e9efdae10b6fdd4dfd167f95c8e34  b1155-coordinator.php' | cmp - "$RUNNER_TEMP/b1155-members.txt"
+          # B1156 (the predecessor the owner ran, Report1122): helper source bf5ac045, payload 94de4be5 (its code base d2c07f62). The ZIP built here must carry the two B1156 members that this package pins (git blobs of tools/storefront/b1156 on origin/main).
+          php "$s/b1156/package.php" "$GITHUB_WORKSPACE" "$s/b1156" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$manifest" "$RUNNER_TEMP/package-b1156" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1156_COMMIT" > "$RUNNER_TEMP/package-b1156.json"
+          unzip -p "$RUNNER_TEMP/package-b1156/b1156-operator.zip" incoming/b1156-package.sha256 | grep -E '  b1156-(app-check|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1156-members.txt"
+          cat "$RUNNER_TEMP/b1156-members.txt"
+          printf '%s\n' \
+            '4076dca6f60f5229fc5b6866d9e69846eece0128a6372a398bdd08061ae9cc96  b1156-app-check.php' \
+            '436abbe5b274186a185e29fe3c9fee39abd5cea497da6bbf3d321b78ec84009c  b1156-coordinator.php' | cmp - "$RUNNER_TEMP/b1156-members.txt"
+          # B1157 (the predecessor the owner ran, Report1123): helper source bf5ac045, payload 2ed96694 (its code base 94de4be5). The ZIP built here must carry the three B1157 members that this package pins.
+          php "$s/b1157/package.php" "$GITHUB_WORKSPACE" "$s/b1157" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$manifest" "$RUNNER_TEMP/package-b1157" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1157_COMMIT" > "$RUNNER_TEMP/package-b1157.json"
+          unzip -p "$RUNNER_TEMP/package-b1157/b1157-operator.zip" incoming/b1157-package.sha256 | grep -E '  b1157-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1157-members.txt"
+          cat "$RUNNER_TEMP/b1157-members.txt"
+          printf '%s\n' \
+            'a04c4b8ff245973f6d14a777407d13dab1ec3a8c26d7836a92f77a9bff0f3c71  b1157-app-check.php' \
+            '04664649bc263fbf38493b04f75b9a87952ccab05043ffc71ad124721b8e5eb4  b1157-coordinator.php' \
+            'eea52df61d18ae5abea455d957bcc844402c6e5400cba5d2cd541e2450d8d108  b1157-payload.php' | cmp - "$RUNNER_TEMP/b1157-members.txt"
+          # B1158 (the predecessor the owner ran, Report1124): helper source bf5ac045, payload 8fc5a4c7 (its code base 2ed96694). The ZIP built here must carry the three B1158 members that this package pins (they equal the members of the owner's b1158-operator.zip).
+          php "$s/b1158/package.php" "$GITHUB_WORKSPACE" "$s/b1158" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$manifest" "$RUNNER_TEMP/package-b1158" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1158_COMMIT" > "$RUNNER_TEMP/package-b1158.json"
+          unzip -p "$RUNNER_TEMP/package-b1158/b1158-operator.zip" incoming/b1158-package.sha256 | grep -E '  b1158-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1158-members.txt"
+          cat "$RUNNER_TEMP/b1158-members.txt"
+          printf '%s\n' \
+            '06eb94195e2740218e728b00751be069b7700df501fadec48d219b0a86f4184e  b1158-app-check.php' \
+            'ea036df77a9df784cd3cb30126610a199486e09464d30f646ccb45ae0e0c55e6  b1158-coordinator.php' \
+            '9224b947decdd01669a45f1722d90c807967082da66d87973fb33f9ce25a51fd  b1158-payload.php' | cmp - "$RUNNER_TEMP/b1158-members.txt"
+          # B1160 (the predecessor the owner ran, Report1127): helper source bf5ac045, payload 993e38fa (its code base 8fc5a4c7). The ZIP built here must carry the three B1160 members that this package pins (git blobs of tools/storefront/b1160 on origin/main).
+          php "$s/b1160/package.php" "$GITHUB_WORKSPACE" "$s/b1160" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$s/b1158" "$manifest" "$RUNNER_TEMP/package-b1160" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1160_COMMIT" > "$RUNNER_TEMP/package-b1160.json"
+          unzip -p "$RUNNER_TEMP/package-b1160/b1160-operator.zip" incoming/b1160-package.sha256 | grep -E '  b1160-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1160-members.txt"
+          cat "$RUNNER_TEMP/b1160-members.txt"
+          printf '%s\n' \
+            '2637418f86f1a72022190a7fff1491bbb3202ef9ed1f1b6f9c83be5e71402973  b1160-app-check.php' \
+            'c4074e044c756733c259e024119239270699904f07d45610c99ac79c9b4e04fe  b1160-coordinator.php' \
+            'ce5fd944949217444bca85e12f931b504841286d2ac275e1062efef60c68c8eb  b1160-payload.php' | cmp - "$RUNNER_TEMP/b1160-members.txt"
+          # B1161 (the predecessor the owner ran, Report1128): helper source bf5ac045, payload fffd817f (its code base 993e38fa, composer.lock only). The ZIP built here must carry the three B1161 members that this package pins (git blobs of tools/storefront/b1161 on origin/main b75f0d45).
+          php "$s/b1161/package.php" "$GITHUB_WORKSPACE" "$s/b1161" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$s/b1158" "$s/b1160" "$manifest" "$RUNNER_TEMP/package-b1161" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1161_COMMIT" > "$RUNNER_TEMP/package-b1161.json"
+          unzip -p "$RUNNER_TEMP/package-b1161/b1161-operator.zip" incoming/b1161-package.sha256 | grep -E '  b1161-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1161-members.txt"
+          cat "$RUNNER_TEMP/b1161-members.txt"
+          printf '%s\n' \
+            '2e203a64dd3e0b8f9b3c3d701d63a5f404c539aa0be0404e6440a863d8334338  b1161-app-check.php' \
+            '82976f6ef5037d0b04231af925c91555be96ced39ab58a629c193abf5fbd76d9  b1161-coordinator.php' \
+            '47067a0417cab4009b8dac7b6b707c30263913248e4bfc17e149b318485522a3  b1161-payload.php' | cmp - "$RUNNER_TEMP/b1161-members.txt"
+          # B1163 (the predecessor the owner ran, Report1131): helper source bf5ac045, payload 0958f2f2 (its code base fffd817f). The ZIP built here must carry the three B1163 members that this package pins (git blobs of tools/storefront/b1163 on origin/main 29b3f440).
+          php "$s/b1163/package.php" "$GITHUB_WORKSPACE" "$s/b1163" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$s/b1158" "$s/b1160" "$s/b1161" "$manifest" "$RUNNER_TEMP/package-b1163" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1163_COMMIT" > "$RUNNER_TEMP/package-b1163.json"
+          unzip -p "$RUNNER_TEMP/package-b1163/b1163-operator.zip" incoming/b1163-package.sha256 | grep -E '  b1163-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1163-members.txt"
+          cat "$RUNNER_TEMP/b1163-members.txt"
+          printf '%s\n' \
+            '73de2c35dc624a14fa1592e9baeeb1040559019f69dbaa2770fabd3ef3b8bf9f  b1163-app-check.php' \
+            'b9611e627c33f5e8cf3609ded744d6d868fe8bb6f3007a5d3bc516f3f6fdba8d  b1163-coordinator.php' \
+            '3f96c9511ff0bc92a708ab868d53a0f0c3525359c6a1941636c4642a7bb639e9  b1163-payload.php' | cmp - "$RUNNER_TEMP/b1163-members.txt"
+          # B1164 (the predecessor the owner is about to run, Report1132): helper source bf5ac045, payload 1d4e2d2a (its code base 0958f2f2). The ZIP built here must carry the three B1164 members that this package pins (git blobs of tools/storefront/b1164 on origin/main f6ad2c93).
+          php "$s/b1164/package.php" "$GITHUB_WORKSPACE" "$s/b1164" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$s/b1158" "$s/b1160" "$s/b1161" "$s/b1163" "$manifest" "$RUNNER_TEMP/package-b1164" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1164_COMMIT" > "$RUNNER_TEMP/package-b1164.json"
+          unzip -p "$RUNNER_TEMP/package-b1164/b1164-operator.zip" incoming/b1164-package.sha256 | grep -E '  b1164-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1164-members.txt"
+          cat "$RUNNER_TEMP/b1164-members.txt"
+          printf '%s\n' \
+            '3424d65fce12be2b387344da3f5dccd69d9477831d5dc90ebcc114180e1843c2  b1164-app-check.php' \
+            '39f46e9984bc9aeac024378775507b7ee83f16e51163a6696de91cdf173424fe  b1164-coordinator.php' \
+            '6e38550fe75e066a43e8c21cbc9ed358e48ecc62ff4aec7ce6932ec232dec98a  b1164-payload.php' | cmp - "$RUNNER_TEMP/b1164-members.txt"
+          # B1165 (the predecessor the owner ran, Report1134): helper source bf5ac045, payload 33375c57 (its code base 1d4e2d2a). The ZIP built here must carry the three B1165 members that this package pins (git blobs of tools/storefront/b1165 on origin/main c128156b).
+          php "$s/b1165/package.php" "$GITHUB_WORKSPACE" "$s/b1165" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$s/b1158" "$s/b1160" "$s/b1161" "$s/b1163" "$s/b1164" "$manifest" "$RUNNER_TEMP/package-b1165" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1165_COMMIT" > "$RUNNER_TEMP/package-b1165.json"
+          unzip -p "$RUNNER_TEMP/package-b1165/b1165-operator.zip" incoming/b1165-package.sha256 | grep -E '  b1165-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1165-members.txt"
+          cat "$RUNNER_TEMP/b1165-members.txt"
+          printf '%s\n' \
+            '7919b33522ec64293e288c8d2463cd10297266bad1885d91d24550bea7a7464b  b1165-app-check.php' \
+            '1d573d1eca0d7044d91a567848cda72e2f9ffe8312a394b2439ad25c0118fc31  b1165-coordinator.php' \
+            '308c4ecc9c8559811981b3535baa9156e8d920632f953bc949794eddf0c10153  b1165-payload.php' | cmp - "$RUNNER_TEMP/b1165-members.txt"
+          # B1166 (the predecessor the owner ran, Report1135): helper source bf5ac045, payload 17918c4a (its code base 33375c57), vendor runtimes T0 (24591d62) and T1 (aa29a097). The ZIP built here must carry the three B1166 members that this package pins (git blobs of tools/storefront/b1166 on origin/main).
+          php "$s/b1166/package.php" "$GITHUB_WORKSPACE" "$s/b1166" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$s/b1158" "$s/b1160" "$s/b1161" "$s/b1163" "$s/b1164" "$s/b1165" "$manifest" "$RUNNER_TEMP/package-b1166" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1166_COMMIT" "$B1166_VENDOR_OLD" "$B1166_VENDOR_NEW" > "$RUNNER_TEMP/package-b1166.json"
+          unzip -p "$RUNNER_TEMP/package-b1166/b1166-operator.zip" incoming/b1166-package.sha256 | grep -E '  b1166-(app-check|payload|coordinator)\.php$' | sort -k2 > "$RUNNER_TEMP/b1166-members.txt"
+          cat "$RUNNER_TEMP/b1166-members.txt"
+          printf '%s\n' \
+            '3b9958cdb2530d6304230f34884f8f666007b9b615fa912848e21a8fe81dc907  b1166-app-check.php' \
+            '51da359a3593c9a5606563eed6646deaae3ccacb7fb057d1595d2931151c6b2e  b1166-coordinator.php' \
+            '26990bb589c4d6d71fb331a0d3cd683f455f549777c2744cfd0729579c1570ec  b1166-payload.php' | cmp - "$RUNNER_TEMP/b1166-members.txt"
+          # The generated STEPS (Payload.php): counts, and the CMS diff BASE..SOURCE minus the CMS tests and docs is exactly that set plus the deleted files (the retained orphans), no duplicate, nothing outside apps/cms/current.
+          read -r steps nnew nmod norph < <(php -r 'require $argv[1];echo B1168Payload::FILES," ",B1168Payload::NEW_FILES," ",B1168Payload::MODIFIED_FILES," ",count(B1168Payload::ORPHANS),"\n";' tools/storefront/b1168/Payload.php)
+          read -r vall vnew < <(php -r 'require $argv[1];$a=0;$n=0;foreach(B1168Payload::STEPS as $s)if($s[3]==="V"){$a++;if($s[1]==="new")$n++;}echo $a," ",$n,"\n";' tools/storefront/b1168/Payload.php)
+          echo "STEPS=$steps NEW=$nnew MODIFIED=$nmod ORPHANS=$norph VENDOR=$vall VENDOR_NEW=$vnew"
+          test "$steps" -gt 0
+          test "$vall" = 110 && test "$vnew" = 6 && test "$(( $(wc -l < tools/storefront/b1168/vendor-ship.tsv) - 1 ))" = "$vall"
+          echo "$steps" > "$RUNNER_TEMP/steps-count.txt"
+          # Files the generator excluded from the payload (composer.lock, files outside the runtime manifest roots, bin tools no earlier rollout shipped) are listed in EXCLUDED_FILES.
+          excl="$(php -r 'require $argv[1];echo implode("|",array_map(static fn($p)=>preg_quote($p,"~"),array_keys(B1168Payload::EXCLUDED_FILES)));' tools/storefront/b1168/Payload.php)"; if test -n "$excl"; then rx="\tapps/cms/current/((tests|docs)/|($excl)\$)"; else rx="\tapps/cms/current/(tests|docs)/"; fi
+          git diff --no-renames --name-status "$B1168_BASE" "$B1168_SRC" -- apps/cms/current | grep -vP "$rx" | tee "$RUNNER_TEMP/source-diff.txt"
+          if php -r 'require $argv[1];foreach(B1168Payload::STEPS as $s)if($s[0]==="composer.lock")exit(0);exit(1);' tools/storefront/b1168/Payload.php && ! grep -q $'\tapps/cms/current/composer.lock$' "$RUNNER_TEMP/source-diff.txt"; then printf 'M\tapps/cms/current/composer.lock\n' >> "$RUNNER_TEMP/source-diff.txt"; fi
+          # The vendor steps are not in the git diff (vendor/ is not in git): the git part of STEPS is the source diff, the rest is vendor-ship.tsv.
+          test "$(grep -vc $'^D\t' "$RUNNER_TEMP/source-diff.txt")" = "$((steps - vall))"
+          test "$(cut -f2 "$RUNNER_TEMP/source-diff.txt" | sort | uniq -d | wc -l)" = 0
+          test "$(grep -c $'^A\t' "$RUNNER_TEMP/source-diff.txt" || true)" = "$((nnew - vnew))"
+          test "$(grep -c $'^M\t' "$RUNNER_TEMP/source-diff.txt")" = "$((nmod - (vall - vnew)))"
+          test "$(grep -c $'^D\t' "$RUNNER_TEMP/source-diff.txt" || true)" = "$norph"
+          grep -qE '"path": "bin/static-check.php"' "$RUNNER_TEMP/b1168-runtime/payload/runtime-manifest.json"
+          if grep -qE '"path": "docs/openapi.yaml"' "$RUNNER_TEMP/b1168-runtime/payload/runtime-manifest.json"; then echo "docs/openapi.yaml is in the runtime manifest"; exit 2; fi
+          # What the rule left out of the payload: tests and docs only.
+          git diff --no-renames --name-status "$B1168_BASE" "$B1168_SRC" -- apps/cms/current | { grep -E $'\tapps/cms/current/(tests|docs)/' || true; } | tee "$RUNNER_TEMP/excluded-tests.txt"
+          if grep -vE $'\tapps/cms/current/(tests|docs)/' "$RUNNER_TEMP/excluded-tests.txt"; then exit 2; fi
+          # package.php with a tool directory (2nd argument) and an output directory; the predecessor directories and the manifest are fixed. The last two arguments are the OLD (webauthn 5.3.17) and NEW (5.3.18)
+          # vendor runtimes of the host-state step; VO and VN replace them for the runtime mutations below.
+          pk() { php "$s/b1168/package.php" "$GITHUB_WORKSPACE" "$1" "$s/b1134" "$s/b1144" "$s/b1145" "$s/b1146" "$s/b1147" "$s/b1148" "$s/b1149" "$s/b1150" "$s/b1151" "$s/b1152" "$s/b1153" "$s/b1154" "$s/b1155" "$s/b1156" "$s/b1157" "$s/b1158" "$s/b1160" "$s/b1161" "$s/b1163" "$s/b1164" "$s/b1165" "$s/b1166" "$manifest" "$2" bf5ac045a8b045fbe0f7cd9fc8e7f154d6ff49f0 "$B1168_SRC" "${VO:-$B1168_VENDOR_OLD}" "${VN:-$B1168_VENDOR_NEW}"; }
+          b() { pk "$s/b1168" "$1"; }
+          b "$RUNNER_TEMP/package" | tee "$RUNNER_TEMP/package.json"
+          (cd "$RUNNER_TEMP/package" && sha256sum --check --strict b1168-operator.zip.sha256)
+          unzip -Z1 "$RUNNER_TEMP/package/b1168-operator.zip" | sort > "$RUNNER_TEMP/members.txt"
+          cat "$RUNNER_TEMP/members.txt"
+          if grep -vE '^incoming/b1168-[A-Za-z0-9._-]+$' "$RUNNER_TEMP/members.txt"; then exit 2; fi
+          # 10 fixed members (installer.sh, installer.php, coordinator, payload, app-check, the B1168 web probe b1168-probe.php, README, package.json, provenance.json, package.sha256; the HTTP client is the pinned B1153 LogoCatalogWeb, the web probe is the pinned b1153-load-probe.php and the B1151 to B1155 files are the pinned ones already on the host) plus one payload per step.
+          test "$(wc -l < "$RUNNER_TEMP/members.txt")" = "$((steps + 10))"
+          grep -qx 'incoming/b1168-probe.php' "$RUNNER_TEMP/members.txt"
+          test "$(unzip -p "$RUNNER_TEMP/package/b1168-operator.zip" incoming/b1168-probe.php | sha256sum | cut -d' ' -f1)" = "$(sha256sum < tools/storefront/b1168/OverlayProbe.php | cut -d' ' -f1)"
+          test "$(grep -cE '^incoming/b1168-payload-[0-9]{2,4}\.bin$' "$RUNNER_TEMP/members.txt")" = "$steps"
+          test "$(wc -l < "$RUNNER_TEMP/package/b1168-digests.tsv")" = "$((steps + 1))"
+          cp "$RUNNER_TEMP/package/b1168-digests.tsv" "$RUNNER_TEMP/digests.tsv"
+          # Two builds give the same bytes.
+          b "$RUNNER_TEMP/package-again" > /dev/null
+          cmp "$RUNNER_TEMP/package/b1168-operator.zip" "$RUNNER_TEMP/package-again/b1168-operator.zip"
+          cmp "$RUNNER_TEMP/package/b1168-digests.tsv" "$RUNNER_TEMP/package-again/b1168-digests.tsv"
+          # The payload digests the reviewers gave are the digests of the shipped members (raw git blob bytes): the table in the digests file is the evidence.
+          cat "$RUNNER_TEMP/digests.tsv"
+          # The checks can fail (mutation proof): one hex character of one coded digest is flipped in a COPY of the tool directory and the build must refuse it, each time with the named code.
+          mut="$RUNNER_TEMP/mutant"
+          refuse() { # $1 = label, $2 = expected refusal code; runs package.php on the mutant tool directory and demands the named refusal and no package
+            set +e
+            out="$(pk "$mut" "$RUNNER_TEMP/mutant-out" 2>&1)"; rc=$?
+            set -e
+            echo "mutation $1: rc=$rc"; printf '%s\n' "$out" | grep -m1 'RuntimeException' || true
+            test "$rc" != 0
+            printf '%s\n' "$out" | grep -q "$2"
+            if test -e "$RUNNER_TEMP/mutant-out/b1168-operator.zip"; then echo "a package was written despite the refusal"; exit 2; fi
+          }
+          flip() { # $1 = label, $2 = digest prefix to change, $3 = expected refusal pattern
+            rm -rf "$mut" "$RUNNER_TEMP/mutant-out"; cp -r "$s/b1168" "$mut"
+            test "$(grep -c "$2" "$mut/Payload.php")" = 1
+            sed -i "s/$2/$(printf '%s' "$2" | sed 's/^./0/')/" "$mut/Payload.php"
+            if cmp -s "$s/b1168/Payload.php" "$mut/Payload.php"; then echo "mutation did not change the file"; exit 2; fi
+            refuse "$1" "$3"
+          }
+          regroup() { # $1 = label, $2 = path of the step, $3 = its coded group, $4 = the wrong group, $5 = expected refusal pattern
+            rm -rf "$mut" "$RUNNER_TEMP/mutant-out"; cp -r "$s/b1168" "$mut"
+            test "$(grep -c "\['$2','modified','$3','M'\]" "$mut/Payload.php")" = 1
+            sed -i "s#\['$2','modified','$3','M'\]#['$2','modified','$4','M']#" "$mut/Payload.php"
+            if cmp -s "$s/b1168/Payload.php" "$mut/Payload.php"; then echo "mutation did not change the file"; exit 2; fi
+            refuse "$1" "$5"
+          }
+          # package.php is run from the real directory but with the MUTANT tool directory as its second argument: the payload constants come from the mutant copy.
+          # 1. One vendor digest flipped in Payload.php only: the generated list no longer equals the pinned vendor-ship.tsv.
+          vpick() { php -r 'require $argv[1];foreach(B1168Payload::STEPS as [$p,$kind,$g,$src])if($src==="V"&&$kind===$argv[2]){echo substr(B1168Payload::DIGESTS[$p][$argv[3]==="pre"?0:1],0,16),"\n";exit;}exit(2);' "$s/b1168/Payload.php" "$1" "$2"; }
+          flip VENDOR_POST_DIGEST_OF_A_NEW_FILE "$(vpick new post)" 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN'
+          flip VENDOR_PRE_DIGEST_OF_A_MODIFIED_FILE "$(vpick modified pre)" 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN'
+          # 2. A forged list: the same digest changed in Payload.php AND vendor-ship.tsv AND the coordinator's tsv pin, so every pin agrees; the bytes composer built in CI still refuse it.
+          forge() { # $1 = label, $2 = full digest to replace, $3 = expected refusal
+            rm -rf "$mut" "$RUNNER_TEMP/mutant-out"; cp -r "$s/b1168" "$mut"
+            test "$(grep -c "$2" "$mut/Payload.php")" = 1 && test "$(grep -c "$2" "$mut/vendor-ship.tsv")" = 1
+            rep="$(printf '%s' "$2" | sed 's/^./0/')"
+            sed -i "s/$2/$rep/" "$mut/Payload.php" "$mut/vendor-ship.tsv"
+            old_pin="$(sha256sum < "$s/b1168/vendor-ship.tsv" | cut -d' ' -f1)"; new_pin="$(sha256sum < "$mut/vendor-ship.tsv" | cut -d' ' -f1)"
+            test "$(grep -c "$old_pin" "$mut/B1168InstallCoordinator.php")" = 1
+            sed -i "s/$old_pin/$new_pin/" "$mut/B1168InstallCoordinator.php"
+            refuse "$1" "$3"
+          }
+          vfull() { php -r 'require $argv[1];echo B1168Payload::DIGESTS[$argv[2]][1];' "$s/b1168/Payload.php" "$1"; }
+          vp="$(php -r 'require $argv[1];foreach(B1168Payload::STEPS as [$p,$kind,$g,$src])if($src==="V"&&$kind==="modified"&&$p!=="vendor/composer/installed.json"){echo $p;exit;}exit(2);' "$s/b1168/Payload.php")"
+          test -f "$B1168_VENDOR_NEW/$vp"
+          echo "mutation target: $vp"
+          forge FORGED_LIST_POST_OF_A_WEBAUTHN_FILE "$(vfull "$vp")" 'PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
+          forge FORGED_LIST_POST_OF_INSTALLED_JSON "$(vfull vendor/composer/installed.json)" 'PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
+          # 3. The runtimes: a tampered NEW file, an extra NEW file, a NEW runtime built from the old lock and an OLD runtime that is already the new one must each be refused (real tool directory, mutant runtime).
+          vrefuse() { # $1 = label, $2 = expected refusal; VO/VN are set by the caller
+            rm -rf "$RUNNER_TEMP/mutant-out"; mut="$s/b1168" refuse "$1" "$2"
+          }
+          vm="$RUNNER_TEMP/vendor-mutant"
+          rm -rf "$vm"; cp -a "$B1168_VENDOR_NEW" "$vm"
+          printf '\n' >> "$vm/$vp"
+          VN="$vm" vrefuse TAMPERED_NEW_RUNTIME_FILE 'PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
+          rm -rf "$vm"; cp -a "$B1168_VENDOR_NEW" "$vm"
+          printf '<?php\n' > "$vm/vendor/web-auth/webauthn-lib/src/Extra.php"
+          VN="$vm" vrefuse EXTRA_NEW_RUNTIME_FILE 'PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
+          rm -rf "$vm"; cp -a "$B1168_VENDOR_NEW" "$vm"
+          printf '\n' >> "$vm/vendor/symfony/console/Application.php"
+          VN="$vm" vrefuse A_CHANGED_FILE_OUTSIDE_THE_THREE_PACKAGES 'PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
+          rm -rf "$vm"; cp -a "$B1168_VENDOR_NEW" "$vm"
+          cp "$B1168_VENDOR_OLD/composer.lock" "$vm/composer.lock"
+          VN="$vm" vrefuse NEW_RUNTIME_WITH_THE_OLD_LOCK 'PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS'
+          VO="$B1168_VENDOR_NEW" vrefuse OLD_RUNTIME_IS_THE_NEW_ONE 'PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS'
+          rm -rf "$vm"
+          # 4. The order and the list: installed.json moved out of the last place and composer.lock flipped must be refused (the coordinator plan), and a framework path swapped in Payload.php only is not the pinned list (the allowlist itself is proven in the hardening tests and by the fixture's package mutations).
+          rm -rf "$mut" "$RUNNER_TEMP/mutant-out"; cp -r "$s/b1168" "$mut"
+          test "$(grep -c "\['vendor/composer/installed.json','modified','B','V'\]" "$mut/Payload.php")" = 1
+          sed -i "s#\['vendor/composer/installed.json','modified','B','V'\]#['vendor/composer/installed.json','modified','A','V']#" "$mut/Payload.php"
+          refuse INSTALLED_JSON_NOT_LAST '\(PACKAGE\|OVERLAY\)_'
+          flip COMPOSER_LOCK_POST_DIGEST e285e5f316e2e3c4 '\(PACKAGE\|OVERLAY\)_'
+          rm -rf "$mut" "$RUNNER_TEMP/mutant-out"; cp -r "$s/b1168" "$mut"
+          test "$(grep -c "'$vp'" "$mut/Payload.php")" -ge 2
+          sed -i "s#'$vp'#'vendor/symfony/console/Application.php'#g" "$mut/Payload.php"
+          refuse A_PATH_SWAPPED_IN_THE_PAYLOAD_ONLY 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN'
+          printf '{"mutation":"REFUSED_BY_THE_BUILD","vendorDigestInPayloadOnly":"PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN","forgedListAllPinsAgree":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","tamperedRuntimeFile":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","extraRuntimeFile":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","changeOutsideTheThreePackages":"PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP","wrongLock":"PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS","installedJsonNotLast":"PACKAGE_OR_OVERLAY_REFUSAL","composerLockFlipped":"PACKAGE_OR_OVERLAY_REFUSAL","pathSwappedInThePayloadOnly":"PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN"}\n' | tee "$RUNNER_TEMP/mutation.json"
+      - name: Real coordinator on Laravel + MariaDB 10.11.19 after real B1146 to B1166 installs and the B1160 and B1161 host states, shop ON - chain gate on Report1135, the vendor ship (110 files + composer.lock, webauthn 5.3.17 to 5.3.18) and the application files, tampered vendor file, drift after staging, interrupted write mid-loop, install, idempotent rerun, rollbacks, kills, B1162 rolled back, backup window
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.package.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          s="$GITHUB_WORKSPACE/tools/storefront"
+          # Argument list of tools/storefront/b1168/coordinator-fixture.php (the fixture follows exactly this order; every path is absolute):
+          #   1 the b1168 tool directory  2 b1166  3 b1165  4 b1164  5 b1163  6 b1161  7 b1160  8 b1158  9 b1157  10 b1156  11 b1155  12 b1154  13 b1153  14 b1152  15 b1151  16 b1150  17 b1149  18 b1148  19 b1147  20 b1146  21 b1145  22 b1144  23 b1134
+          #   24 the runtime stage directory (the extracted runtime bundle)  25 the runtime payload directory (runtime-manifest.json, cms-runtime.tar.gz)  26 b1134/runtime-directories.json
+          #   27 b1146-operator.zip ... 39 b1158-operator.zip  40 b1160-operator.zip  41 b1161-operator.zip  42 b1163-operator.zip  43 b1164-operator.zip  44 b1165-operator.zip  45 b1166-operator.zip (the predecessor packages built above from git: the fixture installs the real B1146 to B1166 first)  46 b1168-operator.zip (this rollout)
+          # Environment: B1160_HOST_STATE_DIR and B1161_HOST_STATE_DIR (the host-state step).
+          # The fixture prints a JSON document whose last lines contain "b1168Fixture": "PASS".
+          php "$s/b1168/coordinator-fixture.php" "$s/b1168" "$s/b1166" "$s/b1165" "$s/b1164" "$s/b1163" "$s/b1161" "$s/b1160" "$s/b1158" "$s/b1157" "$s/b1156" "$s/b1155" "$s/b1154" "$s/b1153" "$s/b1152" "$s/b1151" "$s/b1150" "$s/b1149" "$s/b1148" "$s/b1147" "$s/b1146" "$s/b1145" "$s/b1144" "$s/b1134" "$RUNNER_TEMP/b1168-runtime/stage" "$RUNNER_TEMP/b1168-runtime/payload" "$s/b1134/runtime-directories.json" "$RUNNER_TEMP/package-b1146/b1146-operator.zip" "$RUNNER_TEMP/package-b1147/b1147-operator.zip" "$RUNNER_TEMP/package-b1148/b1148-operator.zip" "$RUNNER_TEMP/package-b1149/b1149-operator.zip" "$RUNNER_TEMP/package-b1150/b1150-operator.zip" "$RUNNER_TEMP/package-b1151/b1151-operator.zip" "$RUNNER_TEMP/package-b1152/b1152-operator.zip" "$RUNNER_TEMP/package-b1153/b1153-operator.zip" "$RUNNER_TEMP/package-b1154/b1154-operator.zip" "$RUNNER_TEMP/package-b1155/b1155-operator.zip" "$RUNNER_TEMP/package-b1156/b1156-operator.zip" "$RUNNER_TEMP/package-b1157/b1157-operator.zip" "$RUNNER_TEMP/package-b1158/b1158-operator.zip" "$RUNNER_TEMP/package-b1160/b1160-operator.zip" "$RUNNER_TEMP/package-b1161/b1161-operator.zip" "$RUNNER_TEMP/package-b1163/b1163-operator.zip" "$RUNNER_TEMP/package-b1164/b1164-operator.zip" "$RUNNER_TEMP/package-b1165/b1165-operator.zip" "$RUNNER_TEMP/package-b1166/b1166-operator.zip" "$RUNNER_TEMP/package/b1168-operator.zip" > "$RUNNER_TEMP/coordinator.log" 2>&1 || { tail -n 400 "$RUNNER_TEMP/coordinator.log"; exit 2; }
+          tail -n 120 "$RUNNER_TEMP/coordinator.log"
+          tail -n 250 "$RUNNER_TEMP/coordinator.log" | sed -n '/^{/,$p' > "$RUNNER_TEMP/coordinator.json"
+          grep -q '"b1168Fixture": "PASS"' "$RUNNER_TEMP/coordinator.json"
+      - name: Operator wrapper in a sandbox /home/icaffeco - integrity, canonical HOLD, entry wiring, pinned drift, tamper
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.package.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          sudo useradd --create-home --home-dir /home/icaffeco --shell /bin/bash icaffeco
+          sudo chmod 755 /home/icaffeco
+          install -m 0644 "$RUNNER_TEMP/package/b1168-operator.zip" /tmp/b1168-operator.zip
+          as() { sudo -u icaffeco env -i HOME=/home/icaffeco PATH="$PATH" "$@"; }
+          as mkdir -p /home/icaffeco/ald1n-project/incoming
+          as unzip -q /tmp/b1168-operator.zip -d /home/icaffeco/ald1n-project
+          for pair in b1134/InstallFileOps.php:b1134-files.php b1144/LeanGates.php:b1144-gates.php b1144/FreshnessProbe.php:b1144-probe.php b1144/LeanWeb.php:b1144-web.php b1145/EnvFlags.php:b1145-env.php b1145/AppState.php:b1145-app-state.php b1145/MigrateUnclampCoordinator.php:b1145-coordinator.php b1146/OverlayProbe.php:b1146-probe.php b1146/AppCheck.php:b1146-app-check.php b1147/CatalogWeb.php:b1147-web.php b1147/AppCheck.php:b1147-app-check.php b1147/CatalogOverlayCoordinator.php:b1147-coordinator.php b1148/GlassWeb.php:b1148-web.php b1148/AppCheck.php:b1148-app-check.php b1148/GlassOverlayCoordinator.php:b1148-coordinator.php b1149/StorefrontWeb.php:b1149-web.php b1149/AppCheck.php:b1149-app-check.php b1149/StorefrontInstallCoordinator.php:b1149-coordinator.php b1150/MediaWeb.php:b1150-web.php b1150/AppCheck.php:b1150-app-check.php b1150/MediaInstallCoordinator.php:b1150-coordinator.php b1151/AppCheck.php:b1151-app-check.php b1151/LegalAccountInstallCoordinator.php:b1151-coordinator.php b1152/AppCheck.php:b1152-app-check.php b1152/OriginPinInstallCoordinator.php:b1152-coordinator.php b1152/LoadProbe.php:b1152-load-probe.php b1153/AppCheck.php:b1153-app-check.php b1153/LogoCatalogInstallCoordinator.php:b1153-coordinator.php b1153/LoadProbe.php:b1153-load-probe.php b1154/AppCheck.php:b1154-app-check.php b1154/AdminShellInstallCoordinator.php:b1154-coordinator.php b1155/AppCheck.php:b1155-app-check.php b1155/DashboardReportsInstallCoordinator.php:b1155-coordinator.php b1156/AppCheck.php:b1156-app-check.php b1156/CommissionsInstallCoordinator.php:b1156-coordinator.php b1157/AppCheck.php:b1157-app-check.php b1157/B1157InstallCoordinator.php:b1157-coordinator.php b1157/Payload.php:b1157-payload.php b1158/AppCheck.php:b1158-app-check.php b1158/B1158InstallCoordinator.php:b1158-coordinator.php b1158/Payload.php:b1158-payload.php b1160/AppCheck.php:b1160-app-check.php b1160/B1160InstallCoordinator.php:b1160-coordinator.php b1160/Payload.php:b1160-payload.php b1161/AppCheck.php:b1161-app-check.php b1161/B1161InstallCoordinator.php:b1161-coordinator.php b1161/Payload.php:b1161-payload.php b1163/AppCheck.php:b1163-app-check.php b1163/B1163InstallCoordinator.php:b1163-coordinator.php b1163/Payload.php:b1163-payload.php b1164/AppCheck.php:b1164-app-check.php b1164/B1164InstallCoordinator.php:b1164-coordinator.php b1164/Payload.php:b1164-payload.php b1165/AppCheck.php:b1165-app-check.php b1165/B1165InstallCoordinator.php:b1165-coordinator.php b1165/Payload.php:b1165-payload.php b1166/AppCheck.php:b1166-app-check.php b1166/B1166InstallCoordinator.php:b1166-coordinator.php b1166/Payload.php:b1166-payload.php; do
+            install -m 0644 "tools/storefront/${pair%%:*}" "/tmp/${pair##*:}"
+            as cp "/tmp/${pair##*:}" "/home/icaffeco/ald1n-project/incoming/${pair##*:}"
+          done
+          script=/home/icaffeco/ald1n-project/incoming/b1168-installer.sh
+          set +e
+          out="$(as bash "$script" 2>&1)"; rc=$?
+          set -e
+          printf '%s\n' "$out"
+          test "$rc" = 2 && grep -q 'HOLD: canonical reports or successful stage unavailable$' <<<"$out"
+          set +e
+          out="$(as bash "$script" --unexpected 2>&1)"; rc=$?
+          set -e
+          test "$rc" = 2 && grep -q 'unknown arguments' <<<"$out"
+          for bad in "--ignore-schedule" "--ignore-schedule --rollback" "--rollback --ignore-schedule --x"; do
+            set +e
+            out="$(as bash "$script" $bad 2>&1)"; rc=$?
+            set -e
+            test "$rc" = 2 && grep -q 'unknown arguments' <<<"$out"
+          done
+          as git init -q -b main /home/icaffeco/ald1n-project
+          as git -C /home/icaffeco/ald1n-project -c user.name=Sandbox -c user.email=sandbox@example.invalid commit -q --allow-empty -m sandbox
+          as git -C /home/icaffeco/ald1n-project update-ref refs/remotes/origin/main HEAD
+          as mkdir -p /home/icaffeco/ald1n-project/docs/operations
+          sandbox_report=/home/icaffeco/ald1n-project/docs/operations/9999-B1168-INSTALLER-20261123-000000.md
+          set +e
+          out="$(sudo -u icaffeco env -i HOME=/home/icaffeco PATH="$PATH" B1168_MODE=install REPORT=/home/icaffeco/ald1n-project/docs/operations/9999-SANDBOX.md bash "$script" --worker 2>&1)"; rc=$?
+          set -e
+          test "$rc" = 2 && grep -q 'HOLD: worker report name' <<<"$out" && test ! -e /home/icaffeco/ald1n-project/docs/operations/9999-SANDBOX.md
+          # No CMS here: the real entry and coordinator run, every preflight gate is printed and the run HOLDs with nothing changed (the chain gate names the missing Report1135).
+          set +e
+          sudo -u icaffeco env -i HOME=/home/icaffeco PATH="$PATH" B1168_MODE=install REPORT="$sandbox_report" bash "$script" --worker > /dev/null 2>&1; rc=$?
+          set -e
+          out="$(sudo cat "$sandbox_report")"
+          printf '%s\n' "$out"
+          test "$rc" = 2 && grep -qx 'B1168_FINAL=HOLD' <<<"$out" && grep -qx 'B1168_PHASE="HOLD_PREFLIGHT_BLOCKED"' <<<"$out" && grep -q '^HELPER_SOURCE_SHA=bf5ac045' <<<"$out" && grep -q '"applicationFiles":"NONE","database":"NO_PRODUCT_CART_OR_SWITCH_WRITES_SESSIONS_AND_APP_CACHE_ONLY"' <<<"$out" && grep -q '^WORKER_PID=[0-9]' <<<"$out" && grep -q 'B1166_REPORT1135_MISSING' <<<"$out"
+          if sudo grep -q $'\033' "$sandbox_report"; then echo 'escape byte in the report'; exit 2; fi
+          as rm -f "$sandbox_report"
+          set +e
+          sudo -u icaffeco env -i HOME=/home/icaffeco PATH="$PATH" B1168_MODE=rollback REPORT="$sandbox_report" bash "$script" --worker > /dev/null 2>&1; rc=$?
+          set -e
+          out="$(sudo cat "$sandbox_report")"
+          test "$rc" = 2 && grep -q '^HOLD_NOTHING_TO_ROLL_BACK=' <<<"$out"
+          as rm -f "$sandbox_report"
+          # A changed pinned helper on the host (B1146 probe, B1147 web, B1148 web, B1149 coordinator, B1150 coordinator and web, B1151 coordinator and app check, B1152 and B1153 coordinator, app check and load probe, B1154 coordinator and app check) is refused before any code of it runs.
+          for helper in b1146-probe.php b1147-web.php b1148-web.php b1149-coordinator.php b1150-coordinator.php b1150-web.php b1151-coordinator.php b1151-app-check.php b1152-coordinator.php b1152-app-check.php b1152-load-probe.php b1153-coordinator.php b1153-app-check.php b1153-load-probe.php b1154-coordinator.php b1154-app-check.php b1155-coordinator.php b1155-app-check.php b1156-coordinator.php b1156-app-check.php b1157-coordinator.php b1157-app-check.php b1157-payload.php b1158-coordinator.php b1158-app-check.php b1158-payload.php b1160-coordinator.php b1160-app-check.php b1160-payload.php b1161-coordinator.php b1161-app-check.php b1161-payload.php b1163-coordinator.php b1163-app-check.php b1163-payload.php b1164-coordinator.php b1164-app-check.php b1164-payload.php b1165-coordinator.php b1165-app-check.php b1165-payload.php b1166-coordinator.php b1166-app-check.php b1166-payload.php; do
+            as cp "/home/icaffeco/ald1n-project/incoming/$helper" "/tmp/$helper.saved"
+            as bash -c "printf '\n' >> /home/icaffeco/ald1n-project/incoming/$helper"
+            set +e
+            sudo -u icaffeco env -i HOME=/home/icaffeco PATH="$PATH" B1168_MODE=install REPORT="$sandbox_report" bash "$script" --worker > /dev/null 2>&1; rc=$?
+            set -e
+            out="$(sudo cat "$sandbox_report")"
+            test "$rc" = 2 && grep -qx 'HOLD_CODE=PACKAGE_FILE_INTEGRITY' <<<"$out"
+            as rm -f "$sandbox_report"
+            as cp "/tmp/$helper.saved" "/home/icaffeco/ald1n-project/incoming/$helper"
+          done
+          # A missing B1148, B1149, B1150, B1151, B1152, B1153 or B1154 helper is refused too.
+          for missing in b1148-app-check.php b1149-app-check.php b1150-app-check.php b1151-app-check.php b1151-coordinator.php b1152-app-check.php b1152-coordinator.php b1153-app-check.php b1153-coordinator.php b1153-load-probe.php b1154-app-check.php b1154-coordinator.php b1155-app-check.php b1155-coordinator.php b1156-app-check.php b1156-coordinator.php b1157-app-check.php b1157-coordinator.php b1157-payload.php b1158-app-check.php b1158-coordinator.php b1158-payload.php b1160-app-check.php b1160-coordinator.php b1160-payload.php b1161-app-check.php b1161-coordinator.php b1161-payload.php b1163-app-check.php b1163-coordinator.php b1163-payload.php b1164-app-check.php b1164-coordinator.php b1164-payload.php b1165-app-check.php b1165-coordinator.php b1165-payload.php b1166-app-check.php b1166-coordinator.php b1166-payload.php; do
+            as mv "/home/icaffeco/ald1n-project/incoming/$missing" "/tmp/$missing.moved"
+            set +e
+            sudo -u icaffeco env -i HOME=/home/icaffeco PATH="$PATH" B1168_MODE=install REPORT="$sandbox_report" bash "$script" --worker > /dev/null 2>&1; rc=$?
+            set -e
+            out="$(sudo cat "$sandbox_report")"
+            test "$rc" = 2 && grep -qx 'HOLD_CODE=PACKAGE_FILE_INTEGRITY' <<<"$out"
+            as rm -f "$sandbox_report"
+            sudo -u icaffeco mv "/tmp/$missing.moved" "/home/icaffeco/ald1n-project/incoming/$missing"
+          done
+          as bash -c 'printf "\n" >> /home/icaffeco/ald1n-project/incoming/b1168-payload-01.bin'
+          set +e
+          out="$(as bash "$script" 2>&1)"; rc=$?
+          set -e
+          test "$rc" = 2 && grep -q 'HOLD: package integrity' <<<"$out"
+          as bash -c 'printf "# tamper\n" >> /home/icaffeco/ald1n-project/incoming/b1168-installer.sh'
+          set +e
+          out="$(as bash "$script" 2>&1)"; rc=$?
+          set -e
+          test "$rc" = 2 && grep -q 'HOLD: operator script integrity' <<<"$out"
+          printf '{"canonicalHold":true,"unknownArguments":"HOLD","entryWiring":"B1168_PHASE=HOLD_PREFLIGHT_BLOCKED_NO_MUTATION","rollbackWithoutInstall":"HOLD","pinnedHelperDrift":"HOLD_B1146_TO_B1166","missingHelper":"HOLD","payloadTamper":"HOLD","wrapperTamper":"HOLD"}\n' | tee "$RUNNER_TEMP/sandbox.json"
+      - name: The exact owner commands end to end in the sandbox - report reservation after 1135, detached worker, mode export, EXIT relay
+        if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.package.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          sudo -u icaffeco unzip -o -q /tmp/b1168-operator.zip -d /home/icaffeco/ald1n-project
+          mkdir -p /tmp/b1168-shims
+          command -v git > /tmp/b1168-shims/real-git
+          printf '%s\n' '#!/bin/bash' 'if test "${3-}" = fetch; then printf "SANDBOX_GIT_FETCH_STUBBED=%s\n" "$*"; exit 0; fi' 'exec "$(cat /tmp/b1168-shims/real-git)" "$@"' > /tmp/b1168-shims/git
+          chmod 755 /tmp/b1168-shims /tmp/b1168-shims/git
+          as() { sudo -u icaffeco env -i HOME=/home/icaffeco PATH="/tmp/b1168-shims:$PATH" "$@"; }
+          as mkdir -p /home/icaffeco/.ald1n-stage
+          as git -C /home/icaffeco/ald1n-project remote add origin https://github.com/AldinAga/ald1n-project
+          as bash -c 'printf "sandbox predecessor\n" > /home/icaffeco/ald1n-project/docs/operations/1128-SANDBOX-PREDECESSOR.md'
+          # The host carries the B1162 HOLD reports 1129 and 1130 (B1162 rolled back), the B1163 PASS report 1131, the B1164 reports 1132 and 1133 and the B1165 PASS report 1134 and the B1166 PASS report 1135: the B1168 report is reserved one higher, 1136.
+          as bash -c 'printf "sandbox B1162 hold\nB1162_FINAL=HOLD_ROLLBACK_INCOMPLETE\nEXIT=2\n" > /home/icaffeco/ald1n-project/docs/operations/1129-SANDBOX-B1162-HOLD.md'
+          as bash -c 'printf "sandbox B1162 rolled back\nB1162_FINAL=HOLD_ROLLED_BACK_OLD_STATE_VERIFIED\nEXIT=2\n" > /home/icaffeco/ald1n-project/docs/operations/1130-SANDBOX-B1162-ROLLED-BACK.md'
+          as bash -c 'printf "sandbox B1163 pass\nB1163_FINAL=PASS_INSTALLED_B1163_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED\nEXIT=0\n" > /home/icaffeco/ald1n-project/docs/operations/1131-SANDBOX-B1163-PASS.md'
+          as bash -c 'printf "sandbox B1164 pass\nB1164_FINAL=PASS_INSTALLED_B1164_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED\nEXIT=0\n" > /home/icaffeco/ald1n-project/docs/operations/1132-SANDBOX-B1164-PASS.md'
+          as bash -c 'printf "sandbox B1164 re-run\nB1164_FINAL=PASS_ALREADY_INSTALLED\nEXIT=0\n" > /home/icaffeco/ald1n-project/docs/operations/1133-SANDBOX-B1164-RERUN.md'
+          as bash -c 'printf "sandbox B1165 pass\nB1165_FINAL=PASS_INSTALLED_B1165_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED\nEXIT=0\n" > /home/icaffeco/ald1n-project/docs/operations/1134-SANDBOX-B1165-PASS.md'
+          as bash -c 'printf "sandbox B1166 pass\nB1166_FINAL=PASS_INSTALLED_B1166_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED\nEXIT=0\n" > /home/icaffeco/ald1n-project/docs/operations/1135-SANDBOX-B1166-PASS.md'
+          ops=/home/icaffeco/ald1n-project/docs/operations
+          for variant in install rollback rollback-ignore-schedule; do
+            mode=$variant; ignore=0; arg=(); label=INSTALLER; final_rx='^B1168_PHASE="HOLD_PREFLIGHT_BLOCKED"$'
+            if test "$variant" = rollback; then arg=(--rollback); label=INSTALLER-ROLLBACK; final_rx='^HOLD_NOTHING_TO_ROLL_BACK='; fi
+            if test "$variant" = rollback-ignore-schedule; then mode=rollback; ignore=1; arg=(--rollback --ignore-schedule); label=INSTALLER-ROLLBACK; final_rx='^HOLD_NOTHING_TO_ROLL_BACK='; fi
+            set +e
+            out="$(timeout 600 sudo -u icaffeco env -i HOME=/home/icaffeco PATH="/tmp/b1168-shims:$PATH" bash /home/icaffeco/ald1n-project/incoming/b1168-installer.sh "${arg[@]}" 2>&1)"; rc=$?
+            set -e
+            printf '%s\n' "$out" | tail -n 30
+            report="$(sudo ls "$ops" | grep -E "^1136-B1168-${label}-[0-9]{8}-[0-9]{6}\.md$")"
+            test "$rc" = 2
+            body="$(sudo cat "$ops/$report")"
+            grep -qx "OPERATOR_MODE=$mode" <<<"$body"
+            grep -qx "B1168_MODE=$mode" <<<"$body"
+            grep -qx "OPERATOR_IGNORE_SCHEDULE=$ignore" <<<"$body"
+            grep -qx "B1168_IGNORE_SCHEDULE=$ignore" <<<"$body"
+            grep -qE "$final_rx" <<<"$body"
+            test "$(grep -c '^EXIT=' <<<"$body")" = 1 && test "$(tail -n 2 <<<"$body" | head -n 1)" = 'EXIT=2'
+            grep -q '^SANDBOX_GIT_FETCH_STUBBED=' <<<"$body"
+            grep -q "^REPORT=$ops/$report$" <<<"$out"
+            if sudo grep -q $'\033' "$ops/$report"; then echo 'escape byte in the report'; exit 2; fi
+            test ! -e /home/icaffeco/.ald1n-stage/report-sequence.lock
+            sudo rm -f "$ops/$report"
+          done
+          printf '{"ownerCommandInstall":"REPORT_1136_WORKER_HOLD_EXIT_2","ownerCommandRollback":"REPORT_1136_ROLLBACK_WORKER_HOLD_EXIT_2","ownerCommandRollbackIgnoreSchedule":"REPORT_1136_ROLLBACK_WORKER_HOLD_EXIT_2_OVERRIDE_EXPORTED","modeExported":true,"lockReleased":true}\n' | tee "$RUNNER_TEMP/owner-commands.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: b1168-installer-evidence
+          path: |
+            ${{ runner.temp }}/coordinator.json
+            ${{ runner.temp }}/coordinator.log
+            ${{ runner.temp }}/package.json
+            ${{ runner.temp }}/package-b1146.json
+            ${{ runner.temp }}/package-b1147.json
+            ${{ runner.temp }}/package-b1148.json
+            ${{ runner.temp }}/package-b1149.json
+            ${{ runner.temp }}/package-b1150.json
+            ${{ runner.temp }}/package-b1151.json
+            ${{ runner.temp }}/package-b1152.json
+            ${{ runner.temp }}/package-b1153.json
+            ${{ runner.temp }}/package-b1154.json
+            ${{ runner.temp }}/package-b1155.json
+            ${{ runner.temp }}/package-b1156.json
+            ${{ runner.temp }}/package-b1157.json
+            ${{ runner.temp }}/package-b1158.json
+            ${{ runner.temp }}/package-b1160.json
+            ${{ runner.temp }}/package-b1161.json
+            ${{ runner.temp }}/package-b1163.json
+            ${{ runner.temp }}/package-b1164.json
+            ${{ runner.temp }}/package-b1165.json
+            ${{ runner.temp }}/package-b1166.json
+            ${{ runner.temp }}/hardening-test.txt
+            ${{ runner.temp }}/source-diff.txt
+            ${{ runner.temp }}/excluded-tests.txt
+            ${{ runner.temp }}/digests.tsv
+            ${{ runner.temp }}/members.txt
+            ${{ runner.temp }}/mutation.json
+            ${{ runner.temp }}/sandbox.json
+            ${{ runner.temp }}/owner-commands.json
+            ${{ runner.temp }}/probe-test-opcache-on.txt
+            ${{ runner.temp }}/probe-test-opcache-off.txt
+            ${{ runner.temp }}/b1168/server.log
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ success() && steps.payload.outcome == 'success' }}
+        with:
+          name: b1168-operator-package
+          path: |
+            ${{ runner.temp }}/package/b1168-operator.zip
+            ${{ runner.temp }}/package/b1168-operator.zip.sha256
+            ${{ runner.temp }}/package/b1168-digests.tsv
+          retention-days: 30
