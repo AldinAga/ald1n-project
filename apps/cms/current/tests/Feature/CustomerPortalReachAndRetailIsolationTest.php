@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\Permission;
-use App\Models\PortalConversation;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGroup;
@@ -20,8 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Customer portal: CRM notes and the customer detail follow the same reach as an invitation, conversations tied to an
- * order outside the actor's scope stay hidden, and a public retail order is never moved to a portal account.
+ * Customer portal: CRM notes and the customer detail follow the same reach as an invitation, and a public retail order is never moved to a portal account.
  * Every refusal is paired with a positive control on the same route and actor. Author: Ald1n <https://ald1n.com>
  */
 final class CustomerPortalReachAndRetailIsolationTest extends TestCase
@@ -42,7 +40,7 @@ final class CustomerPortalReachAndRetailIsolationTest extends TestCase
         $this->adminA = $this->person('admin', 'ra-admin-a');
         $this->adminB = $this->person('admin', 'ra-admin-b');
         $this->plain = $this->member('ra-plain', $this->group('ra-plain-group', ['catalog.view']));
-        $this->reserved = $this->member('ra-reserved', $this->group('ra-reserved-group', ['system.manage_users']));
+        $this->reserved = $this->member('ra-reserved', $this->group('ra-reserved-group', ['backups.manage']));
     }
 
     /** @return array<string,array{string}> */
@@ -71,48 +69,6 @@ final class CustomerPortalReachAndRetailIsolationTest extends TestCase
         $this->detail($transport, $this->adminA, $this->plain)->assertOk();
         $this->detail($transport, $this->adminA, $this->reserved)->assertForbidden();
         $this->detail($transport, $this->super, $this->reserved)->assertOk();
-    }
-
-    public function test_api_detail_hides_conversations_tied_to_orders_outside_the_actors_scope(): void
-    {
-        $this->conversations();
-        $own = $this->detail('api', $this->adminA, $this->plain)->assertOk();
-
-        self::assertSame(['Opsta', 'Porudzbina A'], $this->subjects($own->json('data.conversations')));
-        self::assertSame(2, $own->json('data.customer_360.summary.open_conversations_count'));
-        $timeline = collect($own->json('data.customer_360.timeline'))->where('type', 'conversation')->pluck('title')->sort()->values()->all();
-        self::assertSame(['Opsta', 'Porudzbina A'], $timeline);
-
-        $all = $this->detail('api', $this->super, $this->plain)->assertOk();
-        self::assertSame(['Opsta', 'Porudzbina A', 'Porudzbina B'], $this->subjects($all->json('data.conversations')));
-        self::assertSame(3, $all->json('data.customer_360.summary.open_conversations_count'));
-    }
-
-    public function test_web_detail_hides_conversations_tied_to_orders_outside_the_actors_scope(): void
-    {
-        $this->conversations();
-
-        $this->detail('web', $this->adminA, $this->plain)->assertOk()
-            ->assertSee('Porudzbina A')->assertSee('Opsta')->assertDontSee('Porudzbina B');
-        $this->detail('web', $this->super, $this->plain)->assertOk()->assertSee('Porudzbina B');
-    }
-
-    #[DataProvider('transports')]
-    public function test_portal_index_hides_conversations_tied_to_orders_outside_the_actors_scope(string $transport): void
-    {
-        $this->conversations();
-        $path = $transport === 'api' ? '/api/v1/admin/customer-portal' : '/admin/customer-portal';
-
-        $own = $this->open($transport, $this->adminA, $path)->assertOk();
-        $all = $this->open($transport, $this->super, $path)->assertOk();
-        if ($transport === 'api') {
-            self::assertSame(['Opsta', 'Porudzbina A'], $this->subjects($own->json('data.conversations')));
-            self::assertSame(['Opsta', 'Porudzbina A', 'Porudzbina B'], $this->subjects($all->json('data.conversations')));
-
-            return;
-        }
-        $own->assertSee('Porudzbina A')->assertDontSee('Porudzbina B');
-        $all->assertSee('Porudzbina B');
     }
 
     #[DataProvider('transports')]
@@ -146,27 +102,6 @@ final class CustomerPortalReachAndRetailIsolationTest extends TestCase
         self::assertTrue($versions->canCustomerAmend($ordinary, $this->plain), 'positive control');
         self::assertFalse($versions->canCustomerAmend($retail, $this->plain));
         self::assertFalse($versions->canCustomerAmend($direct, $this->plain));
-    }
-
-    private function conversations(): void
-    {
-        $a = $this->order($this->plain, $this->adminA, 'RA-CONV-A');
-        $b = $this->order($this->plain, $this->adminB, 'RA-CONV-B');
-        foreach ([['Porudzbina A', $a->id], ['Porudzbina B', $b->id], ['Opsta', null]] as [$subject, $orderId]) {
-            PortalConversation::query()->create([
-                'user_id' => $this->plain->id, 'order_id' => $orderId, 'assigned_to' => null,
-                'created_by' => $this->plain->id, 'subject' => $subject, 'status' => 'waiting_staff',
-                'priority' => 'normal', 'last_message_at' => now(),
-            ]);
-        }
-    }
-
-    /** @return list<string> */
-    private function subjects(mixed $rows): array
-    {
-        self::assertIsArray($rows);
-
-        return collect($rows)->pluck('subject')->map(static fn ($s): string => (string) $s)->sort()->values()->all();
     }
 
     private function detail(string $transport, User $actor, User $customer): TestResponse

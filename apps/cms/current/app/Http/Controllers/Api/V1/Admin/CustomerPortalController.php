@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
 
 final class CustomerPortalController extends Controller
 {
-    public function index(Request $request, ModuleVisibilityService $modules, OrderAccessService $access): JsonResponse
+    public function index(Request $request, ModuleVisibilityService $modules): JsonResponse
     {
         $this->ensureEnabled($modules);
         $query = User::query()
@@ -49,7 +49,7 @@ final class CustomerPortalController extends Controller
         $users = $query->limit(100)->get()->map(fn (User $user): array => $this->userSummary($user));
         $conversationAvailable = Schema::hasTable('portal_conversations') && Schema::hasTable('portal_messages');
         $conversations = $conversationAvailable
-            ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())
+            ? PortalConversation::query()
                 ->with([
                     'customer:id,first_name,last_name,username,email',
                     'order:id,order_number',
@@ -154,7 +154,7 @@ final class CustomerPortalController extends Controller
         ]);
 
         $conversations = Schema::hasTable('portal_conversations')
-            ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())
+            ? PortalConversation::query()
                 ->where('user_id', $user->id)
                 ->with(['order:id,order_number', 'latestPublicMessage.sender:id,first_name,last_name,username'])
                 ->latest('last_message_at')

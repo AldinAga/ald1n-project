@@ -24,23 +24,6 @@ final class OrderAccessService
         return $query->where('user_id', $user->id);
     }
 
-    /**
-     * A conversation tied to an order is shown only where that order is the actor's to manage; a conversation
-     * without an order is a customer-level thread and stays visible to anyone who may open the customer.
-     *
-     * @param Builder<\App\Models\PortalConversation> $conversations
-     */
-    public function applyManagedConversationScope(Builder $conversations, User $user): Builder
-    {
-        if ($user->hasRole('superadmin')) {
-            return $conversations;
-        }
-
-        return $conversations->where(fn (Builder $scope): Builder => $scope
-            ->whereNull('order_id')
-            ->orWhereHas('order', fn (Builder $orders): Builder => $this->applyManagedScope($orders, $user)));
-    }
-
     public function canManage(Order $order, User $user): bool
     {
         return $user->hasRole('superadmin')

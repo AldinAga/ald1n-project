@@ -31,7 +31,7 @@ use Throwable;
 
 final class CustomerPortalController extends Controller
 {
-    public function index(Request $request, OrderAccessService $access): View
+    public function index(Request $request): View
     {
         $query = User::query()
             ->whereHas('role', static fn ($roles) => $roles->where('slug', 'user'))
@@ -54,7 +54,7 @@ final class CustomerPortalController extends Controller
 
         $conversationAvailable = Schema::hasTable('portal_conversations') && Schema::hasTable('portal_messages');
         $conversations = $conversationAvailable
-            ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())
+            ? PortalConversation::query()
                 ->with(['customer:id,first_name,last_name,username,email', 'order:id,order_number', 'assignee:id,first_name,last_name,username', 'latestPublicMessage.sender:id,first_name,last_name,username'])
                 ->withCount(['publicMessages as unread_staff_count' => static fn ($messages) => $messages->whereNull('read_by_staff_at')])
                 ->latest('last_message_at')
@@ -124,7 +124,7 @@ final class CustomerPortalController extends Controller
             'orderSearch' => $orderSearch,
             'activeSessions' => $sessions->activeFor($user, $request),
             'conversations' => Schema::hasTable('portal_conversations')
-                ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())->where('user_id', $user->id)->latest('last_message_at')->limit(20)->get()
+                ? PortalConversation::query()->where('user_id', $user->id)->latest('last_message_at')->limit(20)->get()
                 : collect(),
             'statusLabels' => PortalConversation::statusLabels(),
         ]);
