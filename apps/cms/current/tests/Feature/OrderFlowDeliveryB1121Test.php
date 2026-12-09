@@ -77,7 +77,7 @@ final class OrderFlowDeliveryB1121Test extends TestCase
 
     public function test_unpaid_order_is_delivered_with_open_debt_warranty_from_delivery_date_and_commission_payable(): void
     {
-        $order = $this->confirmedOrder(['payment_method' => 'deferred_payment', 'payment_due_at' => now()->addDays(14)]);
+        $order = $this->confirmedOrder(['payment_method' => 'deferred_payment', 'payment_due_at' => now()->addDays(14), 'created_at' => now()->subDays(5)]);
         app(ReceivablesService::class)->ensureForOrder($order->fresh(), $this->admin);
         $commission = OrderCommission::query()->where('order_id', $order->id)->firstOrFail();
         self::assertSame('pending', $commission->status);
@@ -170,7 +170,7 @@ final class OrderFlowDeliveryB1121Test extends TestCase
         // Pickup and own transport: only "Potvrdi isporuku", no shipment row, no courier fields.
         $pickup = $this->confirmedOrder();
         $this->actingAs($this->admin)->post('/admin/orders/'.$pickup->id.'/complete', [
-            'delivery_method' => 'customer_pickup', 'delivered_at' => now()->subMinute()->format('Y-m-d\TH:i'), 'recipient_name' => 'Lično',
+            'delivery_method' => 'customer_pickup', 'delivered_at' => now()->format('Y-m-d\TH:i'), 'recipient_name' => 'Lično',
         ])->assertSessionHasNoErrors()->assertSessionHas('status', fn (string $m): bool => str_contains($m, 'je isporučena') && str_contains($m, 'Račun je izdat automatski'));
         self::assertNotNull($pickup->fresh()->completed_at);
         self::assertSame(0, OrderShipment::query()->where('order_id', $pickup->id)->count());
@@ -203,7 +203,7 @@ final class OrderFlowDeliveryB1121Test extends TestCase
         self::assertSame(1, preg_match_all('~>\s*(?:<[^>]+>\s*)*Potvrdi isporuku\s*</button>~', $page));
 
         // Isporuka bez ponovnog unosa: sva polja stižu iz slanja.
-        $this->actingAs($this->admin)->post('/admin/orders/'.$order->id.'/complete', ['delivered_at' => now()->subMinute()->format('Y-m-d\TH:i')])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post('/admin/orders/'.$order->id.'/complete', ['delivered_at' => now()->format('Y-m-d\TH:i')])->assertSessionHasNoErrors();
         $delivery = DB::table('order_deliveries')->where('order_id', $order->id)->first();
         self::assertSame(['courier', 'Primalac Iz Slanja', '0645556667'], [$delivery->delivery_method, $delivery->recipient_name, $delivery->recipient_phone]);
         self::assertSame(2, DB::table('audit_logs')->whereIn('action', ['order.shipment_recorded', 'order.delivery_confirmed'])->count(), 'shipment and delivery stay separate audit events');
@@ -523,6 +523,40 @@ final class OrderFlowDeliveryB1121Test extends TestCase
 
         $this->postJson('/api/v1/admin/orders/'.$order->id.'/complete', [])->assertOk();
         self::assertSame('courier', DB::table('order_deliveries')->where('order_id', $order->id)->value('delivery_method'));
+    }
+
+    public function test_api_complete_rejects_delivery_time_in_the_future_or_before_the_order_existed(): void
+    {
+        $order = $this->confirmedOrder(['payment_method' => 'cash_on_delivery']);
+        Sanctum::actingAs($this->admin, ['*']);
+        $url = '/api/v1/admin/orders/'.$order->id.'/complete';
+
+        $this->postJson($url, ['delivery_method' => 'own_transport', 'delivered_at' => now()->addDays(30)->toISOString()])->assertStatus(422)->assertJsonValidationErrors('delivered_at');
+        $this->postJson($url, ['delivery_method' => 'own_transport', 'delivered_at' => now()->subDays(30)->toISOString()])->assertStatus(422)->assertJsonValidationErrors('delivered_at');
+
+        self::assertNull($order->fresh()->completed_at);
+        self::assertSame(0, OrderPayment::query()->count(), 'a rejected delivery must not record the COD payment');
+        self::assertSame(0, DB::table('order_deliveries')->count());
+        $this->postJson($url, ['delivery_method' => 'own_transport', 'delivered_at' => now()->toISOString()])->assertOk();
+    }
+
+    public function test_service_complete_refuses_delivery_time_in_the_future_or_before_the_order_existed(): void
+    {
+        $order = $this->confirmedOrder(['payment_method' => 'cash_on_delivery']);
+
+        foreach ([now()->addDays(30), now()->subDays(30)] as $badTime) {
+            try {
+                app(OrderWorkflowService::class)->complete($order->fresh(), $this->admin, ['delivery_method' => 'own_transport', 'delivered_at' => $badTime->toDateTimeString(), 'recipient_name' => 'Kupac']);
+                self::fail('delivery at '.$badTime->toDateTimeString().' must be refused');
+            } catch (ValidationException $e) {
+                self::assertArrayHasKey('delivered_at', $e->errors());
+            }
+        }
+
+        self::assertNull($order->fresh()->completed_at);
+        self::assertSame(0, OrderPayment::query()->count());
+        self::assertSame(0, ProductWarranty::query()->count());
+        self::assertSame(0, DB::table('order_deliveries')->count());
     }
 
     public function test_open_after_sales_on_behalf_of_the_buyer_role_matrix_and_recorded_opener(): void

@@ -50,7 +50,7 @@ final class OrderDeliveryWorkflowTest extends TestCase
 
         $response = $this->actingAs($admin)->post('/admin/orders/'.$order->id.'/complete', [
             'delivery_method' => 'own_transport',
-            'delivered_at' => now()->subMinute()->format('Y-m-d\TH:i'),
+            'delivered_at' => now()->format('Y-m-d\TH:i'),
             'recipient_name' => 'Milan Kupac',
             'recipient_phone' => '060111222',
             'delivery_reference' => 'VOZILO-12',
@@ -115,7 +115,7 @@ final class OrderDeliveryWorkflowTest extends TestCase
 
         $this->actingAs($admin)->post('/admin/orders/'.$order->id.'/complete', [
             'delivery_method' => 'other',
-            'delivered_at' => now()->subMinute()->format('Y-m-d\TH:i'),
+            'delivered_at' => now()->format('Y-m-d\TH:i'),
             'recipient_name' => 'Kupac Za Korekciju',
             'delivery_reference' => 'KURIR-555',
         ])->assertRedirect()->assertSessionHas('status');
