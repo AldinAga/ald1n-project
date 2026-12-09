@@ -329,6 +329,21 @@ foreach(DR65::STEPS as [$p,$kind]){
     $b1165Overlay[]=['path'=>$p,'kind'=>$kind,'sha256'=>$sha,'preSHA256'=>$pre];$b1165Sha[$p]=$sha;
 }
 foreach(DR65::ORPHANS as $p=>$orphanSha)if(hash('sha256',$blob($b1165Base,$p))!==$orphanSha)throw new RuntimeException('PACKAGE_B1165_ORPHAN_DIGEST_'.$p);
+// B1166 (the pinned B1166 STEPS: 17918c4a over 33375c57, the owner's package of Report1135): the git part is the CMS diff minus the CMS tests, docs and the B1166 EXCLUDED_FILES (composer.lock); its vendor steps ('V') are not in git,
+// their post digests are the pinned ones (the CI builds the b1166 package from its own runtimes and compares the members). Each pre digest of a git step equals the live digest before it. B1166 has no host state.
+$whole=$diff($b1166Base,$base);$del=[];foreach(array_keys($whole) as $p){$r=substr($p,strlen(CMS));if(str_starts_with($r,'tests/')||str_starts_with($r,'docs/')||isset(B1166Payload::EXCLUDED_FILES[$r])){unset($whole[$p]);continue;}if($whole[$p]==='D'){$del[]=$r;unset($whole[$p]);}}
+sort($del,SORT_STRING);$op=array_keys(DR66::ORPHANS);sort($op,SORT_STRING);if($del!==$op)throw new RuntimeException('PACKAGE_B1166_DELETED_FILES_ARE_NOT_THE_PINNED_ORPHANS');
+$d1166=$cms($whole);$e=[];foreach(DR66::STEPS as [$p,$kind,,$sk])if($sk!=='V')$e[$p]=$kind==='new'?'A':'M';ksort($e,SORT_STRING);
+if($d1166!==$e)throw new RuntimeException('PACKAGE_B1166_FILE_SET');
+$b1166Sha=[];
+foreach(DR66::STEPS as [$p,$kind,,$sk]){
+    if($sk==='V'){$b1166Sha[$p]=DR66::DIGESTS[$p][1];continue;}
+    $sha=hash('sha256',$blob($base,$p));$pre=$kind==='modified'?hash('sha256',$blob($b1166Base,$p)):null;$live=$b1165Sha[$p]??$b1164Sha[$p]??$b1163Sha[$p]??$b1161Sha[$p]??$b1160Sha[$p]??$b1158Sha[$p]??$b1157Sha[$p]??$b1156Sha[$p]??$b1155Sha[$p]??$b1154Sha[$p]??$b1153Sha[$p]??$b1152Sha[$p]??$b1151Sha[$p]??$b1150Sha[$p]??$b1149Sha[$p]??$b1148Sha[$p]??$b1147Sha[$p]??$b1146Sha[$p]??$byPath[$p]??null;
+    if($kind==='modified'&&$live!==$pre)throw new RuntimeException('PACKAGE_B1166_PRE_NOT_LIVE_'.$p);
+    if($kind==='new'&&$live!==null)throw new RuntimeException('PACKAGE_B1166_NEW_ALREADY_LIVE');
+    if(DR66::DIGESTS[$p]!==[$pre,$sha])throw new RuntimeException('PACKAGE_B1166_DIGEST_NOT_THE_PINNED_ONE_'.$p);
+    $b1166Sha[$p]=$sha;
+}
 
 // The B1168 file set: the CMS-scoped diff BASE..SOURCE minus the CMS tests and the CMS docs. The two deleted files are the retained orphans (owner rule: nothing is deleted on the host): their set, their B1155 digests and the fact that
 // nothing in the new tree includes them are asserted here. Everything else is exactly the coded STEPS: under database/ only the two migration files (additions), under routes/ only web.php and api.php, under bin/ only the three

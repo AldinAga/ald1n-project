@@ -68,7 +68,7 @@ B1162 je vraćen (izvještaji 1129 i 1130, stanje `ROLLED_BACK`). B1168 prihvata
 
 ## Trajanje i prozor
 
-Instalater računa najgori slučaj i upisuje ga u izvještaj kao `requiredWindowSeconds`. Paket nema migracija, pa nema ni rezervne kopije baze. Uz izmjereno zadržavanje od 600 s i posljednju rezervnu kopiju od 300 s to je 9396 s (2 h 36 min); uz zadržavanje od 2400 s je 18396 s (5 h 6 min) i tada preflight odbija start.
+Instalater računa najgori slučaj i upisuje ga u izvještaj kao `requiredWindowSeconds`. Paket nema migracija, pa nema ni rezervne kopije baze. Ako je prozor do zakazane rezervne kopije kraći od toga, preflight odbija start.
 
 - Provjera obuhvata {{VIEWS}} Blade prikaza (`VIEW_COMPILE_CHECK`). Trajanje zabilježeno u CI provjeri je {{VIEW_SECONDS}}.
 - Stvarno trajanje B1168 na produkciji nije izmjereno.
