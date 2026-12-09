@@ -181,3 +181,36 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1164/Payload\.php$''']
 regexes = ['''app/Models/IdempotencyKey\.php'\s*=>''']
+
+# Same integrity pins in the B1165 and B1166 packages: SHA-256 of the served ald1n-tokens.css (coordinators) and of app/Models/IdempotencyKey.php (payload manifests). File digests, not credentials; each entry is scoped to one file and one line shape.
+[[allowlists]]
+description = "CSS file digest constant in the B1165 install coordinator"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1165/B1165InstallCoordinator\.php$''']
+regexes = ['''TOKENS_CSS_SHA256\s*=''']
+
+[[allowlists]]
+description = "CSS file digest constant in the B1166 install coordinator"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1166/B1166InstallCoordinator\.php$''']
+regexes = ['''TOKENS_CSS_SHA256\s*=''']
+
+[[allowlists]]
+description = "File digest of IdempotencyKey.php in the B1165 payload manifest"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1165/Payload\.php$''']
+regexes = ['''app/Models/IdempotencyKey\.php'\s*=>''']
+
+[[allowlists]]
+description = "File digest of IdempotencyKey.php in the B1166 payload manifest"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1166/Payload\.php$''']
+regexes = ['''app/Models/IdempotencyKey\.php'\s*=>''']
