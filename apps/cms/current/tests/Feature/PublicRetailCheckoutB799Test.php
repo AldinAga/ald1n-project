@@ -209,7 +209,7 @@ final class PublicRetailCheckoutB799Test extends TestCase
         }
         $shipment->update(['courier_tracking_url_snapshot'=>'https://tracking.example.test/order']);
 
-        $deliveredAt=now()->subMinute()->toDateTimeString();
+        $deliveredAt=now()->toDateTimeString();
         $completed=$workflow->complete($order->fresh(),$admin,[
             'delivery_method'=>'courier','delivered_at'=>$deliveredAt,
             'recipient_name'=>'Sinteticki Kupac',
@@ -285,7 +285,7 @@ final class PublicRetailCheckoutB799Test extends TestCase
         $confirmed=$workflow->changeStatus($order,'confirmed',$admin,null,$versions->token($order));
 
         // Isporuka je odvojena od naplate: neplaćen prenos se isporučuje, dug ostaje otvoren, a garancija teče od isporuke.
-        $deliveredAt=now()->subMinute()->toDateTimeString();
+        $deliveredAt=now()->toDateTimeString();
         $delivered=$workflow->complete($confirmed,$admin,[
             'delivery_method'=>'own_transport','delivered_at'=>$deliveredAt,
         ]);
