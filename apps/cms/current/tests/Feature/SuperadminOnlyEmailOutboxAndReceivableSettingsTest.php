@@ -82,7 +82,7 @@ final class SuperadminOnlyEmailOutboxAndReceivableSettingsTest extends TestCase
     public function test_admin_is_forbidden_and_nothing_changes(string $verb, string $route, array $payload): void
     {
         OrderEmailOutbox::query()->create([
-            'recipient_email' => 'kupac@example.test', 'event_type' => 'order_created', 'subject' => 'Test', 'status' => 'failed',
+            'recipient_email' => 'kupac@example.test', 'dedupe_key' => hash('sha256', 'guard-test'), 'event_type' => 'order_created', 'subject' => 'Test', 'status' => 'failed',
             'message' => 'Test', 'scheduled_for' => now()->subHour(), 'attempt_count' => 1, 'last_error' => 'x',
         ]);
         $this->as($this->person('admin', 'adm-guard'), $verb);
