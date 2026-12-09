@@ -94,7 +94,7 @@
 .shop-slide-step:hover{background:var(--ghost-bg-hover);box-shadow:0 0 0 1px var(--accent) inset}
 .shop-slide-step.is-off{visibility:hidden}
 
-/* Thumbnail strip: one row that scrolls sideways on narrow screens. */
+/* Thumbnail strip: one scrolling row on wide screens; wraps into rows on phones. */
 .shop-thumbs{position:relative;display:flex;gap:10px;margin:12px 0 0;padding:4px 2px 6px;list-style:none;overflow-x:auto;scrollbar-width:thin;scroll-target-group:auto}
 .shop-thumbs li{flex:0 0 auto}
 .shop-thumb{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;width:76px;height:76px;padding:3px;border:2px solid var(--border);border-radius:12px;background:var(--photo-bed);text-decoration:none}
@@ -153,6 +153,7 @@
 }
 
 /* ---------- Layout ---------- */
+@media (max-width:767px){.shop-thumbs{flex-wrap:wrap;overflow:visible}}
 @media (max-width:720px){
   .shop-gallery{padding:8px;border-radius:var(--radius)}
   .shop-slide-stage{max-height:none}

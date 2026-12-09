@@ -1677,6 +1677,8 @@ body{overflow-wrap:break-word;word-break:normal}
   /* Size single-track grids from the available space, including when a child scrolls. */
   :where(.a1-stack,.a1-card,.a1-card__body,.a1-form,.a1-field,.a1-kpi,.a1-filters,.a1-filters__fields,.a1-od-main,.a1-od-side){grid-template-columns:minmax(0,1fr)}
   .a1-tablewrap,.a1-tabs{min-width:0;max-width:100%}
+  /* Tab links wrap into rows on a phone; a tab strip never shows a horizontal scrollbar. */
+  .a1-tabs{flex-wrap:wrap;overflow:visible;row-gap:var(--a1-space-8)}
   .a1-periodbar__custom,.a1-dash .a1-profile{min-width:0;max-width:100%}
   .a1-dash .a1-strip .a1-card__head{flex:0 1 auto;flex-wrap:wrap}
   .a1-dash,.a1-dash .a1-list:has(>li>.a1-item--order){grid-template-columns:minmax(0,1fr)}
