@@ -44,8 +44,8 @@ final class Customer360Service
                 'last_purchase_at' => $this->timestamp($lastPurchase),
                 'active_after_sales_count' => $this->activeAfterSalesCount($customer, $actor),
                 'active_warranties_count' => $this->activeWarrantiesCount($customer, $actor),
-                'open_conversations_count' => $this->openConversationsCount($customer),
-                'unread_staff_messages_count' => $this->unreadStaffMessagesCount($customer),
+                'open_conversations_count' => $this->openConversationsCount($customer, $actor),
+                'unread_staff_messages_count' => $this->unreadStaffMessagesCount($customer, $actor),
             ],
             'timeline' => $this->timeline($customer, $actor),
             'crm_notes' => $this->crmNotes($customer),
@@ -127,15 +127,21 @@ final class Customer360Service
             ->count());
     }
 
-    private function openConversationsCount(User $customer): int
+    /** Razgovori vezani za porudžbinu van opsega dobavljača se ne vide. */
+    private function conversations(User $actor): Builder
     {
-        return $this->safeCount('portal_conversations', static fn (): int => PortalConversation::query()
+        return app(OrderAccessService::class)->applyManagedConversationScope(PortalConversation::query(), $actor);
+    }
+
+    private function openConversationsCount(User $customer, User $actor): int
+    {
+        return $this->safeCount('portal_conversations', fn (): int => $this->conversations($actor)
             ->where('user_id', $customer->id)
             ->where('status', '!=', 'closed')
             ->count());
     }
 
-    private function unreadStaffMessagesCount(User $customer): int
+    private function unreadStaffMessagesCount(User $customer, User $actor): int
     {
         if (!Schema::hasTable('portal_conversations') || !Schema::hasTable('portal_messages')) {
             return 0;
@@ -143,7 +149,8 @@ final class Customer360Service
 
         try {
             return (int) PortalMessage::query()
-                ->whereHas('conversation', static fn (Builder $conversations): Builder => $conversations->where('user_id', $customer->id))
+                ->whereHas('conversation', fn (Builder $conversations): Builder => app(OrderAccessService::class)
+                    ->applyManagedConversationScope($conversations->where('user_id', $customer->id), $actor))
                 ->where('visibility', 'public')
                 ->where('sender_id', $customer->id)
                 ->whereNull('read_by_staff_at')
@@ -269,7 +276,7 @@ final class Customer360Service
 
         if (Schema::hasTable('portal_conversations')) {
             try {
-                PortalConversation::query()
+                $this->conversations($actor)
                     ->where('user_id', $customer->id)
                     ->latest('last_message_at')
                     ->latest('id')

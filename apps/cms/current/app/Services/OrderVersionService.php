@@ -14,7 +14,7 @@ final class OrderVersionService
     {
         if ((int) $order->user_id !== (int) $actor->id) return false;
         if ((string) $order->source_system !== 'laravel') return false;
-        if ((string) ($order->sales_channel ?? 'order') === 'direct_sale') return false;
+        if (in_array((string) ($order->sales_channel ?? 'order'), ['direct_sale', 'public_retail'], true)) return false;
         if ($order->completed_at !== null) return false;
         if (!in_array((string) $order->status, ['new', 'processing', 'confirmed'], true)) return false;
         if ($this->hasShipment($order)) return false;

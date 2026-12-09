@@ -31,7 +31,7 @@ use Throwable;
 
 final class CustomerPortalController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, OrderAccessService $access): View
     {
         $query = User::query()
             ->whereHas('role', static fn ($roles) => $roles->where('slug', 'user'))
@@ -54,7 +54,7 @@ final class CustomerPortalController extends Controller
 
         $conversationAvailable = Schema::hasTable('portal_conversations') && Schema::hasTable('portal_messages');
         $conversations = $conversationAvailable
-            ? PortalConversation::query()
+            ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())
                 ->with(['customer:id,first_name,last_name,username,email', 'order:id,order_number', 'assignee:id,first_name,last_name,username', 'latestPublicMessage.sender:id,first_name,last_name,username'])
                 ->withCount(['publicMessages as unread_staff_count' => static fn ($messages) => $messages->whereNull('read_by_staff_at')])
                 ->latest('last_message_at')
@@ -98,9 +98,10 @@ final class CustomerPortalController extends Controller
         return redirect()->route('admin.customer-portal.users.show', $user)
             ->with('status', 'Kupac je kreiran i aktivacioni poziv je poslat.');
     }
-    public function show(Request $request, User $user, PortalSessionService $sessions, OrderAccessService $access): View
+    public function show(Request $request, User $user, PortalSessionService $sessions, OrderAccessService $access, CustomerPortalAdminService $portal): View
     {
         abort_unless($user->hasRole('user'), 404);
+        $portal->assertWithinReach($user, $request->user());
         $user->load(['role', 'group', 'latestActivationToken']);
         $orders = $access->applyManagedScope(Order::query(), $request->user())->where('user_id', $user->id)->latest('id')->limit(50)->get();
         $orderSearch = collect();
@@ -123,7 +124,7 @@ final class CustomerPortalController extends Controller
             'orderSearch' => $orderSearch,
             'activeSessions' => $sessions->activeFor($user, $request),
             'conversations' => Schema::hasTable('portal_conversations')
-                ? PortalConversation::query()->where('user_id', $user->id)->latest('last_message_at')->limit(20)->get()
+                ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())->where('user_id', $user->id)->latest('last_message_at')->limit(20)->get()
                 : collect(),
             'statusLabels' => PortalConversation::statusLabels(),
         ]);

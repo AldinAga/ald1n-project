@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
 
 final class CustomerPortalController extends Controller
 {
-    public function index(Request $request, ModuleVisibilityService $modules): JsonResponse
+    public function index(Request $request, ModuleVisibilityService $modules, OrderAccessService $access): JsonResponse
     {
         $this->ensureEnabled($modules);
         $query = User::query()
@@ -49,7 +49,7 @@ final class CustomerPortalController extends Controller
         $users = $query->limit(100)->get()->map(fn (User $user): array => $this->userSummary($user));
         $conversationAvailable = Schema::hasTable('portal_conversations') && Schema::hasTable('portal_messages');
         $conversations = $conversationAvailable
-            ? PortalConversation::query()
+            ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())
                 ->with([
                     'customer:id,first_name,last_name,username,email',
                     'order:id,order_number',
@@ -114,9 +114,11 @@ final class CustomerPortalController extends Controller
         Customer360Service $customer360,
         ModuleVisibilityService $modules,
         OrderAccessService $access,
+        CustomerPortalAdminService $portal,
     ): JsonResponse {
         $this->ensureEnabled($modules);
         abort_unless($user->hasRole('user'), 404);
+        $portal->assertWithinReach($user, $request->user());
         $user->load(['role', 'group', 'latestActivationToken']);
 
         $orders = $access->applyManagedScope(Order::query(), $request->user())
@@ -152,7 +154,7 @@ final class CustomerPortalController extends Controller
         ]);
 
         $conversations = Schema::hasTable('portal_conversations')
-            ? PortalConversation::query()
+            ? $access->applyManagedConversationScope(PortalConversation::query(), $request->user())
                 ->where('user_id', $user->id)
                 ->with(['order:id,order_number', 'latestPublicMessage.sender:id,first_name,last_name,username'])
                 ->latest('last_message_at')
