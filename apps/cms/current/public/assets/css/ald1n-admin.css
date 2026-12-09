@@ -1617,9 +1617,9 @@ button.a1-drawer-rate{cursor:pointer}
   .a1-dash [data-dashboard-earnings] .a1-kpi__unit{font-size:var(--a1-typography-font-size-xs-plus)}
   .a1-kpi__spark{display:none}
   .a1-dash [data-dashboard-earnings] .a1-kpi__note{display:none}
-  /* Quick actions: one horizontally scrollable row instead of three wrapped rows. */
-  .a1-dash .a1-hero .a1-hero__actions{flex-wrap:nowrap;width:100%;padding:var(--a1-space-4);margin:calc(-1 * var(--a1-space-4));overflow-x:auto;scrollbar-width:thin}
-  .a1-dash .a1-hero__actions>*{flex:0 0 auto}
+  /* Quick actions wrap into rows: a phone never gets a horizontal scrollbar inside the greeting card. */
+  .a1-dash .a1-hero .a1-hero__actions{flex-wrap:wrap;width:100%;overflow:visible}
+  .a1-dash .a1-hero__actions>*{flex:1 1 auto;min-width:0;justify-content:center}
 }
 /* Round 2b: phone greeting stays on two lines at most; the orders list keeps a tidy width inside the wide card. */
 .a1-card .a1-list--recent{max-width:62rem}
