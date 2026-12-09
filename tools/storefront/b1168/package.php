@@ -335,14 +335,14 @@ $whole=$diff($b1166Base,$base);$del=[];foreach(array_keys($whole) as $p){$r=subs
 sort($del,SORT_STRING);$op=array_keys(DR66::ORPHANS);sort($op,SORT_STRING);if($del!==$op)throw new RuntimeException('PACKAGE_B1166_DELETED_FILES_ARE_NOT_THE_PINNED_ORPHANS');
 $d1166=$cms($whole);$e=[];foreach(DR66::STEPS as [$p,$kind,,$sk])if($sk!=='V')$e[$p]=$kind==='new'?'A':'M';ksort($e,SORT_STRING);
 if($d1166!==$e)throw new RuntimeException('PACKAGE_B1166_FILE_SET');
-$b1166Sha=[];
+$b1166Sha=[];$b1166Overlay=[];
 foreach(DR66::STEPS as [$p,$kind,,$sk]){
-    if($sk==='V'){$b1166Sha[$p]=DR66::DIGESTS[$p][1];continue;}
+    if($sk==='V'){$b1166Sha[$p]=DR66::DIGESTS[$p][1];$b1166Overlay[]=['path'=>$p,'kind'=>$kind,'sha256'=>DR66::DIGESTS[$p][1],'preSHA256'=>DR66::DIGESTS[$p][0]];continue;}
     $sha=hash('sha256',$blob($base,$p));$pre=$kind==='modified'?hash('sha256',$blob($b1166Base,$p)):null;$live=$b1165Sha[$p]??$b1164Sha[$p]??$b1163Sha[$p]??$b1161Sha[$p]??$b1160Sha[$p]??$b1158Sha[$p]??$b1157Sha[$p]??$b1156Sha[$p]??$b1155Sha[$p]??$b1154Sha[$p]??$b1153Sha[$p]??$b1152Sha[$p]??$b1151Sha[$p]??$b1150Sha[$p]??$b1149Sha[$p]??$b1148Sha[$p]??$b1147Sha[$p]??$b1146Sha[$p]??$byPath[$p]??null;
     if($kind==='modified'&&$live!==$pre)throw new RuntimeException('PACKAGE_B1166_PRE_NOT_LIVE_'.$p);
     if($kind==='new'&&$live!==null)throw new RuntimeException('PACKAGE_B1166_NEW_ALREADY_LIVE');
     if(DR66::DIGESTS[$p]!==[$pre,$sha])throw new RuntimeException('PACKAGE_B1166_DIGEST_NOT_THE_PINNED_ONE_'.$p);
-    $b1166Sha[$p]=$sha;
+    $b1166Sha[$p]=$sha;$b1166Overlay[]=['path'=>$p,'kind'=>$kind,'sha256'=>$sha,'preSHA256'=>$pre];
 }
 
 // The B1168 file set: the CMS-scoped diff BASE..SOURCE minus the CMS tests and the CMS docs. The two deleted files are the retained orphans (owner rule: nothing is deleted on the host): their set, their B1155 digests and the fact that
