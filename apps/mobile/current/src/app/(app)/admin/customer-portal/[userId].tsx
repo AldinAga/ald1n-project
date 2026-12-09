@@ -111,7 +111,7 @@ export default function AdminCustomerPortalUserScreen() {
   ) ?? null;
   return (
     <Screen>
-      <Pressable onPress={() => router.back()}><Text style={styles.back}>‹ Customer Portal</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.back}>‹ Customer Portal</Text></Pressable>
       <Text style={styles.title}>{customer.name}</Text>
       <Text style={styles.meta}>{customer.email ?? customer.username} · {customer.status}</Text>
 
@@ -272,6 +272,8 @@ export default function AdminCustomerPortalUserScreen() {
       {query.data.conversations.map((conversation) => (
         <Pressable
           key={conversation.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Razgovor ${conversation.subject}`}
           onPress={() => router.push(`/admin/customer-portal/conversations/${conversation.id}` as Href)}
         >
           <Card style={styles.row}>

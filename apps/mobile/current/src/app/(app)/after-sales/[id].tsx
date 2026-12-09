@@ -165,7 +165,7 @@ export default function AfterSalesDetailScreen() {
 
   return (
     <Screen keyboardShouldPersistTaps="handled">
-      <Pressable onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}>
         <Text style={styles.back}>‹ Nazad na reklamacije i servis</Text>
       </Pressable>
 

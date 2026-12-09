@@ -265,7 +265,7 @@ export default function AfterSalesCreateScreen() {
 
   return (
     <Screen keyboardShouldPersistTaps="handled">
-      <Pressable onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}>
         <Text style={styles.back}>‹ Nazad na porudžbinu</Text>
       </Pressable>
 

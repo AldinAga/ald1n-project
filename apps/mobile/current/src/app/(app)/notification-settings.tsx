@@ -161,7 +161,7 @@ export default function NotificationSettingsScreen() {
 
   return (
     <Screen>
-      <Pressable onPress={() => router.back()}><Text style={styles.back}>‹ Nazad na nalog</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.back}>‹ Nazad na nalog</Text></Pressable>
       <Text style={styles.title}>Obaveštenja i push</Text>
       <Text style={styles.copy}>Upravljaj push registracijom ovog uređaja i kategorijama poslovnih obaveštenja.</Text>
 
