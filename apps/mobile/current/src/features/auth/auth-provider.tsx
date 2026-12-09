@@ -18,7 +18,7 @@ type AuthContextValue = {
   bootstrap: BootstrapData | null;
   signIn: (login: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<GoogleSignInOutcome>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<boolean>;
   refreshBootstrap: () => Promise<void>;
   replaceBootstrapUser: (user: User) => void;
   requireReauthentication: () => Promise<void>;
@@ -145,6 +145,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Mrežna greška ne briše validnu lokalnu sesiju; 401 handler je briše.
         }
+      } catch {
+        if (active) setStatus('anonymous');
       } finally {
         if (active) setSessionRestoreReady(true);
       }
@@ -171,12 +173,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { status: 'authenticated' };
   }, [finishTokenLogin]);
 
-  const signOut = useCallback(async () => {
+  // Vraća false kad server nije potvrdio opoziv sesije; lokalna odjava se svejedno izvrši.
+  const signOut = useCallback(async (): Promise<boolean> => {
+    let revoked = true;
     try {
       await api.auth.logout();
-    } finally {
-      await Promise.all([clearSession(), clearGoogleCredentialState(), clearRestoreCredential()]);
+    } catch {
+      revoked = false;
     }
+    await Promise.all([clearSession(), clearGoogleCredentialState(), clearRestoreCredential()]);
+    return revoked;
   }, [clearSession]);
 
   const permissions = bootstrap?.permissions;

@@ -29,7 +29,13 @@ export default function AccountScreen() {
         cancelLabel: 'Ostani prijavljen',
       });
 
-      if (confirmed) await signOut();
+      if (confirmed && !(await signOut())) {
+        feedback.notify({
+          tone: 'warning',
+          title: 'Odjavljen si na ovom uređaju',
+          message: 'Server nije potvrdio opoziv sesije. Sesija na serveru možda je još aktivna.',
+        });
+      }
     })();
   };
 
