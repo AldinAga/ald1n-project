@@ -13,7 +13,9 @@ import { TextField } from '@/components/ui/text-field';
 import { spacing, typography, type AppColors } from '@/constants/theme';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { apiAdminSystemSettings } from '@/features/admin/system-settings-admin-api';
+import { SUPERADMIN_ONLY_MESSAGE, superAdminAwareMessage } from '@/features/admin/superadmin-only';
 import { useAuth } from '@/features/auth/auth-provider';
+import { ApiError } from '@/lib/api/client';
 import { useAppTheme } from '@/theme/app-theme';
 
 const FLAGS = [
@@ -23,12 +25,12 @@ const INTERVAL_KEYS = [['order_email_creation_interval_minutes','Kreiranje · in
 
 // MOBILE_V1_0_SYSTEM_SETTINGS_PARITY_BATCH37_SET08
 export default function AdminOrderEmailSettingsScreen() {
-  const { can, bootstrap } = useAuth(); const { colors: theme } = useAppTheme(); const styles = useMemo(() => createStyles(theme), [theme]); const feedback = useAppFeedback(); const client = useQueryClient(); const allowed = can('system.manage_settings');
+  const { can, bootstrap } = useAuth(); const { colors: theme } = useAppTheme(); const styles = useMemo(() => createStyles(theme), [theme]); const feedback = useAppFeedback(); const client = useQueryClient(); const allowed = can('system.manage_settings') && bootstrap?.user.role?.slug === 'superadmin';
   const query = useQuery({ queryKey: adminQueryKeys.systemSettingsOrderEmails(), queryFn: apiAdminSystemSettings.orderEmails.state, enabled: allowed });
   const [values, setValues] = useState<Record<string,string>>({}); useEffect(() => { if (query.data) setValues(query.data.data.settings); }, [query.data]);
-  const save = useMutation({ mutationFn: () => apiAdminSystemSettings.orderEmails.update({ ...values, ...Object.fromEntries(FLAGS.map(([key]) => [key, values[key] === '1'])) }), onSuccess: (response) => { client.setQueryData(adminQueryKeys.systemSettingsOrderEmails(), response); feedback.notify({ tone: 'success', title: 'E-mail podešavanja su sačuvana' }); }, onError: (error) => feedback.notify({ tone: 'danger', title: 'Podešavanja nisu sačuvana', message: error instanceof Error ? error.message : 'Greška.' }) });
-  const action = useMutation({ mutationFn: (kind: 'dispatch'|'retry') => kind === 'dispatch' ? apiAdminSystemSettings.orderEmails.dispatch() : apiAdminSystemSettings.orderEmails.retry(), onSuccess: (response) => { client.setQueryData(adminQueryKeys.systemSettingsOrderEmails(), response); feedback.notify({ tone: 'success', title: response.message ?? 'Outbox je ažuriran' }); }, onError: (error) => feedback.notify({ tone: 'danger', title: 'Outbox akcija nije uspela', message: error instanceof Error ? error.message : 'Greška.' }) });
-  if (!allowed) return <UnavailableState title="E-mail podešavanja nisu dostupna" />; if (query.isLoading) return <LoadingState label="Učitavanje e-mail podešavanja…" />; if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  const save = useMutation({ mutationFn: () => apiAdminSystemSettings.orderEmails.update({ ...values, ...Object.fromEntries(FLAGS.map(([key]) => [key, values[key] === '1'])) }), onSuccess: (response) => { client.setQueryData(adminQueryKeys.systemSettingsOrderEmails(), response); feedback.notify({ tone: 'success', title: 'E-mail podešavanja su sačuvana' }); }, onError: (error) => feedback.notify({ tone: 'danger', title: 'Podešavanja nisu sačuvana', message: superAdminAwareMessage(error) }) });
+  const action = useMutation({ mutationFn: (kind: 'dispatch'|'retry') => kind === 'dispatch' ? apiAdminSystemSettings.orderEmails.dispatch() : apiAdminSystemSettings.orderEmails.retry(), onSuccess: (response) => { client.setQueryData(adminQueryKeys.systemSettingsOrderEmails(), response); feedback.notify({ tone: 'success', title: response.message ?? 'Outbox je ažuriran' }); }, onError: (error) => feedback.notify({ tone: 'danger', title: 'Outbox akcija nije uspela', message: superAdminAwareMessage(error) }) });
+  if (!allowed) return <UnavailableState title="E-mail podešavanja nisu dostupna" message={SUPERADMIN_ONLY_MESSAGE} />; if (query.isLoading) return <LoadingState label="Učitavanje e-mail podešavanja…" />; if (query.error instanceof ApiError && query.error.status === 403) return <UnavailableState title="E-mail podešavanja nisu dostupna" message={SUPERADMIN_ONLY_MESSAGE} />; if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   // Podešavanja čuva samo SuperAdministrator; slanje i ponavljanje outbox poruka ostaje dostupno.
   const canManage = query.data.data.can_manage === true;
   const data = query.data.data; const set = (key:string,value:string) => setValues((current) => ({ ...current, [key]: value })); const intervalOptions = data.intervals.map((value) => ({ value: String(value), label: value === 0 ? 'Odmah' : `${value} min` }));
