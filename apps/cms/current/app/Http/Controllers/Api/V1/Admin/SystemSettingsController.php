@@ -233,6 +233,7 @@ final class SystemSettingsController extends Controller
 
     public function orderEmails(SettingsService $settings): JsonResponse
     {
+        abort_unless($this->canManage(), 403);
         $ready = Schema::hasTable('order_email_outbox');
         $stats = ['pending' => 0, 'failed' => 0, 'sent_today' => 0];
         $recent = [];
@@ -281,6 +282,7 @@ final class SystemSettingsController extends Controller
 
     public function dispatchOrderEmails(Request $request, OrderEmailDispatcher $dispatcher, AuditLogger $audit): JsonResponse
     {
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
         $result = $dispatcher->dispatch(500);
         $audit->log('order_emails.manual_dispatch', 'Ručno pokrenuto slanje e-mail outbox reda.', null, metadata: $result, user: $request->user());
         return $this->jsonNoStore(['message' => sprintf('Slanje završeno: %d poslato, %d neuspešno.', $result['sent'], $result['failed']), 'result' => $result, 'data' => $this->orderEmails(app(SettingsService::class))->getData(true)['data']]);
@@ -288,6 +290,7 @@ final class SystemSettingsController extends Controller
 
     public function retryOrderEmails(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->hasRole('superadmin') === true, 403);
         $this->delegate(WebOrderEmailSettingsController::class, 'retry', ['request' => $request]);
         return $this->orderEmails(app(SettingsService::class));
     }

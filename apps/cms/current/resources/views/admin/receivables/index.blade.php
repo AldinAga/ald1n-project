@@ -16,7 +16,7 @@
         @if($schemaReady)
         <div class="a1-pagehead__actions">
             <a class="a1-btn" href="{{ route('admin.receivables.csv', request()->query()) }}"><x-icon name="download" :size="18" :shell="true" /> Izvezi CSV</a>
-            <form method="post" action="{{ route('admin.receivables.scan') }}">@csrf<button class="a1-btn a1-btn--primary" type="submit">Pokreni proveru naplate</button></form>
+            @if(auth()->user()->hasRole('superadmin'))<form method="post" action="{{ route('admin.receivables.scan') }}">@csrf<button class="a1-btn a1-btn--primary" type="submit">Pokreni proveru naplate</button></form>@endif
         </div>
         @endif
     </header>
@@ -129,7 +129,7 @@
                         <label class="a1-check"><input class="a1-check__input" type="checkbox" name="receivables_send_supplier" value="1" @checked($settings['receivables_send_supplier']==='1')><span class="a1-check__box" aria-hidden="true"></span><span>Pošalji odgovornom administratoru</span></label>
                     </div>
                     <div class="a1-field"><label class="a1-label" for="rc-recipients">Dodatne adrese</label><textarea class="a1-textarea" id="rc-recipients" name="receivables_custom_recipients" placeholder="naplata@firma.rs; direktor@firma.rs">{{ $settings['receivables_custom_recipients'] }}</textarea></div>
-                    <button class="a1-btn a1-btn--primary" type="submit">Sačuvaj podešavanja</button>
+                    @if(auth()->user()->hasRole('superadmin'))<button class="a1-btn a1-btn--primary" type="submit">Sačuvaj podešavanja</button>@else<p class="a1-help">Podešavanja menja samo SuperAdministrator.</p>@endif
                 </form>
             </section>
         </aside>

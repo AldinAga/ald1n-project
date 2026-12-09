@@ -253,7 +253,7 @@ final class ReceivablesController extends Controller
 
     public function scan(Request $request, ReceivablesService $service): JsonResponse
     {
-        $this->actor($request);
+        abort_unless($this->actor($request)->hasRole('superadmin'), 403);
         $result = $service->runAutomation(true);
 
         return response()->json([
