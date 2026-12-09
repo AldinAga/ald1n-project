@@ -76,7 +76,7 @@ export default function AdminPortalConversationScreen() {
 
   return (
     <Screen>
-      <Pressable onPress={() => router.back()}><Text style={styles.back}>‹ Nazad</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.back}>‹ Nazad</Text></Pressable>
       <Text style={styles.title}>{query.data.subject}</Text>
       <Text style={styles.meta}>{query.data.customer?.name ?? 'Kupac'} · {query.data.status_label}</Text>
 

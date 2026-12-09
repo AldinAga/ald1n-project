@@ -50,7 +50,7 @@ export default function DevicesScreen() {
   };
   return (
     <Screen>
-      <Pressable onPress={() => router.back()}><Text style={styles.back}>‹ Nazad na nalog</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.back}>‹ Nazad na nalog</Text></Pressable>
       <Text style={styles.title}>Prijavljeni uređaji</Text>
       <Text style={styles.copy}>Svaki uređaj ima zasebnu bezbednu sesiju. Opoziv prekida samo izabranu mobilnu prijavu.</Text>
       {query.data?.length ? query.data.map((device) => <Card key={device.id} style={styles.card}><View style={styles.icon}><Glyph name="device" size={26} color={themeColors.primary} /></View><View style={styles.deviceCopy}><View style={styles.deviceHead}><Text style={styles.deviceName}>{device.device_name ?? humanPlatform(device.platform)}</Text>{device.is_current ? <Pill tone="success">Ovaj uređaj</Pill> : <Pill>{humanPlatform(device.platform)}</Pill>}</View><Text style={styles.meta}>Verzija {device.app_version ?? '—'} · build {device.build_number ?? '—'}</Text><Text style={styles.meta}>Push: {device.push_registered && device.notifications_enabled ? 'registrovan' : 'nije aktivan'}</Text><Text style={styles.meta}>Poslednja aktivnost: {formatDate(device.last_seen_at, true)}</Text><Button variant="danger" onPress={() => confirm(device)} loading={revoke.isPending}>Opozovi sesiju</Button></View></Card>) : <EmptyState title="Nema uređaja" message="Ponovo pokreni aplikaciju kako bi registracija pokušala ponovo." />}

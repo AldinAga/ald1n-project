@@ -159,7 +159,7 @@ export default function AdminCustomerPortalScreen() {
 
       <Text style={styles.section}>Kupci</Text>
       {query.data.users.length ? query.data.users.map((user) => (
-        <Pressable key={user.id} onPress={() => router.push(`/admin/customer-portal/${user.id}` as Href)}>
+        <Pressable key={user.id} accessibilityRole="button" accessibilityLabel={`Kupac ${user.name}`} onPress={() => router.push(`/admin/customer-portal/${user.id}` as Href)}>
           <Card style={styles.row}>
             <View style={styles.rowCopy}>
               <Text style={styles.rowTitle}>{user.name}</Text>
@@ -175,6 +175,8 @@ export default function AdminCustomerPortalScreen() {
       {query.data.conversations.length ? query.data.conversations.map((conversation) => (
         <Pressable
           key={conversation.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Razgovor ${conversation.subject}`}
           onPress={() => router.push(`/admin/customer-portal/conversations/${conversation.id}` as Href)}
         >
           <Card style={styles.row}>

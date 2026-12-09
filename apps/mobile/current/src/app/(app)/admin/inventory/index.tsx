@@ -105,7 +105,7 @@ function numberLabel(value: number): string {
 function ProductChoice({ product, onPress, label }: { product: AdminInventoryProduct; onPress: () => void; label: string }) {
   const { colors: theme } = useAppTheme();
   return (
-    <Pressable onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${product.sku} ${product.name}, ${label}`} onPress={onPress}>
       <Card style={{ gap: spacing.xs }}>
         <Text style={{ ...typography.body, color: theme.ink, fontWeight: '700' }}>{product.sku} · {product.name}</Text>
         <Text style={{ ...typography.small, color: theme.muted }}>Stanje {numberLabel(product.stock_quantity)} · Prag {numberLabel(product.low_stock_threshold)}</Text>

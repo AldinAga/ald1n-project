@@ -40,7 +40,7 @@ export default function PortalMessageDetailScreen() {
 
   return (
     <Screen>
-      <Pressable onPress={() => router.back()}><Text style={styles.back}>‹ Nazad na poruke</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.back}>‹ Nazad na poruke</Text></Pressable>
       <Text style={styles.title}>{query.data.subject}</Text>
       <Text style={styles.meta}>
         {query.data.status_label}
