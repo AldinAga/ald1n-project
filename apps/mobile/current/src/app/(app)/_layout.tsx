@@ -4,6 +4,7 @@ import { Redirect, Stack } from 'expo-router';
 import { Linking, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { AppBottomNav } from '@/components/layout/app-bottom-nav';
+import { useAppFeedback } from '@/components/ui/app-feedback';
 import { Button } from '@/components/ui/button';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { LoadingState } from '@/components/ui/states';
@@ -16,14 +17,16 @@ function isAllowedStoreUrl(url: string | null | undefined): url is string {
   return typeof url === 'string' && (url.startsWith('https://play.google.com/') || url.startsWith('market://'));
 }
 
-function openStoreUrl(url: string | null | undefined): void {
-  if (isAllowedStoreUrl(url)) void Linking.openURL(url);
+async function openStoreUrl(url: string | null | undefined, onError: () => void): Promise<void> {
+  if (!isAllowedStoreUrl(url)) return;
+  try { await Linking.openURL(url); } catch { onError(); }
 }
 
 export default function AppLayout() {
   const { colors: themeColors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const { status, bootstrap } = useAuth();
+  const feedback = useAppFeedback();
   const { width: viewportWidth } = useWindowDimensions();
   const useNavigationRail = viewportWidth >= 600;
 
@@ -48,7 +51,7 @@ export default function AppLayout() {
           {platformConfig?.minimum_supported_version}.
         </Text>
         {platformConfig?.store_url ? (
-          <Button onPress={() => openStoreUrl(platformConfig.store_url)}>
+          <Button onPress={() => void openStoreUrl(platformConfig.store_url, () => feedback.notify({ tone: 'danger', title: 'Prodavnica nije otvorena', message: 'Otvori prodavnicu ručno i ažuriraj aplikaciju.' }))}>
             Otvori prodavnicu
           </Button>
         ) : null}

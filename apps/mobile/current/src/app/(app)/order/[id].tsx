@@ -154,7 +154,7 @@ export default function OrderDetailScreen() {
 
   const openTracking = async () => {
     if (!shipment?.tracking_url || !shipment.tracking_url.startsWith('https://')) return;
-    await Linking.openURL(shipment.tracking_url);
+    try { await Linking.openURL(shipment.tracking_url); } catch { feedback.notify({ tone: 'danger', title: 'Tracking stranica nije otvorena', message: 'Proveri URL kurirske službe.' }); }
   };
 
   const confirmCancel = () => {

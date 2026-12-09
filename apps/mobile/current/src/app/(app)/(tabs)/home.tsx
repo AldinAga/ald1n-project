@@ -87,7 +87,7 @@ export default function HomeScreen() {
   ].filter(Boolean) as HomeAction[];
 
   const refreshHome = () => {
-    void refreshBootstrap();
+    void refreshBootstrap().catch(() => undefined);
     if (reportsAllowed) void reportQuery.refetch();
     if (isSuperAdmin) void foundationQuery.refetch();
   };

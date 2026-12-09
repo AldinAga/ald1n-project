@@ -73,7 +73,7 @@ export function PushNotificationBridge() {
 
     const received = Notifications.addNotificationReceivedListener(() => {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      void refreshBootstrap();
+      void refreshBootstrap().catch(() => undefined);
     });
     const responded = Notifications.addNotificationResponseReceivedListener(openNotificationResponse);
 

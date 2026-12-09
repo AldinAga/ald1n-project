@@ -6,6 +6,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PageHeader } from '@/components/layout/page-header';
 import { Screen } from '@/components/layout/screen';
+import { useAppFeedback } from '@/components/ui/app-feedback';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { WorkspaceGrid } from '@/components/workspaces/workspace-grid';
@@ -101,6 +102,7 @@ export default function AdminOrdersDetailScreen() {
   const { colors: theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { can, bootstrap } = useAuth();
+  const feedback = useAppFeedback();
   const params = useLocalSearchParams<{ id?: string | string[] }> ();
   const rawId = Array.isArray(params.id) ? params.id[0] : params.id;
   const orderId = Number(rawId);
@@ -314,7 +316,9 @@ export default function AdminOrdersDetailScreen() {
           {trackingNumber ? (
             <View style={styles.trackingActions}>
               <Button variant="secondary" onPress={() => void Clipboard.setStringAsync(trackingNumber)}>Kopiraj broj</Button>
-              {canOpenTracking ? <Button variant="secondary" onPress={() => void Linking.openURL(trackingUrl)}>Otvori praćenje</Button> : null}
+              {canOpenTracking ? <Button variant="secondary" onPress={async () => {
+                try { await Linking.openURL(trackingUrl); } catch { feedback.notify({ tone: 'danger', title: 'Tracking stranica nije otvorena', message: 'Proveri URL kurirske službe.' }); }
+              }}>Otvori praćenje</Button> : null}
             </View>
           ) : null}
           <DetailRow label="Poslato" value={formatDateTime(text(shipment, 'shipped_at'), '-')} styles={styles} />
