@@ -90,6 +90,29 @@ final class ReceivablesCollectionTest extends TestCase
         self::assertSame(['paid', 'paid'], ReceivableInstallment::query()->orderBy('sequence_no')->pluck('status')->all());
     }
 
+    public function test_plan_whose_sum_differs_by_one_para_is_rejected(): void
+    {
+        $customer = $this->user('cent-customer', 'user');
+        $admin = $this->user('cent-admin', 'admin');
+        $order = $this->order($customer, $admin, 1000, 0, now()->subDay());
+        $service = app(ReceivablesService::class);
+        $case = $service->ensureForOrder($order, $admin);
+        self::assertInstanceOf(ReceivableCase::class, $case);
+
+        foreach ([499.99, 500.01] as $second) {
+            try {
+                $service->replacePlan($case, $admin, [
+                    ['due_at' => now()->addDay()->toDateString(), 'amount_rsd' => 500],
+                    ['due_at' => now()->addDays(30)->toDateString(), 'amount_rsd' => $second],
+                ]);
+                self::fail('Plan sa zbirom pogrešnim za 0,01 RSD mora biti odbijen: '.$second);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                self::assertArrayHasKey('installments', $e->errors());
+            }
+        }
+        self::assertSame(0, ReceivableInstallment::query()->where('receivable_case_id', $case->id)->count());
+    }
+
     public function test_random_dated_payments_split_across_installments_with_exact_completion_date(): void
     {
         $customer = $this->user('random-date-customer', 'user');

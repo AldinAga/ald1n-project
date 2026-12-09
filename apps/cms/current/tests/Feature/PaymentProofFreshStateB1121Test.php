@@ -163,6 +163,48 @@ final class PaymentProofFreshStateB1121Test extends TestCase
         self::assertDatabaseCount('warranty_issuances', 0);
     }
 
+    public function test_repeated_submit_with_same_amount_and_reference_creates_no_second_submitted_payment(): void
+    {
+        $service = app(OrderPaymentService::class);
+        $service->submitProof($this->order, $this->watchedUpload(static function (): void {}), $this->data(), $this->buyer);
+
+        try {
+            $service->submitProof($this->order->fresh(), $this->watchedUpload(static function (): void {}), $this->data(), $this->buyer);
+            self::fail('Ponovljena potvrda mora biti odbijena.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('proof', $e->errors());
+        }
+        self::assertSame(1, OrderPayment::query()->where('order_id', $this->order->id)->count());
+        self::assertCount(1, Storage::disk('local')->allFiles());
+
+        // Druga uplata sa drugom referencom ostaje dozvoljena.
+        $service->submitProof($this->order->fresh(), $this->watchedUpload(static function (): void {}), ['reference' => 'B1121 druga uplata'] + $this->data(), $this->buyer);
+        self::assertSame(2, OrderPayment::query()->where('order_id', $this->order->id)->count());
+    }
+
+    public function test_verify_refuses_a_payment_that_would_overpay_the_order(): void
+    {
+        $make = fn (string $number): OrderPayment => OrderPayment::query()->create([
+            'order_id' => $this->order->id, 'payment_number' => $number,
+            'entry_type' => 'payment', 'status' => 'submitted', 'amount_rsd' => 12000,
+            'payment_method' => 'bank_transfer', 'paid_at' => now(), 'submitted_by' => $this->buyer->id,
+        ]);
+        $first = $make('B1121-OVER-1');
+        $second = $make('B1121-OVER-2');
+        $service = app(OrderPaymentService::class);
+
+        self::assertSame('verified', $service->verify($first, $this->operator)->status);
+        try {
+            $service->verify($second, $this->operator);
+            self::fail('Verifikacija koja prebacuje ukupan iznos porudžbine mora biti odbijena.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('payment', $e->errors());
+        }
+        self::assertSame('submitted', $second->fresh()->status);
+        self::assertSame(12000.0, (float) $this->order->fresh()->paid_total_rsd);
+        self::assertSame('paid', $this->order->fresh()->payment_state);
+    }
+
     public function test_preexisting_real_payment_proof_can_still_be_verified_after_cancellation_once(): void
     {
         $payment = OrderPayment::query()->create([
