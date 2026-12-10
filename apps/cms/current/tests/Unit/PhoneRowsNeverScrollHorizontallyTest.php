@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,9 +23,7 @@ final class PhoneRowsNeverScrollHorizontallyTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider rows
-     */
+    #[DataProvider('rows')]
     public function test_row_wraps_on_phone(string $file, string $selector): void
     {
         $css = (string) file_get_contents(dirname(__DIR__, 2).'/public/assets/css/'.$file);
