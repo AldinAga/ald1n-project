@@ -12,6 +12,7 @@ import { TextField } from '@/components/ui/text-field';
 import { useAppFeedback } from '@/components/ui/app-feedback';
 import { QuickActionHub, type QuickAction } from '@/components/workspaces/quick-action-hub';
 import { spacing, typography, type AppColors } from '@/constants/theme';
+import { friendlyApiErrorMessage } from '@/lib/api/error-message';
 import {
   apiAdminOrders,
   type AdminOrderCompletionInput,
@@ -263,7 +264,7 @@ export function AdminOrderActions({ orderId, data, capabilities, onShipmentSucce
       feedback.notify({
         tone: 'danger',
         title: 'Akcija nije uspela',
-        message: error instanceof Error ? error.message : 'Server je odbio izmenu. Proveri trenutno stanje porudžbine.',
+        message: friendlyApiErrorMessage(error, 'Server je odbio izmenu. Proveri trenutno stanje porudžbine.'),
       });
     },
   });

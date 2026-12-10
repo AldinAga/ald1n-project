@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Glyph } from '@/components/ui/glyph';
 import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import { ApiError } from '@/lib/api/client';
+import { friendlyApiErrorMessage } from '@/lib/api/error-message';
 import { useAppTheme } from '@/theme/app-theme';
 
 function useStateTheme() {
@@ -104,8 +105,7 @@ export function UnavailableState({
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { themeColors, styles } = useStateTheme();
   const apiError = error instanceof ApiError ? error : null;
-  const message = apiError?.firstFieldError()
-    ?? (error instanceof Error ? error.message : 'Došlo je do neočekivane greške.');
+  const message = friendlyApiErrorMessage(error, 'Došlo je do neočekivane greške.');
 
   return (
     <View style={styles.center}>
