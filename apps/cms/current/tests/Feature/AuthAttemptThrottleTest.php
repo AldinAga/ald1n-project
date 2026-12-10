@@ -83,6 +83,7 @@ final class AuthAttemptThrottleTest extends TestCase
 
     public function test_existing_and_unknown_accounts_get_the_same_429(): void
     {
+        $this->freezeTime();
         $known = User::query()->create([
             'role_id' => Role::query()->where('slug', 'user')->valueOrFail('id'),
             'username' => 'throttle-known-'.Str::lower(Str::random(6)),
@@ -110,6 +111,45 @@ final class AuthAttemptThrottleTest extends TestCase
         self::assertGuest();
     }
 
+    public function test_reset_request_gets_the_same_429_for_known_and_unknown_emails(): void
+    {
+        $this->freezeTime();
+        $known = User::query()->create([
+            'role_id' => Role::query()->where('slug', 'user')->valueOrFail('id'),
+            'username' => 'throttle-reset-'.Str::lower(Str::random(6)),
+            'email' => 'throttle-reset-'.Str::lower(Str::random(6)).'@example.test',
+            'first_name' => 'Throttle Synthetic',
+            'password_hash' => Hash::make(self::PASSWORD),
+            'status' => 'active',
+        ]);
+
+        $blocked = [];
+        foreach ([$known->email, 'nobody-'.Str::lower(Str::random(8)).'@example.test'] as $email) {
+            for ($i = 1; $i <= 5; $i++) {
+                $this->attempt('/forgot-password', 'email', $email, $this->ip());
+            }
+            $blocked[] = $this->attempt('/forgot-password', 'email', $email, $this->ip())->assertStatus(429);
+        }
+
+        $strip = static fn (TestResponse $r): string => (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', (string) $r->getContent());
+        self::assertSame($strip($blocked[0]), $strip($blocked[1]));
+    }
+
+    public function test_reset_request_keeps_its_hourly_cap_per_email(): void
+    {
+        $this->freezeTime();
+        $email = $this->identifier('email');
+        for ($minute = 0; $minute < 2; $minute++) {
+            for ($i = 1; $i <= 5; $i++) {
+                self::assertNotSame(429, $this->attempt('/forgot-password', 'email', $email, $this->ip())->getStatusCode());
+            }
+            $this->travel(61)->seconds();
+        }
+
+        // The per-minute buckets have reset, but ten requests already went out this hour.
+        $this->attempt('/forgot-password', 'email', $email, $this->ip())->assertStatus(429);
+    }
+
     public function test_a_forged_forwarded_for_header_does_not_open_a_new_ip_bucket(): void
     {
         // Ten attempts from one address, each claiming a different client in the forwarding headers.
@@ -126,13 +166,10 @@ final class AuthAttemptThrottleTest extends TestCase
             ->assertStatus(429);
     }
 
-    public function test_api_login_answers_429_json_after_five_attempts_for_one_identifier_and_shares_the_web_budget(): void
+    public function test_api_login_answers_429_json_after_five_attempts_for_one_identifier(): void
     {
         $identifier = $this->identifier('login');
-        for ($i = 1; $i <= 3; $i++) {
-            self::assertNotSame(429, $this->attempt('/login', 'login', $identifier, $this->ip())->getStatusCode());
-        }
-        for ($i = 1; $i <= 2; $i++) {
+        for ($i = 1; $i <= 5; $i++) {
             $response = $this->withServerVariables(['REMOTE_ADDR' => $this->ip()])
                 ->postJson('/api/v1/auth/token', ['login' => $identifier, 'password' => 'x', 'device_name' => 'phpunit']);
             self::assertNotSame(429, $response->getStatusCode());

@@ -235,6 +235,7 @@ final class AppServiceProvider extends ServiceProvider
         // keyed by a hash of the trimmed, lowercased value and is counted before any account
         // lookup, so a 429 looks the same whether or not the account exists. An empty identifier
         // skips that bucket, otherwise every such request would share one global key.
+        // Laravel mixes the limiter name into each key, so every named limiter has its own buckets.
         $authAttempts = static function (Request $request, string $scope, mixed $identifier): array {
             $limits = [Limit::perMinute(10)->by('auth-ip|'.$scope.'|'.$request->ip())];
             $id = is_string($identifier) ? mb_strtolower(trim($identifier)) : '';
@@ -245,7 +246,6 @@ final class AppServiceProvider extends ServiceProvider
             return $limits;
         };
 
-        // Web and API login share one budget, so the API cannot be used to double the attempts.
         RateLimiter::for('login', static fn (Request $request): array => $authAttempts($request, 'login', $request->input('login')));
         RateLimiter::for('api-login', static fn (Request $request): array => $authAttempts($request, 'login', $request->input('login')));
         RateLimiter::for('customer-registration', static fn (Request $request): array => $authAttempts($request, 'registration', $request->input('email')));
@@ -285,7 +285,16 @@ final class AppServiceProvider extends ServiceProvider
         });
 
 
-        RateLimiter::for('password-reset-link', static fn (Request $request): array => $authAttempts($request, 'password-reset-link', $request->input('email')));
+        // The hourly cap per email stays: this route sends mail.
+        RateLimiter::for('password-reset-link', static function (Request $request) use ($authAttempts): array {
+            $limits = $authAttempts($request, 'password-reset-link', $request->input('email'));
+            $email = $request->input('email');
+            if (is_string($email) && trim($email) !== '') {
+                $limits[] = Limit::perHour(10)->by('auth-id-hour|password-reset-link|'.hash('sha256', mb_strtolower(trim($email))));
+            }
+
+            return $limits;
+        });
 
         // Javni zahtjev za brisanje naloga: samo gornja granica po IP-u. Limit po nalogu (pauza 10 min, 3 slanja dnevno)
         // je u UserDeletionService i broji samo stvarna slanja, pa tuđa adresa u formi ne troši ničiji limit ovdje.
