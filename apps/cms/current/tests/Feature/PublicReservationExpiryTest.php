@@ -19,13 +19,14 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** Odluka vlasnika 10.12.2026: rezervacija javne porudžbine ističe posle 24 h bez uplate i potvrde. */
+/** Odluka vlasnika 10.12.2026: rezervacija javne porudĹľbine istiÄŤe posle 24 h bez uplate i potvrde. */
 final class PublicReservationExpiryTest extends TestCase
 {
     use RefreshDatabase;
 
     private User $operator;
     private Product $product;
+    private User $buyer;
 
     protected function setUp(): void
     {
@@ -33,6 +34,7 @@ final class PublicReservationExpiryTest extends TestCase
         Http::preventStrayRequests();
         $this->seed(CoreAccessSeeder::class);
         $this->operator = $this->user('operator', 'superadmin');
+        $this->buyer = $this->user('buyer', 'user');
         $this->product = Product::query()->create([
             'sku' => 'EXP-STOCK', 'name' => 'Expiry stock', 'slug' => 'exp-stock',
             'price_amount' => 1000, 'price_currency' => 'RSD', 'description' => 'Expiry fixture',
@@ -57,7 +59,7 @@ final class PublicReservationExpiryTest extends TestCase
         self::assertStringContainsString('24 h', (string) $history->note);
         self::assertNotNull($fresh->cancelled_at);
 
-        // Ponovni prolaz ne vraća lager ni drugi put.
+        // Ponovni prolaz ne vraÄ‡a lager ni drugi put.
         $this->artisan('app:expire-public-reservations')->assertSuccessful();
         self::assertSame(50, $this->product->fresh()->stock_quantity);
         self::assertSame(1, StockMovement::query()->where('order_id', $order->id)->where('movement_type', 'cancelled_order')->count());
@@ -133,12 +135,12 @@ final class PublicReservationExpiryTest extends TestCase
     {
         Artisan::call('schedule:list');
 
-        self::assertMatchesRegularExpression('/^\s*25 \* \* \* \*\s+php artisan app:expire-public-reservations/m', Artisan::output());
+        self::assertMatchesRegularExpression('/25\s+\*\s+\*\s+\*\s+\*\s+php artisan app:expire-public-reservations/', Artisan::output());
     }
 
     private function reserved(string $channel, int $hoursOld): Order
     {
-        $order = app(OrderService::class)->create($this->operator, [
+        $order = app(OrderService::class)->create($this->buyer, [
             'supplier_user_id' => $this->operator->id,
             'shipping_full_name' => 'Expiry Buyer', 'shipping_address' => 'Address 1',
             'shipping_city' => 'Beograd', 'shipping_postal_code' => '11000', 'shipping_phone' => '060123456',
@@ -157,6 +159,7 @@ final class PublicReservationExpiryTest extends TestCase
     {
         return User::query()->create([
             'role_id' => Role::query()->where('slug', $role)->valueOrFail('id'),
+            'user_group_id' => $role === 'user' ? 1 : null,
             'username' => 'exp-'.$name, 'email' => 'exp-'.$name.'@example.test',
             'password_hash' => Hash::make('Secret123!'), 'status' => 'active',
         ]);
