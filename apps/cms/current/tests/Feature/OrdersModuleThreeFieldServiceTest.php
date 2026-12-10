@@ -38,6 +38,7 @@ final class OrdersModuleThreeFieldServiceTest extends TestCase
     {
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
     }
 
     public function test_calendar_shows_the_work_order_to_admin_and_superadmin_with_the_new_markup(): void

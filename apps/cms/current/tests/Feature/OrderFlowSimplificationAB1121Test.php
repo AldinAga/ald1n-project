@@ -50,6 +50,7 @@ final class OrderFlowSimplificationAB1121Test extends TestCase
     {
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
         $this->super = $this->user('flow-super', 'superadmin');
         $this->admin = $this->user('flow-admin', 'admin');
         $this->otherAdmin = $this->user('flow-other-admin', 'admin');

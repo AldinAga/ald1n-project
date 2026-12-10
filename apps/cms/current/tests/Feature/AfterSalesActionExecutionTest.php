@@ -28,6 +28,7 @@ final class AfterSalesActionExecutionTest extends TestCase
     {
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
     }
 
     public function test_replacement_action_changes_stock_exactly_once(): void

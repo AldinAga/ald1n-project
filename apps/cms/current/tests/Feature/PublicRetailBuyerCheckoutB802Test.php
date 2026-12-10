@@ -44,8 +44,8 @@ final class PublicRetailBuyerCheckoutB802Test extends TestCase
             'sku'=>'B802-RETAIL-ITEM','slug'=>'b802-retail-item','name'=>'Synthetic laptop',
             'price_amount'=>12000,'price_currency'=>'RSD','stock_quantity'=>3,
             'description'=>'Synthetic only','status'=>'active',
-            'created_by'=>$this->owner->id,'purchase_price_rsd'=>3333,
-            'manual_commission_eur'=>777,
+            'created_by'=>$this->owner->id,'purchase_price_rsd'=>48271,
+            'manual_commission_eur'=>6183,
         ]);
         $this->loginActor($this->buyer);
     }
@@ -53,7 +53,7 @@ final class PublicRetailBuyerCheckoutB802Test extends TestCase
     public function test_customer_uses_public_catalog_and_selects_pickup_without_internal_prices_or_commission(): void
     {
         $this->get('/katalog')->assertOk()
-            ->assertSee('Synthetic laptop')->assertDontSee('3333')->assertDontSee('777');
+            ->assertSee('Synthetic laptop')->assertDontSee('48271')->assertDontSee('6183');
         [$data,$html]=$this->form();
         self::assertStringContainsString('name="delivery_method"',$html);
         $response=$this->post('/porucivanje',$data+['delivery_method'=>'customer_pickup','user_id'=>$this->owner->id])->assertRedirect();
