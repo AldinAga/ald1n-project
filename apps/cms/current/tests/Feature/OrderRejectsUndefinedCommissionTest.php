@@ -77,6 +77,22 @@ final class OrderRejectsUndefinedCommissionTest extends TestCase
         self::assertSame(20, (int) $product->fresh()->stock_quantity);
     }
 
+    public function test_api_returns_422_with_items_error_when_commission_is_undefined(): void
+    {
+        $sub = $this->user('sub-uc-api', 'user');
+        $admin = $this->user('adm-uc-api', 'admin');
+        $product = $this->product('RSD', null, $admin->id);
+
+        $this->actingAs($sub, 'sanctum')->postJson('/api/v1/orders', [
+            'idempotency_key' => 'uc-api-1', 'supplier_user_id' => $admin->id,
+            'shipping_full_name' => 'Test Kupac', 'shipping_address' => 'Test adresa 1', 'shipping_city' => 'Beograd',
+            'shipping_postal_code' => '11000', 'shipping_phone' => '060123456', 'payment_method' => 'cash_on_delivery',
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertStatus(422)->assertJsonValidationErrors('items');
+
+        self::assertSame(0, Order::query()->count());
+    }
+
     public function test_valid_definitions_still_work(): void
     {
         $admin = $this->user('adm-uc3', 'admin');

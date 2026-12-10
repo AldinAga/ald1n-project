@@ -47,6 +47,7 @@ final class CommissionPayableRuleTest extends TestCase
     {
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
     }
 
     /** @return array<string,array{0:array<string,mixed>,1:bool,2:string}> */

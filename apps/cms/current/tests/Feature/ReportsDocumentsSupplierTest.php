@@ -27,6 +27,7 @@ final class ReportsDocumentsSupplierTest extends TestCase
     {
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
     }
 
     public function test_user_selects_supplier_and_only_assigned_admin_can_manage_order(): void

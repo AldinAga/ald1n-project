@@ -21,6 +21,7 @@ final class ProductionPermissionsTest extends TestCase
     {
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
     }
 
     public function test_order_creation_requires_orders_create_permission(): void

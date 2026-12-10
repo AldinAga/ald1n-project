@@ -27,6 +27,7 @@ final class WarrantyExpiryDeliveryGuardTest extends TestCase
     {
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
     }
 
     public function test_default_off_denies_expiry_even_when_general_warranty_updates_are_enabled(): void
