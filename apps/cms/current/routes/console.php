@@ -48,6 +48,10 @@ Schedule::command('app:customer-portal-maintenance')
     ->dailyAt('03:45')
     ->withoutOverlapping(15);
 
+Schedule::command('app:expire-public-reservations')
+    ->hourlyAt(25)
+    ->withoutOverlapping(30);
+
 Schedule::command('app:backup-create --type=daily')
     ->dailyAt('02:30')
     ->withoutOverlapping(120);
