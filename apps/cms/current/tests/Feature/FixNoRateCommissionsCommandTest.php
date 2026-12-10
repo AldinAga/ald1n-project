@@ -93,6 +93,7 @@ final class FixNoRateCommissionsCommandTest extends TestCase
             'manual_commission_eur' => null, 'description' => 'Test artikal.', 'stock_quantity' => 50, 'status' => 'active',
             'created_by' => $this->admin->id,
         ]);
+        app(SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null);
         $this->actingAs($this->sub)->post('/orders', [
             'idempotency_key' => 'nr-'.$n, 'supplier_user_id' => $this->admin->id,
             'shipping_full_name' => 'Test Kupac', 'shipping_address' => 'Test adresa 1', 'shipping_city' => 'Beograd',
@@ -105,6 +106,11 @@ final class FixNoRateCommissionsCommandTest extends TestCase
                 'amount_rsd' => (float) $order->fresh()->subtotal_rsd, 'payment_method' => 'bank_transfer', 'paid_at' => now(),
             ], $this->admin);
         }
+        // Od 2026-12-10 tok odbija proviziju bez kursa, pa se naslijeđeno stanje (0,00 bez kursa) sada upisuje direktno.
+        DB::table('orders')->where('id', $order->id)->update(['eur_rsd_rate' => null]);
+        DB::table('order_items')->where('order_id', $order->id)->update(['commission_unit_eur_snapshot' => 0, 'commission_total_eur_snapshot' => 0]);
+        DB::table('order_commissions')->where('order_id', $order->id)->update(['total_eur' => 0]);
+        app(SettingsService::class)->putMany(['eur_rsd_rate' => null], null);
         $commission = OrderCommission::query()->where('order_id', $order->id)->firstOrFail();
         // preduslov: ovo je zaista stanje iz analize, inače test ne dokazuje ništa
         self::assertNull($order->fresh()->eur_rsd_rate);

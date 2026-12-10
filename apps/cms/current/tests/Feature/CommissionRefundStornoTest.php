@@ -377,6 +377,7 @@ final class CommissionRefundStornoTest extends TestCase
 
     public function test_commission_waiting_for_exchange_rate_is_only_cancelled_on_full_refund(): void
     {
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => null], null); // ovaj scenario ceka kurs
         $sub = $this->user('sub-'.++$this->seq, 'user');
         $admin = $this->user('adm-'.++$this->seq, 'admin');
         $order = $this->placeManualRsdOrder($sub, $admin);
@@ -691,6 +692,7 @@ final class CommissionRefundStornoTest extends TestCase
 
     public function test_exchange_rate_release_notifies_agent_of_storno_once_after_outer_commit(): void
     {
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => null], null); // ovaj scenario ceka kurs
         $sub = $this->user('sub-'.++$this->seq, 'user');
         $admin = $this->user('adm-'.++$this->seq, 'admin');
         $super = $this->user('super-'.++$this->seq, 'superadmin');

@@ -98,7 +98,7 @@ final class OrderRejectsUndefinedCommissionTest extends TestCase
         $admin = $this->user('adm-uc3', 'admin');
         $service = app(OrderService::class);
 
-        $auto = $service->itemSnapshot($this->product('EUR', null, $admin->id), 1, null);
+        $auto = $service->itemSnapshot($this->product('EUR', null, $admin->id), 1, 120.0);
         self::assertSame(1200.0, (float) $auto['commission_unit_eur_snapshot']);
         self::assertSame('automatic', $auto['commission_source_snapshot']);
 
