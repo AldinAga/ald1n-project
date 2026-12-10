@@ -69,7 +69,7 @@ jobs:
           evidence="$RUNNER_TEMP/mobile-source-qa"
           node --test scripts/release25/api-download.test.mjs 2>&1 | tee "$evidence/api-download.log"
           focused=${PIPESTATUS[0]}
-          node --test scripts/batch528-native-contract.test.mjs scripts/batch528r-wiring.test.mjs scripts/splash-api33-resources.test.mjs scripts/batch646-order-unavailable.test.mjs scripts/validate-project-paths.test.mjs scripts/release27/hold-unaudited-native-build.test.mjs scripts/workspace-v2-*.test.mjs 2>&1 | tee "$evidence/outside-release25.log"
+          node --test scripts/batch528-native-contract.test.mjs scripts/batch528r-wiring.test.mjs scripts/splash-api33-resources.test.mjs scripts/batch646-order-unavailable.test.mjs scripts/batch-api-friendly-errors.test.mjs scripts/validate-project-paths.test.mjs scripts/release27/hold-unaudited-native-build.test.mjs scripts/workspace-v2-*.test.mjs 2>&1 | tee "$evidence/outside-release25.log"
           outside=${PIPESTATUS[0]}
           npm run typecheck 2>&1 | tee "$evidence/typecheck.log"
           types=${PIPESTATUS[0]}
