@@ -8,6 +8,8 @@ declare(strict_types=1);
 return [
     'enabled' => filter_var(env('PUBLIC_STOREFRONT_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
     'max_items' => 25,
+    // Rezervacija lagera javne porudžbine ističe posle ovoliko sati bez uplate i potvrde (odluka vlasnika 10.12.2026).
+    'reservation_ttl_hours' => (int) env('PUBLIC_RESERVATION_TTL_HOURS', 24),
     'max_quantity_per_item' => 20,
     // Unavailable until checkout, after-sales and merchant terms have passed QA.
     'checkout_enabled' => filter_var(env('PUBLIC_CHECKOUT_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
