@@ -1898,6 +1898,10 @@ final class B1169InstallCoordinator
         // Old tells from new by the B1169 facts (all false before, all true after).
         $new=array_values($h['sourceMarkers']);$apis=[];$routeFacts=[];foreach(self::NEW_WEB_ROUTES as $n=>$method)$routeFacts[]=($h['newRoutes'][$n]['present']??null)===true&&($h['newRoutes'][$n]['methods']??null)===[$method];
         if($h['newClassesTotal']!==count(self::newClasses()))throw new RuntimeException('NEW_CLASS_LIST_NOT_PASSED_TO_THE_HELPER');
+        // The runtime facts of the reservation expiry (registered limiter, command, schedule entry, config key): all true after the install, all false before it. Read-only; the command is never run.
+        $expiry=$h['reservationExpiry']??null;if(!is_array($expiry)||array_keys($expiry)!==['limiter','command','schedule','ttlConfig']||array_filter($expiry,'is_bool')!==$expiry)throw new RuntimeException('RESERVATION_EXPIRY_FACTS_UNREADABLE');
+        if($installed&&in_array(false,$expiry,true))throw new RuntimeException('RESERVATION_EXPIRY_NOT_REGISTERED_AFTER_INSTALL');
+        if(!$installed&&in_array(true,$expiry,true))throw new RuntimeException('RESERVATION_EXPIRY_PRESENT_IN_THE_OLD_STATE');
         if($installed){
             if(($new===[]&&self::SOURCE_MARKERS!==[])||in_array(false,$new,true))throw new RuntimeException('NEW_FILES_NOT_PRESENT_AFTER_INSTALL');
             if($h['newClassesAutoloaded']!==true||in_array(false,$routeFacts,true))throw new RuntimeException('NEW_CODE_NOT_LOADABLE_AFTER_INSTALL');
