@@ -230,15 +230,25 @@ final class AppServiceProvider extends ServiceProvider
         Gate::define('audit.export', static fn (User $user): bool => $user->hasPermission('audit.export'));
         Gate::define('security.view', static fn (User $user): bool => $user->hasPermission('security.view'));
 
-        RateLimiter::for('login', static function (Request $request): Limit {
-            $identifier = mb_strtolower((string) $request->input('login', 'guest'));
-            return Limit::perMinute(5)->by(hash('sha256', $identifier.'|'.$request->ip()));
-        });
+        // Public auth attempts (login, buyer registration, reset request and confirmation):
+        // two separate limits, 10/min per IP and 5/min per identifier. The identifier bucket is
+        // keyed by a hash of the trimmed, lowercased value and is counted before any account
+        // lookup, so a 429 looks the same whether or not the account exists. An empty identifier
+        // skips that bucket, otherwise every such request would share one global key.
+        // Laravel mixes the limiter name into each key, so every named limiter has its own buckets.
+        $authAttempts = static function (Request $request, string $scope, mixed $identifier): array {
+            $limits = [Limit::perMinute(10)->by('auth-ip|'.$scope.'|'.$request->ip())];
+            $id = is_string($identifier) ? mb_strtolower(trim($identifier)) : '';
+            if ($id !== '') {
+                $limits[] = Limit::perMinute(5)->by('auth-id|'.$scope.'|'.hash('sha256', $id));
+            }
 
-        RateLimiter::for('api-login', static function (Request $request): Limit {
-            $identifier = mb_strtolower((string) $request->input('login', 'guest'));
-            return Limit::perMinute(5)->by(hash('sha256', $identifier.'|'.$request->ip()));
-        });
+            return $limits;
+        };
+
+        RateLimiter::for('login', static fn (Request $request): array => $authAttempts($request, 'login', $request->input('login')));
+        RateLimiter::for('api-login', static fn (Request $request): array => $authAttempts($request, 'login', $request->input('login')));
+        RateLimiter::for('customer-registration', static fn (Request $request): array => $authAttempts($request, 'registration', $request->input('email')));
 
         RateLimiter::for('api-google-auth', static function (Request $request): array {
             $ip = (string) $request->ip();
@@ -275,14 +285,15 @@ final class AppServiceProvider extends ServiceProvider
         });
 
 
-        RateLimiter::for('password-reset-link', static function (Request $request): array {
-            $email = mb_strtolower((string) $request->input('email', 'guest'));
-            $key = hash('sha256', $email.'|'.$request->ip());
+        // The hourly cap per email stays: this route sends mail.
+        RateLimiter::for('password-reset-link', static function (Request $request) use ($authAttempts): array {
+            $limits = $authAttempts($request, 'password-reset-link', $request->input('email'));
+            $email = $request->input('email');
+            if (is_string($email) && trim($email) !== '') {
+                $limits[] = Limit::perHour(10)->by('auth-id-hour|password-reset-link|'.hash('sha256', mb_strtolower(trim($email))));
+            }
 
-            return [
-                Limit::perMinute(3)->by($key),
-                Limit::perHour(10)->by($key),
-            ];
+            return $limits;
         });
 
         // Javni zahtjev za brisanje naloga: samo gornja granica po IP-u. Limit po nalogu (pauza 10 min, 3 slanja dnevno)
@@ -291,10 +302,9 @@ final class AppServiceProvider extends ServiceProvider
         // Prijavljen korisnik: sopstveni ključ po user_id, odvojen od javne forme.
         RateLimiter::for('account-deletion-own', static fn (Request $request): Limit => Limit::perHour(10)->by('acct-del-own|'.$request->user()?->getAuthIdentifier()));
 
-        RateLimiter::for('password-reset', static function (Request $request): Limit {
-            $token = (string) $request->input('token', 'missing');
-            return Limit::perMinute(5)->by(hash('sha256', $token.'|'.$request->ip()));
-        });
+        // The confirmation request carries only the token (no e-mail), so the token is its identifier.
+        // The account-deletion confirm/cancel routes pass it in the URL.
+        RateLimiter::for('password-reset', static fn (Request $request): array => $authAttempts($request, 'password-reset', $request->input('token') ?? $request->route('token')));
 
         RateLimiter::for('customer-activation', static function (Request $request): array {
             $token = (string) $request->input('token', 'missing');
