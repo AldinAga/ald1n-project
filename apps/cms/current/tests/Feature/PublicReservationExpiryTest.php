@@ -33,6 +33,7 @@ final class PublicReservationExpiryTest extends TestCase
         parent::setUp();
         Http::preventStrayRequests();
         $this->seed(CoreAccessSeeder::class);
+        app(\App\Services\SettingsService::class)->putMany(['eur_rsd_rate' => '117.000000'], null); // provizija bez definisanog iznosa/kursa se odbija (2026-12-10)
         $this->operator = $this->user('operator', 'superadmin');
         $this->buyer = $this->user('buyer', 'user');
         $this->product = Product::query()->create([
