@@ -259,6 +259,14 @@ final class OrderService
             $manualCommission,
             $rate,
         );
+        // Vlasnik 2026-12-10: provizija bez definisanog iznosa (nema ručnog iznosa ni kursa za automatskih 10%) se odbija, ne upisuje kao 0,00.
+        if (!$usesManualCommission && $commissionUnit <= 0.0) {
+            throw ValidationException::withMessages(['items' => sprintf(
+                'Za artikal %s (%s) provizija nije definisana: unesite ručni iznos u EUR ili podesite kurs EUR/RSD za automatskih 10%%.',
+                $product->name,
+                $product->sku,
+            )]);
+        }
         $purchaseUnitRsd = $product->purchase_price_rsd !== null && (float) $product->purchase_price_rsd > 0
             ? round((float) $product->purchase_price_rsd, 2)
             : null;
