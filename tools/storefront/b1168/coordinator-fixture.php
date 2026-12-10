@@ -1023,13 +1023,13 @@ check($rc===2&&str_contains($o,'OVERLAY_GROUP_STAGED={"group":"B"')&&lastRaw($o,
     &&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'DRIFT_AFTER_STAGED_B_IS_REFUSED_AND_ROLLED_BACK_EXACTLY:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1168_FINAL'),$strayTemps()]));$reset();
 $results['vendorDriftAfterTheRecheck']='CAUGHT_BY_THE_PER_FILE_RENAME_GUARD_OVERLAY_TARGET_CHANGED_BEFORE_RENAME_ROLLED_BACK_EXACTLY';
 // Vendor scenario (b3): a foreign file in a vendor group refuses the WHOLE group before any rename. After a full install the FIRST group-B file (the last one the reverse loop reaches) gets
-// one LF appended; the owner rollback must restore no file of B and remove no file of A (the old per-file check would have restored every later B file first), stage nothing and leave
+// one LF appended; the owner rollback first restores the later groups (C, F: laterRestored files), then must restore no file of B and remove no file of A (the old per-file check would have restored every later B file first), stage nothing and leave
 // no temp. With the LF taken out the same command finishes the rollback exactly.
 $lowB=$vModified[0];check($lowB['group']==='B'&&$lowB['n']<$driftStep['n'],'THE_FOREIGN_STEP_IS_THE_FIRST_GROUP_B_FILE');$lowT=$active.'/'.$lowB['path'];
 [$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED','INSTALL_FOR_THE_FOREIGN_GROUP_CASE');
 file_put_contents($lowT,file_get_contents($lowT)."\n");clearstatcache();
-[$rc,$o]=$run([],'rollback',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');$othersPayload=true;foreach($plan as $s)if($s['n']!==$lowB['n']&&$tampered($s['path'])!==$s['payloadSHA256'])$othersPayload=false;
-check($rc===2&&is_array($rf)&&$rf['modifiedRestored']===0&&$rf['newRemoved']===0&&in_array('ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_'.$lowB['n'],$rf['problems'],true)&&!str_contains($o,'ROLLBACK_GROUP_STAGED={"group":"B"')&&$othersPayload&&$strayTemps()===[],
+[$rc,$o]=$run([],'rollback',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');$othersPayload=true;$laterRestored=0;foreach($plan as $s){if(!in_array($s['group'],['A','B'],true)){if($s['kind']==='modified')$laterRestored++;continue;}if($s['n']!==$lowB['n']&&$tampered($s['path'])!==$s['payloadSHA256'])$othersPayload=false;}
+check($rc===2&&is_array($rf)&&$rf['modifiedRestored']===$laterRestored&&$rf['newRemoved']===0&&in_array('ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_'.$lowB['n'],$rf['problems'],true)&&!str_contains($o,'ROLLBACK_GROUP_STAGED={"group":"B"')&&$othersPayload&&$strayTemps()===[],
     'A_FOREIGN_FILE_REFUSES_THE_WHOLE_VENDOR_GROUP_BEFORE_ANY_RENAME:'.json_encode([$rc,lastRaw($o,'B1168_FINAL'),$rf,$othersPayload,$strayTemps()]));
 file_put_contents($lowT,substr((string)file_get_contents($lowT),0,-1));clearstatcache();
 [$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&lastRaw($o,'B1168_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'WITH_THE_FOREIGN_BYTES_GONE_THE_SAME_COMMAND_FINISHES_THE_ROLLBACK:'.json_encode([$rc,lastRaw($o,'B1168_FINAL'),$strayTemps()]));$reset();
