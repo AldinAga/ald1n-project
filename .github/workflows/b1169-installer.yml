@@ -6,6 +6,7 @@
 # B1169_PAYLOAD in tools/storefront/b1169/Payload.php, written by `php tools/storefront/b1169/generate.php <target sha> --base 5c9b1f295101e4e50c5716fbd47a3e8163b6af50 --prev-payload tools/storefront/b1168/Payload.php --chain-report docs/operations/1136-B1168-INSTALLER-*.md --ship-config config/public_storefront.php=<host pre sha256>`.
 # To move to another commit: run that command, commit the result and move the two pins; the payload step fails when Payload.php names other commits or differs from what the generator writes.
 # B1168 (webauthn-lib 5.3.18 vendor bytes, composer.lock e285e5f3, Report1136) is the newest pinned predecessor next to B1166: its tooling is the frozen b1ad307c copy and its operator ZIP is rebuilt here (git plus the composer 2.10.2 runtimes T1 and T2) for the fixture. B1169 itself needs no vendor runtime.
+# Trigger: a push to the branch b1169-cms-installer that touches this file or tools/storefront/b1169.
 name: B1169 overlay installer, public reservation expiry and the pinned storefront config (NO DEPLOY)
 on:
   push:
