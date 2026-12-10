@@ -455,11 +455,13 @@ final class SiteLogoSvgTest extends TestCase
 
         // ThrottleRequests keys a guest by sha1(domain|ip) plus the optional
         // prefix. The unprefixed key is the one the registration POST
-        // (throttle:5,10) counts on; the logo requests must not touch it.
+        // (throttle:5,10) counts on; the logo requests must not touch it. Registration moved to
+        // a named limiter, so a probe route with the generic throttle stands in as the control.
         self::assertSame($ownBefore + 8, RateLimiter::attempts('site-assets'.$guest));
         self::assertSame($sharedBefore, RateLimiter::attempts($guest));
-        $this->post('/registracija', []);
-        self::assertSame($sharedBefore + 1, RateLimiter::attempts($guest), 'the registration limiter itself counts on the shared key');
+        \Illuminate\Support\Facades\Route::middleware('throttle:5,10')->get('/__generic-throttle-probe', static fn (): string => 'ok');
+        $this->get('/__generic-throttle-probe')->assertOk();
+        self::assertSame($sharedBefore + 1, RateLimiter::attempts($guest), 'the generic limiter itself counts on the shared key');
     }
 
     public function test_raster_route_refuses_content_that_does_not_match_the_extension(): void
