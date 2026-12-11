@@ -29,6 +29,11 @@ return [
         'timeout' => (int) env('NBS_IPS_QR_TIMEOUT', 20),
     ],
 
+    // Partner product feeds. Only the SHA-256 of the token is stored; empty = feed OFF (404).
+    'ad_feed' => [
+        'trazimnudim_token_sha256' => env('AD_FEED_TRAZIMNUDIM_TOKEN_SHA256', ''),
+    ],
+
     'google_web' => [
         'enabled' => (bool) env('GOOGLE_WEB_AUTH_ENABLED', false),
         'client_id' => env('GOOGLE_OAUTH_WEB_CLIENT_ID'),

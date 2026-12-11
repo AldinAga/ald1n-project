@@ -80,8 +80,12 @@ use Illuminate\Support\Facades\Route;
 // an active registered Kupac. Registration uses verified-email activation.
 // Isolated public retail namespace, OFF until complete checkout/post-order release gates.
 // Internal /catalog, /orders and /admin/* remain behind their existing auth/permission middleware.
+// Token-protected partner feed (classified ads). Not part of the public shop.
+Route::get('/feed/trazimnudim.json', [\App\Http\Controllers\AdFeedController::class, 'trazimnudim'])
+    ->middleware('throttle:ad-feed')->name('ad-feed.trazimnudim');
+
 Route::name('public-shop.')->group(function (): void {
-    Route::get('/katalog', [\App\Http\Controllers\PublicShopController::class, 'catalog'])->middleware('throttle:public-shop-browse')->name('catalog');
+    Route::get('/katalog',[\App\Http\Controllers\PublicShopController::class, 'catalog'])->middleware('throttle:public-shop-browse')->name('catalog');
     Route::get('/katalog/slika/{image}', [\App\Http\Controllers\PublicShopController::class, 'media'])
         ->whereNumber('image')->middleware('throttle:public-shop-images')->name('media');
     Route::get('/katalog/{slug}', [\App\Http\Controllers\PublicShopController::class, 'show'])->middleware('throttle:public-shop-browse')->name('show');
