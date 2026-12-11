@@ -346,6 +346,10 @@ final class AppServiceProvider extends ServiceProvider
         // exhausted the checkout POST budget before the first purchase.
         RateLimiter::for('public-shop-browse', static fn (Request $request): Limit =>
             Limit::perMinute(120)->by('public-shop-browse|'.$request->ip()));
+        // Partner feed: every request counts, valid or not, so a wrong-token
+        // guessing run is throttled the same as a legitimate poll.
+        RateLimiter::for('ad-feed', static fn (Request $request): Limit =>
+            Limit::perMinute(20)->by('ad-feed|'.$request->ip()));
         RateLimiter::for('public-shop-images', static fn (Request $request): Limit =>
             Limit::perMinute(300)->by('public-shop-images|'.$request->ip()));
         RateLimiter::for('public-shop-cart-write', static fn (Request $request): Limit =>
