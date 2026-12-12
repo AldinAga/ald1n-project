@@ -782,7 +782,7 @@ jobs:
           }
           # 1. The reviewed payload digest of a replaced file, of a new text file and of a binary logo flipped in Payload.php only: the bytes read from git no longer match the coded digest.
           flip PAYLOAD_DIGEST_OF_A_REPLACED_FILE "$(dpick app/Services/AdFeedService.php post)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_'
-          flip PAYLOAD_DIGEST_OF_A_NEW_TEXT_FILE "$(dpick config/ig_slides.php post)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_B1171_STEP_NOT_ALLOWED_'
+          flip PAYLOAD_DIGEST_OF_A_NEW_TEXT_FILE "$(dpick config/ig_slides.php post)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_B1171_STEP_NOT_ALLOWED_\|PACKAGE_CONFIG_COMPOSER_ENV_CHANGE_STOP_AND_REPORT_'
           flip PAYLOAD_DIGEST_OF_A_BINARY_LOGO "$(dpick resources/ig/ap-logo-emblem.png post)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_'
           # 2. The host baseline pin (pre digest) of the hand merged provider flipped in Payload.php only: the coordinator HOST_ADOPTED pin stays the one of Report1140.
           flip HOST_PIN_OF_THE_PROVIDER "$(dpick app/Providers/AppServiceProvider.php pre)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_PRE_STATE_NOT_THE_HOST_PIN_'
