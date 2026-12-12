@@ -5,18 +5,20 @@ declare(strict_types=1);
  *  1. applied() fails closed when a 'modified' change names a path the base layer does not list (it used to be dropped silently).
  *  2. requiredWindowSeconds() reserves one OPcache restart wait per probe EXECUTION a run can make: probeExecutions() = 6 + 2 x vendor groups (6 here: B1171 ships no vendor group), x restartRetries x restartWaitSeconds.
  *  3. The production restart bound is pinned: restartRetries=10, restartWaitSeconds=20 (1200 s over the six executions). 3b: probeTargets() expects the partly installed tree
- *     (the groups up to the given one hold the payload, the later ones the old bytes); the rollback restores each vendor group staged and probes it before any hold or CLI check. 3c: one foreign target refuses
+ *     (the groups up to the given one hold the payload, the later ones the old bytes); the rollback restores each group staged and probes it before any hold or CLI check. 3c: one foreign target refuses
  *     the whole group in stageRestore() before any temp. 3d: the rollback probe follows the saved marks; the first change of a group saves its time first. 3e: the manual temp is an own temp.
- *  4. Report1138 of B1169 is the pinned chain predecessor (committed blob digest, state id, terminal PASS facts); the wrapper numbers the next report after 1138.
- *  5. No config file ships (SHIP_CONFIG is empty). 5b: the vendor allowlist is empty (no vendor path, no composer.lock, header-only tsv pin), the five delete steps are exactly DELETE_PINS (pre digest only),
- *     plan() refuses a payload, other pin, vendor step or a missing delete, the counts 8694 to 8689 and 5 files. 5c: the staged tight-loop primitives (drift after staging, no clobber), Linux only.
+ *  4. Report1140 of B1167b is the pinned chain predecessor (committed blob digest, state id, terminal PASS facts); the wrapper numbers the next report after 1140.
+ *  5. ONE config file ships: config/ig_slides.php as a NEW file with its pinned digest; every other config, composer and .env path stays refused. 5b: the vendor allowlist is empty (no vendor path, no composer.lock,
+ *     header-only tsv pin), the 18 steps are exactly the generated payload (15 new, 3 modified, nothing deleted), the counts 8691 to 8706, the five B1167 deletes and the host-adopted pins equal the frozen B1167 tool,
+ *     plan() refuses a changed digest, kind, pre state, path, payload name or a missing step. 5c: the staged tight-loop primitives (drift after staging, no clobber), Linux only.
+ *  6. The host baseline of B1167b (the feed merged by hand): exactly the pinned bytes are accepted, the clean B1169 tree, a third digest, a mix and a missing or different feed file are each an exception.
  * @author Ald1n <https://ald1n.com>
  */
 $s=dirname(__DIR__);
 require $s.'/b1134/ReleasePrimitives.php';require $s.'/b1134/InstallFileOps.php';foreach(['LeanGates','FreshnessProbe','LeanWeb'] as $c)require $s.'/b1144/'.$c.'.php';require $s.'/b1145/EnvFlags.php';require $s.'/b1145/MigrateUnclampCoordinator.php';require $s.'/b1146/OverlayProbe.php';
 foreach(['CatalogWeb','CatalogOverlayCoordinator'] as $c)require $s.'/b1147/'.$c.'.php';foreach(['GlassWeb','GlassOverlayCoordinator'] as $c)require $s.'/b1148/'.$c.'.php';require $s.'/b1149/StorefrontInstallCoordinator.php';foreach(['MediaWeb','MediaInstallCoordinator'] as $c)require $s.'/b1150/'.$c.'.php';
 require $s.'/b1151/LegalAccountInstallCoordinator.php';require $s.'/b1152/OriginPinInstallCoordinator.php';require $s.'/b1153/LoadProbe.php';require $s.'/b1153/LogoCatalogInstallCoordinator.php';require $s.'/b1154/AdminShellInstallCoordinator.php';require $s.'/b1155/DashboardReportsInstallCoordinator.php';require $s.'/b1156/CommissionsInstallCoordinator.php';
-foreach(['b1157'=>'B1157','b1158'=>'B1158','b1160'=>'B1160','b1161'=>'B1161','b1163'=>'B1163','b1164'=>'B1164','b1165'=>'B1165','b1166'=>'B1166','b1168'=>'B1168','b1169'=>'B1169'] as $d=>$c){require $s.'/'.$d.'/Payload.php';require $s.'/'.$d.'/'.$c.'InstallCoordinator.php';}
+foreach(['b1157'=>'B1157','b1158'=>'B1158','b1160'=>'B1160','b1161'=>'B1161','b1163'=>'B1163','b1164'=>'B1164','b1165'=>'B1165','b1166'=>'B1166','b1168'=>'B1168','b1167'=>'B1167','b1169'=>'B1169'] as $d=>$c){require $s.'/'.$d.'/Payload.php';require $s.'/'.$d.'/'.$c.'InstallCoordinator.php';}
 require __DIR__.'/Payload.php';require __DIR__.'/OverlayProbe.php';require __DIR__.'/B1171InstallCoordinator.php';
 $n=0;$fail=static function(string $m):never{fwrite(STDERR,'B1171_HARDENING_FAIL='.$m.PHP_EOL);exit(1);};
 $ok=static function(bool $c,string $m)use(&$n,$fail):void{$n++;if(!$c)$fail($m);};
@@ -98,54 +100,67 @@ $ok((B1171Payload::PROOF_CLASSES!==[]||B1171Payload::GUARDS===[])&&$late===[],'P
 $ok($rc->getProperty('restartRetries')->getDefaultValue()===10,'DEFAULT_RESTART_RETRIES_10');
 $ok($rc->getProperty('restartWaitSeconds')->getDefaultValue()===20,'DEFAULT_RESTART_WAIT_20');
 
-// 4. The chain predecessor and the report number. Report1138 of B1169 is committed (PR 375): the pins must be its committed blob digest and its state id, and it must be a terminal PASS.
-$reports=glob(dirname(__DIR__,3).'/docs/operations/1138-B1169-INSTALLER-*.md')?:[];$ok(count($reports)===1,'REPORT1138_EXACTLY_ONCE');
+// 4. The chain predecessor and the report number. Report1140 of B1167b is committed (PR 383): the pins must be its committed blob digest and its state id, and it must be a terminal PASS.
+$reports=glob(dirname(__DIR__,3).'/docs/operations/1140-B1167-INSTALLER-*.md')?:[];$ok(count($reports)===1,'REPORT1140_EXACTLY_ONCE');
 $bytes=(string)file_get_contents($reports[0]);
-$ok(B1171Payload::CHAIN_PINS_FILLED===true&&!str_contains($bytes,"\r")&&B1171InstallCoordinator::B1169_REPORT_SHA256===hash('sha256',$bytes)&&B1171InstallCoordinator::B1169_REPORT_SHA256==='bd307f2990967d8b388a82204ba00d8ca26e7004c0b157bfe3775884107f2ae6','REPORT1138_DIGEST_IS_THE_PIN');
-$ok(B1171InstallCoordinator::B1169_STATE_ID==='44a05b474bcb684dfc91d467ca918748'&&str_contains($bytes,'.ald1n-b1169-state/'.B1171InstallCoordinator::B1169_STATE_ID.'/'),'REPORT1138_STATE_ID_IS_THE_PIN');
-$ok(B1171InstallCoordinator::b1169Facts($bytes)===['final'=>B1171InstallCoordinator::B1169_PASS,'phase'=>'INSTALLED_PASS','exit'=>0],'REPORT1138_IS_A_TERMINAL_PASS');
-$ok(preg_match(B1171InstallCoordinator::B1169_REPORT_PATTERN,basename($reports[0]))===1&&preg_match(B1171InstallCoordinator::B1169_REPORT_PATTERN,'1136-B1168-INSTALLER-20261210-091809.md')===0,'REPORT_PATTERN_IS_1138_B1169_ONLY');
+$ok(B1171Payload::CHAIN_PINS_FILLED===true&&!str_contains($bytes,"\r")&&B1171InstallCoordinator::B1167_REPORT_SHA256===hash('sha256',$bytes)&&B1171InstallCoordinator::B1167_REPORT_SHA256===B1171Payload::CHAIN_REPORT_SHA256&&B1171InstallCoordinator::B1167_REPORT_SHA256==='9ca3c4bfc8d442f891ddc8353a0672c72354a7f6b9424c2e5aa7d417b11e1896','REPORT1140_DIGEST_IS_THE_PIN');
+$ok(B1171InstallCoordinator::B1167_STATE_ID==='b5e3bd8a3c66bbec8cb1b77596114fcb'&&B1171InstallCoordinator::B1167_STATE_ID===B1171Payload::CHAIN_STATE_ID&&str_contains($bytes,'.ald1n-b1167-state/'.B1171InstallCoordinator::B1167_STATE_ID.'/'),'REPORT1140_STATE_ID_IS_THE_PIN');
+$ok(B1171InstallCoordinator::b1167Facts($bytes)===['final'=>B1171InstallCoordinator::B1167_PASS,'phase'=>'INSTALLED_PASS','exit'=>0],'REPORT1140_IS_A_TERMINAL_PASS');
+$ok(B1171InstallCoordinator::B1167_TREE_FILES===8691&&B1171InstallCoordinator::B1167_ROUTES===603&&B1171InstallCoordinator::B1167_TREE_FILES===B1171Payload::TREE_FILES_BEFORE&&B1171InstallCoordinator::B1167_ROUTES===B1171Payload::ROUTES,'REPORT1140_FACTS_ARE_THE_STARTING_POINT_8691_FILES_603_ROUTES');
+$ok(preg_match(B1171InstallCoordinator::B1167_REPORT_PATTERN,basename($reports[0]))===1&&preg_match(B1171InstallCoordinator::B1167_REPORT_PATTERN,'1139-B1167-INSTALLER-20261212-120000.md')===0&&preg_match(B1171InstallCoordinator::B1167_REPORT_PATTERN,'1138-B1169-INSTALLER-20261211-111839.md')===0,'REPORT_PATTERN_IS_1140_B1167_ONLY');
 $ok(B1171InstallCoordinator::B1162_ACCEPTED_PHASES===['ROLLED_BACK'],'B1162_ONLY_ROLLED_BACK');
-$ok(str_contains((string)file_get_contents(__DIR__.'/operator-wrapper.sh'),'if($highest<1138)exit(2);'),'WRAPPER_NEEDS_REPORT_1138');
+$ok(str_contains((string)file_get_contents(__DIR__.'/operator-wrapper.sh'),'if($highest<1140)exit(2);'),'WRAPPER_NEEDS_REPORT_1140');
+$ok(preg_match('/\b1141\b/',(string)file_get_contents(__DIR__.'/make-operator-package.php'))===1,'THE_PACKER_EXPECTS_REPORT_1141_NEXT');
 // The report of the previous layer is not accepted as the chain predecessor, and a changed byte breaks the pin.
-$ok(B1171InstallCoordinator::B1169_REPORT_SHA256!==hash('sha256',$bytes."\n"),'ONE_EXTRA_BYTE_BREAKS_THE_REPORT_PIN');
-try{B1171InstallCoordinator::b1169Facts(str_replace('B1169_PHASE="INSTALLED_PASS"','B1169_PHASE="HOLD"',$bytes));$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
-$ok($error==='B1169_REPORT_NOT_TERMINAL_PASS','A_REPORT_WITHOUT_THE_TERMINAL_PASS_IS_REFUSED');
-// 5. B1171 ships NO config file: SHIP_CONFIG is empty, so every config/, composer.json or .env path stays refused (also the one B1169 shipped).
-$one='config/public_storefront.php';$sc169=B1169InstallCoordinator::SHIP_CONFIG;
-$ok(B1171InstallCoordinator::SHIP_CONFIG===[]&&array_keys($sc169)===[$one],'SHIP_CONFIG_IS_EMPTY_HERE_AND_THE_ONE_FILE_IN_B1169');
-$ok(B1171InstallCoordinator::configComposerEnv($one)&&!B1171InstallCoordinator::shippedConfig($one,$sc169[$one],'modified'),'THE_B1169_CONFIG_IS_NOT_SHIPPABLE_HERE');
-foreach(['config/app.php','config/database.php','config/release.php','composer.json','.env','.env.example'] as $bad){$ok(B1171InstallCoordinator::configComposerEnv($bad),'CONFIG_PATH_RECOGNISED:'.$bad);$ok(!B1171InstallCoordinator::shippedConfig($bad,$sc169[$one],'modified')&&!B1171InstallCoordinator::shippedConfig($bad,B1165InstallCoordinator::SHIP_CONFIG['config/database.php'],'modified'),'CONFIG_PATH_NOT_SHIPPABLE:'.$bad);}
+$ok(B1171InstallCoordinator::B1167_REPORT_SHA256!==hash('sha256',$bytes."\n"),'ONE_EXTRA_BYTE_BREAKS_THE_REPORT_PIN');
+try{B1171InstallCoordinator::b1167Facts(str_replace('B1167_PHASE="INSTALLED_PASS"','B1167_PHASE="HOLD"',$bytes));$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
+$ok($error==='B1167_REPORT_NOT_TERMINAL_PASS','A_REPORT_WITHOUT_THE_TERMINAL_PASS_IS_REFUSED');
+try{B1171InstallCoordinator::b1167Facts($bytes,602);$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
+$ok($error==='B1167_REPORT_TREE_OR_ROUTE_COUNT_MISSING','A_REPORT_WITH_ANOTHER_ROUTE_COUNT_IS_REFUSED');
+// 5. ONE config file ships: config/ig_slides.php, as a NEW file with its pinned digest. Every other config/, composer.json or .env path stays refused (config/public_storefront.php was shipped by B1169, config/services.php is host-adopted).
+$cfg='config/ig_slides.php';$pair=B1171InstallCoordinator::SHIP_CONFIG[$cfg]??null;
+$ok(array_keys(B1171InstallCoordinator::SHIP_CONFIG)===[$cfg]&&$pair===[null,'12de7a95b49e6dee0ad7641b91b3c9a22c39bb563e91820fe8a99bbe56f5b2ad']&&B1171Payload::DIGESTS[$cfg]===$pair,'SHIP_CONFIG_IS_THE_ONE_NEW_IG_CONFIG');
+$ok(B1171InstallCoordinator::configComposerEnv($cfg)&&B1171InstallCoordinator::shippedConfig($cfg,$pair,'new')&&!B1171InstallCoordinator::shippedConfig($cfg,$pair,'modified')&&!B1171InstallCoordinator::shippedConfig($cfg,[str_repeat('a',64),$pair[1]],'new')&&!B1171InstallCoordinator::shippedConfig($cfg,[null,str_repeat('a',64)],'new'),'THE_IG_CONFIG_SHIPS_ONLY_AS_NEW_WITH_THE_PINNED_DIGEST');
+foreach(['config/public_storefront.php','config/services.php','config/app.php','config/database.php','config/release.php','composer.json','.env','.env.example'] as $bad){$ok(B1171InstallCoordinator::configComposerEnv($bad),'CONFIG_PATH_RECOGNISED:'.$bad);$ok(!B1171InstallCoordinator::shippedConfig($bad,$pair,'new')&&!B1171InstallCoordinator::shippedConfig($bad,[null,$pair[1]],'modified'),'CONFIG_PATH_NOT_SHIPPABLE:'.$bad);}
 $ok(!B1171InstallCoordinator::configComposerEnv('composer.lock')&&!B1171InstallCoordinator::configComposerEnv('app/config/X.php'),'CONFIG_PATTERN_NOT_TOO_WIDE');
-$ok(array_values(array_filter(B1171Payload::STEPS,static fn($st)=>B1171InstallCoordinator::configComposerEnv($st[0])))===[],'PAYLOAD_HAS_NO_CONFIG_STEP');
+$ok(array_values(array_filter(B1171Payload::STEPS,static fn($st)=>B1171InstallCoordinator::configComposerEnv($st[0])))===[['config/ig_slides.php','new','A','M']],'THE_ONLY_CONFIG_STEP_IS_THE_IG_CONFIG');
 $ok(B1171InstallCoordinator::DIGESTS===B1171Payload::DIGESTS&&B1171InstallCoordinator::STEPS===B1171Payload::STEPS,'COORDINATOR_READS_THE_PAYLOAD');
 
-// 5b. The vendor allowlist is EMPTY: no vendor path (also none of the B1168 ones) and no composer.lock ships; VENDOR_SHIP_SHA256 is the digest of the header-only tsv.
-foreach(['vendor/web-auth/webauthn-lib/src/TrustPath/CertificateTrustPath.php','vendor/spomky-labs/cbor-php/src/Diagnostic/Type.php','vendor/spomky-labs/pki-framework/composer.json','vendor/composer/installed.json','vendor/symfony/console/Application.php','vendor/laravel/framework/composer.json','vendor/composer/installed.php','vendor/autoload.php','vendor/web-auth/webauthn-lib/../../symfony/x.php','/vendor/web-auth/webauthn-lib/a.php','app/Models/User.php','composer.lock'] as $bad)$ok(!B1171InstallCoordinator::shippedVendor($bad),'VENDOR_PATH_REFUSED:'.json_encode($bad));
+// 5b. The vendor allowlist is EMPTY: no vendor path and no composer.lock ships; VENDOR_SHIP_SHA256 is the digest of the header-only tsv.
+foreach(['vendor/web-auth/webauthn-lib/src/TrustPath/CertificateTrustPath.php','vendor/composer/installed.json','vendor/symfony/console/Application.php','vendor/laravel/framework/composer.json','vendor/autoload.php','/vendor/web-auth/webauthn-lib/a.php','app/Models/User.php','composer.lock'] as $bad)$ok(!B1171InstallCoordinator::shippedVendor($bad),'VENDOR_PATH_REFUSED:'.json_encode($bad));
 $tsv=B1171InstallCoordinator::vendorShipTsv();
 $ok(hash('sha256',$tsv)===B1171InstallCoordinator::VENDOR_SHIP_SHA256&&substr_count($tsv,"\n")===1&&!is_file(__DIR__.'/vendor-ship.tsv'),'VENDOR_SHIP_TSV_IS_THE_HEADER_ONLY_PIN');
 $ok(B1171InstallCoordinator::VENDOR_SHIP_FILES===0&&B1171InstallCoordinator::VENDOR_SHIP_NEW===0&&B1171InstallCoordinator::VENDOR_SHIP_LOCK===[],'VENDOR_SHIP_COUNTS_ARE_ZERO');
 $ok(array_values(array_filter(B1171Payload::STEPS,static fn($st)=>$st[3]==='V'||str_starts_with($st[0],'vendor/')||$st[0]==='composer.lock'))===[]&&!isset(B1171Payload::DIGESTS['composer.lock']),'NO_VENDOR_STEP_AND_NO_COMPOSER_LOCK');
-// The counts: 8694 before, five deletions, 8689 after, no guard group, no migration, nothing new and nothing modified.
-$ok(B1171Payload::TREE_FILES_BEFORE===8694&&B1171Payload::TREE_FILES_AFTER===8689&&B1171Payload::FILES===5&&B1171Payload::NEW_FILES===0&&B1171Payload::MODIFIED_FILES===0&&B1171Payload::DELETED_FILES===5&&B1171Payload::GUARDS===[]&&B1171Payload::NEW_MIGRATIONS===[]&&B1171Payload::HOST_STATE===[]&&B1171Payload::ORPHANS===[],'TREE_8694_TO_8689_FIVE_DELETES_NO_GUARD_NO_MIGRATION');
-$ok(B1171InstallCoordinator::installedTreeFiles()===8689&&B1171InstallCoordinator::HOST_TREE_FILES===8694&&B1171InstallCoordinator::B1169_TREE_FILES===8694&&B1171InstallCoordinator::B1169_HOST_TREE_FILES===8692&&B1171InstallCoordinator::B1169_FILES===7&&B1169InstallCoordinator::installedTreeFiles()===8694&&B1169InstallCoordinator::SOURCE_COMMIT===B1171InstallCoordinator::BASE_COMMIT,'THE_B1169_LAYER_IS_THE_PINNED_ONE');
-// The deletions are the owner's five files, each a delete step in group B with its pre digest as the only digest, and nothing else.
-$dp=B1171InstallCoordinator::DELETE_PINS;$ok(count($dp)===5&&array_keys($dp)===array_column(B1171Payload::STEPS,0)&&array_column(B1171Payload::STEPS,1)===array_fill(0,5,'delete'),'DELETE_STEPS_ARE_THE_FIVE_PINS_IN_ORDER');
-foreach($dp as $p=>$pin)$ok(preg_match('/^[a-f0-9]{64}$/D',$pin)===1&&B1171Payload::DIGESTS[$p]===[$pin,null],'DELETE_DIGEST_IS_THE_PIN_ONLY:'.$p);
-$ok(B1171InstallCoordinator::FOLDERS_REMOVED===['public/assets/js/vendor/liquid-glass-web','public/assets/js/vendor']&&B1171InstallCoordinator::MANIFEST_TXT==='MANIFEST-SHA256.txt'&&!isset($dp['MANIFEST-SHA256.txt'])&&!isset($dp['public/MANIFEST-SHA256.txt']),'THE_MANIFEST_TXT_IS_NOT_A_DELETE_STEP');
-$ok(count(B1171Payload::ORPHANS_ALL)===25&&!isset(B1171Payload::ORPHANS_ALL['app/Console/Commands/ReleaseIntegrityCommand.php'])&&isset(B1169Payload::ORPHANS_ALL['app/Console/Commands/ReleaseIntegrityCommand.php']),'ORPHANS_25_LEFT_AFTER_THE_COMMAND_IS_DELETED');
-// plan(): the static checks pass (the first refusal is the empty package), the right package is accepted, other pins, a payload on a delete entry and a vendor step are refused.
+// The counts: 8691 before, 15 new files, 3 replaced, 8706 after, two guard groups (D provider, E routes), no migration, nothing deleted.
+$ok(B1171Payload::TREE_FILES_BEFORE===8691&&B1171Payload::TREE_FILES_AFTER===8706&&B1171Payload::FILES===18&&count(B1171Payload::STEPS)===18&&B1171Payload::NEW_FILES===15&&B1171Payload::MODIFIED_FILES===3&&B1171Payload::DELETED_FILES===0&&B1171Payload::GUARDS===['D'=>'classes','E'=>'classes']&&B1171Payload::NEW_MIGRATIONS===[]&&B1171Payload::HOST_STATE===[]&&B1171Payload::ORPHANS===[],'TREE_8691_TO_8706_FIFTEEN_NEW_THREE_REPLACED_NOTHING_DELETED_NO_MIGRATION');
+$ok(array_count_values(array_column(B1171Payload::STEPS,1))===['new'=>15,'modified'=>3]&&array_column(array_filter(B1171Payload::STEPS,static fn($st)=>$st[1]==='modified'),0)===['app/Services/AdFeedService.php','app/Providers/AppServiceProvider.php','routes/web.php']&&array_column(B1171Payload::STEPS,2)===['A','A','A','A','A','A','A','A','A','A','A','A','A','A','A','B','D','E'],'GROUPS_ARE_15_NEW_IN_A_THEN_ADFEED_B_PROVIDER_D_ROUTES_E');
+$ok(B1171InstallCoordinator::installedTreeFiles()===8706&&B1171InstallCoordinator::HOST_TREE_FILES===8691&&B1171InstallCoordinator::B1167_HOST_TREE_FILES===8694&&B1171InstallCoordinator::B1169_TREE_FILES===8694&&B1171InstallCoordinator::B1169_HOST_TREE_FILES===8692&&B1171InstallCoordinator::B1169_FILES===7&&B1169InstallCoordinator::installedTreeFiles()===8694&&B1171InstallCoordinator::BASE_COMMIT===B1171InstallCoordinator::B1167_COMMIT,'THE_B1167B_AND_B1169_LAYERS_ARE_THE_PINNED_ONES');
+$ok(B1171InstallCoordinator::ROUTES===603&&B1171InstallCoordinator::ROUTES_AFTER===604&&B1171Payload::ROUTES_AFTER_IS_ESTIMATE===false&&B1171InstallCoordinator::NEW_WEB_ROUTES===['ig-slides.show'=>'GET']&&B1171InstallCoordinator::NEW_API_ROUTES===0&&B1171InstallCoordinator::RAN===80&&B1171InstallCoordinator::RAN_AFTER===80,'ONE_NEW_ROUTE_603_TO_604_80_MIGRATIONS_BEFORE_AND_AFTER');
+$ok(B1171InstallCoordinator::IG_COMMAND==='ig:slides'&&B1171InstallCoordinator::IG_SMOKE_PATHS===['/ig/NEPOSTOJECI/1.jpg','/ig/x/99.jpg'],'THE_IG_SMOKES_ARE_THE_TWO_404_PATHS_AND_THE_COMMAND');
+// B1171 deletes nothing itself; the five deletes of B1167b are the pinned predecessor layer and equal the frozen B1167 tool, as do the host-adopted pins.
+$ok(B1171InstallCoordinator::DELETE_PINS===[]&&B1171InstallCoordinator::FOLDERS_REMOVED===[]&&array_filter(B1171Payload::STEPS,static fn($st)=>$st[1]==='delete')===[],'B1171_DELETES_NOTHING');
+$ok(B1171InstallCoordinator::B1167_DELETED===B1167InstallCoordinator::DELETE_PINS&&count(B1171InstallCoordinator::B1167_DELETED)===5&&B1171InstallCoordinator::B1167_FOLDERS===B1167InstallCoordinator::FOLDERS_REMOVED&&B1171InstallCoordinator::MANIFEST_TXT_SHA256===B1167InstallCoordinator::MANIFEST_TXT_SHA256&&B1171InstallCoordinator::REMOVED_COMMAND===B1167InstallCoordinator::REMOVED_COMMAND,'THE_B1167_DELETE_LAYER_EQUALS_THE_FROZEN_B1167_TOOL');
+$ok(B1171InstallCoordinator::HOST_ADOPTED===B1167InstallCoordinator::HOST_ADOPTED&&B1171InstallCoordinator::HOST_ADOPTED_NEW===B1167InstallCoordinator::HOST_ADOPTED_NEW&&B1171InstallCoordinator::HOST_ADOPTED_ROUTES===1,'THE_HOST_ADOPTED_PINS_EQUAL_THE_FROZEN_B1167_TOOL');
+$ok(B1171Payload::DIGESTS['app/Providers/AppServiceProvider.php'][0]===B1171InstallCoordinator::HOST_ADOPTED['app/Providers/AppServiceProvider.php']&&B1171Payload::DIGESTS['routes/web.php'][0]===B1171InstallCoordinator::HOST_ADOPTED['routes/web.php']&&B1171Payload::DIGESTS['app/Services/AdFeedService.php'][0]===B1171InstallCoordinator::HOST_ADOPTED_NEW['app/Services/AdFeedService.php'],'THE_PRE_DIGESTS_OF_THE_THREE_REPLACED_FILES_ARE_THE_HOST_PINS');
+$ok(!isset(B1171Payload::DIGESTS['config/services.php'])&&!isset(B1171Payload::DIGESTS['app/Http/Controllers/AdFeedController.php']),'THE_SERVICES_CONFIG_AND_THE_FEED_CONTROLLER_ARE_NEVER_WRITTEN');
+$ok(array_filter(B1171Payload::EXCLUDED_FILES,static fn($v,$k)=>$k!=='CHANGELOG.md',ARRAY_FILTER_USE_BOTH)===[]&&isset(B1171Payload::EXCLUDED_FILES['CHANGELOG.md'])&&!isset(B1171Payload::DIGESTS['CHANGELOG.md']),'ONLY_CHANGELOG_IS_EXCLUDED_AND_NOT_SHIPPED');
+// plan(): the static checks pass (the first refusal is the empty package), the generated package is accepted, a changed digest, kind, pre state, path, payload name and a missing step are refused.
 $planOf=static function(array $pkg):string{try{return 'OK:'.count(B1171InstallCoordinator::plan($pkg,'/incoming'));}catch(RuntimeException $e){return $e->getMessage();}};
 $ok(($pe=$planOf([]))==='OVERLAY_PLAN_SCOPE','PLAN_STATIC_CHECKS_PASS:'.$pe);
 $pkg=['sourceCommit'=>B1171Payload::SOURCE_COMMIT,'baseCommit'=>B1171Payload::BASE_COMMIT,'overlay'=>[]];
-foreach(B1171Payload::STEPS as $i=>[$p,$k,$g,$sk])$pkg['overlay'][]=['path'=>$p,'kind'=>$k,'group'=>$g,'source'=>B1171Payload::SOURCE_COMMIT,'payload'=>null,'payloadSHA256'=>null,'preSHA256'=>B1171Payload::DIGESTS[$p][0],'size'=>0];
-$ok($planOf($pkg)==='OK:5','PLAN_ACCEPTS_THE_GENERATED_PACKAGE');
-$bad=$pkg;$bad['overlay'][1]['preSHA256']=str_repeat('e',64);$ok($planOf($bad)==='OVERLAY_PLAN_DELETE_ENTRY','PLAN_REFUSES_A_DELETE_WITH_OTHER_PRE_DIGEST');
-$bad=$pkg;$bad['overlay'][1]['payload']='b1171-payload-02.bin';$bad['overlay'][1]['payloadSHA256']=str_repeat('e',64);$ok($planOf($bad)==='OVERLAY_PLAN_DELETE_ENTRY','PLAN_REFUSES_A_PAYLOAD_ON_A_DELETE');
-$bad=$pkg;$bad['overlay'][1]['size']=3;$ok($planOf($bad)==='OVERLAY_PLAN_DELETE_ENTRY','PLAN_REFUSES_A_SIZE_ON_A_DELETE');
-$bad=$pkg;$bad['overlay'][1]['kind']='modified';$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_A_DELETE_TURNED_INTO_A_MODIFIED_FILE:'.$planOf($bad));
-$bad=$pkg;$bad['overlay'][2]['path']='vendor/web-auth/webauthn-lib/src/TrustPath/CertificateTrustPath.php';$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_A_VENDOR_PATH:'.$planOf($bad));
-$bad=$pkg;array_pop($bad['overlay']);$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_FOUR_OF_FIVE_DELETES');
+foreach(B1171Payload::STEPS as $i=>[$p,$k,$g,$sk])$pkg['overlay'][]=['path'=>$p,'kind'=>$k,'group'=>$g,'source'=>B1171Payload::SOURCE_COMMIT,'payload'=>sprintf('b1171-payload-%02d.bin',$i+1),'payloadSHA256'=>B1171Payload::DIGESTS[$p][1],'preSHA256'=>B1171Payload::DIGESTS[$p][0],'size'=>1];
+$ok($planOf($pkg)==='OK:18','PLAN_ACCEPTS_THE_GENERATED_PACKAGE');
+$bad=$pkg;$bad['overlay'][11]['payloadSHA256']=str_repeat('e',64);$ok($planOf($bad)==='OVERLAY_PLAN_DIGEST_NOT_THE_REVIEWED_ONE','PLAN_REFUSES_A_CHANGED_FONT_DIGEST');
+$bad=$pkg;$bad['overlay'][15]['preSHA256']=str_repeat('e',64);$ok($planOf($bad)==='OVERLAY_PLAN_DIGEST_NOT_THE_REVIEWED_ONE','PLAN_REFUSES_ANOTHER_PRE_DIGEST_OF_ADFEEDSERVICE');
+$bad=$pkg;$bad['overlay'][3]['preSHA256']=str_repeat('e',64);$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_A_PRE_DIGEST_ON_A_NEW_FILE:'.$planOf($bad));
+$bad=$pkg;$bad['overlay'][3]['kind']='modified';$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_A_NEW_FILE_TURNED_INTO_A_REPLACE');
+$bad=$pkg;$bad['overlay'][16]['kind']='delete';$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_A_REPLACE_TURNED_INTO_A_DELETE');
+$bad=$pkg;$bad['overlay'][2]['path']='vendor/web-auth/webauthn-lib/src/TrustPath/CertificateTrustPath.php';$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_A_VENDOR_PATH');
+$bad=$pkg;$bad['overlay'][12]['payload']='../b1171-payload-13.bin';$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_A_PAYLOAD_NAME_OUTSIDE_THE_PATTERN');
+$bad=$pkg;[$bad['overlay'][16],$bad['overlay'][17]]=[$bad['overlay'][17],$bad['overlay'][16]];$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_SWAPPED_STEPS');
+$bad=$pkg;array_pop($bad['overlay']);$ok(str_starts_with($planOf($bad),'OVERLAY_PLAN_'),'PLAN_REFUSES_17_OF_18_STEPS');
+$bad=$pkg;$bad['sourceCommit']=str_repeat('1',40);$ok($planOf($bad)==='OVERLAY_PLAN_SCOPE','PLAN_REFUSES_ANOTHER_SOURCE_COMMIT');
 
 
 // 5c. The staged tight-loop primitives: stage writes nothing visible, commit refuses a target that drifted after staging and a name that appeared, and never clobbers.
@@ -186,38 +201,35 @@ if(B1171Payload::STOREFRONT_DIGESTS!==[]){
     try{B1171InstallCoordinator::verifyStorefrontPayload([$path=>'tampered']);$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
     $ok($error==='PACKAGE_STOREFRONT_DIGEST_MISMATCH_'.$path,'APPROVED_STOREFRONT_STILL_REFUSES_TAMPERED_BYTES');
 }
-// 6. B1171b: the host baseline. The feed (PR 374) was merged on the host by hand; two baselines are accepted (B1169 clean, or exactly the pinned host-adopted bytes), a third digest or any mix is a HOLD.
+// 6. The host baseline of B1167b. The feed (PR 374) was merged on the host by hand (report 1139: three files differ from the B1169 manifest, two files more, one route more). B1171 starts from exactly that state and nothing else:
+// the clean B1169 tree (B1167b never installed), a third digest, any mix and a missing or different feed file are each a HOLD (an exception here, nothing is written by baseline()).
 $ok(B1171InstallCoordinator::HOST_ADOPTED===['app/Providers/AppServiceProvider.php'=>'db97de3dc8d037de947988e2a5ca297be4af7d060f085b1cde8e7758eb853701','routes/web.php'=>'91b231c37669bb2431dedf3c4b6b578372b690d1a660cd8a255c85c6000ff0ca','config/services.php'=>'1f94ead06e5f90da84e8d9a51cebb0b8906a330ec178fd4443a095290dfa90b8']
     &&B1171InstallCoordinator::HOST_ADOPTED_NEW===['app/Services/AdFeedService.php'=>'695c991f9d5f7ddfd38882e50400495c284c29cf4e3e7ee463643f48a7f2efd5','app/Http/Controllers/AdFeedController.php'=>'d6750ed99a258e2a8d1772702def75b25c0ed79a43fc255af6c578150fc860ba'],'HOST_ADOPTED_PINS_ARE_THE_REPORT_1139_HOST_DIGESTS');
-$ok(B1171InstallCoordinator::NEW_WEB_ROUTES===[]&&B1171InstallCoordinator::NEW_API_ROUTES===0&&!str_contains(json_encode(B1171InstallCoordinator::NEW_WEB_ROUTES),'ad-feed'),'THE_FEED_ROUTE_IS_NOT_A_NEW_ROUTE_OF_B1171');
-$cn=$rc->newInstanceWithoutConstructor();$pa=$rc->getProperty('adopted');$pa->setAccessible(true);
-foreach([[false,8694,8689,602,602],[true,8696,8691,603,603]] as [$mode,$before,$after,$r0,$r1]){
-    $pa->setValue($cn,$mode);foreach([['hostTreeFiles',[],$before],['treeFilesAfter',[],$after],['routesNow',[false],$r0],['routesNow',[true],$r1]] as [$m,$args,$want]){$mm=$rc->getMethod($m);$mm->setAccessible(true);$got=$mm->invoke($cn,...$args);$ok($got===$want,'BASELINE_NUMBERS_'.($mode?'ADOPTED_':'CLEAN_').$m.':'.$got);}
-}
+$ok(B1171InstallCoordinator::NEW_WEB_ROUTES===['ig-slides.show'=>'GET']&&!str_contains(json_encode(B1171InstallCoordinator::NEW_WEB_ROUTES),'ad-feed'),'THE_FEED_ROUTE_IS_NOT_A_NEW_ROUTE_OF_B1171');
 $tmpB=sys_get_temp_dir().'/b1171-baseline-'.bin2hex(random_bytes(4));
 $put=static function(string $rel,string $bytes)use($tmpB):void{$p=$tmpB.'/'.$rel;if(!is_dir(dirname($p)))mkdir(dirname($p),0700,true);file_put_contents($p,$bytes);};
-$all=array_merge(array_keys(B1171InstallCoordinator::HOST_ADOPTED),array_keys(B1171InstallCoordinator::HOST_ADOPTED_NEW));
-$pinsT=[];$baseT=[];foreach($all as $p){$pinsT[$p]=hash('sha256','adopted:'.$p);}foreach(array_keys(B1171InstallCoordinator::HOST_ADOPTED) as $p)$baseT[$p]=hash('sha256','clean:'.$p);
-$lay=static function(string $mode,array $over=[])use($put,$all,$tmpB):void{
+$shared=array_keys(B1171InstallCoordinator::HOST_ADOPTED);$feed=array_keys(B1171InstallCoordinator::HOST_ADOPTED_NEW);$all=array_merge($shared,$feed);
+$pinsT=[];$baseT=[];foreach($all as $p)$pinsT[$p]=hash('sha256','adopted:'.$p);foreach($shared as $p)$baseT[$p]=hash('sha256','clean:'.$p);
+$lay=static function(string $mode,array $over=[])use($put,$all,$shared,$feed,$tmpB):void{
     foreach($all as $p)@unlink($tmpB.'/'.$p);
-    foreach(array_keys(B1171InstallCoordinator::HOST_ADOPTED) as $p)$put($p,($mode==='clean'?'clean:':'adopted:').$p);
-    if($mode==='adopted')foreach(array_keys(B1171InstallCoordinator::HOST_ADOPTED_NEW) as $p)$put($p,'adopted:'.$p);
+    foreach($shared as $p)$put($p,($mode==='clean'?'clean:':'adopted:').$p);
+    if($mode==='adopted')foreach($feed as $p)$put($p,'adopted:'.$p);
     foreach($over as $p=>$bytes){if($bytes===null)@unlink($tmpB.'/'.$p);else $put($p,$bytes);}
 };
-$bl=static function()use($tmpB,$baseT,$pinsT):string{try{[$a]=B1171InstallCoordinator::baseline($tmpB,$baseT,$pinsT);return $a?'ADOPTED':'CLEAN';}catch(RuntimeException $e){return $e->getMessage();}};
-$lay('clean');$ok($bl()==='CLEAN','BASELINE_B1169_CLEAN_IS_ACCEPTED:'.$bl());
-$lay('adopted');$ok($bl()==='ADOPTED','BASELINE_HOST_ADOPTED_IS_ACCEPTED:'.$bl());
-foreach(array_keys(B1171InstallCoordinator::HOST_ADOPTED) as $p){
-    $lay('clean',[$p=>'third']);$ok($bl()==='HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','BASELINE_THIRD_DIGEST_ON_A_CLEAN_TREE_HOLDS:'.$p);
+$bl=static function()use($tmpB,$baseT,$pinsT):string{try{$found=B1171InstallCoordinator::baseline($tmpB,$baseT,$pinsT);return $found===$pinsT?'ADOPTED':'FOUND_OTHER:'.json_encode($found);}catch(RuntimeException $e){return $e->getMessage();}};
+$lay('adopted');$ok($bl()==='ADOPTED','BASELINE_HOST_ADOPTED_IS_THE_ONLY_ACCEPTED_STATE:'.$bl());
+$lay('clean');$ok($bl()==='HOST_BASELINE_IS_THE_CLEAN_B1169_TREE_B1167B_NOT_INSTALLED','BASELINE_CLEAN_B1169_IS_A_HOLD:'.$bl());
+foreach($shared as $p){
     $lay('adopted',[$p=>'third']);$ok($bl()==='HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','BASELINE_THIRD_DIGEST_ON_AN_ADOPTED_TREE_HOLDS:'.$p);
+    $lay('clean',[$p=>'third']);$ok($bl()==='HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','BASELINE_THIRD_DIGEST_ON_A_CLEAN_TREE_HOLDS:'.$p);
     $lay('adopted',[$p=>null]);$ok($bl()==='HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','BASELINE_MISSING_SHARED_FILE_HOLDS:'.$p);
     $lay('adopted',[$p=>'clean:'.$p]);$ok($bl()==='HOST_BASELINE_MIXED_B1169_AND_ADOPTED_FILES','BASELINE_MIX_HOLDS:'.$p);
 }
-foreach(array_keys(B1171InstallCoordinator::HOST_ADOPTED_NEW) as $p){
-    $lay('adopted',[$p=>null]);$ok($bl()==='HOST_BASELINE_FEED_FILE_MISSING','BASELINE_ADOPTED_WITHOUT_A_FEED_FILE_HOLDS:'.$p);
+foreach($feed as $p){
+    $lay('adopted',[$p=>null]);$ok($bl()==='HOST_BASELINE_FEED_FILE_MISSING','BASELINE_WITHOUT_A_FEED_FILE_HOLDS:'.$p);
     $lay('adopted',[$p=>'third']);$ok($bl()==='HOST_BASELINE_FEED_FILE_DIGEST_DIFFERS','BASELINE_FEED_FILE_OTHER_DIGEST_HOLDS:'.$p);
-    $lay('clean',[$p=>'adopted:'.$p]);$ok($bl()==='HOST_BASELINE_FEED_FILES_WITHOUT_ADOPTED_STATE','BASELINE_FEED_FILE_ON_A_CLEAN_TREE_HOLDS:'.$p);
 }
+if(PHP_OS_FAMILY!=='Windows'){$lay('adopted');$o0=$tmpB.'/'.$feed[0];unlink($o0);symlink($tmpB.'/'.$shared[0],$o0);$ok($bl()==='HOST_BASELINE_FEED_FILE_DIGEST_DIFFERS','BASELINE_A_SYMLINK_AS_A_FEED_FILE_HOLDS');}
 try{B1171InstallCoordinator::baseline($tmpB,[],$pinsT);$e6=null;}catch(RuntimeException $e){$e6=$e->getMessage();}$ok($e6==='HOST_BASELINE_PATH_NOT_IN_THE_B1169_MANIFEST','BASELINE_NEEDS_THE_THREE_MANIFEST_DIGESTS');
 foreach($all as $p)@unlink($tmpB.'/'.$p);
 echo 'B1171_HARDENING_TESTS_RUN=',$n,PHP_EOL,'B1171_HARDENING_TESTS=PASS',PHP_EOL;
