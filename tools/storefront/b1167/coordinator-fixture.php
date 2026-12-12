@@ -703,6 +703,52 @@ $shopOff();sleep(3);[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&i
 [$rc,$o]=$run(['BEFORE_STEP_1'=>['fail']]);check($rc===2&&$tree()==='PRE'&&$snap()===$before&&!str_contains($o,'OVERLAY_STEP=')&&$strayTemps()===[],'A_FAILURE_BEFORE_THE_FIRST_DELETE_CHANGES_NOTHING:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));$reset();
 $results['preflightFacts']='DELETE_GATE_5_FILES_2_FOLDERS_MANIFEST_TXT_UNCHANGED_COMMAND_LISTED_8694_FILES_80_RAN_0_PENDING';
 
+// 9c. B1167b: the host baseline. On the host the ad feed (PR 374) was merged by hand (report 1139: three files differ from the B1169 manifest, two files more, one route more). Here the fixture does the same with
+// its own bytes (the production digests cannot be reproduced) and passes its own digests as the explicit double 'adoptedPins'. The production pins must HOLD on these bytes; a third digest, a mix, a missing or
+// altered feed file must HOLD; a HOLD leaves a state the next run accepts; the install, the rerun and the owner rollback work on the adopted tree (8696 -> 8691 files, one route more) and never write the five files.
+$adoptAdd=['app/Providers/AppServiceProvider.php'=>"\n// fixture: ad feed provider line merged by hand\n",'routes/web.php'=>"\n\\Illuminate\\Support\\Facades\\Route::get('/ad-feed-fixture-probe',static fn()=>response('ok'))->name('ad-feed.trazimnudim');\n",'config/services.php'=>"\n// fixture: ad feed config merged by hand\n"];
+$feedBytes=['app/Services/AdFeedService.php'=>"<?php\n// fixture ad feed service\n",'app/Http/Controllers/AdFeedController.php'=>"<?php\n// fixture ad feed controller\n"];
+check(array_keys($adoptAdd)===array_keys(B1167InstallCoordinator::HOST_ADOPTED)&&array_keys($feedBytes)===array_keys(B1167InstallCoordinator::HOST_ADOPTED_NEW),'ADOPTED_FIXTURE_FILES_ARE_THE_PINNED_PATHS');
+$origBytes=[];foreach($adoptAdd as $p=>$add){$origBytes[$p]=(string)file_get_contents($active.'/'.$p);check($origBytes[$p]!==''&&!str_contains($origBytes[$p],'?>')&&!file_exists($active.'/app/Services/AdFeedService.php')&&!file_exists($active.'/app/Http/Controllers/AdFeedController.php'),'ADOPTED_FIXTURE_START_IS_THE_CLEAN_B1169_TREE:'.$p);}
+$adopt=static function(array $skip=[])use($adoptAdd,$feedBytes,$origBytes,$active):void{
+    foreach($adoptAdd as $p=>$add)if(!in_array($p,$skip,true))file_put_contents($active.'/'.$p,$origBytes[$p].$add);
+    foreach($feedBytes as $p=>$b)if(!in_array($p,$skip,true)){file_put_contents($active.'/'.$p,$b);chmod($active.'/'.$p,0644);}
+};
+$unadopt=static function()use($adoptAdd,$feedBytes,$origBytes,$active):void{
+    foreach($adoptAdd as $p=>$add)file_put_contents($active.'/'.$p,$origBytes[$p]);foreach($feedBytes as $p=>$b)if(file_exists($active.'/'.$p))unlink($active.'/'.$p);
+    foreach($origBytes as $p=>$b)check(hash_file('sha256',$active.'/'.$p)===hash('sha256',$b),'ADOPTED_FIXTURE_CLEAN_BYTES_BACK:'.$p);
+};
+$adopt();$adoptedPins=[];foreach(array_merge(array_keys($adoptAdd),array_keys($feedBytes)) as $p)$adoptedPins[$p]=hash_file('sha256',$active.'/'.$p);
+$ovAd=['adoptedPins'=>$adoptedPins];$blockersOf=static fn(string $o):array=>(lastLine($o,'PREFLIGHT')['blockers']??['NO_PREFLIGHT_LINE']);
+// A. The production pins are not these bytes: HOLD, nothing changed. The state this HOLD leaves is accepted by the next run (B, no reset in between).
+[$rc,$o]=$run();check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED',$blockersOf($o),true)&&$nothingChanged($o)&&$tree()==='PRE'&&$snap()===$before,'ADOPTED_BYTES_WITH_THE_PRODUCTION_PINS_HOLD:'.json_encode($blockersOf($o)));
+// B. Same private state, the matching pins: the preflight is clean and prints the baseline, the 8696-file tree and the one extra route; nothing is written.
+[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']],'install',$ovAd);$pf=allLines($o,'PREFLIGHT')[0]??null;$rtsA=allLines($o,'ROUTES_CHECK')[0]??null;
+check(is_array($pf)&&$pf['blockers']===[]&&$pf['gates']['hostBaselineB1169CleanOrHostAdopted']==='PASS'&&$pf['values']['hostBaseline']['mode']==='HOST_ADOPTED_FEED_MERGED_BY_HAND'&&$pf['values']['hostBaseline']['found']===$adoptedPins
+    &&$pf['values']['hostBaseline']['treeFilesBefore']===8696&&$pf['values']['hostBaseline']['treeFilesAfter']===8691&&($pf['values']['tree']['verifiedFiles']??null)===8696&&is_array($rtsA)&&$rtsA['routeCount']===$pin['routes']+1&&$rtsA['expectedRouteCount']===$pin['routes']+1&&!str_contains(json_encode($rtsA['newWebRoutes']??[]),'ad-feed'),'ADOPTED_BASELINE_PREFLIGHT_IS_CLEAN_8696_FILES_ONE_ROUTE_MORE:'.json_encode([$pf['blockers']??null,$pf['values']['hostBaseline']??null,$rtsA]));
+check($tree()==='PRE'&&$nothingChanged($o)&&$snap()===$before,'ADOPTED_BASELINE_PREFLIGHT_CHANGED_NOTHING');$reset();
+// C. Every other state is a HOLD with nothing changed: a mix, a third digest on each shared file, a missing and an altered feed file, a feed file without the adopted state, a clean tree with the adopted route count.
+$holdAd=static function(string $code,string $name)use($run,$ovAd,$blockersOf,$nothingChanged,$tree,$snap,$before,$reset):void{
+    [$rc,$o]=$run([],'install',$ovAd);check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array($code,$blockersOf($o),true)&&$nothingChanged($o)&&$tree()==='PRE'&&$snap()===$before,'ADOPTED_HOLD_'.$name.':'.json_encode($blockersOf($o)));$reset();
+};
+$unadopt();$adopt(['routes/web.php']);$holdAd('HOST_BASELINE_MIXED_B1169_AND_ADOPTED_FILES','MIX_ROUTES_CLEAN_THE_REST_ADOPTED');
+foreach(array_keys($adoptAdd) as $p){$unadopt();$adopt();file_put_contents($active.'/'.$p,"\n// a third state\n",FILE_APPEND);$holdAd('HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','THIRD_DIGEST_'.$p);}
+foreach(array_keys($feedBytes) as $p){
+    $unadopt();$adopt([$p]);$holdAd('HOST_BASELINE_FEED_FILE_MISSING','FEED_FILE_MISSING_'.$p);
+    $unadopt();$adopt();file_put_contents($active.'/'.$p,"// altered\n",FILE_APPEND);$holdAd('HOST_BASELINE_FEED_FILE_DIGEST_DIFFERS','FEED_FILE_ALTERED_'.$p);
+    $unadopt();file_put_contents($active.'/'.$p,$feedBytes[$p]);chmod($active.'/'.$p,0644);$holdAd('HOST_BASELINE_FEED_FILES_WITHOUT_ADOPTED_STATE','FEED_FILE_ON_A_CLEAN_TREE_'.$p);
+}
+$unadopt();
+// D. The install on the adopted tree: five files and two folders deleted, 8696 -> 8691, route count one more and unchanged by the install, the five adopted files byte for byte untouched; rerun; owner rollback.
+$adopt();[$rc,$o]=$run($allSteps(),'install',$ovAd);$resA=lastLine($o,'B1167_RESULT');$rtsA=allLines($o,'ROUTES_CHECK');$rtsA=end($rtsA);
+check($rc===0&&lastRaw($o,'B1167_FINAL')===B1167InstallCoordinator::FINAL_PASS&&is_array($resA)&&$resA['treeFiles']===8691&&$resA['deletedFiles']===5&&$resA['newFiles']===0&&$resA['modifiedFiles']===0&&is_array($rtsA)&&$rtsA['routeCount']===$pin['routes']+1&&$rtsA['expectedRouteCount']===$pin['routes']+1&&$tree()==='INSTALLED','ADOPTED_INSTALL_PASSES_8696_TO_8691_ONE_ROUTE_MORE:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),lastLine($o,'HOLD_CODE_DETAIL'),$resA['treeFiles']??null,$rtsA]));
+foreach($adoptedPins as $p=>$h)check(hash_file('sha256',$active.'/'.$p)===$h,'ADOPTED_INSTALL_NEVER_WRITES_'.$p);
+[$rc,$o]=$run([],'install',$ovAd);check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ALREADY_INSTALLED'&&!str_contains($o,'OVERLAY_STEP='),'ADOPTED_RERUN_IS_PASS_ALREADY_INSTALLED');
+[$rc,$o]=$run($allRestores(),'rollback',$ovAd);check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$snap()===$before,'ADOPTED_OWNER_ROLLBACK_RESTORES_EXACTLY:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),lastLine($o,'HOLD_CODE_DETAIL')]));
+foreach($adoptedPins as $p=>$h)check(hash_file('sha256',$active.'/'.$p)===$h,'ADOPTED_ROLLBACK_NEVER_WRITES_'.$p);
+$unadopt();$reset();
+$results['hostBaseline']=['b1169Clean'=>'8694_TO_8689_ROUTES_602','hostAdopted'=>'8696_TO_8691_ROUTES_ONE_MORE','productionPinsOnOtherBytes'=>'HOLD','mixThirdDigestFeedFileMissingAlteredOrWithoutState'=>'HOLD_NOTHING_CHANGED','afterAHoldTheNextRunIsAccepted'=>true,'installRerunRollbackOnTheAdoptedTree'=>'PASS_EXACT','feedRouteIsNotANewRoute'=>true];
+
 // 10. THE INSTALL: five renames into the private trash, then the two folders; every step smoked.
 [$rc,$o]=$run($allSteps());$steps=allLines($o,'OVERLAY_STEP');$res=lastLine($o,'B1167_RESULT');$backupRow=lastLine($o,'PER_FILE_BACKUP');$rts=allLines($o,'ROUTES_CHECK');$routesNow=end($rts);
 check($rc===0&&lastRaw($o,'B1167_FINAL')===B1167InstallCoordinator::FINAL_PASS,'B1167_INSTALL_PASSES:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),lastLine($o,'HOLD_CODE_DETAIL')]));

@@ -72,6 +72,20 @@ final class B1167InstallCoordinator
     /** The ACCEPTED HOST STATE: vendor/ files composer changed on the host after Report1138 (path => [old sha256 of the B1169 end state (the manifest, or a B1160 or B1161 host-state pin) or null, new sha256 the host holds]); none for this rollout. Pinned here, never shipped; every file is still hashed by the tree gate. */
     public const HOST_STATE=B1167Payload::HOST_STATE;
     public const HOST_TREE_FILES=B1167Payload::TREE_FILES_BEFORE;
+    /**
+     * B1167b, report 1139 (HOLD_PREFLIGHT_BLOCKED, nothing changed): the host carries the trazimnudim ad feed (PR 374, merged by hand, no installer of ours shipped it). B1167 adopts that state as a second pinned
+     * baseline and never writes these files. Host digests (sha256sum -c on the host, relative to apps/cms/current): the three files that differ from the B1169 manifest, then the two extra files (tree +2, routes +1).
+     */
+    public const HOST_ADOPTED=[
+        'app/Providers/AppServiceProvider.php'=>'db97de3dc8d037de947988e2a5ca297be4af7d060f085b1cde8e7758eb853701',
+        'routes/web.php'=>'91b231c37669bb2431dedf3c4b6b578372b690d1a660cd8a255c85c6000ff0ca',
+        'config/services.php'=>'1f94ead06e5f90da84e8d9a51cebb0b8906a330ec178fd4443a095290dfa90b8',
+    ];
+    public const HOST_ADOPTED_NEW=[
+        'app/Services/AdFeedService.php'=>'695c991f9d5f7ddfd38882e50400495c284c29cf4e3e7ee463643f48a7f2efd5',
+        'app/Http/Controllers/AdFeedController.php'=>'d6750ed99a258e2a8d1772702def75b25c0ed79a43fc255af6c578150fc860ba',
+    ];
+    public const HOST_ADOPTED_ROUTES=1;
     public const B1146_FILES=21;
     public const B1147_FILES=8;
     public const B1148_FILES=11;
@@ -355,6 +369,10 @@ final class B1167InstallCoordinator
     private string $b1169StateId=self::B1169_STATE_ID;
     private int $expectedRoutes=self::ROUTES;
     private int $expectedRoutesAfter=self::ROUTES_AFTER;
+    /** B1167b: the host-adopted pins (the CI fixture sets its own measured ones as explicit doubles), the decided baseline (null = not decided yet) and the digests found. */
+    private array $adoptedPins=self::HOST_ADOPTED+self::HOST_ADOPTED_NEW;
+    private ?bool $adopted=null;
+    private array $baselineFound=[];
     private string $expectedAppUrl=self::EXPECTED_APP_URL;
     /** The e-mail obfuscation counts of the last smokes() call (facts only; the old-state ones are kept in the saved state). */
     private ?array $emailFacts=null;
@@ -1071,8 +1089,50 @@ final class B1167InstallCoordinator
             $ch[]=['path'=>'composer.lock','kind'=>'modified','sha256'=>$target,'preSHA256'=>$old];
         }
         // The CONFIG_SHA clamp correction now lives in b1169Manifest() (B1169 shipped config/public_storefront.php).
-        $files=self::applied($this->b1169Manifest()['files'],$ch,'HOST_STATE');if(count($files)!==self::HOST_TREE_FILES)throw new RuntimeException('HOST_STATE_COUNT');return ['files'=>$files];
+        $files=self::applied($this->b1169Manifest()['files'],$ch,'HOST_STATE');$extra=0;
+        if($this->adopted()){
+            $pre=[];foreach($files as $f)$pre[$f['path']]=$f['sha256'];$ad=[];
+            foreach(self::HOST_ADOPTED as $p=>$unused)$ad[]=['path'=>$p,'kind'=>'modified','sha256'=>$this->adoptedPins[$p],'preSHA256'=>$pre[$p]??''];
+            foreach(self::HOST_ADOPTED_NEW as $p=>$unused)$ad[]=['path'=>$p,'kind'=>'new','sha256'=>$this->adoptedPins[$p],'preSHA256'=>null];
+            $files=self::applied($files,$ad,'HOST_ADOPTED');$extra=count(self::HOST_ADOPTED_NEW);
+        }
+        if(count($files)!==self::HOST_TREE_FILES+$extra)throw new RuntimeException('HOST_STATE_COUNT');return ['files'=>$files];
     }
+
+    /**
+     * B1167b: the host holds the trazimnudim ad feed (PR 374), merged there by hand, not by any installer. Two baselines are accepted, never a third: the B1169 files (clean) or exactly the host-adopted bytes
+     * (provider, routes, services config and the two feed files at their pinned digests). The three shared files must all agree (no mix); a feed file without the adopted state, or a missing/different one in it, is a HOLD.
+     * B1167 never writes any of these files; the answer only moves the expected tree (+2 files) and route count (+1). Decided once per process from the tree (the delete steps never touch these files).
+     */
+    private function adopted():bool
+    {
+        if($this->adopted!==null)return $this->adopted;
+        $base=[];foreach($this->b1169Manifest()['files'] as $f)if(isset(self::HOST_ADOPTED[$f['path']]))$base[$f['path']]=$f['sha256'];
+        [$ad,$found]=self::baseline($this->active(),$base,$this->adoptedPins);$this->baselineFound=$found;return $this->adopted=$ad;
+    }
+
+    /** Pure classifier: [adopted?, digests found]. $base = B1169 manifest digests of the three shared files, $pins = host-adopted pins of all five. Any digest outside the two accepted ones is an exception (HOLD). */
+    public static function baseline(string $active,array $base,array $pins):array
+    {
+        if(count(array_intersect_key($base,self::HOST_ADOPTED))!==count(self::HOST_ADOPTED))throw new RuntimeException('HOST_BASELINE_PATH_NOT_IN_THE_B1169_MANIFEST');
+        $sha=static function(string $p):?string{clearstatcache(true,$p);return is_link($p)||!is_file($p)?null:hash_file('sha256',$p);};
+        $clean=0;$ad=0;$found=[];
+        foreach(self::HOST_ADOPTED as $p=>$unused){$h=$sha($active.'/'.$p);$found[$p]=$h;if($h!==null&&$h===$base[$p])$clean++;elseif($h!==null&&$h===($pins[$p]??null))$ad++;else throw new RuntimeException('HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED');}
+        if($clean!==0&&$ad!==0)throw new RuntimeException('HOST_BASELINE_MIXED_B1169_AND_ADOPTED_FILES');
+        $feed=0;foreach(self::HOST_ADOPTED_NEW as $p=>$unused){$f=$active.'/'.$p;$h=$sha($f);$found[$p]=$h;if($h!==null&&$h===($pins[$p]??null))$feed++;elseif(file_exists($f)||is_link($f))throw new RuntimeException('HOST_BASELINE_FEED_FILE_DIGEST_DIFFERS');}
+        if($ad!==0&&$feed!==count(self::HOST_ADOPTED_NEW))throw new RuntimeException('HOST_BASELINE_FEED_FILE_MISSING');
+        if($ad===0&&$feed!==0)throw new RuntimeException('HOST_BASELINE_FEED_FILES_WITHOUT_ADOPTED_STATE');
+        return [$ad!==0,$found];
+    }
+    /** Facts for the report: which baseline the host holds and what the gates therefore expect. */
+    private function baselineFacts():array
+    {
+        $a=$this->adopted();return ['mode'=>$a?'HOST_ADOPTED_FEED_MERGED_BY_HAND':'B1169_CLEAN','found'=>$this->baselineFound,'treeFilesBefore'=>$this->hostTreeFiles(),'treeFilesAfter'=>$this->treeFilesAfter(),'routeCountBefore'=>$this->routesNow(false),'routeCountAfter'=>$this->routesNow(true),'writtenByThisTool'=>false];
+    }
+
+    private function hostTreeFiles():int {return self::HOST_TREE_FILES+($this->adopted()?count(self::HOST_ADOPTED_NEW):0);}
+    private function treeFilesAfter():int {return self::installedTreeFiles()+($this->adopted()?count(self::HOST_ADOPTED_NEW):0);}
+    private function routesNow(bool $installed):int {return ($installed?$this->expectedRoutesAfter:$this->expectedRoutes)+($this->adopted()?self::HOST_ADOPTED_ROUTES:0);}
 
     /** The first paths (at most 20) whose bytes differ from the manifest: named in the report, because the tree gate itself only says that one file differs. */
     private function treeMismatches(array $manifest,string $htaccess):array
@@ -1086,7 +1146,7 @@ final class B1167InstallCoordinator
     private function installedManifest():array
     {
         $changes=array_map(static fn($s)=>['path'=>$s['path'],'kind'=>$s['kind'],'sha256'=>$s['payloadSHA256'],'preSHA256'=>$s['preSHA256']],$this->plan);
-        $files=self::applied($this->hostManifest(false)['files'],$changes,'B1167_MANIFEST');if(count($files)!==self::installedTreeFiles())throw new RuntimeException('B1167_MANIFEST_COUNT');return ['files'=>$files];
+        $files=self::applied($this->hostManifest(false)['files'],$changes,'B1167_MANIFEST');if(count($files)!==$this->treeFilesAfter())throw new RuntimeException('B1167_MANIFEST_COUNT');return ['files'=>$files];
     }
 
     /** Last value of every KEY=value line of the B1163 terminal report (Report1131); it must also carry the tree and route count facts of the B1163 acceptance ($routes = the count B1163 left). */
@@ -1926,7 +1986,7 @@ final class B1167InstallCoordinator
      */
     private function routesCheck(bool $installed=false):array
     {
-        $want=$installed?$this->expectedRoutesAfter:$this->expectedRoutes;
+        $want=$this->routesNow($installed);
         $r=$this->helper($this->routesScript,['routes']);$now=$this->routeCacheFiles();$names=[];foreach(self::NEW_WEB_ROUTES as $n=>$method)$names[$n]=$this->routeListHits($n,$installed);
         $this->emit('ROUTES_CHECK',$r+['routeCacheFiles'=>count($now),'expectedRouteCount'=>$want,'installed'=>$installed,'newWebRoutes'=>$names,'newApiRoutes'=>self::NEW_API_ROUTES]);
         if($r['b1146RouteNamesPresent']!==self::B1146_ROUTE_NAMES||$r['storefrontSettingsRoute']!==true)throw new RuntimeException('B1146_ROUTES_NOT_ALL_PRESENT');
@@ -2071,6 +2131,7 @@ final class B1167InstallCoordinator
         $try=static function(string $gate,callable $check)use(&$g):mixed{try{$r=$check();$g[$gate]=null;return $r;}catch(Throwable $e){$g[$gate]=self::code($e);return null;}};
         if(!$installed)$v['composerLockAtStart']=$try('composerLockPreState',fn()=>$this->recordInitialComposerLock());
         $chain=$try('chainB1169Report1138',fn()=>$this->chain());if($chain!==null){$this->state['chain']=$chain;$v['retainedDirectoryModes']=$this->retainedModes();}$v['chain']=$chain;
+        $v['hostBaseline']=$try('hostBaselineB1169CleanOrHostAdopted',fn()=>$this->baselineFacts());
         $manifest=$try('runtimeManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169',fn()=>$this->hostManifest());
         $verify=function(array $m,int $n)use($chain):array{try{return LeanGates::verifyTree($this->active(),$m,self::configSha($m),$chain['htaccessSHA256'],$n);}catch(RuntimeException $e){$this->emit('TREE_MISMATCH_PATHS',['paths'=>$this->treeMismatches($m,$chain['htaccessSHA256'])]);throw $e;}};
         $targets=$try('overlayTargets',fn()=>$this->targets());$v['targets']=$targets;
@@ -2082,7 +2143,7 @@ final class B1167InstallCoordinator
         if(!$installed&&$this->deleteSteps()!==[])$v['deleteGate']=$try('deleteTargetsPinnedAndFoldersExact',fn()=>$this->deleteGate());
         $v['manifestSha256Txt']=$try('manifestSha256TxtUnchanged',fn()=>$this->manifestTxtGate());
         $v['removedCommandListed']=$try('removedCommandAbsentFromArtisanList',function()use($installed):bool{$listed=$this->removedCommandListed();if($installed&&$listed)throw new RuntimeException('REMOVED_COMMAND_STILL_LISTED_IN_ARTISAN');return $listed;});
-        $v['tree']=$manifest!==null&&$chain!==null?$try('activeTreeEqualsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169',fn()=>$installed?$verify($this->installedManifest(),self::installedTreeFiles()):$verify($manifest,self::HOST_TREE_FILES)):null;
+        $v['tree']=$manifest!==null&&$chain!==null?$try('activeTreeEqualsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169',fn()=>$installed?$verify($this->installedManifest(),$this->treeFilesAfter()):$verify($manifest,$this->hostTreeFiles())):null;
         if(!array_key_exists('activeTreeEqualsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169',$g))$g['activeTreeEqualsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169']='NOT_EVALUATED_CHAIN_OR_MANIFEST';
         if(!$installed)$v['replaceable']=$try('targetsReplaceable',function():array{$n=0;foreach($this->plan as $s){if($s['path']==='composer.lock'&&$this->lockAlreadyCurrent())continue;if($s['kind']==='modified'){B1167Files::replaceable($this->target($s));$n++;}else{$d=dirname($this->target($s));while(!is_dir($d))$d=dirname($d);if(is_link($d)||!is_writable($d))throw new RuntimeException('TARGET_DIRECTORY_NOT_WRITABLE');}}return ['modifiedOneLinkNoAcl'=>$n];});
         // This payload has six new PHP classes: an authoritative composer classmap would hide them from the autoloader, so it blocks (the check cannot fire where B1155 passed).
@@ -2760,7 +2821,7 @@ final class B1167InstallCoordinator
             $this->probeRun('restored-fresh',false,false,true);
             $kept=$keepMigrations?array_map(fn($f)=>['path'=>$f,'kind'=>'new','sha256'=>$this->step($f)['payloadSHA256'],'preSHA256'=>null],self::migrationFiles()):[];
             $manifestNow=$keepMigrations?['files'=>self::applied($this->hostManifest()['files'],$kept,'B1167_KEPT_MIGRATIONS')]:$this->hostManifest();
-            $tree=LeanGates::verifyTree($this->active(),$manifestNow,self::configSha($manifestNow),$this->state['chain']['htaccessSHA256'],self::HOST_TREE_FILES+count($kept));$this->emit('ACTIVE_TREE_AFTER_ROLLBACK',$tree+['equalsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169'=>true,'migrationFilesKept'=>$keepMigrations]);
+            $tree=LeanGates::verifyTree($this->active(),$manifestNow,self::configSha($manifestNow),$this->state['chain']['htaccessSHA256'],$this->hostTreeFiles()+count($kept));$this->emit('ACTIVE_TREE_AFTER_ROLLBACK',$tree+['equalsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169'=>true,'migrationFilesKept'=>$keepMigrations]);
             try{$this->mailFingerprintUnchanged('after-rollback');}catch(Throwable $e){$this->emit('OWNER_NOTICE_MAIL_FINGERPRINT',self::code($e));}
             $this->approvalReport('after-rollback');$this->loginPostCheck('after-rollback');
         }catch(Throwable $e){$problems[]=self::code($e);}
@@ -2769,7 +2830,7 @@ final class B1167InstallCoordinator
             $this->recoveryNote(array_values(array_unique($problems)));return false;
         }
         if($keepMigrations){$this->save('ROLLED_BACK_SCHEMA_AHEAD');$this->emit('ROLLED_BACK_SCHEMA_AHEAD',['files'=>'EXACT_PRIVATE_COPIES_EXCEPT_THE_TWO_MIGRATION_FILES_WHICH_STAY','newFiles'=>'REMOVED_EXCEPT_THE_TWO_MIGRATIONS','database'=>'AHEAD_OF_THE_CODE_NO_DOWN_NO_DROP_NOTHING_UNDONE','tree'=>'EQUALS_THE_'.self::HOST_TREE_FILES.'_FILE_B1169_HOST_MANIFEST_PLUS_THE_TWO_MIGRATION_FILES','oldCodeAndTheNewSchema'=>'THE_OLD_CODE_USES_ELOQUENT_AND_EXPLICIT_COLUMN_LISTS_THE_NEW_TABLES_AND_COLUMNS_ARE_ADDITIVE_AND_UNUSED_BY_IT','backupBeforeTheMigration'=>$this->state['dbBackup']['key']??'UNKNOWN','shopSwitch'=>'NOT_WRITTEN']);return true;}
-        $this->save('ROLLED_BACK');$this->emit('ROLLED_BACK',['files'=>'EXACT_PRIVATE_COPIES','newFiles'=>'REMOVED','routeCache'=>'NONE_NEVER_CREATED','compiledViews'=>'CLEARED_REBUILT_ON_DEMAND_NOT_PRECOMPILED','tree'=>'EQUALS_THE_'.self::HOST_TREE_FILES.'_FILE_B1169_HOST_MANIFEST','shopSwitch'=>'NOT_WRITTEN','login'=>($this->state['loginProven']['after-rollback']??false)?'PROVEN_BY_A_LOGGED_IN_POST_LOGIN_AND_THE_DASHBOARD':'NOT_PROVEN_THIS_TOOL_NEVER_LOGS_IN_LOG_IN_AND_OPEN_THE_DASHBOARD_YOURSELF']);return true;
+        $this->save('ROLLED_BACK');$this->emit('ROLLED_BACK',['files'=>'EXACT_PRIVATE_COPIES','newFiles'=>'REMOVED','routeCache'=>'NONE_NEVER_CREATED','compiledViews'=>'CLEARED_REBUILT_ON_DEMAND_NOT_PRECOMPILED','tree'=>'EQUALS_THE_'.$this->hostTreeFiles().'_FILE_B1169_HOST_MANIFEST','shopSwitch'=>'NOT_WRITTEN','login'=>($this->state['loginProven']['after-rollback']??false)?'PROVEN_BY_A_LOGGED_IN_POST_LOGIN_AND_THE_DASHBOARD':'NOT_PROVEN_THIS_TOOL_NEVER_LOGS_IN_LOG_IN_AND_OPEN_THE_DASHBOARD_YOURSELF']);return true;
     }
 
     /**
@@ -2919,9 +2980,9 @@ final class B1167InstallCoordinator
     private function finish(string $final):int
     {
         $new=count(array_filter($this->plan,static fn($s)=>$s['kind']==='new'));
-        $this->final=$final;$this->emit('B1167_RESULT',['overlay'=>'B1167_OVERLAY_'.count($this->plan).'_FILES','baseCommit'=>self::BASE_COMMIT,'sourceCommit'=>self::SOURCE_COMMIT,'newFiles'=>$new,'modifiedFiles'=>count(array_filter($this->plan,static fn($s)=>$s['kind']==='modified')),'deletedFiles'=>count(array_filter($this->plan,static fn($s)=>$s['kind']==='delete')),'treeFiles'=>self::installedTreeFiles(),
+        $this->final=$final;$this->emit('B1167_RESULT',['overlay'=>'B1167_OVERLAY_'.count($this->plan).'_FILES','baseCommit'=>self::BASE_COMMIT,'sourceCommit'=>self::SOURCE_COMMIT,'newFiles'=>$new,'modifiedFiles'=>count(array_filter($this->plan,static fn($s)=>$s['kind']==='modified')),'deletedFiles'=>count(array_filter($this->plan,static fn($s)=>$s['kind']==='delete')),'treeFiles'=>$this->treeFilesAfter(),
             'retainedOrphans'=>array_keys(self::ORPHANS),'orphansRule'=>'OTHER_ORPHANS_STAY_ON_THE_HOST_UNTOUCHED_ONLY_THE_FIVE_PINNED_DELETE_FILES_AND_THEIR_TWO_EMPTY_FOLDERS_ARE_MOVED_TO_THE_PRIVATE_TRASH_AND_BACK_ON_ROLLBACK','deleted'=>array_keys(self::DELETE_PINS),'appUrl'=>'EXACTLY_'.$this->expectedAppUrl.'_VERIFIED_BEFORE_ANY_CHANGE',
-            'newRoutes'=>'ROUTE_COUNT_'.$this->expectedRoutes.'_TO_'.$this->expectedRoutesAfter,'migrations'=>self::NEW_MIGRATIONS,'migrationRun'=>'AFTER_EVERY_OTHER_FILE_BEHIND_A_FRESH_VERIFIED_DATABASE_BACKUP_'.self::RAN_AFTER.'_RAN_0_PENDING_NO_DOWN_NO_DROP','databaseBackup'=>$this->state['dbBackup']['key']??'NONE_ALREADY_INSTALLED_BEFORE_THIS_TOOL_STATE',
+            'newRoutes'=>'ROUTE_COUNT_'.$this->routesNow(false).'_TO_'.$this->routesNow(true),'migrations'=>self::NEW_MIGRATIONS,'migrationRun'=>'AFTER_EVERY_OTHER_FILE_BEHIND_A_FRESH_VERIFIED_DATABASE_BACKUP_'.self::RAN_AFTER.'_RAN_0_PENDING_NO_DOWN_NO_DROP','databaseBackup'=>$this->state['dbBackup']['key']??'NONE_ALREADY_INSTALLED_BEFORE_THIS_TOOL_STATE',
             'dataMigration'=>'NONE_THE_MIGRATIONS_ONLY_ADD_SCHEMA_NOTIFICATION_TABLES_WATCHED','viewsCompiledAndLinted'=>'IN_MEMORY_'.count($this->viewChecks).'_VIEWS','stylesheet'=>'THE_CHANGED_ADMIN_STYLESHEET_SERVED_200_TEXT_CSS_WITH_THE_PAYLOAD_SHA256_TOKENS_STYLESHEET_UNCHANGED','classesLoadedInTheWebSapi'=>count(self::proofClasses()).'_BEFORE_THE_PROVIDER_AND_THE_ROUTES','catalogCsp'=>'EQUALS_THE_PREFLIGHT_BASELINE',
             'authenticatedPages'=>'NOT_VERIFIED_BY_THIS_TOOL_NOBODY_LOGS_IN_THE_OWNER_CHECKS_THEM','passwordEndpoints'=>'NEVER_CALLED_NO_LOGIN','mail'=>'NEVER_SENT_NO_TEST_MAIL','pdfGeneration'=>'NOT_EXERCISED','settingsWritten'=>'NO','directoriesCreated'=>count(array_filter((array)($this->state['createdDirs']??[]))),'tests'=>'NOT_INSTALLED','shopSwitch'=>'READ_ONLY_NOT_WRITTEN','smtpSettings'=>'NOT_READ_NOT_WRITTEN_NO_TEST_MAIL_ONLY_A_TRANSPORT_FINGERPRINT','routeCache'=>'NONE','composer'=>'NOT_RUN_NO_VENDOR_OR_COMPOSER_LOCK_CHANGE_IN_THIS_PAYLOAD','env'=>'UNCHANGED','config'=>array_keys(array_intersect_key(self::DIGESTS,self::SHIP_CONFIG))?:'UNCHANGED','queue'=>'RESTARTED_VIA_ARTISAN_queue:restart','opcache'=>'TARGETED_PER_FILE_INVALIDATION_ONLY','backupDirectory'=>$this->state['backup']['directory']??'NONE_ALREADY_INSTALLED_BEFORE_THIS_TOOL_STATE']);
         $this->cssNotice();
@@ -2936,7 +2997,7 @@ final class B1167InstallCoordinator
     private function alreadyInstalled():int
     {
         $p=$this->preflight('installed');if($p['blockers']!==[]){$this->emit('HOLD_INSTALLED_REVERIFY',$p['blockers']);return 2;}
-        $this->emit('ALREADY_INSTALLED_NO_REPEAT',['digestsVerified'=>count($this->plan),'treeFiles'=>self::installedTreeFiles()]);return $this->finish('PASS_ALREADY_INSTALLED');
+        $this->emit('ALREADY_INSTALLED_NO_REPEAT',['digestsVerified'=>count($this->plan),'treeFiles'=>$this->treeFilesAfter()]);return $this->finish('PASS_ALREADY_INSTALLED');
     }
 
     public function run():int
@@ -3005,7 +3066,7 @@ final class B1167InstallCoordinator
     {
         $this->probeRun('installed-fresh',true,false,true);$this->routesCheck(true);$this->featureCheck(true);$this->schemaCheck(true);$this->orphanCheck();$this->webClassProof('installed','',1);$this->productMediaDoctor('after-install',true);$this->mailFingerprintUnchanged('after-install');
         $scan=LeanGates::newLogErrors($this->active().'/storage/logs',$this->state['logBaseline']);$this->emit('LARAVEL_LOG_SINCE_INSTALL',$scan);if($scan['newErrorLines']!==0)throw new RuntimeException('NEW_LARAVEL_LOG_ERRORS_SINCE_INSTALL');
-        $tree=LeanGates::verifyTree($this->active(),$this->installedManifest(),self::configSha($this->installedManifest()),$this->state['chain']['htaccessSHA256'],self::installedTreeFiles());$this->emit($label,$tree+['manifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1167'=>true]);
+        $tree=LeanGates::verifyTree($this->active(),$this->installedManifest(),self::configSha($this->installedManifest()),$this->state['chain']['htaccessSHA256'],$this->treeFilesAfter());$this->emit($label,$tree+['manifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1167'=>true]);
     }
 
     /**

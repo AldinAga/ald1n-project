@@ -30,3 +30,5 @@ Uradeno: merge origin/main (PR 377); u tools/storefront/b1167 su samo preimenova
 
 Dopuna (2026-12-12): faze 2, 3a i 3b su uradene (payload, paket, fixture, workflow). Ovaj WIP opis iznad je zastario; CI petlja faze 4 je u toku.
 
+
+Dopuna (2026-12-12, B1167b): prvi pokušaj na hostu je stao u HOLD_PREFLIGHT_BLOCKED bez izmjena (izvještaj 1139). Feed za trazimnudim je na host uklopljen ručno; B1167b ga usvaja kao drugu pinovanu osnovicu (stablo 8696 -> 8691, rute 603) uz čisto stanje B1169 (8694 -> 8689, rute 602). Workflow reaguje na granu b1167b-cms-installer. PR 379 (B1170) se ne koristi.

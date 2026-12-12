@@ -76,7 +76,8 @@ if($check){if(!is_file($dir.'/Payload.php')||file_get_contents($dir.'/Payload.ph
 file_put_contents($dir.'/Payload.php',$out);
 // The report number the owner's wrapper reserves: one above the highest number of the chain report and of the reports under docs/operations of the target (the wrapper counts the host directory itself).
 $chainReport=(int)substr(basename($reportFile),0,4);$nextReport=$chainReport;
-foreach(explode("\n",trim((string)$git(['ls-tree','--name-only',$src,'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);$nextReport++;
+foreach(explode("\n",trim((string)$git(['ls-tree','--name-only',$src,'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);foreach(glob(dirname(__DIR__,3).'/docs/operations/*.md')?:[] as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]); // B1167b: reports archived after the source commit (1139 = the HOLD of the first attempt) count too
+$nextReport++;
 $tpl=$dir.'/README-SR.tpl.md';
 if(is_file($tpl)){
     $list=implode("\n",array_map(static fn($p)=>'- `'.$p.'`',array_keys($pins)));

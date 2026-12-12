@@ -16,7 +16,20 @@ Poslije toga se uklanjaju i dva prazna foldera: `public/assets/js/vendor/liquid-
 
 Šta ostaje: `MANIFEST-SHA256.txt` se ne mijenja (njegov SHA-256 je pinovan i provjerava se prije i poslije). Ostalih {{ORPHANS_LEFT}} orphana (fajlovi koje je izvor obrisao, a koji su na serveru ostali) se ne diraju. Komanda `app:release-integrity` nestaje sa fajlom, a ništa je ne poziva.
 
-Stablo: {{TREE_BEFORE}} fajlova prije, {{TREE}} poslije. Rute ostaju {{ROUTES}}, a broj izvršenih migracija {{RAN}}.
+Stablo: {{TREE_BEFORE}} fajlova prije, {{TREE}} poslije. Rute ostaju {{ROUTES}}, a broj izvršenih migracija {{RAN}}. Ovo važi za stanje hosta kakvo je poslije B1169; za stanje sa feedom vidi sljedeći odjeljak.
+
+## Feed za trazimnudim na hostu (B1167b)
+
+Prvi pokušaj (izvještaj 1139, `HOLD_PREFLIGHT_BLOCKED`, bez ijedne izmjene) je stao zato što je host već imao feed za trazimnudim (PR 374). Feed je na host uklopljen ručno; nijedan naš instalater ga nije isporučio. Zato se na hostu razlikuju tri fajla od onoga što B1169 pretpostavlja (`app/Providers/AppServiceProvider.php`, `routes/web.php`, `config/services.php`), postoje dva fajla više (`app/Services/AdFeedService.php`, `app/Http/Controllers/AdFeedController.php`) i ruta je jedna više.
+
+B1167b te fajlove samo usvaja kao drugu pinovanu osnovicu i nikad ih ne piše. Instalater prihvata tačno dva stanja i nijedno treće:
+
+- čisto stanje B1169: tri fajla imaju digeste iz B1169, feed fajlova nema, stablo 8694 prije i 8689 poslije, rute 602;
+- stanje hosta sa feedom: svih pet fajlova ima pinovane digeste iz izvještaja 1139, stablo 8696 prije i 8691 poslije, rute 603 prije i poslije.
+
+Miješano stanje, treći digest bilo kojeg od pet fajlova, feed fajl koji fali ili se razlikuje, ili feed fajl na čistom stablu završava sa `HOLD` bez izmjene. Preflight u izvještaju ispisuje koja osnovica je nađena (`hostBaseline`). Ruta feeda se ne računa kao nova ruta ovog paketa.
+
+PR 379 (B1170) više nije potreban i ne koristi se. Raniji pokušaj ostavlja stanje `HOLD_PREFLIGHT_BLOCKED`; novo pokretanje ga prihvata i ponavlja preflight. Izvještaj ovog pokušaja je 1140.
 
 ## Ko pokreće i kada
 
@@ -46,7 +59,7 @@ Bez migracija nema rezervne kopije baze. Vraćanje je povratak fajlova iz privat
 
 2. Postoji tačno jedan izvještaj `{{CHAIN_REPORT}}-B1169-INSTALLER-*.md` sa `B1169_FINAL=PASS_INSTALLED_B1169_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, `B1169_PHASE="INSTALLED_PASS"` i `EXIT=0`. Njegov SHA-256 i id stanja moraju biti oni iz koordinatora. Inače je kraj `HOLD` bez izmjena.
 3. Pomoćni fajlovi ranijih paketa su u `incoming/` nepromijenjeni (`b1169-coordinator.php`, `b1169-payload.php`, `b1169-app-check.php`, `b1168-coordinator.php` i stariji). Ako nešto fali ili je izmijenjeno, kraj je `HOLD_CODE=PACKAGE_FILE_INTEGRITY` bez izmjena.
-4. Poslije B1169 niste ništa ručno mijenjali u `vendor/`, `config/` ni u `apps/cms/current`, i niste pokretali Composer.
+4. Poslije B1169 niste ništa ručno mijenjali u `vendor/`, `config/` ni u `apps/cms/current` (osim feeda za trazimnudim opisanog gore), i niste pokretali Composer.
 
 ## Komande (cPanel terminal, nalog `icaffeco`)
 

@@ -5,11 +5,11 @@
 # B1167_PAYLOAD in tools/storefront/b1167/Payload.php, written by `php tools/storefront/b1167/generate.php <target sha> --base 3a082216cdae5f89203cd78768b3b6bbe158e441 --prev-payload tools/storefront/b1169/Payload.php --chain-report docs/operations/1138-B1169-INSTALLER-*.md`.
 # To move to another commit: run that command, commit the result and move the two pins; the payload step fails when Payload.php names other commits or differs from what the generator writes.
 # B1169 (Report1138, no vendor bytes) is the newest pinned predecessor next to B1168 (webauthn-lib 5.3.18 vendor bytes, composer.lock e285e5f3, Report1136) and B1166: their tooling is the frozen 820e828b and b1ad307c copies and their operator ZIPs are rebuilt here (git plus the composer 2.10.2 runtimes T1 and T2) for the fixture. B1167 itself needs no vendor runtime.
-# Trigger: a push to the branch b1167-cms-installer that touches this file or tools/storefront/b1167.
+# Trigger: a push to the branch b1167b-cms-installer (B1167b, the host-baseline revision; b1167-cms-installer stays untouched) that touches this file or tools/storefront/b1167.
 name: B1167 overlay installer, deletion of the dead release-integrity command, the old liquid-glass script and the vendored liquid-glass-web files (NO DEPLOY)
 on:
   push:
-    branches: [b1167-cms-installer]
+    branches: [b1167b-cms-installer]
     paths: ['.github/workflows/b1167-installer.yml', 'tools/storefront/b1167/**']
 permissions:
   contents: read
@@ -230,9 +230,9 @@ jobs:
           if grep -n $'\r' $shipped tools/storefront/b1167/README-SR.md; then exit 2; fi
           # The shipped code never names a password endpoint or a reset request (the view file name auth/forgot-password.blade.php in the file list is a path, not a request).
           if grep -nE '/account/password|/me/password|/auth/password|password/email|forgot-password([^.]|$)' $shipped; then exit 2; fi
-          # Reports 1128 to 1138 may be archived (1128 B1161 PASS, 1129 and 1130 the rolled back B1162, 1131 B1163 PASS, 1132 B1164, 1133 the B1164 re-run, 1134 B1165 PASS, 1135 B1166 PASS, 1136 B1168 PASS, 1137 the rolled back first B1169 run, 1138 B1169 PASS), at most one per number; no other numbered operation report newer than Report1138 may ride along (the owner's wrapper would number the live report one higher).
-          if git ls-files docs/operations | grep -E '/(1129|11[3-9][0-9])-' | grep -vE '/(1129|1130)-B1162-INSTALLER(-ROLLBACK)?-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1131-B1163-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/113[23]-B1164-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1134-B1165-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1135-B1166-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1136-B1168-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1137-B1169-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1138-B1169-INSTALLER-[0-9]{8}-[0-9]{6}\.md$'; then exit 2; fi
-          for n in 1128 1129 1130 1131 1132 1133 1134 1135 1136 1137 1138; do test "$(git ls-files docs/operations | grep -cE "/$n-" || true)" -le 1; done
+          # Reports 1128 to 1139 may be archived (1139 = the HOLD_PREFLIGHT_BLOCKED of the first B1167 attempt, nothing changed, 1128 B1161 PASS, 1129 and 1130 the rolled back B1162, 1131 B1163 PASS, 1132 B1164, 1133 the B1164 re-run, 1134 B1165 PASS, 1135 B1166 PASS, 1136 B1168 PASS, 1137 the rolled back first B1169 run, 1138 B1169 PASS), at most one per number; no other numbered operation report newer than Report1138 may ride along (the owner's wrapper would number the live report one higher).
+          if git ls-files docs/operations | grep -E '/(1129|11[3-9][0-9])-' | grep -vE '/(1129|1130)-B1162-INSTALLER(-ROLLBACK)?-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1131-B1163-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/113[23]-B1164-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1134-B1165-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1135-B1166-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1136-B1168-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1137-B1169-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1138-B1169-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' | grep -vE '/1139-B1167-INSTALLER-[0-9]{8}-[0-9]{6}\.md$'; then exit 2; fi
+          for n in 1128 1129 1130 1131 1132 1133 1134 1135 1136 1137 1138 1139; do test "$(git ls-files docs/operations | grep -cE "/$n-" || true)" -le 1; done
           # Report1138 (B1169 PASS) is the chain predecessor. Its digest and state id are pinned in Payload.php (generate.php --chain-report). It is committed byte for byte (no line-ending normalisation).
           report="$(git ls-files docs/operations | grep -E '/1138-B1169-INSTALLER-[0-9]{8}-[0-9]{6}\.md$' || true)"
           test -n "$report"
