@@ -28,3 +28,5 @@ Ovaj fajl bilježi ono što je provjereno prije pisanja koda i šta je ostalo. D
 
 Uradeno: merge origin/main (PR 377); u tools/storefront/b1167 su samo preimenovane kopije B1169 alata (B1169 u B1167, bez izmjena logike). NIJE uradeno: sloj B1169 kao prethodnik, korak delete, Payload/generate, fixture, workflow b1167-installer.yml, README. Ovo NIJE upotrebljivo kao instalater.
 
+Dopuna (2026-12-12): faze 2, 3a i 3b su uradene (payload, paket, fixture, workflow). Ovaj WIP opis iznad je zastario; CI petlja faze 4 je u toku.
+
