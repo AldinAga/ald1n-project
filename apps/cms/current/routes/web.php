@@ -186,6 +186,24 @@ Route::get('/media/p/{image}/{rendition}', \App\Http\Controllers\SignedProductMe
     ])
     ->name('media.product.signed');
 
+// Instagram carousel slides drawn from the catalogue (IgSlideController): public,
+// no session or cookies, independent of the storefront switch. The SKU is only
+// looked up in the database; n is 1..10 (more than the product has: 404).
+Route::get('/ig/{sku}/{n}.jpg', \App\Http\Controllers\IgSlideController::class)
+    ->where('sku', '[^/]{1,100}')
+    ->where('n', '10|[1-9]')
+    ->middleware('throttle:ig-slides')
+    ->withoutMiddleware([
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        // Laravel 13 web group CSRF middleware (adds the XSRF-TOKEN cookie).
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+    ])
+    ->name('ig-slides.show');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/registracija', [\App\Http\Controllers\PublicBuyerRegistrationController::class, 'create'])
         ->middleware('throttle:public-shop-browse')->name('public-shop.register');

@@ -17,6 +17,16 @@ return [
     'design_version' => '1',
     // 'auto' = Imagick when the extension is loaded, otherwise GD; 'gd' / 'imagick' force one.
     'driver' => env('IG_SLIDES_DRIVER', 'auto'),
+    // Disk cache of drawn slides: {cache_dir}/{sku}/{n}-{fingerprint}.jpg (never under public/).
+    'cache_dir' => storage_path('app/ig-slides'),
+    // Cache-Control max-age of /ig/{sku}/{n}.jpg. The URL is stable while the picture changes with
+    // price or photos, so it is revalidated through the ETag (the fingerprint) after this time.
+    'http_max_age' => 3600,
+    // GET /ig/... per client IP. One Meta publish pulls up to 10 slides at once, so 120/min allows
+    // about a dozen carousels a minute from one address; cache hits cost one DB read and a few file headers.
+    'rate_per_minute' => 120,
+    // Seconds a request waits for another request drawing the same slide before it draws it itself (uncached).
+    'lock_wait' => 5,
     // Source photos above this pixel count are refused (GD needs about 4 bytes per pixel).
     'max_source_pixels' => 40_000_000,
 
