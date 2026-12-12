@@ -3,6 +3,7 @@
 Autor: Ald1n <https://ald1n.com>. Stanje: plan, kod nije pisan. Grana `feat/ig-slides`, worktree `D:\Claude\Ald1n-Project\wt-igslides`.
 
 ## Status (12.12.2026)
+- Ispravke po bezbjednosnom pregledu i pregledu koda (isti dan): memorija i ograničenje piksela (16 MP, isto u listi slajdova, ruti i feedu), `Cache-Control: public, max-age=0, must-revalidate` uz ETag/304, upozorenja u logu kad keš ne može da se piše, 503 (bez keširanja) kad server ne može da nacrta slajd, jednokratno traženje fotografija po artiklu, otisak keša koji prati rotacije, listu poster-artikala, značku tipa i podešavanja crtanja, `--clean` samo unutar `storage/app` (bez simboličkih linkova, uz brisanje zaostalih privremenih fajlova), ista tamna navlaka u GD i Imagick putu, očuvana providnost PNG-a. Slajdovi i dalje rade kad je prodavnica ugašena (odluka vlasnika). CI se prati; Imagick put nije pokretan.
 - Koraci 1 i 2 gotovi (izviđanje, `IgSlideRenderer`). Koraci 3 i 4 napisani u grani `feat/ig-slides`: ruta `/ig/{sku}/{n}.jpg`, limiter `ig-slides`, keš na disku sa bravom, komanda `ig:slides`, polje `ig_slajdovi` u feedu i testovi (`IgSlideRouteTest`). Slajdovi rade uvijek, bez obzira na prekidač prodavnice.
 - Nije mjereno: vrijeme crtanja na hostu (`php artisan ig:slides {sku} --force` ispisuje ms po slajdu), Imagick put, Cloudflare i Meta preuzimači.
 - Otvoreno: monitor/tastatura/miš u KOMPONENTI i da li se prva fotografija ponavlja kao slajd 2.
