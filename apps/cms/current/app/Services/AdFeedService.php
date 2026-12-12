@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Product;
+use App\Services\IgSlides\IgSlideRenderer;
 use App\Support\PublicProductImages;
 
 /**
@@ -19,7 +20,10 @@ final class AdFeedService
     /** Hard cap so a data error can never produce an unbounded response. */
     public const MAX_ITEMS = 500;
 
-    public function __construct(private readonly PublicRetailCatalogService $catalog) {}
+    public function __construct(
+        private readonly PublicRetailCatalogService $catalog,
+        private readonly IgSlideRenderer $slides,
+    ) {}
 
     /** @return array{verzija:int,generisano:string,ukupno:int,artikli:list<array<string,mixed>>} */
     public function build(): array
@@ -96,7 +100,24 @@ final class AdFeedService
             'slike_webp' => $webp,
             'url' => $this->absolute(route('public-shop.show', ['slug' => $product->slug], false)),
             'azurirano' => $product->updated_at?->toIso8601String(),
+            'ig_slajdovi' => $this->igSlides($product),
         ];
+    }
+
+    /** @return list<string> absolute /ig/{sku}/{n}.jpg URLs, one per slide the renderer draws for this product */
+    private function igSlides(Product $product): array
+    {
+        $sku = (string) $product->sku;
+        // A SKU the route cannot carry (a slash, over 100 characters) has no slide address.
+        if (preg_match('/\A[^\/]{1,100}\z/', $sku) !== 1 || !$this->slides->isEligible($product)) {
+            return [];
+        }
+        $urls = [];
+        for ($n = 1, $count = $this->slides->slideCount($product); $n <= $count; $n++) {
+            $urls[] = $this->absolute(route('ig-slides.show', ['sku' => $sku, 'n' => $n], false));
+        }
+
+        return $urls;
     }
 
     /** Absolute URL from the configured origin only, never from request headers. */

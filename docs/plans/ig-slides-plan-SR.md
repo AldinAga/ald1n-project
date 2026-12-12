@@ -2,6 +2,11 @@
 
 Autor: Ald1n <https://ald1n.com>. Stanje: plan, kod nije pisan. Grana `feat/ig-slides`, worktree `D:\Claude\Ald1n-Project\wt-igslides`.
 
+## Status (12.12.2026)
+- Koraci 1 i 2 gotovi (izviđanje, `IgSlideRenderer`). Koraci 3 i 4 napisani u grani `feat/ig-slides`: ruta `/ig/{sku}/{n}.jpg`, limiter `ig-slides`, keš na disku sa bravom, komanda `ig:slides`, polje `ig_slajdovi` u feedu i testovi (`IgSlideRouteTest`). Slajdovi rade uvijek, bez obzira na prekidač prodavnice.
+- Nije mjereno: vrijeme crtanja na hostu (`php artisan ig:slides {sku} --force` ispisuje ms po slajdu), Imagick put, Cloudflare i Meta preuzimači.
+- Otvoreno: monitor/tastatura/miš u KOMPONENTI i da li se prva fotografija ponavlja kao slajd 2.
+
 ## Cilj
 Kad skripta za objavu traži slike za artikal, CMS sam pravi gotove JPEG slajdove 1080x1350 i daje ih na javnoj adresi. Nema skidanja, prerade na računaru ni otpremanja. Novi artikal u CMS-u je odmah spreman za objavu.
 

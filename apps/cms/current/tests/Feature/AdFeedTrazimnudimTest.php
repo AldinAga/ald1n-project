@@ -106,7 +106,7 @@ final class AdFeedTrazimnudimTest extends TestCase
 
         // Only the documented keys leave the CMS: no ids, costs, commissions or creator.
         self::assertSame(
-            ['azurirano','brend','cena','cena_rsd','kategorija','kolicina','na_lageru','naziv','opis','sku','slike','slike_webp','specifikacije','stanje','url','valuta'],
+            ['azurirano','brend','cena','cena_rsd','ig_slajdovi','kategorija','kolicina','na_lageru','naziv','opis','sku','slike','slike_webp','specifikacije','stanje','url','valuta'],
             collect(array_keys($item))->sort()->values()->all()
         );
     }
