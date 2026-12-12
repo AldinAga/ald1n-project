@@ -56,7 +56,7 @@ Author: Ald1n (https://ald1n.com)
 - 2026-11-28 code audit: 17 of 22 items done, 2 partial, 3 open. Details in `status/STATUS-20261208.md`.
 - Security PRs 2026-12-01 to 2026-12-06: CSV formula injection (306), tenant scope in the customer portal (307), report schedules (308), user and group rules (309, 322), upload extension from content (305, 315), image EXIF and size limits (317), session revocation (320), money-affecting settings for SuperAdministrator only (321), write throttles on admin routes (316, 324), mobile hardening (323).
 - CI: shards for admin visual QA (328), workflow hygiene (329), pinned action SHAs (314).
-- PRs 364 to 370 (cleanup, 24-hour expiry of public reservations, rate limiters, commission without a rate rejected, mobile 403 and 422 handling, report 1136) and 371 to 375 are merged. Which of them B1169 carried to the host: check report 1138 (not verified here).
+- PRs 364 to 370 (cleanup, 24-hour expiry of public reservations, rate limiters, commission without a rate rejected, mobile 403 and 422 handling, report 1136) and 371 to 375 are merged. B1169 carried #365, #366 and #367 to the host (7 files: 2 new, 5 modified; report 1138). #364 (cleanup) and #368 (test fix) are repository-only, #369 shipped through OTA, #370 and #371 to #375 are documentation.
 
 ## Permanent rules
 
