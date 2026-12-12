@@ -30,7 +30,7 @@ Ništa drugo se ne šalje.
    ```
 
 2. Mora da postoji tačno jedan izvještaj `1138-B1169-INSTALLER-*.md` sa `EXIT=0`, a stanje B1169 mora biti `INSTALLED_PASS` (SHA-256 izvještaja i id stanja su ugrađeni u paket). Ako nešto fali ili se razlikuje, instalater staje sa `HOLD` prije bilo koje izmjene.
-3. Poslije B1169 niste ručno mijenjali ništa u `vendor/`, `config/` ni u `apps/cms/current` i niste pokretali Composer. Svaki fajl koji se razlikuje od pina zaustavlja preflight; to važi i za pet fajlova za brisanje (svaki ima pinovan SHA-256) i za folder `liquid-glass-web` (u njemu smiju biti samo tri pinovana fajla).
+3. Poslije B1169 niste ručno mijenjali ništa u `vendor/`, `config/` ni u `apps/cms/current` i niste pokretali Composer. Jedini izuzetak je feed za trazimnudim koji je već na hostu (izvještaj 1139): paket ga usvaja kao drugu pinovanu osnovicu (stablo 8696 prije i 8691 poslije, rute 603) i ne mijenja nijedan od ta pet fajlova; čisto stanje B1169 (8694 i 8689, rute 602) je također dopušteno, svako treće stanje je `HOLD`. PR 379 (B1170) se ne koristi. Svaki ostali fajl koji se razlikuje od pina zaustavlja preflight; to važi i za pet fajlova za brisanje (svaki ima pinovan SHA-256) i za folder `liquid-glass-web` (u njemu smiju biti samo tri pinovana fajla).
 4. Prodavnica je uključena, saobraćaj mali, `APP_URL` je `https://cms.ald1n.com`.
 5. Instalacija ide van prozora rezervne kopije (02:30 svaki dan, 03:10 nedjeljom). Alat odbija start ako se potreban prozor preklapa sa zakazanom kopijom. Pokrećete je vi, ručno.
 6. Za vrijeme instalacije (oko 10 minuta) ne koristite prijavu pomoću passkey-a i ne koristite aplikaciju. Passkey greška `User authentication required` pada u Laravel log skoro svaki dan, a instalater svaku novu liniju greške u logu računa kao neuspjeh i vraća fajlove. Tako je B1169 pri prvom pokušaju sam vraćen.
@@ -55,7 +55,7 @@ Druga komanda zaobilazi samo provjeru prozora rezervne kopije i koristi se isklj
 
 ## Izvještaj
 
-Fajl se zove `<broj>-B1167-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/operations`. Broj je najveći postojeći broj izvještaja plus 1 (wrapper ga računa sam, iz `docs/operations` na serveru i iz `origin/main`); očekuje se {{NEXT_REPORT}} (posljednji je izvještaj 1138 od B1169), osim ako već postoji veći. Uspjeh je `B1167_FINAL=PASS_...` i `EXIT=0`, uz {{TREE}} fajlova i {{ROUTES_AFTER}} ruta.
+Fajl se zove `<broj>-B1167-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/operations`. Broj je najveći postojeći broj izvještaja plus 1 (wrapper ga računa sam, iz `docs/operations` na serveru i iz `origin/main`); očekuje se {{NEXT_REPORT}} (posljednji je izvještaj 1139, `HOLD` prvog pokušaja B1167 bez izmjena; lanac se i dalje vezuje za izvještaj 1138 od B1169), osim ako već postoji veći. Uspjeh je `B1167_FINAL=PASS_...` i `EXIT=0`, uz {{TREE}} fajlova i {{ROUTES_AFTER}} ruta.
 
 ## Kako se briše
 

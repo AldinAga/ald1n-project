@@ -186,4 +186,38 @@ if(B1167Payload::STOREFRONT_DIGESTS!==[]){
     try{B1167InstallCoordinator::verifyStorefrontPayload([$path=>'tampered']);$error=null;}catch(RuntimeException $e){$error=$e->getMessage();}
     $ok($error==='PACKAGE_STOREFRONT_DIGEST_MISMATCH_'.$path,'APPROVED_STOREFRONT_STILL_REFUSES_TAMPERED_BYTES');
 }
+// 6. B1167b: the host baseline. The feed (PR 374) was merged on the host by hand; two baselines are accepted (B1169 clean, or exactly the pinned host-adopted bytes), a third digest or any mix is a HOLD.
+$ok(B1167InstallCoordinator::HOST_ADOPTED===['app/Providers/AppServiceProvider.php'=>'db97de3dc8d037de947988e2a5ca297be4af7d060f085b1cde8e7758eb853701','routes/web.php'=>'91b231c37669bb2431dedf3c4b6b578372b690d1a660cd8a255c85c6000ff0ca','config/services.php'=>'1f94ead06e5f90da84e8d9a51cebb0b8906a330ec178fd4443a095290dfa90b8']
+    &&B1167InstallCoordinator::HOST_ADOPTED_NEW===['app/Services/AdFeedService.php'=>'695c991f9d5f7ddfd38882e50400495c284c29cf4e3e7ee463643f48a7f2efd5','app/Http/Controllers/AdFeedController.php'=>'d6750ed99a258e2a8d1772702def75b25c0ed79a43fc255af6c578150fc860ba'],'HOST_ADOPTED_PINS_ARE_THE_REPORT_1139_HOST_DIGESTS');
+$ok(B1167InstallCoordinator::NEW_WEB_ROUTES===[]&&B1167InstallCoordinator::NEW_API_ROUTES===0&&!str_contains(json_encode(B1167InstallCoordinator::NEW_WEB_ROUTES),'ad-feed'),'THE_FEED_ROUTE_IS_NOT_A_NEW_ROUTE_OF_B1167');
+$cn=$rc->newInstanceWithoutConstructor();$pa=$rc->getProperty('adopted');$pa->setAccessible(true);
+foreach([[false,8694,8689,602,602],[true,8696,8691,603,603]] as [$mode,$before,$after,$r0,$r1]){
+    $pa->setValue($cn,$mode);foreach([['hostTreeFiles',[],$before],['treeFilesAfter',[],$after],['routesNow',[false],$r0],['routesNow',[true],$r1]] as [$m,$args,$want]){$mm=$rc->getMethod($m);$mm->setAccessible(true);$got=$mm->invoke($cn,...$args);$ok($got===$want,'BASELINE_NUMBERS_'.($mode?'ADOPTED_':'CLEAN_').$m.':'.$got);}
+}
+$tmpB=sys_get_temp_dir().'/b1167-baseline-'.bin2hex(random_bytes(4));
+$put=static function(string $rel,string $bytes)use($tmpB):void{$p=$tmpB.'/'.$rel;if(!is_dir(dirname($p)))mkdir(dirname($p),0700,true);file_put_contents($p,$bytes);};
+$all=array_merge(array_keys(B1167InstallCoordinator::HOST_ADOPTED),array_keys(B1167InstallCoordinator::HOST_ADOPTED_NEW));
+$pinsT=[];$baseT=[];foreach($all as $p){$pinsT[$p]=hash('sha256','adopted:'.$p);}foreach(array_keys(B1167InstallCoordinator::HOST_ADOPTED) as $p)$baseT[$p]=hash('sha256','clean:'.$p);
+$lay=static function(string $mode,array $over=[])use($put,$all,$tmpB):void{
+    foreach($all as $p)@unlink($tmpB.'/'.$p);
+    foreach(array_keys(B1167InstallCoordinator::HOST_ADOPTED) as $p)$put($p,($mode==='clean'?'clean:':'adopted:').$p);
+    if($mode==='adopted')foreach(array_keys(B1167InstallCoordinator::HOST_ADOPTED_NEW) as $p)$put($p,'adopted:'.$p);
+    foreach($over as $p=>$bytes){if($bytes===null)@unlink($tmpB.'/'.$p);else $put($p,$bytes);}
+};
+$bl=static function()use($tmpB,$baseT,$pinsT):string{try{[$a]=B1167InstallCoordinator::baseline($tmpB,$baseT,$pinsT);return $a?'ADOPTED':'CLEAN';}catch(RuntimeException $e){return $e->getMessage();}};
+$lay('clean');$ok($bl()==='CLEAN','BASELINE_B1169_CLEAN_IS_ACCEPTED:'.$bl());
+$lay('adopted');$ok($bl()==='ADOPTED','BASELINE_HOST_ADOPTED_IS_ACCEPTED:'.$bl());
+foreach(array_keys(B1167InstallCoordinator::HOST_ADOPTED) as $p){
+    $lay('clean',[$p=>'third']);$ok($bl()==='HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','BASELINE_THIRD_DIGEST_ON_A_CLEAN_TREE_HOLDS:'.$p);
+    $lay('adopted',[$p=>'third']);$ok($bl()==='HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','BASELINE_THIRD_DIGEST_ON_AN_ADOPTED_TREE_HOLDS:'.$p);
+    $lay('adopted',[$p=>null]);$ok($bl()==='HOST_BASELINE_DIGEST_NEITHER_B1169_NOR_ADOPTED','BASELINE_MISSING_SHARED_FILE_HOLDS:'.$p);
+    $lay('adopted',[$p=>'clean:'.$p]);$ok($bl()==='HOST_BASELINE_MIXED_B1169_AND_ADOPTED_FILES','BASELINE_MIX_HOLDS:'.$p);
+}
+foreach(array_keys(B1167InstallCoordinator::HOST_ADOPTED_NEW) as $p){
+    $lay('adopted',[$p=>null]);$ok($bl()==='HOST_BASELINE_FEED_FILE_MISSING','BASELINE_ADOPTED_WITHOUT_A_FEED_FILE_HOLDS:'.$p);
+    $lay('adopted',[$p=>'third']);$ok($bl()==='HOST_BASELINE_FEED_FILE_DIGEST_DIFFERS','BASELINE_FEED_FILE_OTHER_DIGEST_HOLDS:'.$p);
+    $lay('clean',[$p=>'adopted:'.$p]);$ok($bl()==='HOST_BASELINE_FEED_FILES_WITHOUT_ADOPTED_STATE','BASELINE_FEED_FILE_ON_A_CLEAN_TREE_HOLDS:'.$p);
+}
+try{B1167InstallCoordinator::baseline($tmpB,[],$pinsT);$e6=null;}catch(RuntimeException $e){$e6=$e->getMessage();}$ok($e6==='HOST_BASELINE_PATH_NOT_IN_THE_B1169_MANIFEST','BASELINE_NEEDS_THE_THREE_MANIFEST_DIGESTS');
+foreach($all as $p)@unlink($tmpB.'/'.$p);
 echo 'B1167_HARDENING_TESTS_RUN=',$n,PHP_EOL,'B1167_HARDENING_TESTS=PASS',PHP_EOL;
