@@ -2184,6 +2184,8 @@ final class B1171InstallCoordinator
         if($targets!==null){if(!$installed&&!$targets['preState'])$g['overlayTargets']=$targets['installed']?'OVERLAY_ALREADY_PRESENT_WITHOUT_B1171_STATE_NO_BACKUP_NOTHING_CHANGED':($targets['link']!==[]?'TARGET_IS_SYMLINK':'UNKNOWN_PRE_STATE_REFUSED');if($installed&&!$targets['installed'])$g['overlayTargets']='INSTALLED_DIGESTS_CHANGED';}
         // The 13 new paths (the two migration files among them) must be absent before the first change: $targets['preState'] already requires absent for every kind new; stated once more on its own.
         if(!$installed)$g['newPathsAbsent']=count(array_filter($this->plan,fn($s)=>$s['kind']==='new'&&(file_exists($this->target($s))||is_link($this->target($s)))))===0?null:'NEW_PATH_OR_DIRECTORY_ALREADY_EXISTS_NOTHING_CHANGED';
+        // Every payload member (the fonts and the PNG logos included) is read and compared with its pinned digest and size BEFORE the first change: a member damaged on the way is a HOLD with nothing changed, never a rollback in the middle.
+        if(!$installed)$try('payloadBytesMatchThePlan',function():bool{foreach($this->plan as $s)if($s['kind']!=='delete')$this->payload($s);return true;});
         // B1171 delete steps (read-only): every pinned target a plain file with its pinned digest, no symlink on any path, the folders hold nothing else, the trash is on the device of the targets; HOLD with nothing changed otherwise.
         if(!$installed&&$this->deleteSteps()!==[])$v['deleteGate']=$try('deleteTargetsPinnedAndFoldersExact',fn()=>$this->deleteGate());
         $v['manifestSha256Txt']=$try('manifestSha256TxtUnchanged',fn()=>$this->manifestTxtGate());
