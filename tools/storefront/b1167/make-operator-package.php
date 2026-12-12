@@ -17,7 +17,7 @@ $info=json_decode($sh(['gh','run','view',$run,'--json','conclusion,headSha,headB
 if(($info['conclusion']??null)!=='success')throw new RuntimeException('MAKE_RUN_NOT_SUCCESSFUL');
 $remote=$sh(['git','-C',$repo,'show',$info['headSha'].':tools/storefront/b1167/Payload.php']);
 if(str_replace("\r","",$remote)!==str_replace("\r","",(string)file_get_contents($here.'/Payload.php')))throw new RuntimeException('MAKE_PAYLOAD_OF_THE_RUN_IS_NOT_THIS_WORKING_COPY');
-require $here.'/Payload.php';
+require $here.'/Payload.php';require $here.'/B1167InstallCoordinator.php';
 $out??=dirname($repo).'/b1167-pkg';if(!is_dir($out)&&!mkdir($out,0755,true))throw new RuntimeException('MAKE_OUT');
 $tmp=$out.'/dl-'.$run;if(!is_dir($tmp)&&!mkdir($tmp,0755,true))throw new RuntimeException('MAKE_TMP');
 $sh(['gh','run','download',$run,'--name','b1167-operator-package','--dir',$tmp],$repo);
@@ -29,9 +29,9 @@ $za=new ZipArchive();$za->open($out.'/b1167-operator.zip');$provJson=json_decode
 $hz=$provJson['orderHazards']??[];$tight=B1167Payload::TIGHT_ORDER;
 $hazards=($hz===[]&&$tight===[])?'nema.':implode(' ',array_map(static fn($x)=>$x.'.',$hz)).($tight===[]?'':' Servisi koji uklanjaju i dodaju javne metode su ubačeni u grupu C između starih i novih pozivalaca: '.json_encode($tight,JSON_UNESCAPED_SLASHES).'.');
 $tpl=(string)file_get_contents($here.'/OPERATOR.tpl.md');
-// The report number the wrapper is expected to reserve: one above the highest numbered report in docs/operations of the run's commit (the archived chain report included); never below 1137, because the host will already hold Report1136 of B1168.
-$nextReport=0;foreach(explode("\n",trim($sh(['git','-C',$repo,'ls-tree','--name-only',$info['headSha'],'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);$nextReport=max($nextReport+1,1137);
-$map=['{{SRC8}}'=>substr(B1167Payload::SOURCE_COMMIT,0,8),'{{FILES}}'=>(string)B1167Payload::FILES,'{{NEW}}'=>(string)B1167Payload::NEW_FILES,'{{MOD}}'=>(string)B1167Payload::MODIFIED_FILES,'{{MIGRATIONS}}'=>B1167Payload::NEW_MIGRATIONS===[]?'nema':implode(', ',array_map(static fn($x)=>'`'.$x.'`',B1167Payload::NEW_MIGRATIONS)),'{{TREE}}'=>(string)B1167Payload::TREE_FILES_AFTER,'{{ROUTES_AFTER}}'=>(string)B1167Payload::ROUTES_AFTER,
+// The report number the wrapper is expected to reserve: one above the highest numbered report in docs/operations of the run's commit (the archived chain report included); never below 1139, because the host already holds Report1138 of B1169.
+$nextReport=0;foreach(explode("\n",trim($sh(['git','-C',$repo,'ls-tree','--name-only',$info['headSha'],'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);$nextReport=max($nextReport+1,1139);
+$map=['{{SRC8}}'=>substr(B1167Payload::SOURCE_COMMIT,0,8),'{{FILES}}'=>(string)B1167Payload::FILES,'{{NEW}}'=>(string)B1167Payload::NEW_FILES,'{{MOD}}'=>(string)B1167Payload::MODIFIED_FILES,'{{MIGRATIONS}}'=>B1167Payload::NEW_MIGRATIONS===[]?'nema':implode(', ',array_map(static fn($x)=>'`'.$x.'`',B1167Payload::NEW_MIGRATIONS)),'{{DELETED}}'=>(string)B1167Payload::DELETED_FILES,'{{TREE_BEFORE}}'=>(string)B1167Payload::TREE_FILES_BEFORE,'{{DELETE_LIST}}'=>implode("\n",array_map(static fn($p)=>'- `'.$p.'`',array_keys(B1167InstallCoordinator::DELETE_PINS))),'{{ORPHANS_LEFT}}'=>(string)count(B1167Payload::ORPHANS_ALL),'{{TREE}}'=>(string)B1167Payload::TREE_FILES_AFTER,'{{ROUTES_AFTER}}'=>(string)B1167Payload::ROUTES_AFTER,
     '{{BRANCH}}'=>$info['headBranch'],'{{PR}}'=>$pr,'{{RUN}}'=>$run,'{{ZIP_BYTES}}'=>(string)filesize($out.'/b1167-operator.zip'),'{{ZIP_SHA}}'=>$zipSha,'{{SHA_FILE_BYTES}}'=>(string)strlen($shaFile),'{{HAZARDS}}'=>$hazards,'{{VIEWS}}'=>(string)count(B1167Payload::VIEW_CHECKS),'{{VIEW_SECONDS}}'=>$viewSeconds,'{{NEXT_REPORT}}'=>(string)$nextReport];
 file_put_contents($out.'/OPERATOR.md',strtr($tpl,$map));
 foreach(glob($tmp.'/*')?:[] as $f)unlink($f);rmdir($tmp);

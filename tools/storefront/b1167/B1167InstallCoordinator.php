@@ -469,7 +469,8 @@ final class B1167InstallCoordinator
         foreach(['cssVersion','oldCssVersion','galleryVersion','oldGalleryVersion'] as $k){
             $v=$package[$k]??null;
             // B1167: the base is the approved B1165 storefront source (its views link ?v=<file mtime>); the storefront views this payload ships keep that link, so 'filemtime' is the old AND the new version.
-            $mtimeOk=in_array($k,['cssVersion','galleryVersion'],true)?(self::SOURCE_COMMIT===self::STOREFRONT_APPROVED_SOURCE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE):self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE;
+            // B1167: the BASE_COMMIT is the approved storefront source itself (the B1169 payload commit), whose views keep the mtime link.
+            $mtimeOk=in_array($k,['cssVersion','galleryVersion'],true)?(self::SOURCE_COMMIT===self::STOREFRONT_APPROVED_SOURCE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_SOURCE):(self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_SOURCE);
             if(!is_string($v)||(!preg_match('/^[0-9]{1,12}$/D',$v)&&!($v==='filemtime'&&$mtimeOk)))
                 throw new RuntimeException('CSS_VERSION_SCOPE');
             $this->$k=$v;

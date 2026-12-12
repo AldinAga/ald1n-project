@@ -1,39 +1,40 @@
-# B1167 – istek rezervacija javnih porudžbina i izmjene aplikacije poslije B1168 ({{FILES}} fajlova)
+# B1167 – čišćenje CMS-a: brisanje {{DELETED}} fajlova poslije B1169
 
 Autor: Ald1n <https://ald1n.com>
 
 Generator popunjava ovaj dokument na osnovu `README-SR.tpl.md`.
 
-Paket nastavlja lanac poslije B1168 (izvještaj {{CHAIN_REPORT}}, 8692 fajla, 602 rute, izvor `5c9b1f29`) i dovodi produkciju na `origin/main` {{SRC8}} (`{{SRC}}`). Vendor se ne mijenja i Composer se na serveru ne pokreće.
+Paket nastavlja lanac poslije B1169 (izvještaj {{CHAIN_REPORT}}, {{TREE_BEFORE}} fajlova, {{ROUTES}} ruta, izvor `3a082216`) i dovodi produkciju na `origin/main` {{SRC8}} (`{{SRC}}`). Ne šalje nijedan fajl aplikacije. Vendor se ne mijenja, nema migracija i Composer se na serveru ne pokreće.
 
-## Šta se mijenja
+## Šta se briše
 
-- Dva nova fajla aplikacije: komanda `app:expire-public-reservations` i servis `PublicReservationExpiryService` (javna rezervacija lagera ističe poslije 24 h bez uplate i potvrde).
-- Pet izmijenjenih fajlova: `OrderService` (provizija bez stope se odbija), `AppServiceProvider` (ograničenja pokušaja prijave i registracije), `routes/console.php` (zakazan prolaz), `routes/web.php` (registracija koristi novo ograničenje) i `config/public_storefront.php` (novi ključ `reservation_ttl_hours`, podrazumijevano 24).
-- `config/public_storefront.php` je jedini config fajl koji paket šalje. Njegov digest prije (bajtovi sa servera) i poslije su pinovani u koordinatoru. Svaki drugi `config/`, `composer.json`, `.env` i svaka `vendor/` putanja se odbija.
-- Ukupno {{FILES}} fajlova (grupe {{GROUPS}}), novih: {{NEW}}, izmijenjenih: {{MOD}}. Migracija nema ({{MIGRATIONS}}), broj izvršenih migracija ostaje {{RAN_AFTER}}.
-- Orfani (fajlovi koje je izvor obrisao, a paket ih ne briše): {{ORPHANS}}, {{ORPHAN_LIST}}. Ostaju na serveru i ne utiču na rad aplikacije.
-- Rute: generator očekuje {{ROUTES_AFTER}} (razlika {{ROUTE_DELTA}}). CI broji rute na pokrenutoj aplikaciji.
-- Očekivano stablo poslije instalacije ima {{TREE}} fajlova.
+Vlasnik je odlučio da se ukloni tačno ovo:
 
-## Šta radi prvi prolaz komande
+{{DELETE_LIST}}
 
-Instalater komandu `app:expire-public-reservations` nikad ne pokreće; provjerava samo da je registrovana, da je u rasporedu (svakog sata u minutu 25) i da config ključ postoji. Prolaz pokreće Laravel raspored, ne instalater.
+Poslije toga se uklanjaju i dva prazna foldera: `public/assets/js/vendor/liquid-glass-web` i `public/assets/js/vendor`. Folder `liquid-glass-web` smije sadržavati samo tri pinovana fajla; ako u njemu ima bilo čega drugog, instalacija staje prije izmjene.
 
-Prvi prolaz je prvi minut 25 poslije instalacije, i to samo ako raspored radi (vidi sljedeći odjeljak). On obuhvata i javne porudžbine koje već postoje. Otkazuje svaku javnu (retail) porudžbinu koja je nova, nije plaćena, nema uplate ni isporuke, ima rezervisan lager, a rezervacija je starija od 24 h. Otkazivanje ide kroz običan tok otkazivanja sa obaveznim razlogom ("Rezervacija je istekla…"), lager se vraća jednom, a statusi i obavještenja prate običan otkaz. Interne, plaćene, potvrđene i poslate porudžbine se ne diraju. Prvi prolaz zato može odjednom da otkaže više starih neplaćenih rezervacija; jedna greška ne zaustavlja ostale, a prolaz se svakog sata ponavlja.
+Šta ostaje: `MANIFEST-SHA256.txt` se ne mijenja (njegov SHA-256 je pinovan i provjerava se prije i poslije). Ostalih {{ORPHANS_LEFT}} orphana (fajlovi koje je izvor obrisao, a koji su na serveru ostali) se ne diraju. Komanda `app:release-integrity` nestaje sa fajlom, a ništa je ne poziva.
 
-## Raspored (scheduler): nije potvrđeno
+Stablo: {{TREE_BEFORE}} fajlova prije, {{TREE}} poslije. Rute ostaju {{ROUTES}}, a broj izvršenih migracija {{RAN}}.
 
-Da li na produkciji svakog minuta radi `php artisan schedule:run`, ovaj paket ne može da dokaže i ne provjerava. Repozitorijum to samo propisuje: `apps/cms/current/docs/RELEASE-CHECK.md` (cron `* * * * * cd /home/icaffeco/cms.ald1n.com && php artisan schedule:run ...`) i `apps/cms/current/docs/ARCHITECTURE.md` ("Jedini hosting cron je `artisan schedule:run` svakog minuta"). Izvještaji B1166 i B1168 ne spominju cron. Stanje: nije potvrđeno, vlasnik provjerava cPanel Cron Jobs (mora postojati jedan unos svakog minuta). Bez njega rezervacije ne ističu, a ostatak paketa radi normalno.
+## Ko pokreće i kada
+
+Instalaciju pokreće vlasnik, ručno. Ona ide van prozora rezervne kopije (02:30 svaki dan, 03:10 nedjeljom); alat odbija start ako se potreban prozor preklapa sa zakazanom kopijom.
+
+Za vrijeme instalacije (oko 10 minuta) ne koristite prijavu pomoću passkey-a i ne koristite aplikaciju. Passkey greška `User authentication required` upisuje se u Laravel log skoro svaki dan, a instalater svaku novu liniju greške u logu računa kao neuspjeh. To je pri prvom pokušaju izazvalo vraćanje B1169. Ako se to ipak desi, instalacija se vraća na stanje poslije B1169 i može se pokrenuti ponovo.
+
+## Zabrana ponovnog pokretanja ranijih paketa
+
+Ne pokrećite ponovo B1161, B1163, B1164, B1165, B1166, B1168 ni B1169, ni njihov `--rollback`. Svi su instalirani i ponovno pokretanje ili vraćanje bi diralo fajlove koje je kasniji sloj već zamijenio. Isto važi za sve starije pakete. `--rollback` za B1167 smijete pokrenuti samo kada ga izvještaj nudi.
 
 ## Redoslijed
 
-1. Preflight, samo čitanje: izvještaj {{CHAIN_REPORT}} i stanje B1168, `APP_URL` tačno `https://cms.ald1n.com`, migracije bez čekanja, digest svakog fajla koji se mijenja (uključujući config), prozor rezervne kopije. Bilo koji drugačiji digest znači `HOLD` bez ijedne izmjene.
-2. Kopija svakog fajla koji se mijenja u privatni prostor B1167.
-3. Instalacija po grupama ({{GROUPS}}): svaki fajl se piše pored cilja, provjeri i jednim preimenovanjem postavlja na mjesto. Prije grupa sa provjerom (provajder i rute) ide proba koja izbacuje release stablo iz OPcache-a (`opcache_invalidate` po fajlu, bez `opcache_reset`) i pauza.
-4. Prijem: stilovi, rute, izvorni markeri, čitanje stanja (ograničenje registracije, komanda, raspored, config ključ) i ponovno stablo od {{TREE}} fajlova.
+1. Preflight, samo čitanje: izvještaj {{CHAIN_REPORT}} i stanje B1169, `APP_URL` tačno `https://cms.ald1n.com`, migracije bez čekanja, SHA-256 svakog fajla za brisanje, sadržaj foldera `liquid-glass-web`, `MANIFEST-SHA256.txt`, prozor rezervne kopije. Bilo koja razlika znači `HOLD` bez izmjene.
+2. Svaki fajl se jednim `rename` pomjera u privatni folder stanja (isti disk, bez kopiranja), pa se uklanjaju prazni folderi, najdublji prvi.
+3. Prijem: rute, komanda `app:release-integrity` više ne postoji, stablo od {{TREE}} fajlova, `MANIFEST-SHA256.txt` nepromijenjen, javne strane.
 
-Bez migracija nema rezervne kopije baze ni koraka migracije. Vraćanje je običan povratak fajlova (`PASS_ROLLED_BACK_BY_OWNER`): dva nova fajla se brišu, ostalih pet dobija bajtove iz B1168.
+Bez migracija nema rezervne kopije baze. Vraćanje je povratak fajlova iz privatnog foldera (`PASS_ROLLED_BACK_BY_OWNER`): istim bajtovima, modom i vremenom, a prazni folderi se prave ponovo sa starim modom i grupom.
 
 ## Prije pokretanja provjerite sami
 
@@ -43,9 +44,9 @@ Bez migracija nema rezervne kopije baze ni koraka migracije. Vraćanje je običa
    cd /home/icaffeco && sha256sum -c b1167-operator.zip.sha256
    ```
 
-2. Postoji tačno jedan izvještaj `{{CHAIN_REPORT}}-B1168-INSTALLER-*.md` sa `B1168_FINAL=PASS_INSTALLED_B1168_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, `B1168_PHASE="INSTALLED_PASS"` i `EXIT=0`. Njegov SHA-256 i id stanja moraju biti oni iz `Payload.php`. Inače je kraj `HOLD` bez izmjena.
-3. Pomoćni fajlovi ranijih paketa su u `incoming/` nepromijenjeni (`b1168-coordinator.php`, `b1168-payload.php`, `b1168-app-check.php`, `b1166-coordinator.php` i stariji). Ako nešto fali ili je izmijenjeno, kraj je `HOLD_CODE=PACKAGE_FILE_INTEGRITY` bez izmjena.
-4. Poslije B1168 niste ništa ručno mijenjali u `vendor/`, `config/` ni u `apps/cms/current`, i niste pokretali Composer. Svaki drugačiji fajl zaustavlja preflight (`TREE_MISMATCH_PATHS` imenuje prve putanje).
+2. Postoji tačno jedan izvještaj `{{CHAIN_REPORT}}-B1169-INSTALLER-*.md` sa `B1169_FINAL=PASS_INSTALLED_B1169_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, `B1169_PHASE="INSTALLED_PASS"` i `EXIT=0`. Njegov SHA-256 i id stanja moraju biti oni iz koordinatora. Inače je kraj `HOLD` bez izmjena.
+3. Pomoćni fajlovi ranijih paketa su u `incoming/` nepromijenjeni (`b1169-coordinator.php`, `b1169-payload.php`, `b1169-app-check.php`, `b1168-coordinator.php` i stariji). Ako nešto fali ili je izmijenjeno, kraj je `HOLD_CODE=PACKAGE_FILE_INTEGRITY` bez izmjena.
+4. Poslije B1169 niste ništa ručno mijenjali u `vendor/`, `config/` ni u `apps/cms/current`, i niste pokretali Composer.
 
 ## Komande (cPanel terminal, nalog `icaffeco`)
 
@@ -60,33 +61,30 @@ Prva raspakuje, druga instalira, treća i četvrta vraćaju fajlove. Izvještaj 
 
 ## Vraćanje
 
-- `--rollback` vraća svih {{FILES}} fajlova na bajtove iz B1168, obrnutim redom: stari bajtovi iz privatnih kopija se pišu pored cilja i preimenuju na mjesto, novi fajlovi se brišu, a poslije toga idu proba koja invalidira release stablo, `view:clear` i CLI provjere. Fajl sa stranim sadržajem (ni novi ni stari bajtovi) se ne prepisuje, a izvještaj ga imenuje. Prekinuto vraćanje ista komanda nastavlja.
+- `--rollback` vraća svih {{DELETED}} fajlova iz privatnog foldera, obrnutim redom, i pravi prazne foldere ponovo. Fajl koji na putanji već postoji se ne prepisuje, a izvještaj ga imenuje. Prekinuto vraćanje ista komanda nastavlja.
 - Greška prije kraja instalacije vraća fajlove i završava sa `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`. Prijava tada nije dokazana (alat se ne prijavljuje): prijavite se i otvorite dashboard. Istu komandu poslije toga ne ponavljajte, jer bi to bila nova instalacija.
-- Prijem koji ne može da se ocijeni (npr. stalni 429) završava sa `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`; ista komanda ponavlja samo prijem.
-- Vraćanje ne poništava otkazivanja koja je komanda već izvršila poslije instalacije: otkazane porudžbine i vraćen lager ostaju kakvi jesu.
+- Prijem koji ne može da se ocijeni završava sa `HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED`; ista komanda ponavlja samo prijem.
 
 ## B1162 i restart OPcache-a
 
 - Instalater koristi svoju probu (`b1167-probe.php`). Kada je OPcache uključen, učitan i status čitljiv, a restart je na čekanju ili u toku, proba vraća `OVERLAY_OPCACHE_RESTARTING`.
-- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Broje se izvršavanja: jedno pokretanje pravi najviše 6 proba (preflight, tri poslije instalacije, dvije na kraju vraćanja), pa prozor do rezervne kopije računa `6 × 10 × 20 s = 1200 s` čekanja. Cijeli prozor instalater sam izračuna i upiše u izvještaj kao `requiredWindowSeconds`; ako je prozor do zakazane rezervne kopije prekratak, preflight odbija start.
+- Ako je to jedina greška, instalater čeka 20 s i ponavlja probu, najviše 10 puta (oko 200 s). Jedno pokretanje pravi najviše 6 proba, pa prozor do rezervne kopije računa `6 × 10 × 20 s = 1200 s` čekanja. Cijeli prozor instalater sam izračuna i upiše u izvještaj kao `requiredWindowSeconds`.
 - Stanje `~/.ald1n-b1162-state` se samo čita i mora biti `ROLLED_BACK` (ili ga nema).
-- Poslije B1167 nikad ne pokrećite B1162 do B1168 instalater ni njihov `--rollback`.
 
 ## Poznata ograničenja
 
-1. Raspored (cron) nije potvrđen; vidi odjeljak iznad.
-2. Alat nikad ne prijavljuje korisnika, pa strane iza prijave provjerava vlasnik.
-3. Alat ne pokreće komandu isteka rezervacija i ne mjeri koliko će prvi prolaz otkazati porudžbina.
-4. Cloudflare se ne dira.
+1. Alat nikad ne prijavljuje korisnika, pa strane iza prijave provjerava vlasnik.
+2. Cloudflare se ne dira.
+3. Provjera greške u Laravel logu broji svaku novu liniju greške, pa tuđa greška u istom prozoru (passkey) obara instalaciju; zato gornje upozorenje.
 
 ## Šta NIJE provjeravano ovim alatom
 
-Prijavljene strane i POST tokovi; slanje pošte; PDF; stvarno trajanje na produkciji; rad cron rasporeda na produkciji.
+Prijavljene strane i POST tokovi; slanje pošte; PDF; stvarno trajanje na produkciji.
 
 ## Kako se pravi paket za novi SHA
 
 ```
-php tools/storefront/b1167/generate.php <ciljni SHA> --base 5c9b1f295101e4e50c5716fbd47a3e8163b6af50 --prev-payload tools/storefront/b1168/Payload.php --chain-report docs/operations/1136-B1168-INSTALLER-20261210-091809.md --ship-config config/public_storefront.php=0cfbc864a3d44822a9d14e80f6252e84eb208c9da5a25d5fe6989e4cad789818
+php tools/storefront/b1167/generate.php <ciljni SHA>
 ```
 
-Generator piše `Payload.php` i ovaj README. Workflow `b1167-installer.yml` čita sve iz `Payload.php` i pada ako on nije tačno izlaz generatora (`--check`).
+Generator piše `Payload.php` i ovaj README. Zadani prethodnik je `tools/storefront/b1169/Payload.php`, zadani izvještaj je 1138. `--ship-vendor` i `--ship-config` se odbijaju, jer B1167 ne šalje nijedan fajl. Workflow `b1167-installer.yml` čita sve iz `Payload.php` i pada ako on nije tačno izlaz generatora (`--check`).
