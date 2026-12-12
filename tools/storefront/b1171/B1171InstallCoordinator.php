@@ -247,6 +247,11 @@ final class B1171InstallCoordinator
     public const GUARDS=B1171Payload::GUARDS;
     public const ADMIN_CSS_PATHS=B1171Payload::ADMIN_CSS_PATHS;
     public const STOREFRONT_APPROVED_SOURCE='3a082216cdae5f89203cd78768b3b6bbe158e441';
+    /** The B1169 payload source (B1167 BASE) and the B1167 payload source (this rollout's BASE_COMMIT): the host views are those of 3a082216 (B1167 deleted no view), so BASE_COMMIT 0b55fbc0 keeps the mtime link too. */
+    public const B1169_COMMIT='3a082216cdae5f89203cd78768b3b6bbe158e441';
+    public const B1167_COMMIT='0b55fbc0d304ab04abbd27c4b1c6628515e0b830';
+    /** B1169 left 602 routes; the host feed route (hand-merged) made it 603 (Report1140), this payload adds the 604th. */
+    public const B1169_ROUTES=602;
     /** The code base of this rollout (the B1168 payload source): its views link ?v=<file mtime>, so 'filemtime' is the old version. */
     public const STOREFRONT_APPROVED_BASE='5c9b1f295101e4e50c5716fbd47a3e8163b6af50';
     /** The B1154 stylesheet that this payload does not touch: still served with its B1154 payload bytes. */
@@ -337,6 +342,10 @@ final class B1171InstallCoordinator
     public const LEGAL=['/pravne-informacije','/uslovi-prodaje','/politika-privatnosti','/podaci-o-trgovcu','/pravo-na-odustanak','/reklamacije','/dostava-i-placanje','/kolacici'];
     public const SHOP=['/katalog','/korpa','/porucivanje','/registracija'];
     public const SYSTEM=['/login','/up'];
+    /** B1171 smoke paths (GET, no login, nothing rendered): an unknown SKU and a slide number above the ten the route allows; both must be 404. */
+    public const IG_SMOKE_PATHS=['/ig/NEPOSTOJECI/1.jpg','/ig/x/99.jpg'];
+    /** The artisan command this payload registers: `php artisan ig:slides --help` must succeed after the install (read-only, renders nothing). */
+    public const IG_COMMAND='ig:slides';
     public const CSS_PATH='/assets/css/ald1n-public-storefront.css';
     public const GALLERY_CSS_PATH='/assets/css/ald1n-public-gallery.css';
     public const THEME_PATH='/tema';
@@ -510,7 +519,7 @@ final class B1171InstallCoordinator
             $v=$package[$k]??null;
             // B1171: the base is the approved B1165 storefront source (its views link ?v=<file mtime>); the storefront views this payload ships keep that link, so 'filemtime' is the old AND the new version.
             // B1171: the BASE_COMMIT is the approved storefront source itself (the B1169 payload commit), whose views keep the mtime link.
-            $mtimeOk=in_array($k,['cssVersion','galleryVersion'],true)?(self::SOURCE_COMMIT===self::STOREFRONT_APPROVED_SOURCE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_SOURCE):(self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_SOURCE);
+            $mtimeOk=in_array($k,['cssVersion','galleryVersion'],true)?(self::SOURCE_COMMIT===self::STOREFRONT_APPROVED_SOURCE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_SOURCE||self::BASE_COMMIT===self::B1167_COMMIT):(self::BASE_COMMIT===self::STOREFRONT_APPROVED_BASE||self::BASE_COMMIT===self::STOREFRONT_APPROVED_SOURCE||self::BASE_COMMIT===self::B1167_COMMIT);
             if(!is_string($v)||(!preg_match('/^[0-9]{1,12}$/D',$v)&&!($v==='filemtime'&&$mtimeOk)))
                 throw new RuntimeException('CSS_VERSION_SCOPE');
             $this->$k=$v;
@@ -837,7 +846,7 @@ final class B1171InstallCoordinator
     {
         $out=self::priorPlan($package['b1169Overlay']??null,self::B1169_FILES,self::B1169_TREE_FILES-self::B1169_HOST_TREE_FILES,'B1169');
         $expected=[];foreach(B1169InstallCoordinator::STEPS as [$p,$k])$expected[$p]=$k;$got=array_map(static fn($e)=>$e['kind'],$out);ksort($expected);ksort($got);
-        if($got!==$expected||B1169InstallCoordinator::SOURCE_COMMIT!==self::BASE_COMMIT||B1169InstallCoordinator::BASE_COMMIT!==self::B1169_BASE_COMMIT||B1169InstallCoordinator::HOST_TREE_FILES!==self::B1169_HOST_TREE_FILES||B1169InstallCoordinator::installedTreeFiles()!==self::B1169_TREE_FILES||B1169InstallCoordinator::FINAL_PASS!==self::B1169_PASS||B1169InstallCoordinator::HOST_STATE!==[]||B1169InstallCoordinator::ROUTES_AFTER!==self::ROUTES||B1169InstallCoordinator::RAN_AFTER!==self::RAN||B1169InstallCoordinator::EXPECTED_APP_URL!==self::EXPECTED_APP_URL||B1169InstallCoordinator::MANIFEST_SHA!==self::MANIFEST_SHA||B1169InstallCoordinator::CONFIG_SHA!==self::CONFIG_SHA||count(B1169InstallCoordinator::STEPS)!==self::B1169_FILES)throw new RuntimeException('B1169_PLAN_NOT_THE_APPROVED_B1169_SET');
+        if($got!==$expected||B1169InstallCoordinator::SOURCE_COMMIT!==self::B1169_COMMIT||B1169InstallCoordinator::BASE_COMMIT!==self::B1169_BASE_COMMIT||B1169InstallCoordinator::HOST_TREE_FILES!==self::B1169_HOST_TREE_FILES||B1169InstallCoordinator::installedTreeFiles()!==self::B1169_TREE_FILES||B1169InstallCoordinator::FINAL_PASS!==self::B1169_PASS||B1169InstallCoordinator::HOST_STATE!==[]||B1169InstallCoordinator::ROUTES_AFTER!==self::B1169_ROUTES||B1169InstallCoordinator::RAN_AFTER!==self::RAN||B1169InstallCoordinator::EXPECTED_APP_URL!==self::EXPECTED_APP_URL||B1169InstallCoordinator::MANIFEST_SHA!==self::MANIFEST_SHA||B1169InstallCoordinator::CONFIG_SHA!==self::CONFIG_SHA||count(B1169InstallCoordinator::STEPS)!==self::B1169_FILES)throw new RuntimeException('B1169_PLAN_NOT_THE_APPROVED_B1169_SET');
         foreach(B1169InstallCoordinator::DIGESTS as $path=>[$pre,$post])if(($out[$path]['sha256']??null)!==$post||($out[$path]['preSHA256']??null)!==$pre)throw new RuntimeException('B1169_PLAN_DIGEST_NOT_THE_APPROVED_ONE');
         return $out;
     }
@@ -1802,6 +1811,8 @@ final class B1171InstallCoordinator
             if($p==='/login'&&$pass){$f['absoluteFormActionsOffOrigin']=self::offOriginActions($r['body'],$this->expectedAppUrl,true);$pass=$f['absoluteFormActionsOffOrigin']===0;}
             $add($p,$r,'200',$pass,$f);
         }
+        // B1171: the IG slide route answers 404 (never 500) for an unknown SKU and for a slide number outside 1..10, in BOTH states (before the install there is no route, after it the controller or the route pattern refuses). No image is rendered here.
+        foreach(self::IG_SMOKE_PATHS as $p){$r=$this->get($p,[],$marker);$add($p,$r,'404',$ok($r,404));}
         // The merchant e-mail on the legal pages: how many Cloudflare e-mail obfuscation leftovers the delivered HTML carries (a count, never the address
         // and never a data-cfemail value, which is a reversible encoding of it). Data dependent (only meaningful when the merchant e-mail is shown and the
         // edge obfuscation is on), so it is a fact on the row and an INFO row, never a verdict.
@@ -2177,6 +2188,8 @@ final class B1171InstallCoordinator
         if(!$installed&&$this->deleteSteps()!==[])$v['deleteGate']=$try('deleteTargetsPinnedAndFoldersExact',fn()=>$this->deleteGate());
         $v['manifestSha256Txt']=$try('manifestSha256TxtUnchanged',fn()=>$this->manifestTxtGate());
         $v['removedCommandListed']=$try('removedCommandAbsentFromArtisanList',function():bool{$listed=$this->removedCommandListed();if($listed)throw new RuntimeException('REMOVED_COMMAND_STILL_LISTED_IN_ARTISAN');return $listed;});
+        // B1171: `artisan ig:slides --help` (read-only, renders nothing): after the install the command must be registered and answer rc 0; before it, the answer is only recorded.
+        $v['igCommand']=$try('igSlidesCommandRegisteredAfterInstall',function()use($installed):array{$r=$this->artisan([self::IG_COMMAND,'--help']);$ok=$r['rc']===0&&str_contains($r['stdout'],self::IG_COMMAND);if($installed&&!$ok)throw new RuntimeException('IG_SLIDES_COMMAND_NOT_REGISTERED');return ['registered'=>$ok];});
         $v['tree']=$manifest!==null&&$chain!==null?$try('activeTreeEqualsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169',fn()=>$installed?$verify($this->installedManifest(),$this->treeFilesAfter()):$verify($manifest,$this->hostTreeFiles())):null;
         if(!array_key_exists('activeTreeEqualsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169',$g))$g['activeTreeEqualsManifestPlusB1146B1147B1148B1149B1150B1151B1152B1153B1154B1155B1156B1157B1158B1160B1161B1163B1164B1165B1166B1168B1169']='NOT_EVALUATED_CHAIN_OR_MANIFEST';
         if(!$installed)$v['replaceable']=$try('targetsReplaceable',function():array{$n=0;foreach($this->plan as $s){if($s['path']==='composer.lock'&&$this->lockAlreadyCurrent())continue;if($s['kind']==='modified'){B1171Files::replaceable($this->target($s));$n++;}else{$d=dirname($this->target($s));while(!is_dir($d))$d=dirname($d);if(is_link($d)||!is_writable($d))throw new RuntimeException('TARGET_DIRECTORY_NOT_WRITABLE');}}return ['modifiedOneLinkNoAcl'=>$n];});
