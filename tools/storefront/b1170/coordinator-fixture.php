@@ -1068,7 +1068,7 @@ check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('BLADE_V
 // 20d. A schema-ahead rollback that stops half way: the recovery note's manual block is executed as pasted and never removes a migration file.
 $meta=static function()use($plan,$active):array{$m=[];foreach($plan as $s)if($s['kind']==='modified'){$t=$active.'/'.$s['path'];clearstatcache(true,$t);$m[$s['path']]=is_file($t)?[fileperms($t)&07777,filegroup($t)]:null;}return $m;};$metaPre=$meta();
 [$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED'&&$schemaNew(),'INSTALL_FOR_THE_MANUAL_BLOCK_CASE');
-[$rc,$o]=$run(['BEFORE_RESTORE_'.max(1,intdiv(count($plan),2))=>['fail']],'rollback',[],$extraCfg);
+[$rc,$o]=$run(['BEFORE_RESTORE_4'=>['fail']],'rollback',[],$extraCfg);
 check($rc===2&&str_contains($o,'ROLLBACK_INCOMPLETE')&&str_contains($o,'RECOVERY_NOTE='),'THE_INTERRUPTED_SCHEMA_AHEAD_ROLLBACK_PRINTS_A_RECOVERY_NOTE');
 $lines=$block($o);$rm=array_values(array_filter($lines,static fn($l)=>str_starts_with($l,'rm -f -- ')));
 check(array_filter($rm,static fn($l)=>str_contains($l,'database/migrations'))===[],'THE_MANUAL_BLOCK_NEVER_REMOVES_A_MIGRATION_FILE:'.json_encode(array_slice($rm,0,3)));

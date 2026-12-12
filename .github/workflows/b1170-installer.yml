@@ -7,7 +7,7 @@
 # To move to another commit: run that command, commit the result and move the two pins; the payload step fails when Payload.php names other commits or differs from what the generator writes.
 # B1168 (webauthn-lib 5.3.18 vendor bytes, composer.lock e285e5f3, Report1136) and B1169 (Report1138) are pinned predecessors: their tooling is the frozen b1ad307c and 820e828b copies and their operator ZIPs are rebuilt here for the fixture (B1168 with the composer 2.10.2 runtimes T1 and T2). B1170 itself needs no vendor runtime.
 # Trigger: a push to the branch b1170-cms-installer that touches this file or tools/storefront/b1170.
-name: B1170 overlay installer, public reservation expiry and the pinned storefront config (NO DEPLOY)
+name: B1170 overlay installer, trazimnudim partner feed and the pinned services config (NO DEPLOY)
 on:
   push:
     branches: [b1170-cms-installer]
