@@ -90,7 +90,7 @@ final class IgSlidesCommand extends Command
                 if (!$r['cached']) {
                     $stats['times'][] = $r['ms'];
                 }
-                $this->line(sprintf('  %d: %s, %d KB, driver %s', $n, $r['cached'] ? 'cached' : round($r['ms']).' ms', intdiv($r['bytes'], 1024), $r['cached'] ? 'cache' : ($renderer->lastDriver() ?? '-')));
+                $this->line(sprintf('  %d: %s, %d KB, driver %s', $n, $r['cached'] ? 'cached' : round($r['ms']).' ms', intdiv($r['bytes'], 1024), $r['cached'] ? 'cache' : ($r['driver'] ?? '-')));
             }
         }
 

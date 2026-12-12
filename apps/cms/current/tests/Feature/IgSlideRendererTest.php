@@ -168,6 +168,22 @@ final class IgSlideRendererTest extends TestCase
         }
     }
 
+    public function test_a_translucent_round_rect_blends_the_same_on_both_drivers(): void
+    {
+        $fonts = ['regular' => resource_path('fonts/DejaVuSans.ttf'), 'bold' => resource_path('fonts/DejaVuSans-Bold.ttf')];
+        $canvases = [new GdSlideCanvas(1080, 1350, $fonts)];
+        if (extension_loaded('imagick')) {
+            $canvases[] = new \App\Services\IgSlides\ImagickSlideCanvas(1080, 1350, $fonts);
+        }
+        foreach ($canvases as $canvas) {
+            $canvas->gradient('ffffff', 'ffffff');
+            $canvas->roundRect(100, 100, 300, 300, 20, '000000', 0.5);
+            $slide = imagecreatefromstring($canvas->jpeg(100));
+            $this->assertEqualsWithDelta(128, imagecolorsforindex($slide, imagecolorat($slide, 250, 250))['red'], 10, $canvas::class.' inside');
+            $this->assertEqualsWithDelta(255, imagecolorsforindex($slide, imagecolorat($slide, 600, 250))['red'], 4, $canvas::class.' outside');
+        }
+    }
+
     public function test_product_without_stock_photo_or_active_status_is_refused(): void
     {
         $renderer = new IgSlideRenderer();

@@ -10,9 +10,8 @@ use ImagickPixel;
 use RuntimeException;
 
 /**
- * Imagick back end, chosen only when the extension is loaded. It is not
- * exercised by CI (no imagick there); IgSlideRenderer falls back to GD when
- * anything here throws.
+ * Imagick back end, chosen only when the extension is loaded. IgSlideRenderer
+ * falls back to GD when anything here throws.
  *
  * @author Ald1n <https://ald1n.com>
  */
@@ -90,7 +89,8 @@ final class ImagickSlideCanvas implements SlideCanvas
         $small->blurImage(0, 6);
         $small->resizeImage($this->w, $this->h, Imagick::FILTER_TRIANGLE, 1);
         $this->im->compositeImage($small, Imagick::COMPOSITE_OVER, 0, 0);
-        $this->rect(0, 0, $this->w, $this->h, 0, '000000', $dim);
+        // Black veil of opacity $dim: every colour channel keeps (1 - $dim) of its value.
+        $this->im->evaluateImage(Imagick::EVALUATE_MULTIPLY, 1.0 - max(0.0, min(1.0, $dim)), Imagick::CHANNEL_RED | Imagick::CHANNEL_GREEN | Imagick::CHANNEL_BLUE);
     }
 
     public function drawContain(object $image, int $x, int $y, int $w, int $h): void

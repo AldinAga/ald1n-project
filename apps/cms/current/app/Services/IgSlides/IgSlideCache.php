@@ -75,20 +75,20 @@ final class IgSlideCache
 
     /**
      * Draws a slide (even when cached, with $force) and stores it; used by ig:slides.
-     * @return array{ms: float, bytes: int, cached: bool}
+     * @return array{ms: float, bytes: int, cached: bool, driver: ?string}
      */
     public function warm(Product $product, int $n, string $fingerprint, bool $force = false): array
     {
         $file = $this->file($product, $n, $fingerprint);
         if (!$force && is_file($file)) {
-            return ['ms' => 0.0, 'bytes' => (int) filesize($file), 'cached' => true];
+            return ['ms' => 0.0, 'bytes' => (int) filesize($file), 'cached' => true, 'driver' => null];
         }
         $start = hrtime(true);
         $bytes = $this->renderer->render($product, $n);
         $ms = (hrtime(true) - $start) / 1e6;
         $this->store($product, $n, $fingerprint, $bytes);
 
-        return ['ms' => $ms, 'bytes' => strlen($bytes), 'cached' => false];
+        return ['ms' => $ms, 'bytes' => strlen($bytes), 'cached' => false, 'driver' => $this->renderer->lastDriver()];
     }
 
     /**
