@@ -753,6 +753,10 @@ jobs:
           cmp "$RUNNER_TEMP/package/b1171-digests.tsv" "$RUNNER_TEMP/package-again/b1171-digests.tsv"
           # The digests file is the evidence of the build (header plus one line per step).
           cat "$RUNNER_TEMP/digests.tsv"
+          # Byte test: every payload member is the git blob of the source commit (fonts and PNG logos included), extraction writes the same bytes, a flipped byte is caught.
+          mkdir "$RUNNER_TEMP/package-bytes"
+          php tools/storefront/b1171/package-test.php "$GITHUB_WORKSPACE" "$RUNNER_TEMP/package/b1171-operator.zip" "$RUNNER_TEMP/package-bytes" | tee "$RUNNER_TEMP/package-test.txt"
+          grep -qx 'B1171_PACKAGE_BYTES=PASS' "$RUNNER_TEMP/package-test.txt"
           # The checks can fail (mutation proof): one hex character of one coded digest is flipped in a COPY of the tool directory (or one pin, one step or one constant of the B1171, the B1167 or the B1169 layer is changed) and the build must refuse it, each time with the named code of package.php.
           # package.php reads the B1167 payload from the sibling directory b1167 of its tool directory, so every mutant is a pair of sibling copies under one parent directory.
           mp="$RUNNER_TEMP/mutant-tools"
