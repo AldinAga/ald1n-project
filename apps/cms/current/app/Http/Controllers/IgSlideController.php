@@ -23,7 +23,13 @@ use Throwable;
  * (unknown or different-case SKU, no stock, no usable photo, inactive or
  * deleted, slide out of range) answers the same 404. No session, no cookies,
  * and no dependence on the public storefront switch. The ETag is the content
- * fingerprint, so a changed price or photo revalidates to a new picture.
+ * fingerprint and every response is revalidated (max-age=0), so a changed price
+ * or photo is picked up by the next request while an unchanged slide costs a 304.
+ *
+ * Slides keep working when the storefront is switched off: that is the owner's
+ * decision (Instagram posts must not break), so the "emergency shutdown" of the
+ * public shop does not apply to them. A product that must not be shown has to be
+ * set to draft, out of stock or deleted.
  *
  * @author Ald1n <https://ald1n.com>
  */
@@ -47,7 +53,7 @@ final class IgSlideController extends Controller
             $response = new Response('', 200, [
                 'Content-Type' => 'image/jpeg',
                 'Content-Disposition' => 'inline',
-                'Cache-Control' => 'public, max-age='.max(0, (int) config('ig_slides.http_max_age')),
+                'Cache-Control' => 'public, max-age=0, must-revalidate',
                 'ETag' => '"'.$fingerprint.'-'.$slide.'"',
             ]);
             self::applySecurityHeaders($response);
@@ -60,6 +66,7 @@ final class IgSlideController extends Controller
         } catch (IgSlideUnavailable) {
             return $this->notFound();
         } catch (Throwable $e) {
+            // The server could not draw it (no FreeType, undecodable photo, memory): 503, never cached.
             Log::error('IG slide failed.', ['sku' => $sku, 'n' => $slide, 'error' => $e->getMessage()]);
 
             return new Response('Unavailable', 503, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store, max-age=0', 'Retry-After' => '30']);

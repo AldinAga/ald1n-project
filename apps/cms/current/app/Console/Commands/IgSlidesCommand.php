@@ -50,11 +50,23 @@ final class IgSlidesCommand extends Command
         }
 
         $clean = (bool) $this->option('clean');
+        if ($clean) {
+            try {
+                $cache->assertCleanable();
+            } catch (\RuntimeException $e) {
+                $this->error($e->getMessage());
+
+                return self::FAILURE;
+            }
+        }
         $stats = ['products' => 0, 'slides' => 0, 'failed' => 0, 'removed' => 0, 'times' => []];
         $keepDirs = [];
         foreach ($products as $product) {
             if (!$renderer->isEligible($product)) {
                 $this->line(($product->sku).': not eligible (no photo, stock or price)');
+                if ($sku !== null) { // an explicitly named product must be drawable
+                    return self::FAILURE;
+                }
                 continue;
             }
             $stats['products']++;
@@ -78,7 +90,7 @@ final class IgSlidesCommand extends Command
                 if (!$r['cached']) {
                     $stats['times'][] = $r['ms'];
                 }
-                $this->line(sprintf('  %d: %s, %d KB, driver %s', $n, $r['cached'] ? 'cached' : round($r['ms']).' ms', intdiv($r['bytes'], 1024), $renderer->lastDriver() ?? '-'));
+                $this->line(sprintf('  %d: %s, %d KB, driver %s', $n, $r['cached'] ? 'cached' : round($r['ms']).' ms', intdiv($r['bytes'], 1024), $r['cached'] ? 'cache' : ($renderer->lastDriver() ?? '-')));
             }
         }
 

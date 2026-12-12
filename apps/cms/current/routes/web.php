@@ -191,7 +191,7 @@ Route::get('/media/p/{image}/{rendition}', \App\Http\Controllers\SignedProductMe
 // looked up in the database; n is 1..10 (more than the product has: 404).
 Route::get('/ig/{sku}/{n}.jpg', \App\Http\Controllers\IgSlideController::class)
     ->where('sku', '[^/]{1,100}')
-    ->where('n', '10|[1-9]')
+    ->where('n', \App\Services\IgSlides\IgSlideRenderer::slideNumberPattern())
     ->middleware('throttle:ig-slides')
     ->withoutMiddleware([
         \Illuminate\Cookie\Middleware\EncryptCookies::class,
