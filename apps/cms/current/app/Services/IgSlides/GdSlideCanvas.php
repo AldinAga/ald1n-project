@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Services\IgSlides;
 
 use App\Services\ProductImageDerivativeService;
+use App\Services\ProductImageMetadataService;
 use GdImage;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 /**
  * GD back end (always available in CI). Needs FreeType for text.
@@ -17,10 +20,10 @@ final class GdSlideCanvas implements SlideCanvas
     private GdImage $im;
 
     /** @param array{regular: string, bold: string} $fonts */
-    public function __construct(private readonly int $w, private readonly int $h, private readonly array $fonts, private readonly int $maxPixels = 40_000_000)
+    public function __construct(private readonly int $w, private readonly int $h, private readonly array $fonts, private readonly int $maxPixels = 16_000_000)
     {
         if (!extension_loaded('gd') || !function_exists('imagettftext')) {
-            throw new IgSlideUnavailable('GD with FreeType is required.');
+            throw new RuntimeException('GD with FreeType is required.'); // the server is lacking, not the product
         }
         $this->im = imagecreatetruecolor($w, $h);
         imagealphablending($this->im, true);
@@ -51,12 +54,19 @@ final class GdSlideCanvas implements SlideCanvas
     {
         $info = @getimagesize($path);
         if ($info === false || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > $this->maxPixels) {
-            throw new IgSlideUnavailable('Photo is unreadable or too large.');
+            Log::warning('IG slide: photo is unreadable or above the pixel limit.', ['file' => basename($path)]);
+            throw new RuntimeException('Photo is unreadable or too large.');
+        }
+        try {
+            ProductImageMetadataService::assertMemoryFor($info, 2); // the bitmap, plus a second one while rotating
+        } catch (RuntimeException) {
+            throw new IgSlideUnavailable('Photo is too large for the memory of this server.');
         }
         $data = @file_get_contents($path);
         $src = is_string($data) ? @imagecreatefromstring($data) : false;
         if (!$src instanceof GdImage) {
-            throw new IgSlideUnavailable('Photo cannot be decoded.');
+            Log::warning('IG slide: photo cannot be decoded.', ['file' => basename($path)]);
+            throw new RuntimeException('Photo cannot be decoded.');
         }
         // Shrink first: everything drawn is at most canvas sized, so big sources only cost time.
         $max = 2000;
@@ -65,13 +75,18 @@ final class GdSlideCanvas implements SlideCanvas
         if (max($sw, $sh) > $max) {
             $scale = $max / max($sw, $sh);
             $small = imagecreatetruecolor((int) max(1, round($sw * $scale)), (int) max(1, round($sh * $scale)));
+            // Keep the alpha channel of a PNG: copy it as is onto a transparent bitmap.
+            imagealphablending($small, false);
+            imagesavealpha($small, true);
+            imagefill($small, 0, 0, (int) imagecolorallocatealpha($small, 0, 0, 0, 127));
             imagecopyresampled($small, $src, 0, 0, 0, 0, imagesx($small), imagesy($small), $sw, $sh);
             $src = $small;
         }
         $src = ProductImageDerivativeService::orientGd($src, $orientation);
         if ($extraDegrees % 360 !== 0) {
-            $turned = imagerotate($src, -($extraDegrees % 360), 0);
+            $turned = imagerotate($src, -($extraDegrees % 360), (int) imagecolorallocatealpha($src, 0, 0, 0, 127));
             if ($turned !== false) {
+                imagesavealpha($turned, true);
                 $src = $turned;
             }
         }
@@ -104,7 +119,7 @@ final class GdSlideCanvas implements SlideCanvas
             imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR);
         }
         imagecopyresampled($this->im, $small, 0, 0, 0, 0, $this->w, $this->h, $smallW, $smallH);
-        imagefilledrectangle($this->im, 0, 0, $this->w - 1, $this->h - 1, $this->color('000000', 1 - $dim));
+        imagefilledrectangle($this->im, 0, 0, $this->w - 1, $this->h - 1, $this->color('000000', $dim)); // $dim = opacity of the black veil, as in ImagickSlideCanvas
     }
 
     public function drawContain(object $image, int $x, int $y, int $w, int $h): void

@@ -11,8 +11,7 @@ use Tests\TestCase;
 
 /**
  * IG slide renderer on the GD path (CI has no Imagick). Models are built in
- * memory, so no database is needed. Set IG_SLIDES_SAMPLE_DIR to also write
- * four example title slides for visual review.
+ * memory, so no database is needed.
  *
  * @author Ald1n <https://ald1n.com>
  */
@@ -46,6 +45,11 @@ final class IgSlideRendererTest extends TestCase
         $renderer = new IgSlideRenderer();
 
         $this->assertSame(10, $renderer->slideCount($product));
+        config()->set('ig_slides.max_slides', 99); // the setting cannot raise the carousel limit
+        $this->assertSame(10, $renderer->slideCount($product));
+        config()->set('ig_slides.max_slides', 3);
+        $this->assertSame(3, $renderer->slideCount($product));
+        config()->set('ig_slides.max_slides', 10);
         foreach ([0, 11, -1] as $n) {
             try {
                 $renderer->render($product, $n);
@@ -75,6 +79,95 @@ final class IgSlideRendererTest extends TestCase
         $this->assertNotSame($base, $this->withDesignVersion($renderer, $product, '2'));
     }
 
+    public function test_fingerprint_follows_rotation_poster_list_badge_and_drawing_settings(): void
+    {
+        $product = $this->product(16, [[100, 80]]);
+        $renderer = new IgSlideRenderer();
+        $base = $renderer->fingerprint($product);
+
+        config()->set('ig_slides.rotations', [1601 => 90]); // product 16, image 1
+        $rotated = $renderer->fingerprint($product);
+        $this->assertNotSame($base, $rotated);
+        config()->set('ig_slides.rotations', [9999 => 90]); // another image: this product is unchanged
+        $this->assertSame($base, $renderer->fingerprint($product));
+        config()->set('ig_slides.rotations', []);
+
+        config()->set('ig_slides.poster_skus', ['SKU-16']);
+        $this->assertNotSame($base, $renderer->fingerprint($product));
+        config()->set('ig_slides.poster_skus', []);
+
+        $badged = clone $product;
+        $badged->setRelation('type', (new ProductType())->forceFill(['name' => 'Punjači za laptopove', 'slug' => 'punjaci']));
+        $this->assertSame('PUNJAČ', IgDeviceType::label($badged));
+        $this->assertNotSame($base, $renderer->fingerprint($badged));
+
+        config()->set('ig_slides.jpeg_quality', 70);
+        $this->assertNotSame($base, $renderer->fingerprint($product));
+        config()->set('ig_slides.jpeg_quality', 88);
+
+        // Settings that do not change the picture leave the cache alone.
+        config()->set('ig_slides.lock_wait', 99);
+        config()->set('ig_slides.rate_per_minute', 5);
+        config()->set('ig_slides.cache_dir', '/somewhere/else');
+        $this->assertSame($base, $renderer->fingerprint($product));
+    }
+
+    public function test_specifications_use_the_catalog_filter_text_only(): void
+    {
+        $product = $this->product(18, [[100, 80]]);
+        $renderer = new IgSlideRenderer();
+        $base = $renderer->fingerprint($product);
+
+        $numberOnly = (new ProductSpecValue())->forceFill(['product_id' => 0, 'field_id' => 9, 'value_text' => null, 'value_number' => 5]);
+        $numberOnly->setRelation('field', (new SpecificationField())->forceFill(['id' => 9, 'name' => 'Broj', 'slug' => 'broj', 'sort_order' => 9, 'unit' => 'GB']));
+        $product->setRelation('specificationValues', $product->specificationValues->push($numberOnly));
+        $this->assertSame($base, $renderer->fingerprint($product)); // not on the slide, so the picture is the same
+
+        $product->setRelation('specificationValues', $product->specificationValues->push($this->spec(10, 'Ekran', '14" FHD')));
+        $this->assertNotSame($base, $renderer->fingerprint($product));
+    }
+
+    public function test_photos_above_the_pixel_limit_are_left_out_of_the_slides(): void
+    {
+        config()->set('ig_slides.max_source_pixels', 5000);
+        $product = $this->product(15, [[60, 40], [100, 80], [60, 40]]); // 2400, 8000, 2400 pixels
+        $renderer = new IgSlideRenderer();
+
+        $this->assertCount(2, $renderer->usableImages($product));
+        $this->assertSame(3, $renderer->slideCount($product)); // title + 2 photos, not title + 3
+        $this->assertNotSame('', $renderer->render($product, 3));
+        $this->expectException(IgSlideUnavailable::class);
+        $renderer->render($product, 4);
+    }
+
+    public function test_usable_photos_are_looked_up_once_per_product_instance(): void
+    {
+        $product = $this->product(17, [[100, 80]]);
+        $renderer = new IgSlideRenderer();
+        $this->assertCount(1, $renderer->usableImages($product));
+
+        Storage::disk('public')->delete('products/17/photo-0.jpg');
+        $this->assertCount(1, $renderer->usableImages($product)); // same instance, same answer
+        $this->assertCount(0, (new IgSlideRenderer())->usableImages($product)); // a new renderer looks again
+    }
+
+    public function test_the_blur_veil_has_the_same_meaning_of_dim_on_both_drivers(): void
+    {
+        // A white photo under a black veil of opacity $dim: the centre pixel is about 255 * (1 - dim).
+        Storage::disk('public')->put('products/19/white.jpg', $this->solidJpeg(400, 300, 255));
+        $path = Storage::disk('public')->path('products/19/white.jpg');
+        $fonts = ['regular' => resource_path('fonts/DejaVuSans.ttf'), 'bold' => resource_path('fonts/DejaVuSans-Bold.ttf')];
+        $canvases = [new GdSlideCanvas(1080, 1350, $fonts)];
+        if (extension_loaded('imagick')) {
+            $canvases[] = new \App\Services\IgSlides\ImagickSlideCanvas(1080, 1350, $fonts);
+        }
+        foreach ($canvases as $canvas) {
+            $canvas->blurBackground($canvas->loadImage($path, 1), 0.2);
+            $slide = imagecreatefromstring($canvas->jpeg(100));
+            $this->assertEqualsWithDelta(204, imagecolorsforindex($slide, imagecolorat($slide, 540, 675))['red'], 10, $canvas::class);
+        }
+    }
+
     public function test_product_without_stock_photo_or_active_status_is_refused(): void
     {
         $renderer = new IgSlideRenderer();
@@ -100,9 +193,16 @@ final class IgSlideRendererTest extends TestCase
 
     public function test_photo_outside_the_product_directory_is_not_used(): void
     {
+        // The file exists and is a valid jpeg, but it sits in another product's directory.
         $product = $this->product(11, [[100, 80]]);
+        $this->assertTrue((new IgSlideRenderer())->isEligible($product)); // the fixture itself is usable
+        Storage::disk('public')->put('products/12/photo-0.jpg', $this->solidJpeg(100, 80, 200));
+        $this->assertFileExists(Storage::disk('public')->path('products/12/photo-0.jpg'));
         $product->images->first()->file_path = 'products/12/photo-0.jpg';
-        $this->assertFalse((new IgSlideRenderer())->isEligible($product));
+
+        $renderer = new IgSlideRenderer();
+        $this->assertFalse($renderer->isEligible($product));
+        $this->assertSame([], $renderer->usableImages($product));
     }
 
     public function test_exif_orientation_is_applied(): void
@@ -137,13 +237,14 @@ final class IgSlideRendererTest extends TestCase
         $this->assertSame('Short', $renderer->fit($canvas, 'Short', 400, 40, true));
 
         $slide = imagecreatefromstring($renderer->render($product, 1));
-        // Everything right of the right margin (x >= 1016) must equal the plain background of that row.
+        // Everything right of the right margin (x >= 1017) must equal the plain background of that row.
         foreach ([280, 330, 360, 420, 1075, 1100, 1290] as $y) {
             $ref = imagecolorsforindex($slide, imagecolorat($slide, 1, $y));
-            foreach ([1030, 1078] as $x) {
+            foreach (range(1017, 1079) as $x) {
                 $px = imagecolorsforindex($slide, imagecolorat($slide, $x, $y));
                 foreach (['red', 'green', 'blue'] as $ch) {
-                    $this->assertLessThanOrEqual(4, abs($ref[$ch] - $px[$ch]), "row $y x $x $ch");
+                    // 1017..1023 shares its 16x16 JPEG chroma block with the last pixels inside the margin.
+                    $this->assertLessThanOrEqual($x < 1024 ? 24 : 4, abs($ref[$ch] - $px[$ch]), "row $y x $x $ch");
                 }
             }
         }
@@ -167,34 +268,6 @@ final class IgSlideRendererTest extends TestCase
         $this->assertNull($label('Laptop', 'Neka nepoznata serija'));
         $this->assertNull($label('Program', null));
         $this->assertNull($label(null, null));
-    }
-
-    public function test_samples_for_review(): void
-    {
-        $dir = getenv('IG_SLIDES_SAMPLE_DIR');
-        if (!is_string($dir) || $dir === '') {
-            $this->markTestSkipped('IG_SLIDES_SAMPLE_DIR is not set.');
-        }
-        @mkdir($dir, 0775, true);
-        $renderer = new IgSlideRenderer();
-        $samples = [
-            'laptop' => ['Dell', 'Latitude', 'Latitude 5440', 'Laptop', 849.0, 'EUR', ['Intel Core i5-1335U', '16 GB DDR4', '512 GB NVMe SSD', '14" FHD IPS']],
-            'punjac' => ['HP', null, 'Punjač HP 65W USB-C originalni', 'Punjači za laptopove', 4900.0, 'RSD', ['65 W', 'USB-C', 'Originalni HP']],
-            'ram' => ['Kingston', 'Fury Beast', 'Fury Beast DDR4 16GB 3200MHz', 'RAM memorija', 59.0, 'EUR', ['16 GB', 'DDR4', '3200 MHz']],
-            'gaming-desktop' => ['Lenovo', 'Legion', 'Legion T5 26IAB7 Tower Gaming PC', 'Desktop računar', 1499.0, 'EUR', ['Intel Core i7-12700F', '32 GB DDR5', 'RTX 4060 Ti 8 GB', '1 TB NVMe SSD']],
-        ];
-        $id = 100;
-        foreach ($samples as $slug => [$brand, $line, $name, $type, $price, $currency, $specs]) {
-            $product = $this->product(++$id, [[900, 600], [500, 700]], $slug === 'punjac' ? 'Punjači za laptopove' : $type);
-            $product->forceFill(['name' => $name, 'model_name' => $name, 'price_amount' => $price, 'price_currency' => $currency]);
-            $product->setRelation('brand', (new Brand())->forceFill(['name' => $brand]));
-            $product->setRelation('line', $line === null ? null : (new ProductLine())->forceFill(['name' => $line]));
-            $product->setRelation('type', (new ProductType())->forceFill(['name' => $type, 'slug' => $slug === 'punjac' ? 'punjaci-za-laptopove' : 'x']));
-            $product->setRelation('specificationValues', collect(array_map(fn (string $s, int $i) => $this->spec($i + 1, 'f'.$i, $s), $specs, array_keys($specs))));
-            file_put_contents("$dir/$slug-1.jpg", $renderer->render($product, 1));
-            file_put_contents("$dir/$slug-2.jpg", $renderer->render($product, 2));
-        }
-        $this->addToAssertionCount(1);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -255,6 +328,16 @@ final class IgSlideRendererTest extends TestCase
         imagefilledrectangle($im, (int) ($w * .08), (int) ($h * .75), (int) ($w * .92), (int) ($h * .82), imagecolorallocate($im, 150, 160, 175));
         ob_start();
         imagejpeg($im, null, 85);
+
+        return (string) ob_get_clean();
+    }
+
+    private function solidJpeg(int $w, int $h, int $gray): string
+    {
+        $im = imagecreatetruecolor($w, $h);
+        imagefill($im, 0, 0, imagecolorallocate($im, $gray, $gray, $gray));
+        ob_start();
+        imagejpeg($im, null, 95);
 
         return (string) ob_get_clean();
     }

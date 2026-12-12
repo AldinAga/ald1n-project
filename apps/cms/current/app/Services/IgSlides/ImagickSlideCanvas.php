@@ -7,6 +7,7 @@ namespace App\Services\IgSlides;
 use Imagick;
 use ImagickDraw;
 use ImagickPixel;
+use RuntimeException;
 
 /**
  * Imagick back end, chosen only when the extension is loaded. It is not
@@ -20,11 +21,15 @@ final class ImagickSlideCanvas implements SlideCanvas
     private Imagick $im;
 
     /** @param array{regular: string, bold: string} $fonts */
-    public function __construct(private readonly int $w, private readonly int $h, private readonly array $fonts, private readonly int $maxPixels = 40_000_000)
+    public function __construct(private readonly int $w, private readonly int $h, private readonly array $fonts, private readonly int $maxPixels = 16_000_000)
     {
         if (!extension_loaded('imagick') || !class_exists(Imagick::class)) {
-            throw new IgSlideUnavailable('Imagick is not loaded.');
+            throw new RuntimeException('Imagick is not loaded.');
         }
+        // Process-wide ImageMagick limits, so a large photo fails with an exception instead of exhausting the host.
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_AREA, $maxPixels);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MEMORY, 256 * 1024 * 1024);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MAP, 256 * 1024 * 1024);
         $this->im = new Imagick();
         $this->im->newImage($w, $h, new ImagickPixel('#000000'));
     }
@@ -50,9 +55,9 @@ final class ImagickSlideCanvas implements SlideCanvas
     {
         $info = @getimagesize($path);
         if ($info === false || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > $this->maxPixels) {
-            throw new IgSlideUnavailable('Photo is unreadable or too large.');
+            throw new RuntimeException('Photo is unreadable or too large.');
         }
-        $img = new Imagick($path);
+        $img = new Imagick($path.'[0]'); // first frame only (animated WebP/PNG)
         $img->setImageOrientation(Imagick::ORIENTATION_TOPLEFT);
         if (max($img->getImageWidth(), $img->getImageHeight()) > 2000) {
             $img->thumbnailImage(2000, 2000, true);
@@ -124,6 +129,7 @@ final class ImagickSlideCanvas implements SlideCanvas
         $grad = new Imagick();
         $grad->newPseudoImage($th, $tw, 'gradient:#'.ltrim($from, '#').'-#'.ltrim($to, '#'));
         $grad->rotateImage(new ImagickPixel('none'), 270);
+        $grad->setImageAlphaChannel(Imagick::ALPHACHANNEL_SET); // DSTIN needs an alpha channel on the gradient
         $grad->compositeImage($mask, Imagick::COMPOSITE_DSTIN, 0, 0);
         $this->im->compositeImage($grad, Imagick::COMPOSITE_OVER, $x - $pad, $baseline - $ascent);
     }

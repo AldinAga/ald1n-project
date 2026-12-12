@@ -31,20 +31,54 @@ final class IgSlideRenderer
 {
     private const MARGIN = 64;
 
+    /** Most slides one carousel can have (Instagram); the route pattern is built from it too. */
+    public const MAX_SLIDES = 10;
+
+    /** Keys of config('ig_slides') that do not change a drawn picture (or are covered per product). */
+    private const FINGERPRINT_IGNORED_CONFIG = ['cache_dir', 'rate_per_minute', 'lock_wait', 'http_max_age', 'font', 'logo', 'rotations', 'poster_skus'];
+
     private ?string $lastDriver = null;
 
-    /** @return list<array{image: ProductImage, path: string}> photos whose file may be served and decodes as jpeg/png/webp */
+    /** @var \WeakMap<Product, array{string, list<array{image: ProductImage, path: string}>}> */
+    private \WeakMap $usable;
+
+    public function __construct()
+    {
+        $this->usable = new \WeakMap();
+    }
+
+    /** Regex alternatives for the {n} route parameter: MAX_SLIDES|...|1. */
+    public static function slideNumberPattern(): string
+    {
+        return implode('|', range(self::MAX_SLIDES, 1));
+    }
+
+    /**
+     * Photos whose file may be served, decodes as jpeg/png/webp and is within max_source_pixels.
+     * Computed once per Product instance (isEligible, slideCount, fingerprint and draw all use it).
+     *
+     * @return list<array{image: ProductImage, path: string}>
+     */
     public function usableImages(Product $product): array
     {
         $product->loadMissing('images');
+        $key = $product->id.'|'.$product->updated_at?->getTimestamp().'|'.implode(',', $product->images->map(
+            static fn (ProductImage $i): string => $i->id.':'.$i->storage_disk.':'.$i->file_path.':'.$i->file_hash,
+        )->all());
+        if (isset($this->usable[$product]) && $this->usable[$product][0] === $key) {
+            return $this->usable[$product][1];
+        }
+        $maxPixels = (int) config('ig_slides.max_source_pixels');
         $out = [];
         foreach ($product->images as $image) {
             $path = PublicProductImageFiles::original($image, (int) $product->id);
             $info = $path === null ? false : @getimagesize($path);
-            if ($info !== false && in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            if ($info !== false && in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
+                && $info[0] >= 1 && $info[1] >= 1 && $info[0] * $info[1] <= $maxPixels) {
                 $out[] = ['image' => $image, 'path' => $path];
             }
         }
+        $this->usable[$product] = [$key, $out];
 
         return $out;
     }
@@ -61,31 +95,44 @@ final class IgSlideRenderer
     public function slideCount(Product $product): int
     {
         $photos = count($this->usableImages($product));
-        $max = max(1, (int) config('ig_slides.max_slides'));
+        $max = min(self::MAX_SLIDES, max(1, (int) config('ig_slides.max_slides')));
 
         return min($max, $this->isPoster($product) ? $photos : 1 + $photos);
     }
 
+    /**
+     * Cache key part: everything that changes a drawn picture. file_hash is rewritten when a photo is
+     * replaced or physically rotated (ProductImageService), so rotation_degrees is not repeated here.
+     */
     public function fingerprint(Product $product): string
     {
         $product->loadMissing(['brand', 'line', 'type', 'specificationValues.field']);
+        $rotations = (array) config('ig_slides.rotations');
         $photos = [];
         foreach ($this->usableImages($product) as $item) {
             $image = $item['image'];
-            $photos[] = [$image->id, $image->file_hash ?: filesize($item['path']).'-'.filemtime($item['path']), $image->rotation_degrees];
+            $photos[] = [$image->id, $image->file_hash ?: filesize($item['path']).'-'.filemtime($item['path']), (int) ($rotations[$image->id] ?? 0)];
         }
+        $fonts = (array) config('ig_slides.font.preferred');
 
         return substr(hash('sha256', (string) json_encode([
             $product->updated_at?->getTimestamp(),
             config('ig_slides.design_version'),
             $product->sku, $product->name, $product->model_name, $product->price_amount, $product->price_currency,
-            $product->brand?->name, $product->line?->name, $product->type?->name,
+            $product->brand?->name, $product->line?->name, $product->type?->name, $product->type?->slug,
+            IgDeviceType::label($product),
+            $this->isPoster($product),
             $this->specs($product),
             $photos,
+            array_diff_key((array) config('ig_slides'), array_flip(self::FINGERPRINT_IGNORED_CONFIG)),
+            [is_file((string) ($fonts['regular'] ?? '')) && is_file((string) ($fonts['bold'] ?? '')), is_file((string) config('ig_slides.logo'))],
         ])), 0, 20);
     }
 
-    /** JPEG bytes of slide $n (1-based); throws IgSlideUnavailable when it must not be drawn. */
+    /**
+     * JPEG bytes of slide $n (1-based). IgSlideUnavailable only means "this product has no such slide"
+     * (not eligible, index out of range); a missing FreeType or an undecodable photo is a RuntimeException.
+     */
     public function render(Product $product, int $n): string
     {
         if (!$this->isEligible($product)) {
@@ -110,7 +157,7 @@ final class IgSlideRenderer
                 Log::warning('IG slide: '.$driver.' failed, falling back to GD.', ['error' => $e->getMessage()]);
             }
         }
-        throw new IgSlideUnavailable('No drawing driver.');
+        throw new \RuntimeException('No drawing driver.');
     }
 
     public function lastDriver(): ?string
@@ -302,15 +349,13 @@ final class IgSlideRenderer
         $rows = [];
         foreach ($product->specificationValues as $value) {
             $field = $value->field;
+            // Same filter as the public catalog (PublicShopController::show): value_text only, so a field
+            // that has just a number never reaches a slide.
             $text = trim((string) $value->value_text);
-            if ($text === '' && $value->value_number !== null) {
-                $number = rtrim(rtrim(number_format((float) $value->value_number, 4, '.', ''), '0'), '.');
-                $text = trim($number.' '.($field?->unit ?? ''));
-            }
-            if ($text === '' || mb_strlen($text) > (int) $cfg['max_length'] || in_array($field?->slug, (array) $cfg['skip_slugs'], true)) {
+            if ($field === null || $text === '' || mb_strlen($text) > (int) $cfg['max_length'] || in_array($field->slug, (array) $cfg['skip_slugs'], true)) {
                 continue;
             }
-            $rows[] = [(int) ($field?->sort_order ?? 0), (int) ($field?->id ?? 0), $text];
+            $rows[] = [(int) $field->sort_order, (int) $field->id, $text];
         }
         usort($rows, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
 
