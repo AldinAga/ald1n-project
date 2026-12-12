@@ -1,3 +1,10 @@
+## Instagram slajdovi 12.12.2026
+
+- nova javna adresa `GET /ig/{sku}/{n}.jpg` (n od 1 do 10) vraća slajd artikla kao JPEG 1080x1350; šifra se traži u bazi, a artikal bez lagera, bez fotografije, neaktivan ili obrisan, kao i `n` veći od broja slajdova daju 404. Radi bez sesije i kolačića i ne zavisi od prekidača javne prodavnice;
+- ograničenje `ig-slides` po IP adresi (120 u minuti, `ig_slides.rate_per_minute`), `Cache-Control: public, max-age=0, must-revalidate` uz ETag/304 i keš na disku `storage/app/ig-slides/{sku}/{n}-{otisak}.jpg` sa atomarnim pisanjem, bravom po slajdu i brisanjem otisaka starijih od 10 minuta; fotografije iznad `ig_slides.max_source_pixels` (16 MP) ne ulaze u slajdove ni u feed; ako server ne može da nacrta slajd (nema FreeType, fotografija se ne dekodira), odgovor je 503 bez keširanja;
+- komanda `php artisan ig:slides {sku}` ili `--all` zagrijava keš i ispisuje vrijeme crtanja po slajdu u ms (`--force` crta ponovo, `--clean` briše zastarjele fajlove);
+- feed `/feed/trazimnudim.json` dobija polje `ig_slajdovi` (lista apsolutnih adresa slajdova); ostala polja i autentikacija feeda ostaju isti.
+
 ## Upravljanje korisnicima 01.12.2026
 
 - naloge Administratora i ulogu Administrator uređuje SuperAdmin; Administrator upravlja subagentima i kupcima, a na svom nalogu mijenja sve osim uloge i statusa;
