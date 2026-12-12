@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Instagram carousel slides drawn by App\Services\IgSlides\IgSlideRenderer.
+ * Slides do not depend on the public storefront switch.
+ *
+ * @author Ald1n <https://ald1n.com>
+ */
+return [
+    'width' => 1080,
+    'height' => 1350,
+    'jpeg_quality' => 88,
+    'max_slides' => 10,
+    // Part of the cache fingerprint: bump it whenever the layout or tokens change.
+    'design_version' => '1',
+    // 'auto' = Imagick when the extension is loaded, otherwise GD; 'gd' / 'imagick' force one.
+    'driver' => env('IG_SLIDES_DRIVER', 'auto'),
+    // Source photos above this pixel count are refused (GD needs about 4 bytes per pixel).
+    'max_source_pixels' => 40_000_000,
+
+    // The first pair that exists on disk is used: Inter (SIL OFL) when present, DejaVu otherwise.
+    'font' => [
+        'preferred' => [
+            'regular' => resource_path('fonts/Inter-Regular.ttf'),
+            'bold' => resource_path('fonts/Inter-Bold.ttf'),
+        ],
+        'fallback' => [
+            'regular' => resource_path('fonts/DejaVuSans.ttf'),
+            'bold' => resource_path('fonts/DejaVuSans-Bold.ttf'),
+        ],
+    ],
+
+    // Read only when the file exists; otherwise a text mark "AP" is drawn.
+    'logo' => resource_path('ig/ap-logo-emblem.png'),
+
+    // Cobalt tokens copied from public/assets/css/ald1n-tokens.css (dark theme).
+    'colors' => [
+        'bg_top' => '0d1216',
+        'bg_bottom' => '131c2c',
+        'surface' => '182026',
+        'card' => 'f3f5f8',
+        'text' => 'eef2f5',
+        'text_secondary' => 'c8d2d9',
+        'accent' => 'a9c3ff',
+        'accent_deep' => '80a0ee',
+    ],
+
+    // SKUs whose first photo is a ready poster: slide 1 is that photo fitted into 4:5.
+    'poster_skus' => [],
+    // Extra clockwise rotation in degrees per product_images.id (EXIF is applied on top).
+    'rotations' => [],
+
+    'specs' => [
+        'count' => 4,
+        'max_length' => 60,
+        // specification_fields.slug values never shown on a slide.
+        'skip_slugs' => [],
+    ],
+
+    // Device badge. Matching is on ASCII lower-case words (prefix match). Unknown = no badge.
+    'device' => [
+        'type_keywords' => [
+            'PUNJAČ' => ['punjac', 'charger'],
+            'KOMPONENTA' => ['ram', 'ssd', 'hdd', 'gpu', 'cpu', 'graficka', 'maticna', 'procesor', 'napajanj', 'kuciste', 'hladnjak', 'memorij', 'disk'],
+        ],
+        'line_keywords' => [
+            'GAMING' => ['legion', 'rog', 'nitro', 'predator', 'alienware', 'omen', 'victus', 'tuf', 'loq'],
+            'WORKSTATION' => ['precision', 'thinkstation', 'zbook', 'workstation', 'radna stanica'],
+            'OFFICE' => ['thinkpad', 'latitude', 'elitebook', 'probook', 'optiplex', 'prodesk', 'elitedesk', 'thinkcentre', 'vostro'],
+        ],
+    ],
+];
