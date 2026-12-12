@@ -23,3 +23,8 @@ Ovaj fajl bilježi ono što je provjereno prije pisanja koda i šta je ostalo. D
 4. `generate.php` sa `DELETIONS`, `TREE_FILES_BEFORE/AFTER`, `FOLDERS_REMOVED`; `package.php`, `operator-wrapper.sh`, `README-SR.md` (zabrana B1161 do B1169 uključujući `--rollback`; savjet da se za vrijeme instalacije ne koristi prijava passkey-em ni aplikacija).
 5. Fixture sa negativnim testovima iz dizajna 11.7(5): neočekivan fajl u `vendor/liquid-glass-web`, pogrešan pre digest, symlink na putanji, fajl već odsutan (idempotentno), prekid između kopije i rename-a, ponovljeni rollback.
 6. Workflow `b1167-installer.yml` (svih osam postojećih pinova `runtime-directories.json` plus pinovi B1167), CI petlja do potpuno zelenog PR-a, preuzimanje operator paketa.
+
+## Stanje WIP (2026-12-12)
+
+Uradeno: merge origin/main (PR 377); u tools/storefront/b1167 su samo preimenovane kopije B1169 alata (B1169 u B1167, bez izmjena logike). NIJE uradeno: sloj B1169 kao prethodnik, korak delete, Payload/generate, fixture, workflow b1167-installer.yml, README. Ovo NIJE upotrebljivo kao instalater.
+
