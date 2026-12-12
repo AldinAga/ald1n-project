@@ -165,7 +165,7 @@ try{
         $youtube=(string)($all['login_background_mode']??'default')==='youtube'&&preg_match('/^[A-Za-z0-9_-]{11}$/D',trim((string)($all['login_background_youtube_id']??'')))===1;
         echo json_encode(['ok'=>true,'youtubeModeValidId'=>$youtube],JSON_THROW_ON_ERROR).PHP_EOL;exit(0);
     }
-    $loaded=0;foreach($newClasses as $c)if(class_exists($c,true))$loaded++;
+    $loaded=0;foreach($newClasses as $c)if(class_exists($c,true)||interface_exists($c,true)||enum_exists($c,true))$loaded++; // B1171: SlideCanvas is an interface
     $b1149Loaded=0;foreach(B1149_CLASSES as $c)if(class_exists($c,true))$b1149Loaded++;
     $b1150Loaded=0;foreach(B1150_CLASSES as $c)if(class_exists($c,true))$b1150Loaded++;
     // The throttle: class API and budget by reflection; resolvable = the container builds it (read-only, no state is touched by building it).
