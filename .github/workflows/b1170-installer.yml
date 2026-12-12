@@ -722,8 +722,8 @@ jobs:
           # The non-deleted paths of the diff are exactly the STEPS paths, the deleted ones exactly the ORPHANS (sorted lists), the config step is a modification, composer.lock and vendor/ are absent.
           grep -v $'^D\t' "$RUNNER_TEMP/source-diff.txt" | cut -f2 | sed 's#^apps/cms/current/##' | LC_ALL=C sort > "$RUNNER_TEMP/diff-steps.txt"
           php -r 'require $argv[1];$p=array_column(B1170Payload::STEPS,0);sort($p,SORT_STRING);echo implode("\n",$p),"\n";' tools/storefront/b1170/Payload.php | cmp - "$RUNNER_TEMP/diff-steps.txt"
-          grep $'^D\t' "$RUNNER_TEMP/source-diff.txt" | cut -f2 | sed 's#^apps/cms/current/##' | LC_ALL=C sort > "$RUNNER_TEMP/diff-orphans.txt"
-          php -r 'require $argv[1];$p=array_keys(B1170Payload::ORPHANS);sort($p,SORT_STRING);echo implode("\n",$p),"\n";' tools/storefront/b1170/Payload.php | cmp - "$RUNNER_TEMP/diff-orphans.txt"
+          { grep $'^D\t' "$RUNNER_TEMP/source-diff.txt" || true; } | cut -f2 | sed 's#^apps/cms/current/##' | LC_ALL=C sort > "$RUNNER_TEMP/diff-orphans.txt"
+          php -r 'require $argv[1];$p=array_keys(B1170Payload::ORPHANS);sort($p,SORT_STRING);echo implode("\n",$p),$p?"\n":"";' tools/storefront/b1170/Payload.php | cmp - "$RUNNER_TEMP/diff-orphans.txt"
           grep -qx $'M\tapps/cms/current/config/services.php' "$RUNNER_TEMP/source-diff.txt"
           if grep -E 'composer\.lock|/vendor/' "$RUNNER_TEMP/source-diff.txt" "$RUNNER_TEMP/source-diff-all.txt"; then exit 2; fi
           grep -qE '"path": "bin/static-check.php"' "$RUNNER_TEMP/b1170-runtime/payload/runtime-manifest.json"
