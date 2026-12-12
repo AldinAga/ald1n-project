@@ -1,27 +1,26 @@
 <?php
 declare(strict_types=1);
 /**
- * The real B1167 coordinator (the generated overlay of B1167Payload, from the B1156 source commit 94de4be5 to the target commit) over the real staged 8531-file runtime (ef3f927) in the production topology (active tree with .env and storage
- * symlinks into a retained tree), after the B1145 unclamp, real MariaDB 10.11.19 and real Laravel served by `php -S` with OPcache. The production history is replayed for real: the REAL B1146 to B1156 coordinators install their overlays one after
- * the other (the output of each becomes its report; Report1122 is the chain predecessor of this rollout and its tree is the 8596-file tree of commit 94de4be5 without tests), the shop is ON, then B1167 runs with the real payload from the built operator ZIP.
+ * The real B1167 coordinator (a pure DELETE overlay: five pinned files, then two empty folders) over the real staged 8531-file runtime (ef3f927) in the production topology (active tree with .env and storage symlinks into a retained tree),
+ * after the B1145 unclamp, real MariaDB 10.11.19 and real Laravel served by `php -S` with OPcache. The production history is replayed for real: the REAL B1146 to B1169 coordinators install their overlays one after the other (the output of each
+ * becomes its report; Report1138 is the chain predecessor of this rollout: the 8694-file tree of the B1169 overlay), the shop is ON, then B1167 runs with the real payload from the built operator ZIP.
  * Explicit doubles: plain loopback HTTP instead of HTTPS, realpath_cache_ttl=10, a fixed app-local clock outside the backup window, the shop switch written directly into the fixture database, CI-only POSTs of /login, /logout and /tema with throwaway users,
- * CI-only requests with a FORGED Host header, the Cloudflare edge played by B1167FixtureWeb, the Report1118 to Report1122 digests and state ids of the fixture (production pins them as constants), the route count measured on the fixture app, and CI-only database
- * inverses of the payload migrations between cases (the shipped tool never runs them). HARD LOGIN GATE as in B1156. Cases: Report1122 missing, decoy, two reports, wrong digest or state id, state not INSTALLED_PASS, route cache, APP_URL, the backup windows,
- * unknown pre-state, foreign file at a new path, preflight facts, shop OFF, doctor, census, time budget, JSON-LD and CSP, package mutations, guard groups without their proof, the install (every step smoked, the migration after the files), the retained
- * orphans, route count, idempotent re-run, owner rollback (files back, migration files kept, schema ahead), a re-run after that refused, failures before and after the migration, SIGKILL cases, an acceptance failure after the migration, a 429 that stays.
- * B1167: the REAL B1163 coordinator runs after the real B1161 (over the B1162 HOLD host shape it met, Report1129), its output becomes Report1131, then the B1162 state is ROLLED_BACK and report 1130 is
- * present, as on the host (Reports 1129 to 1131). Then the REAL B1164, B1165, B1166 and B1168 coordinators run over that shape (the B1166 output becomes Report1135, the B1168 output Report1136,
- * the chain predecessor of B1167); the Report1136 digest, the B1168 state id and the route count are the fixture's own pins (production pins the archived Report1136).
- * B1167 ships 7 application files (2 new: app/Console/Commands/ExpirePublicReservationsCommand.php and app/Services/PublicReservationExpiryService.php; 5 modified: OrderService, config/public_storefront.php with its pinned
- * SHIP_CONFIG digests, AppServiceProvider, routes/console.php, routes/web.php), no vendor byte, no composer.lock, no migration: every pre digest holds after the real B1168 (8692 files), the app cases prove a tampered pre file,
- * drift before a step, a foreign edit at restore and an interrupted write or rollback change nothing it should not, the install is 8694 files with the command registered (never executed) and the rollback restores the pre bytes.
- * Usage: php coordinator-fixture.php <b1167 tools> <b1168> <b1166> <b1165> <b1164> <b1163> <b1161> <b1160> <b1158> <b1157> <b1156> <b1155> <b1154> <b1153> <b1152> <b1151> <b1150> <b1149> <b1148> <b1147> <b1146> <b1145> <b1144> <b1134> <runtime stage> <payload dir> <runtime-directories.json> <b1146 zip> ... <b1158 zip> <b1160 zip> <b1161 zip> <b1163 zip> <b1164 zip> <b1165 zip> <b1166 zip> <b1168 zip> <b1167 zip>
+ * CI-only requests with a FORGED Host header, the Cloudflare edge played by B1167FixtureWeb, the report digests and state ids of the fixture (production pins them as constants), the route count measured on the fixture app, and
+ * apps/cms/current/MANIFEST-SHA256.txt (a host file outside the runtime manifest: the fixture writes the pinned bytes of git commit 8a776f8b, which needs a clone with full history).
+ * B1167 ships NO application byte: 5 delete steps (app/Console/Commands/ReleaseIntegrityCommand.php and the four FE-05 files public/assets/js/ald1n-liquid-glass-r3.js and public/assets/js/vendor/liquid-glass-web/{LICENSE,geometry.js,liquid-glass.js}),
+ * every one group B, source M. Each file is renamed into a private trash directory (same device, digest proven before and after); after the fifth the two now empty folders vendor/liquid-glass-web and vendor are removed with rmdir (mode and group recorded).
+ * The tree goes 8694 -> 8689 files, MANIFEST-SHA256.txt stays byte for byte, `artisan list` loses app:release-integrity, the route count stays 602, no migration, no composer change. The rollback links the files back from the trash (same inode) and recreates the folders.
+ * Cases: the chain gate on Report1138 (missing, decoy, two reports, digest, state id, zero pins, production pins, state not INSTALLED_PASS), route cache, APP_URL, the backup windows, package mutations, the delete HOLDs with nothing changed (an unexpected file or
+ * directory in either folder, a wrong pre digest of each of the five files, a symlink on a file and on a folder, a file already absent, everything already deleted, MANIFEST-SHA256.txt changed or missing), shop OFF, the install (every step smoked), the rerun, the owner
+ * rollback with exact bytes, inode, mode, group and folder mode and group, a repeated rollback that changes nothing, SIGKILL between the trash rename and the state write, after the last file and after the first folder (the rerun restores everything), failures
+ * before and after the folders, a rollback that finds a foreign file.
+ * Usage: php coordinator-fixture.php <b1167 tools> <b1169> <b1168> <b1166> <b1165> <b1164> <b1163> <b1161> <b1160> <b1158> <b1157> <b1156> <b1155> <b1154> <b1153> <b1152> <b1151> <b1150> <b1149> <b1148> <b1147> <b1146> <b1145> <b1144> <b1134> <runtime stage> <payload dir> <runtime-directories.json> <b1146 zip> ... <b1158 zip> <b1160 zip> <b1161 zip> <b1163 zip> <b1164 zip> <b1165 zip> <b1166 zip> <b1168 zip> <b1169 zip> <b1167 zip>
  * @author Ald1n <https://ald1n.com>
  */
-[$self,$tools,$b1168,$b1166,$b1165,$b1164,$b1163,$b1161,$b1160,$b1158,$b1157,$b1156,$b1155,$b1154,$b1153,$b1152,$b1151,$b1150,$b1149,$b1148,$b1147,$b1146,$b1145,$b1144,$b1134,$stage,$payloadDir,$directoryDoc,$zip1146,$zip1147,$zip1148,$zip1149,$zip1150,$zip1151,$zip1152,$zip1153,$zip1154,$zip1155,$zip1156,$zip1157,$zip1158,$zip1160,$zip1161,$zip1163,$zip1164,$zip1165,$zip1166,$zip1168,$zipPath]=$argv;
+[$self,$tools,$b1169,$b1168,$b1166,$b1165,$b1164,$b1163,$b1161,$b1160,$b1158,$b1157,$b1156,$b1155,$b1154,$b1153,$b1152,$b1151,$b1150,$b1149,$b1148,$b1147,$b1146,$b1145,$b1144,$b1134,$stage,$payloadDir,$directoryDoc,$zip1146,$zip1147,$zip1148,$zip1149,$zip1150,$zip1151,$zip1152,$zip1153,$zip1154,$zip1155,$zip1156,$zip1157,$zip1158,$zip1160,$zip1161,$zip1163,$zip1164,$zip1165,$zip1166,$zip1168,$zip1169,$zipPath]=$argv;
 require $b1134.'/ReleasePrimitives.php';require $b1134.'/InstallFileOps.php';foreach(['LeanGates','FreshnessProbe','LeanWeb'] as $c)require $b1144.'/'.$c.'.php';require $b1145.'/EnvFlags.php';require $b1145.'/MigrateUnclampCoordinator.php';require $b1146.'/OverlayProbe.php';
 foreach(['CatalogWeb','CatalogOverlayCoordinator','FixtureWeb'] as $c)require $b1147.'/'.$c.'.php';foreach(['GlassWeb','GlassOverlayCoordinator'] as $c)require $b1148.'/'.$c.'.php';require $b1149.'/StorefrontInstallCoordinator.php';foreach(['MediaWeb','MediaInstallCoordinator'] as $c)require $b1150.'/'.$c.'.php';require $b1151.'/LegalAccountInstallCoordinator.php';require $b1152.'/OriginPinInstallCoordinator.php';
-require $b1153.'/LoadProbe.php';require $b1153.'/LogoCatalogInstallCoordinator.php';require $b1154.'/AdminShellInstallCoordinator.php';require $b1155.'/DashboardReportsInstallCoordinator.php';require $b1156.'/CommissionsInstallCoordinator.php';require $b1157.'/Payload.php';require $b1157.'/B1157InstallCoordinator.php';require $b1158.'/Payload.php';require $b1158.'/B1158InstallCoordinator.php';require $b1160.'/Payload.php';require $b1160.'/B1160InstallCoordinator.php';require $b1161.'/Payload.php';require $b1161.'/B1161InstallCoordinator.php';require $b1163.'/Payload.php';require $b1163.'/B1163InstallCoordinator.php';require $b1164.'/Payload.php';require $b1164.'/B1164InstallCoordinator.php';require $b1165.'/Payload.php';require $b1165.'/B1165InstallCoordinator.php';require $b1166.'/Payload.php';require $b1166.'/B1166InstallCoordinator.php';require $b1168.'/Payload.php';require $b1168.'/B1168InstallCoordinator.php';require $tools.'/Payload.php';foreach(['OverlayProbe','B1167InstallCoordinator','FixtureWeb'] as $c)require $tools.'/'.$c.'.php';
+require $b1153.'/LoadProbe.php';require $b1153.'/LogoCatalogInstallCoordinator.php';require $b1154.'/AdminShellInstallCoordinator.php';require $b1155.'/DashboardReportsInstallCoordinator.php';require $b1156.'/CommissionsInstallCoordinator.php';require $b1157.'/Payload.php';require $b1157.'/B1157InstallCoordinator.php';require $b1158.'/Payload.php';require $b1158.'/B1158InstallCoordinator.php';require $b1160.'/Payload.php';require $b1160.'/B1160InstallCoordinator.php';require $b1161.'/Payload.php';require $b1161.'/B1161InstallCoordinator.php';require $b1163.'/Payload.php';require $b1163.'/B1163InstallCoordinator.php';require $b1164.'/Payload.php';require $b1164.'/B1164InstallCoordinator.php';require $b1165.'/Payload.php';require $b1165.'/B1165InstallCoordinator.php';require $b1166.'/Payload.php';require $b1166.'/B1166InstallCoordinator.php';require $b1168.'/Payload.php';require $b1168.'/B1168InstallCoordinator.php';require $b1169.'/Payload.php';require $b1169.'/B1169InstallCoordinator.php';require $tools.'/Payload.php';foreach(['OverlayProbe','B1167InstallCoordinator','FixtureWeb'] as $c)require $tools.'/'.$c.'.php';
 const DB='ald1n_b1167_ci';const DB_PASSWORD='isolated-ci-only';const PORT=8157;
 function check(bool $ok,string $name):void{if(!$ok)throw new RuntimeException('B1167_FIXTURE_'.$name);}
 // The edge-script classifier: only Cloudflare's own two shapes are edge scripts; look-alikes are origin (app) scripts.
@@ -73,67 +72,54 @@ file_put_contents($root.'/docs/operations/1108-B1145-CONTROLLED-MIGRATE-UNCLAMP-
 sh(['git','init','--quiet','-b','main'],$root);sh(['git','-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','--allow-empty','-m','fixture','--quiet'],$root);
 
 // All ten operator packages exactly as the owner unzips them (B1146 to B1154 first, then this one), plus the pinned helpers already on the host under their host names.
-foreach([$zip1146,$zip1147,$zip1148,$zip1149,$zip1150,$zip1151,$zip1152,$zip1153,$zip1154,$zip1155,$zip1156,$zip1157,$zip1158,$zip1160,$zip1161,$zip1163,$zip1164,$zip1165,$zip1166,$zip1168,$zipPath] as $z)sh(['unzip','-q','-n',$z,'-d',$root]);$incoming=$root.'/incoming';
+foreach([$zip1146,$zip1147,$zip1148,$zip1149,$zip1150,$zip1151,$zip1152,$zip1153,$zip1154,$zip1155,$zip1156,$zip1157,$zip1158,$zip1160,$zip1161,$zip1163,$zip1164,$zip1165,$zip1166,$zip1168,$zip1169,$zipPath] as $z)sh(['unzip','-q','-n',$z,'-d',$root]);$incoming=$root.'/incoming';
 foreach(['b1134/InstallFileOps.php'=>'b1134-files.php','b1144/LeanGates.php'=>'b1144-gates.php','b1144/FreshnessProbe.php'=>'b1144-probe.php','b1144/LeanWeb.php'=>'b1144-web.php','b1145/EnvFlags.php'=>'b1145-env.php','b1145/AppState.php'=>'b1145-app-state.php','b1145/MigrateUnclampCoordinator.php'=>'b1145-coordinator.php'] as $from=>$to)copy(dirname($tools).'/'.$from,$incoming.'/'.$to);
 $package=json_decode((string)file_get_contents($incoming.'/b1167-package.json'),true,64,JSON_THROW_ON_ERROR);foreach($package['files'] as $n=>$d)check(hash_file('sha256',$incoming.'/'.$n)===$d,'PACKAGE_FILE_'.$n);$plan=B1167InstallCoordinator::plan($package,$incoming);check(count($plan)===count(B1167InstallCoordinator::STEPS),'PLAN_MATCHES_STEPS');
-check(count($plan)===B1167Payload::FILES&&count(array_filter($plan,static fn($s)=>$s['kind']==='new'))===B1167Payload::NEW_FILES&&implode('',array_column($plan,'group'))===implode('',array_map(static fn($s)=>$s[2],B1167InstallCoordinator::STEPS)),'PLAN_IS_THE_GENERATED_FILE_SET_IN_GROUP_ORDER');
-check(implode(',',array_column($plan,'path'))===implode(',',array_map(static fn($s)=>$s[0],B1167InstallCoordinator::STEPS)),'PLAN_ORDER_IS_THE_CODED_ORDER');
-check(array_column($package['overlay'],'source')===array_map(static fn($s)=>B1167InstallCoordinator::sourceCommit($s[3]),B1167InstallCoordinator::STEPS)&&$package['baseCommit']===B1167InstallCoordinator::BASE_COMMIT&&$package['sourceCommit']===B1167InstallCoordinator::SOURCE_COMMIT,'PAYLOAD_SOURCE_IS_THE_ONE_PINNED_COMMIT');
-check(array_column($plan,'payloadSHA256')===array_map(static fn($s)=>B1167InstallCoordinator::DIGESTS[$s[0]][1],B1167InstallCoordinator::STEPS)&&array_column($plan,'preSHA256')===array_map(static fn($s)=>B1167InstallCoordinator::DIGESTS[$s[0]][0],B1167InstallCoordinator::STEPS),'PLAN_DIGESTS_ARE_THE_REVIEWED_ONES');
-check(B1167InstallCoordinator::HOST_TREE_FILES===B1167Payload::TREE_FILES_BEFORE&&count(B1167InstallCoordinator::HOST_STATE)===0&&count(B1161InstallCoordinator::HOST_STATE)===132&&count(B1160InstallCoordinator::HOST_STATE)===27&&count(B1167InstallCoordinator::b1157Plan($package))===123&&count(B1167InstallCoordinator::b1158Plan($package))===101&&B1167InstallCoordinator::B1158_TREE_FILES===8630&&count(B1167InstallCoordinator::b1160Plan($package))===67&&B1167InstallCoordinator::B1160_TREE_FILES===8641&&count(B1167InstallCoordinator::b1161Plan($package))===1&&B1167InstallCoordinator::B1161_TREE_FILES===8666&&count(B1167InstallCoordinator::b1163Plan($package))===16&&B1167InstallCoordinator::B1163_TREE_FILES===8666&&B1167InstallCoordinator::B1163_HOST_TREE_FILES===8666&&count(B1163InstallCoordinator::HOST_STATE)===0&&count(B1167InstallCoordinator::b1164Plan($package))===B1164Payload::FILES&&B1164Payload::FILES===35&&B1167InstallCoordinator::B1164_HOST_TREE_FILES===8666&&B1167InstallCoordinator::B1164_TREE_FILES===8667&&count(B1164InstallCoordinator::HOST_STATE)===0&&count(B1167InstallCoordinator::b1165Plan($package))===B1165Payload::FILES&&B1165Payload::FILES===B1167InstallCoordinator::B1165_FILES&&B1167InstallCoordinator::B1165_FILES===98&&B1167InstallCoordinator::B1165_HOST_TREE_FILES===8667&&B1167InstallCoordinator::B1165_TREE_FILES===8672&&count(B1167InstallCoordinator::b1166Plan($package))===B1167InstallCoordinator::B1166_FILES&&B1167InstallCoordinator::B1166_FILES===126&&B1167InstallCoordinator::B1166_HOST_TREE_FILES===8672&&B1167InstallCoordinator::B1166_TREE_FILES===8686&&B1167InstallCoordinator::B1168_TREE_FILES===B1167Payload::TREE_FILES_BEFORE&&count(B1167InstallCoordinator::b1168Plan($package))===B1168Payload::FILES&&B1168Payload::FILES===B1167InstallCoordinator::B1168_FILES&&B1167InstallCoordinator::B1168_FILES===129&&B1167InstallCoordinator::B1168_HOST_TREE_FILES===8686&&B1167InstallCoordinator::B1168_TREE_FILES===8692&&count(B1165InstallCoordinator::HOST_STATE)===0&&B1167InstallCoordinator::installedTreeFiles()===B1167Payload::TREE_FILES_AFTER&&B1167InstallCoordinator::B1157_TREE_FILES===8620&&B1167InstallCoordinator::ROUTES===602&&B1167InstallCoordinator::ROUTES_AFTER===B1167Payload::ROUTES_AFTER&&count(B1167InstallCoordinator::ORPHANS)===count(B1167Payload::ORPHANS),'THE_B1157_OVERLAY_LIST_OF_THE_PACKAGE_IS_THE_PINNED_B1157_SET');
-// B1167 is a pure app overlay: two new files, five modified ones (one of them the SHIP_CONFIG file config/public_storefront.php), no vendor step, no composer.lock, no migration, no other config file.
-const CONFIG_PRE='0cfbc864a3d44822a9d14e80f6252e84eb208c9da5a25d5fe6989e4cad789818';const CONFIG_POST='5ccd0dabd3abb14f364f6bf6e25fcfe67caa9ccab9ec315ceacef68d982eeb66';
-const NEW_DIGESTS=['app/Console/Commands/ExpirePublicReservationsCommand.php'=>'608f3389b57855a0a8e91d3e7062e04fccd44fe1e0045abf8364b3c33949fa82','app/Services/PublicReservationExpiryService.php'=>'9ffc237473792df8b0ffb7052d8491f8cf6ae11b5ac2bbcd3a6d0094cc43ddc3'];
-$last=$plan[count($plan)-1];$configStep=array_values(array_filter($plan,static fn($s)=>$s['path']==='config/public_storefront.php'))[0]??null;
-check(count($plan)===B1167Payload::FILES&&B1167Payload::FILES===7&&B1167Payload::NEW_FILES===2&&B1167Payload::MODIFIED_FILES===5&&count(array_filter($plan,static fn($s)=>$s['kind']==='new'))===2&&count(array_filter($plan,static fn($s)=>$s['kind']==='modified'))===5
-    &&implode(',',array_map(static fn($s)=>$s['kind'].$s['group'],$plan))==='newA,newA,modifiedB,modifiedB,modifiedD,modifiedE,modifiedE'&&$last['path']==='routes/web.php'
-    &&B1167InstallCoordinator::VENDOR_SHIP_FILES===0&&B1167InstallCoordinator::VENDOR_SHIP_NEW===0&&B1167InstallCoordinator::VENDOR_SHIP_LOCK===[]&&array_keys(B1167InstallCoordinator::SHIP_CONFIG)===['config/public_storefront.php']&&B1167InstallCoordinator::SHIP_CONFIG['config/public_storefront.php']===[CONFIG_PRE,CONFIG_POST]
-    &&is_array($configStep)&&$configStep['kind']==='modified'&&$configStep['group']==='B'&&$configStep['preSHA256']===CONFIG_PRE&&$configStep['payloadSHA256']===CONFIG_POST&&B1167InstallCoordinator::shippedConfig('config/public_storefront.php',[CONFIG_PRE,CONFIG_POST],'modified')===true
-    &&array_keys(B1167InstallCoordinator::GUARDS)===['D','E']&&B1167InstallCoordinator::NEW_MIGRATIONS===[]&&array_keys(B1167Payload::EXCLUDED_FILES)===['bin/brand-manager-v0.9-smoke.php','phpunit.mysql.xml','phpunit.xml'],'THE_PLAN_IS_TWO_NEW_FILES_AND_FIVE_MODIFIED_ONES_WITH_THE_PINNED_CONFIG_DIGESTS_AND_THE_GUARD_GROUPS_D_AND_E:'.json_encode(array_column($plan,'path')));
-$newShip=array_values(array_filter($plan,static fn($s)=>$s['kind']==='new'));
-check(count($newShip)===2&&array_combine(array_column($newShip,'path'),array_column($newShip,'payloadSHA256'))===NEW_DIGESTS&&array_filter($newShip,static fn($s)=>$s['preSHA256']!==null)===[],'THE_TWO_NEW_FILES_CARRY_THEIR_PINNED_DIGESTS_AND_NO_PRE_DIGEST');
-// Scope: no vendor/, composer.lock, other config/, .env, database/ or tests/docs path anywhere in the plan; every config path is the one SHIP_CONFIG entry.
-check(array_filter($plan,static fn($s)=>str_starts_with($s['path'],'vendor/')||$s['path']==='composer.lock'||str_starts_with($s['path'],'database/')||str_starts_with($s['path'],'tests/')||str_starts_with($s['path'],'docs/')||$s['path']==='.env'||(str_starts_with($s['path'],'config/')&&$s['path']!=='config/public_storefront.php'))===[]
-    &&array_filter($plan,static fn($s)=>B1167InstallCoordinator::STEPS[$s['n']-1][3]!=='M')===[]&&B1167InstallCoordinator::vendorShipTsv()==="path\tpre\tpost\n"&&!is_file($tools.'/vendor-ship.tsv')&&hash('sha256',B1167InstallCoordinator::vendorShipTsv())===B1167InstallCoordinator::VENDOR_SHIP_SHA256,'NO_VENDOR_NO_LOCK_NO_OTHER_CONFIG_NO_DATABASE_PATH_IN_THE_PLAN_AND_THE_EMPTY_TSV_IS_THE_PIN');
-foreach(['b1146-probe.php','b1146-app-check.php','b1147-web.php','b1147-app-check.php','b1147-coordinator.php','b1148-web.php','b1148-app-check.php','b1148-coordinator.php','b1149-web.php','b1149-app-check.php','b1149-coordinator.php','b1150-web.php','b1150-app-check.php','b1150-coordinator.php','b1151-app-check.php','b1151-coordinator.php','b1152-app-check.php','b1152-coordinator.php','b1152-load-probe.php','b1153-app-check.php','b1153-coordinator.php','b1153-load-probe.php','b1154-app-check.php','b1154-coordinator.php','b1155-app-check.php','b1155-coordinator.php','b1156-app-check.php','b1156-coordinator.php','b1157-app-check.php','b1157-payload.php','b1157-coordinator.php','b1158-app-check.php','b1158-payload.php','b1158-coordinator.php','b1160-app-check.php','b1160-payload.php','b1160-coordinator.php','b1161-app-check.php','b1161-payload.php','b1161-coordinator.php','b1163-app-check.php','b1163-payload.php','b1163-coordinator.php','b1164-app-check.php','b1164-payload.php','b1164-coordinator.php','b1165-app-check.php','b1165-payload.php','b1165-coordinator.php','b1166-app-check.php','b1166-payload.php','b1166-coordinator.php','b1168-app-check.php','b1168-payload.php','b1168-coordinator.php'] as $n)check(isset($package['files'][$n]),'PINS_'.$n);
+// B1167 is a pure delete overlay: five delete steps, all group B and source M, no new file, no modified file, no payload byte, no config, no guard group, no migration, no vendor step.
+const DELETE_PREFIXES=['app/Console/Commands/ReleaseIntegrityCommand.php'=>'e951da19','public/assets/js/ald1n-liquid-glass-r3.js'=>'758c1185','public/assets/js/vendor/liquid-glass-web/LICENSE'=>'5a2ca216','public/assets/js/vendor/liquid-glass-web/geometry.js'=>'3427113d','public/assets/js/vendor/liquid-glass-web/liquid-glass.js'=>'35b6ae3f'];
+check(count($plan)===B1167Payload::FILES&&B1167Payload::FILES===5&&B1167Payload::DELETED_FILES===5&&B1167Payload::NEW_FILES===0&&B1167Payload::MODIFIED_FILES===0&&array_column($plan,'kind')===array_fill(0,5,'delete')&&array_column($plan,'group')===array_fill(0,5,'B')
+    &&array_column($plan,'payload')===array_fill(0,5,null)&&array_column($plan,'payloadSHA256')===array_fill(0,5,null)&&array_column($plan,'size')===array_fill(0,5,0)&&array_keys(DELETE_PREFIXES)===array_column($plan,'path')&&array_keys(B1167InstallCoordinator::DELETE_PINS)===array_column($plan,'path')
+    &&array_column($plan,'preSHA256')===array_values(B1167InstallCoordinator::DELETE_PINS)&&array_map(static fn($h)=>substr($h,0,8),array_column($plan,'preSHA256'))===array_values(DELETE_PREFIXES)&&glob($incoming.'/b1167-payload-*.bin')===[],'THE_PLAN_IS_THE_FIVE_PINNED_DELETES_WITHOUT_ANY_PAYLOAD:'.json_encode(array_column($plan,'path')));
+check(implode(',',array_column($plan,'path'))===implode(',',array_map(static fn($s)=>$s[0],B1167InstallCoordinator::STEPS))&&array_column($package['overlay'],'source')===array_map(static fn($s)=>B1167InstallCoordinator::sourceCommit($s[3]),B1167InstallCoordinator::STEPS)&&$package['baseCommit']===B1167InstallCoordinator::BASE_COMMIT&&$package['sourceCommit']===B1167InstallCoordinator::SOURCE_COMMIT,'PLAN_ORDER_AND_SOURCES_ARE_THE_CODED_ONES');
+check(array_column($plan,'preSHA256')===array_map(static fn($s)=>B1167InstallCoordinator::DIGESTS[$s[0]][0],B1167InstallCoordinator::STEPS)&&array_unique(array_map(static fn($s)=>B1167InstallCoordinator::DIGESTS[$s[0]][1],B1167InstallCoordinator::STEPS))===[null],'PLAN_DIGESTS_ARE_THE_REVIEWED_ONES_AND_NO_POST_DIGEST');
+check(B1167InstallCoordinator::HOST_TREE_FILES===B1167Payload::TREE_FILES_BEFORE&&B1167Payload::TREE_FILES_BEFORE===8694&&B1167InstallCoordinator::installedTreeFiles()===B1167Payload::TREE_FILES_AFTER&&B1167Payload::TREE_FILES_AFTER===8689&&B1167InstallCoordinator::B1169_TREE_FILES===8694&&B1167InstallCoordinator::B1169_HOST_TREE_FILES===8692&&count(B1167InstallCoordinator::HOST_STATE)===0&&count(B1161InstallCoordinator::HOST_STATE)===132&&count(B1160InstallCoordinator::HOST_STATE)===27
+    &&B1167InstallCoordinator::ROUTES===602&&B1167InstallCoordinator::ROUTES_AFTER===602&&B1167Payload::ROUTES===602&&B1167Payload::ROUTES_AFTER===602&&B1167InstallCoordinator::RAN===80&&B1167InstallCoordinator::RAN_AFTER===80&&B1167InstallCoordinator::NEW_MIGRATIONS===[]&&B1167InstallCoordinator::GUARDS===[]&&B1167Payload::GUARDS===[]&&B1167InstallCoordinator::SHIP_CONFIG===[]&&B1167InstallCoordinator::VENDOR_SHIP_FILES===0&&B1167InstallCoordinator::VENDOR_SHIP_NEW===0&&B1167InstallCoordinator::VENDOR_SHIP_LOCK===[]
+    &&B1167InstallCoordinator::FOLDERS_REMOVED===['public/assets/js/vendor/liquid-glass-web','public/assets/js/vendor']&&B1167InstallCoordinator::MANIFEST_TXT==='MANIFEST-SHA256.txt'&&B1167InstallCoordinator::MANIFEST_TXT_SHA256==='115afe66a1363167521cdb5e18f8bae6de58a855d59a5a9d35a4a8d95f0ddd8b'&&B1167InstallCoordinator::REMOVED_COMMAND==='app:release-integrity'&&count(B1167InstallCoordinator::ORPHANS)===count(B1167Payload::ORPHANS),'THE_PRODUCTION_CONSTANTS_ARE_5_DELETES_8694_TO_8689_FILES_602_ROUTES_80_RAN_NO_MIGRATION_NO_GUARD_GROUP');
+// Scope: a delete plan never touches vendor/, composer.lock, database/, tests/, docs/, .env or a config path; the empty vendor-ship.tsv is the pin.
+check(array_filter($plan,static fn($s)=>str_starts_with($s['path'],'vendor/')||$s['path']==='composer.lock'||str_starts_with($s['path'],'database/')||str_starts_with($s['path'],'tests/')||str_starts_with($s['path'],'docs/')||str_starts_with($s['path'],'config/')||$s['path']==='.env'||$s['path']===B1167InstallCoordinator::MANIFEST_TXT)===[]
+    &&array_filter($plan,static fn($s)=>B1167InstallCoordinator::STEPS[$s['n']-1][3]!=='M')===[]&&B1167InstallCoordinator::vendorShipTsv()==="path\tpre\tpost\n"&&!is_file($tools.'/vendor-ship.tsv')&&hash('sha256',B1167InstallCoordinator::vendorShipTsv())===B1167InstallCoordinator::VENDOR_SHIP_SHA256,'NO_VENDOR_NO_LOCK_NO_CONFIG_NO_DATABASE_NO_MANIFEST_TXT_PATH_IN_THE_PLAN');
+foreach(['b1146-probe.php','b1146-app-check.php','b1147-web.php','b1147-app-check.php','b1147-coordinator.php','b1148-web.php','b1148-app-check.php','b1148-coordinator.php','b1149-web.php','b1149-app-check.php','b1149-coordinator.php','b1150-web.php','b1150-app-check.php','b1150-coordinator.php','b1151-app-check.php','b1151-coordinator.php','b1152-app-check.php','b1152-coordinator.php','b1152-load-probe.php','b1153-app-check.php','b1153-coordinator.php','b1153-load-probe.php','b1154-app-check.php','b1154-coordinator.php','b1155-app-check.php','b1155-coordinator.php','b1156-app-check.php','b1156-coordinator.php','b1157-app-check.php','b1157-payload.php','b1157-coordinator.php','b1158-app-check.php','b1158-payload.php','b1158-coordinator.php','b1160-app-check.php','b1160-payload.php','b1160-coordinator.php','b1161-app-check.php','b1161-payload.php','b1161-coordinator.php','b1163-app-check.php','b1163-payload.php','b1163-coordinator.php','b1164-app-check.php','b1164-payload.php','b1164-coordinator.php','b1165-app-check.php','b1165-payload.php','b1165-coordinator.php','b1166-app-check.php','b1166-payload.php','b1166-coordinator.php','b1168-app-check.php','b1168-payload.php','b1168-coordinator.php','b1169-app-check.php','b1169-payload.php','b1169-coordinator.php'] as $n)check(isset($package['files'][$n]),'PINS_'.$n);
 check($package['files']['b1165-coordinator.php']===hash_file('sha256',$b1165.'/B1165InstallCoordinator.php')&&$package['files']['b1165-app-check.php']===hash_file('sha256',$b1165.'/AppCheck.php')&&$package['files']['b1165-payload.php']===hash_file('sha256',$b1165.'/Payload.php'),'THE_B1165_PINS_ARE_THE_TOOLS');
-check($package['files']['b1168-coordinator.php']===hash_file('sha256',$b1168.'/B1168InstallCoordinator.php')&&$package['files']['b1168-app-check.php']===hash_file('sha256',$b1168.'/AppCheck.php')&&$package['files']['b1168-payload.php']===hash_file('sha256',$b1168.'/Payload.php')&&count(B1167InstallCoordinator::b1168Plan($package))===B1168Payload::FILES&&B1168Payload::FILES===B1167InstallCoordinator::B1168_FILES&&B1167InstallCoordinator::B1168_HOST_TREE_FILES===8686&&B1167InstallCoordinator::B1168_TREE_FILES===8692&&B1167InstallCoordinator::B1168_TREE_FILES===B1167Payload::TREE_FILES_BEFORE,'THE_B1168_PINS_ARE_THE_TOOLS');
-check($package['files']['b1166-coordinator.php']===hash_file('sha256',$b1166.'/B1166InstallCoordinator.php')&&$package['files']['b1166-app-check.php']===hash_file('sha256',$b1166.'/AppCheck.php')&&$package['files']['b1166-payload.php']===hash_file('sha256',$b1166.'/Payload.php')&&count(B1167InstallCoordinator::b1166Plan($package))===B1166Payload::FILES&&B1166Payload::FILES===B1167InstallCoordinator::B1166_FILES&&B1167InstallCoordinator::B1166_HOST_TREE_FILES===8672&&B1167InstallCoordinator::B1166_TREE_FILES===8686&&B1167InstallCoordinator::B1168_TREE_FILES===B1167Payload::TREE_FILES_BEFORE&&count(B1166InstallCoordinator::HOST_STATE)===0,'THE_B1166_PINS_ARE_THE_TOOLS');
+check($package['files']['b1168-coordinator.php']===hash_file('sha256',$b1168.'/B1168InstallCoordinator.php')&&$package['files']['b1168-app-check.php']===hash_file('sha256',$b1168.'/AppCheck.php')&&$package['files']['b1168-payload.php']===hash_file('sha256',$b1168.'/Payload.php')&&count(B1167InstallCoordinator::b1168Plan($package))===B1168Payload::FILES&&B1168Payload::FILES===B1167InstallCoordinator::B1168_FILES&&B1167InstallCoordinator::B1168_HOST_TREE_FILES===8686&&B1167InstallCoordinator::B1168_TREE_FILES===8692&&B1167InstallCoordinator::B1169_TREE_FILES===B1167Payload::TREE_FILES_BEFORE,'THE_B1168_PINS_ARE_THE_TOOLS');
+check($package['files']['b1166-coordinator.php']===hash_file('sha256',$b1166.'/B1166InstallCoordinator.php')&&$package['files']['b1166-app-check.php']===hash_file('sha256',$b1166.'/AppCheck.php')&&$package['files']['b1166-payload.php']===hash_file('sha256',$b1166.'/Payload.php')&&count(B1167InstallCoordinator::b1166Plan($package))===B1166Payload::FILES&&B1166Payload::FILES===B1167InstallCoordinator::B1166_FILES&&B1167InstallCoordinator::B1166_HOST_TREE_FILES===8672&&B1167InstallCoordinator::B1166_TREE_FILES===8686&&B1167InstallCoordinator::B1169_TREE_FILES===B1167Payload::TREE_FILES_BEFORE&&count(B1166InstallCoordinator::HOST_STATE)===0,'THE_B1166_PINS_ARE_THE_TOOLS');
 check($package['files']['b1164-coordinator.php']===hash_file('sha256',$b1164.'/B1164InstallCoordinator.php')&&$package['files']['b1164-app-check.php']===hash_file('sha256',$b1164.'/AppCheck.php')&&$package['files']['b1164-payload.php']===hash_file('sha256',$b1164.'/Payload.php')&&$package['files']['b1163-coordinator.php']===hash_file('sha256',$b1163.'/B1163InstallCoordinator.php')&&$package['files']['b1163-app-check.php']===hash_file('sha256',$b1163.'/AppCheck.php')&&$package['files']['b1163-payload.php']===hash_file('sha256',$b1163.'/Payload.php')&&$package['files']['b1161-coordinator.php']===hash_file('sha256',$b1161.'/B1161InstallCoordinator.php')&&$package['files']['b1161-app-check.php']===hash_file('sha256',$b1161.'/AppCheck.php')&&$package['files']['b1161-payload.php']===hash_file('sha256',$b1161.'/Payload.php')&&$package['files']['b1160-coordinator.php']===hash_file('sha256',$b1160.'/B1160InstallCoordinator.php')&&$package['files']['b1160-app-check.php']===hash_file('sha256',$b1160.'/AppCheck.php')&&$package['files']['b1160-payload.php']===hash_file('sha256',$b1160.'/Payload.php')&&$package['files']['b1158-coordinator.php']===hash_file('sha256',$b1158.'/B1158InstallCoordinator.php')&&$package['files']['b1158-app-check.php']===hash_file('sha256',$b1158.'/AppCheck.php')&&$package['files']['b1158-payload.php']===hash_file('sha256',$b1158.'/Payload.php')&&$package['files']['b1157-coordinator.php']===hash_file('sha256',$b1157.'/B1157InstallCoordinator.php')&&$package['files']['b1157-app-check.php']===hash_file('sha256',$b1157.'/AppCheck.php')&&$package['files']['b1157-payload.php']===hash_file('sha256',$b1157.'/Payload.php')&&$package['files']['b1156-coordinator.php']===hash_file('sha256',$b1156.'/CommissionsInstallCoordinator.php'),'THE_B1164_B1163_B1161_B1160_B1158_B1157_AND_B1156_PINS_ARE_THE_TOOLS');
-foreach(['b1168','b1166','b1165','b1164','b1163','b1161','b1160','b1158','b1157','b1156','b1155','b1154','b1153','b1152','b1151','b1150','b1149','b1148'] as $prev){$pk=json_decode((string)file_get_contents($incoming.'/'.$prev.'-package.json'),true,64,JSON_THROW_ON_ERROR);$shared=0;foreach($pk['files'] as $n=>$d)if(isset($package['files'][$n])){check($package['files'][$n]===$d,strtoupper($prev).'_ZIP_AND_THE_B1167_PIN_AGREE_'.$n);$shared++;}check($shared>=(in_array($prev,['b1168','b1166','b1165','b1164','b1163','b1161','b1160','b1158','b1157','b1156','b1155','b1154','b1153','b1152'],true)?3:2),strtoupper($prev).'_ZIP_SHARES_PINS_WITH_B1167');}
+check($package['files']['b1169-coordinator.php']===hash_file('sha256',$b1169.'/B1169InstallCoordinator.php')&&$package['files']['b1169-app-check.php']===hash_file('sha256',$b1169.'/AppCheck.php')&&$package['files']['b1169-payload.php']===hash_file('sha256',$b1169.'/Payload.php')&&count(B1167InstallCoordinator::b1169Plan($package))===B1169Payload::FILES&&B1169Payload::FILES===B1167InstallCoordinator::B1169_FILES&&B1167InstallCoordinator::B1169_FILES===7&&B1167InstallCoordinator::B1169_HOST_TREE_FILES===8692&&B1167InstallCoordinator::B1169_TREE_FILES===8694&&B1167InstallCoordinator::B1169_TREE_FILES===B1167Payload::TREE_FILES_BEFORE&&B1169Payload::TREE_FILES_AFTER===8694,'THE_B1169_PINS_ARE_THE_TOOLS');
+foreach(['b1169','b1168','b1166','b1165','b1164','b1163','b1161','b1160','b1158','b1157','b1156','b1155','b1154','b1153','b1152','b1151','b1150','b1149','b1148'] as $prev){$pk=json_decode((string)file_get_contents($incoming.'/'.$prev.'-package.json'),true,64,JSON_THROW_ON_ERROR);$shared=0;foreach($pk['files'] as $n=>$d)if(isset($package['files'][$n])){check($package['files'][$n]===$d,strtoupper($prev).'_ZIP_AND_THE_B1167_PIN_AGREE_'.$n);$shared++;}check($shared>=(in_array($prev,['b1169','b1168','b1166','b1165','b1164','b1163','b1161','b1160','b1158','b1157','b1156','b1155','b1154','b1153','b1152'],true)?3:2),strtoupper($prev).'_ZIP_SHARES_PINS_WITH_B1167');}
 $purge=(new ReflectionClass(B1167InstallCoordinator::class))->newInstanceWithoutConstructor();$purgeStep=$purge->purgeStep();$purgeBack=$purge->purgeStep(true);
 check(is_string($purgeStep)&&$purgeStep!==''&&is_string($purgeBack)&&$purgeBack!=='','PURGE_STEPS_ARE_TEXT');
 $markers=B1167InstallCoordinator::markers($package);
 $idx=static function(string $path)use($package):int{$i=array_search($path,array_column($package['overlay'],'path'),true);if(!is_int($i))throw new RuntimeException('B1167_FIXTURE_OVERLAY_PATH_UNKNOWN');return $i;};
 // The package mutations the coordinator refuses before it touches anything (plan() compares the package with the coded STEPS: paths, kinds, GROUPS, order, digests, sources). The package BUILD refuses the same in CI (the mutation step of the workflow).
-$pathOf=static function(string $g,string $kind)use($package):?string{foreach($package['overlay'] as $e)if($e['group']===$g&&$e['kind']===$kind)return $e['path'];return null;};
-$migPath=B1167InstallCoordinator::migrationFiles()[0]??null;$ctlPath=$pathOf('C','modified');$viewPath=$pathOf('F','modified');$newPath=null;foreach($package['overlay'] as $e)if($e['kind']==='new'){$newPath=$e['path'];break;}$modPath=null;foreach($package['overlay'] as $e)if($e['kind']==='modified'){$modPath=$e['path'];break;}
+// The package mutations the coordinator refuses before it touches anything (plan() compares the package with the coded STEPS: paths, kinds, groups, order, pins, sources, the absence of any payload). The package BUILD refuses the same in CI (the mutation step of the workflow).
 $mutations=[
-    'ROUTES_IN_GROUP_B'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('routes/web.php')]['group']='B';},
-    'PROVIDER_WITHOUT_ITS_GUARD_GROUP'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('app/Providers/AppServiceProvider.php')]['group']='C';},
-    'A_MIGRATION_IN_GROUP_B'=>static function(array &$m)use($idx,$migPath):void{$m['overlay'][$idx($migPath)]['group']='B';},
-    'A_VIEW_BEFORE_THE_ROUTES'=>static function(array &$m)use($idx,$viewPath):void{$m['overlay'][$idx($viewPath)]['group']='E';},
-    'ROUTES_BEFORE_THEIR_CONTROLLERS'=>static function(array &$m)use($idx,$ctlPath):void{$i=$idx('routes/web.php');$j=$idx($ctlPath);$r=$m['overlay'][$i];unset($m['overlay'][$i]);array_splice($m['overlay'],$j,0,[$r]);$m['overlay']=array_values($m['overlay']);},
-    'PAYLOAD_DIGEST_OF_THE_PROVIDER'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('app/Providers/AppServiceProvider.php')]['payloadSHA256']=str_repeat('a',64);},
-    'PRE_DIGEST_OF_ROUTES'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('routes/web.php')]['preSHA256']=str_repeat('b',64);},
-    'A_NEW_FILE_WITH_A_PRE_DIGEST'=>static function(array &$m)use($idx,$newPath):void{$m['overlay'][$idx($newPath)]['preSHA256']=str_repeat('c',64);},
-    'PAYLOAD_DIGEST_OF_A_MODIFIED_FILE'=>static function(array &$m)use($idx,$modPath):void{$m['overlay'][$idx($modPath)]['payloadSHA256']=str_repeat('e',64);},
-    'PRE_DIGEST_OF_A_MODIFIED_FILE'=>static function(array &$m)use($idx,$modPath):void{$m['overlay'][$idx($modPath)]['preSHA256']=str_repeat('f',64);},
-    'A_FILE_DROPPED'=>static function(array &$m):void{array_pop($m['overlay']);},
+    'A_DELETE_STEP_BECOMES_MODIFIED'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('app/Console/Commands/ReleaseIntegrityCommand.php')]['kind']='modified';},
+    'A_DELETE_STEP_BECOMES_NEW'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('public/assets/js/ald1n-liquid-glass-r3.js')]['kind']='new';},
+    'A_DELETE_STEP_WITH_A_PAYLOAD_FILE'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('public/assets/js/ald1n-liquid-glass-r3.js')]['payload']='b1167-payload-02.bin';},
+    'A_DELETE_STEP_WITH_A_PAYLOAD_DIGEST'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('public/assets/js/vendor/liquid-glass-web/LICENSE')]['payloadSHA256']=str_repeat('a',64);},
+    'A_DELETE_STEP_WITH_A_SIZE'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('public/assets/js/vendor/liquid-glass-web/geometry.js')]['size']=1;},
+    'PRE_DIGEST_OF_A_DELETE_STEP'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('app/Console/Commands/ReleaseIntegrityCommand.php')]['preSHA256']=str_repeat('b',64);},
+    'PRE_DIGEST_OF_THE_LAST_DELETE_STEP'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('public/assets/js/vendor/liquid-glass-web/liquid-glass.js')]['preSHA256']=str_repeat('c',64);},
+    'A_DELETE_STEP_IN_ANOTHER_GROUP'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('public/assets/js/vendor/liquid-glass-web/LICENSE')]['group']='C';},
+    'A_DELETE_STEP_PATH_CHANGED'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('app/Console/Commands/ReleaseIntegrityCommand.php')]['path']='app/Console/Commands/MailDoctorCommand.php';},
+    'TWO_DELETE_STEPS_SWAPPED'=>static function(array &$m):void{[$m['overlay'][0],$m['overlay'][1]]=[$m['overlay'][1],$m['overlay'][0]];},
+    'A_DELETE_STEP_DROPPED'=>static function(array &$m):void{array_pop($m['overlay']);},
+    'A_SIXTH_STEP_APPENDED'=>static function(array &$m):void{$e=end($m['overlay']);$e['path']='app/Models/User.php';$m['overlay'][]=$e;},
     'ANOTHER_SOURCE_COMMIT'=>static function(array &$m):void{$m['sourceCommit']=str_repeat('1',40);},
-    // B1167 app overlay: a config path outside the SHIP_CONFIG allowlist, a vendor step appended, the two new files swapped, the config payload digest.
-    'A_CONFIG_PATH_OUTSIDE_THE_ALLOWLIST'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('config/public_storefront.php')]['path']='config/app.php';},
-    'A_VENDOR_STEP_APPENDED'=>static function(array &$m):void{$e=end($m['overlay']);$e['path']='vendor/composer/installed.json';$m['overlay'][]=$e;},
-    'THE_TWO_NEW_FILES_SWAPPED'=>static function(array &$m)use($idx):void{$i=$idx('app/Console/Commands/ExpirePublicReservationsCommand.php');$j=$idx('app/Services/PublicReservationExpiryService.php');[$m['overlay'][$i],$m['overlay'][$j]]=[$m['overlay'][$j],$m['overlay'][$i]];},
-    'PAYLOAD_DIGEST_OF_THE_CONFIG'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('config/public_storefront.php')]['payloadSHA256']=str_repeat('9',64);},
+    'ANOTHER_BASE_COMMIT'=>static function(array &$m):void{$m['baseCommit']=str_repeat('2',40);},
+    'ANOTHER_SOURCE_OF_A_STEP'=>static function(array &$m)use($idx):void{$m['overlay'][$idx('app/Console/Commands/ReleaseIntegrityCommand.php')]['source']=str_repeat('3',40);},
 ];
-$have=array_column($package['overlay'],'path');$hasRoutes=in_array('routes/web.php',$have,true);$hasProvider=in_array('app/Providers/AppServiceProvider.php',$have,true);
-if(!$hasRoutes){unset($mutations['ROUTES_IN_GROUP_B'],$mutations['ROUTES_BEFORE_THEIR_CONTROLLERS'],$mutations['PRE_DIGEST_OF_ROUTES']);}
-if(!$hasProvider){unset($mutations['PROVIDER_WITHOUT_ITS_GUARD_GROUP'],$mutations['PAYLOAD_DIGEST_OF_THE_PROVIDER']);}
-if($newPath===null)unset($mutations['A_NEW_FILE_WITH_A_PRE_DIGEST']);if($modPath===null)unset($mutations['PAYLOAD_DIGEST_OF_A_MODIFIED_FILE'],$mutations['PRE_DIGEST_OF_A_MODIFIED_FILE']);if($migPath===null)unset($mutations['A_MIGRATION_IN_GROUP_B']);if($viewPath===null)unset($mutations['A_VIEW_BEFORE_THE_ROUTES']);if($ctlPath===null)unset($mutations['ROUTES_BEFORE_THEIR_CONTROLLERS']);
 $packageMutations=array_fill_keys(array_keys($mutations),'REFUSED_BEFORE_ANY_FILE');
 foreach($mutations as $name=>$mutate){$m=$package;$mutate($m);try{B1167InstallCoordinator::plan($m,$incoming);$refused=false;}catch(RuntimeException $e){$refused=preg_match('/^OVERLAY_[A-Z_]+$/D',$e->getMessage())===1;}check($refused,'PACKAGE_MUTATION_IS_REFUSED_BY_THE_COORDINATOR_PLAN_'.$name);}
-
 
 // Database after B1145: all 71 migrations ran, production roles, DB switch absent; one superadmin; the old-code approval signed.
 $artisan=static fn(array $a):string=>sh(array_merge(['php','-d','opcache.enable=0',$active.'/artisan'],$a,['--no-interaction','--no-ansi']),$active);
@@ -158,7 +144,7 @@ $status=static fn(string $target):int=>B1167FixtureWeb::get(PORT,$target)['statu
 $themePost=static fn(string $form):array=>B1167FixtureWeb::get(PORT,'/tema',['Content-Type: application/x-www-form-urlencoded'],$form);
 for($i=0;$i<60&&$status('/up')!==200;$i++)usleep(500000);check($status('/up')===200&&$status('/katalog')===404&&$status('/pravne-informacije')===404,'REAL_LARAVEL_SERVED_PRE_B1146');
 
-$private=$home.'/.ald1n-b1167-state';$private1160=$home.'/.ald1n-b1160-state';$private1161=$home.'/.ald1n-b1161-state';$private1163=$home.'/.ald1n-b1163-state';$private1164=$home.'/.ald1n-b1164-state';$private1165=$home.'/.ald1n-b1165-state';$private1166=$home.'/.ald1n-b1166-state';$private1168=$home.'/.ald1n-b1168-state';$private1158=$home.'/.ald1n-b1158-state';$private1157=$home.'/.ald1n-b1157-state';$private1156=$home.'/.ald1n-b1156-state';$private1155=$home.'/.ald1n-b1155-state';$private1154=$home.'/.ald1n-b1154-state';$private1153=$home.'/.ald1n-b1153-state';$private1152=$home.'/.ald1n-b1152-state';$private1151=$home.'/.ald1n-b1151-state';$private1150=$home.'/.ald1n-b1150-state';$private1149=$home.'/.ald1n-b1149-state';$private1148=$home.'/.ald1n-b1148-state';$private1147=$home.'/.ald1n-b1147-state';$private1146=$home.'/.ald1n-b1146-state';$secrets=$base.'/probe-secrets';$faultLog=$base.'/faults.log';$stepLog=$base.'/steps.jsonl';$logDir=$retained.'/storage/logs';$configJSON=$base.'/run.json';$safeNow=strtotime('2026-11-11 13:00:00 UTC');
+$private=$home.'/.ald1n-b1167-state';$private1160=$home.'/.ald1n-b1160-state';$private1161=$home.'/.ald1n-b1161-state';$private1163=$home.'/.ald1n-b1163-state';$private1164=$home.'/.ald1n-b1164-state';$private1165=$home.'/.ald1n-b1165-state';$private1166=$home.'/.ald1n-b1166-state';$private1168=$home.'/.ald1n-b1168-state';$private1169=$home.'/.ald1n-b1169-state';$private1158=$home.'/.ald1n-b1158-state';$private1157=$home.'/.ald1n-b1157-state';$private1156=$home.'/.ald1n-b1156-state';$private1155=$home.'/.ald1n-b1155-state';$private1154=$home.'/.ald1n-b1154-state';$private1153=$home.'/.ald1n-b1153-state';$private1152=$home.'/.ald1n-b1152-state';$private1151=$home.'/.ald1n-b1151-state';$private1150=$home.'/.ald1n-b1150-state';$private1149=$home.'/.ald1n-b1149-state';$private1148=$home.'/.ald1n-b1148-state';$private1147=$home.'/.ald1n-b1147-state';$private1146=$home.'/.ald1n-b1146-state';$secrets=$base.'/probe-secrets';$faultLog=$base.'/faults.log';$stepLog=$base.'/steps.jsonl';$logDir=$retained.'/storage/logs';$configJSON=$base.'/run.json';$safeNow=strtotime('2026-11-11 13:00:00 UTC');
 $switches=[];foreach(['dropCsp','dropJsonLd','dropVaryEdge','dropVaryAll','noHtaccess','rogueScript','rate429','edgeKeepsEmailOff','cssWrongType','cssTamperBody','upFails','statusFalse','opcacheReset'] as $k)$switches[$k]=$base.'/switch-'.$k;check($switches['opcacheReset']===$opcacheResetSwitch,'OPCACHE_RESET_SWITCH_IS_THE_PREPEND_ONE');$private1162=$home.'/.ald1n-b1162-state';$busyPidFile=$base.'/busy.pid';$allOutput='';file_put_contents($logDir.'/laravel-'.date('Y-m-d').'.log','',FILE_APPEND);
 $common=['php'=>PHP_BINARY,'allowedSapis'=>['cli-server'],'censusSeconds'=>20,'minFreeBytes'=>268435456,'scheduleGate'=>true,'fixedNow'=>$safeNow,'incoming'=>$incoming,'port'=>PORT,'secrets'=>$secrets,'faultLog'=>$faultLog,'logDir'=>$logDir,'root'=>$root,'home'=>$home,'stage'=>$stageDir,'b1146'=>$b1146,'b1145'=>$b1145,'b1144'=>$b1144,'b1134'=>$b1134,'busyPidFile'=>$busyPidFile,'db'=>['mysql:host=127.0.0.1;port=3306;dbname='.DB,'root',DB_PASSWORD]];
 // $pin1150 .. $pin1154: the fixture's own report digests, state ids and route counts of the REAL B1151 to B1155 runs; $pin: the same facts of the REAL B1155 run (Report1121), for B1167 (explicit doubles; production pins its own as constants).
@@ -173,9 +159,9 @@ $serverRestarts=0;$restartServer=static function()use(&$server,&$pipes,&$serverR
     echo $line;file_put_contents($base.'/server-restarts.log',$line,FILE_APPEND);
     check($status('/up')===200,'FIXTURE_SERVER_RESTARTED_AND_SERVES_UP:'.trim($line));
 };
-$loginCheck=null;$run=static function(array $actions=[],string $mode='install',array $overrides=[],array $extra=[])use($restartServer,&$loginCheck,&$hostOverrides,$configJSON,$tools,$b1168,$b1166,$b1165,$b1164,$b1163,$b1161,$b1160,$b1158,$b1157,$b1156,$b1155,$b1154,$b1153,$b1152,$b1151,$b1150,$b1149,$b1148,$b1147,$private,$private1168,$private1146,$private1147,$private1148,$private1149,$private1150,$private1151,$private1152,$private1153,$private1154,$private1155,$private1156,$private1157,$private1158,$private1160,$private1161,$private1162,$private1163,$private1164,$private1165,$private1166,$incoming,$stepLog,$switches,$common,&$allOutput,&$pin):array{
+$loginCheck=null;$run=static function(array $actions=[],string $mode='install',array $overrides=[],array $extra=[])use($restartServer,&$loginCheck,&$hostOverrides,$configJSON,$tools,$b1169,$b1168,$b1166,$b1165,$b1164,$b1163,$b1161,$b1160,$b1158,$b1157,$b1156,$b1155,$b1154,$b1153,$b1152,$b1151,$b1150,$b1149,$b1148,$b1147,$private,$private1168,$private1169,$private1146,$private1147,$private1148,$private1149,$private1150,$private1151,$private1152,$private1153,$private1154,$private1155,$private1156,$private1157,$private1158,$private1160,$private1161,$private1162,$private1163,$private1164,$private1165,$private1166,$incoming,$stepLog,$switches,$common,&$allOutput,&$pin):array{
     $overrides=$overrides+$hostOverrides;
-    file_put_contents($configJSON,json_encode($common+['overrides'=>$overrides,'switches'=>$switches,'tools'=>$tools,'b1168'=>$b1168,'b1166'=>$b1166,'b1165'=>$b1165,'b1164'=>$b1164,'b1163'=>$b1163,'b1161'=>$b1161,'b1160'=>$b1160,'b1158'=>$b1158,'b1157'=>$b1157,'b1156'=>$b1156,'b1155'=>$b1155,'b1154'=>$b1154,'b1153'=>$b1153,'b1152'=>$b1152,'b1151'=>$b1151,'b1150'=>$b1150,'b1149'=>$b1149,'b1148'=>$b1148,'b1147'=>$b1147,'base'=>$private,'pointer'=>$private.'/current.json','b1146Base'=>$private1146,'b1147Base'=>$private1147,'b1148Base'=>$private1148,'b1149Base'=>$private1149,'b1150Base'=>$private1150,'b1151Base'=>$private1151,'b1152Base'=>$private1152,'b1153Base'=>$private1153,'b1154Base'=>$private1154,'b1155Base'=>$private1155,'b1156Base'=>$private1156,'b1157Base'=>$private1157,'b1158Base'=>$private1158,'b1160Base'=>$private1160,'b1161Base'=>$private1161,'b1162Base'=>$private1162,'b1163Base'=>$private1163,'b1164Base'=>$private1164,'b1165Base'=>$private1165,'b1166Base'=>$private1166,'b1168Base'=>$private1168,'b1168ReportSHA256'=>$pin['report'],'b1168StateId'=>$pin['state'],'expectedRoutes'=>$pin['routes'],'expectedRoutesAfter'=>$pin['routes']+(B1167Payload::ROUTES_AFTER-B1167Payload::ROUTES),
+    file_put_contents($configJSON,json_encode($common+['overrides'=>$overrides,'switches'=>$switches,'tools'=>$tools,'b1169'=>$b1169,'b1168'=>$b1168,'b1166'=>$b1166,'b1165'=>$b1165,'b1164'=>$b1164,'b1163'=>$b1163,'b1161'=>$b1161,'b1160'=>$b1160,'b1158'=>$b1158,'b1157'=>$b1157,'b1156'=>$b1156,'b1155'=>$b1155,'b1154'=>$b1154,'b1153'=>$b1153,'b1152'=>$b1152,'b1151'=>$b1151,'b1150'=>$b1150,'b1149'=>$b1149,'b1148'=>$b1148,'b1147'=>$b1147,'base'=>$private,'pointer'=>$private.'/current.json','b1146Base'=>$private1146,'b1147Base'=>$private1147,'b1148Base'=>$private1148,'b1149Base'=>$private1149,'b1150Base'=>$private1150,'b1151Base'=>$private1151,'b1152Base'=>$private1152,'b1153Base'=>$private1153,'b1154Base'=>$private1154,'b1155Base'=>$private1155,'b1156Base'=>$private1156,'b1157Base'=>$private1157,'b1158Base'=>$private1158,'b1160Base'=>$private1160,'b1161Base'=>$private1161,'b1162Base'=>$private1162,'b1163Base'=>$private1163,'b1164Base'=>$private1164,'b1165Base'=>$private1165,'b1166Base'=>$private1166,'b1168Base'=>$private1168,'b1169Base'=>$private1169,'b1169ReportSHA256'=>$pin['report'],'b1169StateId'=>$pin['state'],'expectedRoutes'=>$pin['routes'],'expectedRoutesAfter'=>$pin['routes']+(B1167Payload::ROUTES_AFTER-B1167Payload::ROUTES),
         'appStateScript'=>$incoming.'/b1145-app-state.php','routesScript'=>$incoming.'/b1146-app-check.php','featureScript'=>$incoming.'/b1167-app-check.php','mode'=>$mode,'stepLog'=>$stepLog,'actions'=>$actions]+$extra+($loginCheck===null?[]:['loginCheck'=>$loginCheck]),JSON_UNESCAPED_SLASHES));
     $restartServer();
     [$rc,$out,$err]=child(['php','-d','opcache.enable=0','-d','opcache.enable_cli=0',$tools.'/fixture-run.php',$configJSON]);
@@ -206,9 +192,9 @@ $shopOn();sleep(3);check($status('/katalog')===200,'SHOP_ON_B1146_CATALOG_SERVED
 
 // 3. B1167 long before B1154 (no Report1120 yet, the B1147 to B1154 files absent): HOLD before any change. A decoy Report1114
 // of B1149 (the HOLD of production, EXIT=2) sits beside the real reports later and must never satisfy a chain gate.
-[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('B1168_REPORT1136_MISSING',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP='),'REFUSED_BEFORE_B1154');rmTree($private);
+[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('B1169_REPORT1138_MISSING',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP='),'REFUSED_BEFORE_B1154');rmTree($private);
 $decoy=$root.'/docs/operations/1114-B1149-INSTALLER-20261110-235500.md';file_put_contents($decoy,"B1149_FINAL=HOLD\nHOLD_CODE=PREFLIGHT_BLOCKED\nEXIT=2\n");
-[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&in_array('B1168_REPORT1136_MISSING',$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP='),'DECOY_1114_HOLD_REPORT_DOES_NOT_SATISFY_THE_CHAIN');rmTree($private);$results['beforeB1154']='HOLD_NOTHING_CHANGED_DECOY_1114_IGNORED';
+[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&in_array('B1169_REPORT1138_MISSING',$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP='),'DECOY_1114_HOLD_REPORT_DOES_NOT_SATISFY_THE_CHAIN');rmTree($private);$results['beforeB1154']='HOLD_NOTHING_CHANGED_DECOY_1114_IGNORED';
 
 // 4. The real B1147 coordinator installs the catalog overlay with the shop ON; its output becomes Report1112.
 $cfg1147=$base.'/run1147.json';file_put_contents($cfg1147,json_encode($common+['overrides'=>[],'dropCsp'=>$base.'/drop-csp-1147','dropJsonLd'=>$base.'/drop-json-ld-1147','rate429'=>$base.'/rate-429-1147','noHtaccess'=>$base.'/no-htaccess-1147','tools'=>$b1147,'base'=>$private1147,'pointer'=>$private1147.'/current.json','b1146Base'=>$private1146,
@@ -295,10 +281,10 @@ $pin1152=['report'=>hash_file('sha256',$report1118),'state'=>$ptr1152['id'],'rou
 check(preg_match('/^[a-f0-9]{32}$/D',$pin1152['state'])===1&&is_int($pin1152['routes'])&&$pin1152['routes']>500&&$pin1152['routes']===$pin1151['routes'],'FIXTURE_PINS_READ_FROM_THE_REAL_B1152_RUN');
 sleep(3);check($status('/katalog')===200&&$status('/pravne-informacije')===200&&$status('/admin/settings/documents')===302,'B1152_SERVED');
 $results['chain']+=['b1152'=>'REAL_PASS_REPORT1118'];
-// 5f. A B1167 attempt while only B1152 is installed (no Report1131, no B1154 state): HOLD with B1168_REPORT1136_MISSING, nothing changed (no new file, no backup, no state of this rollout kept).
+// 5f. A B1167 attempt while only B1152 is installed (no Report1131, no B1154 state): HOLD with B1169_REPORT1138_MISSING, nothing changed (no new file, no backup, no state of this rollout kept).
 [$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');
-check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('B1168_REPORT1136_MISSING',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&array_filter(array_filter($plan,static fn($s)=>$s['kind']==='new'),static fn($s)=>is_file($active.'/'.$s['path']))===[],'REFUSED_BEFORE_B1154_WITH_ONLY_B1152_INSTALLED_NOTHING_CHANGED');rmTree($private);
-$results['beforeB1154']=['onlyB1146'=>'HOLD_NOTHING_CHANGED_DECOY_1114_IGNORED','onlyB1152'=>'HOLD_B1168_REPORT1136_MISSING_NOTHING_CHANGED'];
+check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('B1169_REPORT1138_MISSING',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&array_filter(array_filter($plan,static fn($s)=>$s['kind']==='new'),static fn($s)=>is_file($active.'/'.$s['path']))===[],'REFUSED_BEFORE_B1154_WITH_ONLY_B1152_INSTALLED_NOTHING_CHANGED');rmTree($private);
+$results['beforeB1154']=['onlyB1146'=>'HOLD_NOTHING_CHANGED_DECOY_1114_IGNORED','onlyB1152'=>'HOLD_B1169_REPORT1138_MISSING_NOTHING_CHANGED'];
 // The merchant e-mail the legal pages show (support e-mail of the merchant policy), set before the B1153 baseline; the stored approval digest follows it.
 $pdo()->exec("INSERT INTO settings (setting_key,setting_value,created_at,updated_at) VALUES ('public_checkout_support_email','podrska@example.test',NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value='podrska@example.test'");$artisan(['cache:clear']);
 $pdo()->prepare("UPDATE settings SET setting_value=? WHERE setting_key='public_checkout_approval_digest'")->execute([sh(['php','-d','opcache.enable=0',$fingerprintScript,$active])]);$artisan(['cache:clear']);
@@ -321,9 +307,9 @@ $results['chain']+=['b1153'=>'REAL_PASS_REPORT1119','fixtureRouteCount'=>$pin115
 $trader=$edgeGet(AdminShellInstallCoordinator::TRADER_PATH);
 check($trader['status']===200&&AdminShellInstallCoordinator::emailArtifacts($trader['body'])===0&&MediaWeb::edgeScriptCount($trader['body'])===1,'FIXTURE_PREMISE_STILL_HOLDS_AFTER_B1153:'.json_encode([$trader['status'],AdminShellInstallCoordinator::emailArtifacts($trader['body']),MediaWeb::edgeScriptCount($trader['body'])]));
 
-// 5g2. A B1167 attempt with B1153 installed and B1154 not yet: HOLD with B1168_REPORT1136_MISSING, nothing changed.
+// 5g2. A B1167 attempt with B1153 installed and B1154 not yet: HOLD with B1169_REPORT1138_MISSING, nothing changed.
 [$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');
-check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('B1168_REPORT1136_MISSING',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&array_filter(array_filter($plan,static fn($s)=>$s['kind']==='new'),static fn($s)=>is_file($active.'/'.$s['path']))===[],'REFUSED_BEFORE_B1154_WITH_B1153_INSTALLED_NOTHING_CHANGED');rmTree($private);$results['beforeB1154']['onlyB1153']='HOLD_B1168_REPORT1136_MISSING_NOTHING_CHANGED';
+check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('B1169_REPORT1138_MISSING',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&array_filter(array_filter($plan,static fn($s)=>$s['kind']==='new'),static fn($s)=>is_file($active.'/'.$s['path']))===[],'REFUSED_BEFORE_B1154_WITH_B1153_INSTALLED_NOTHING_CHANGED');rmTree($private);$results['beforeB1154']['onlyB1153']='HOLD_B1169_REPORT1138_MISSING_NOTHING_CHANGED';
 $results['packageMutations']=$packageMutations;
 
 // 5h. The real B1154 coordinator installs the admin shell (navigation, stylesheets and views) with the shop ON; its output becomes Report1120, the chain predecessor of B1167. The B1154 tree is the tree production has today (8574 files, commit ad901a58): every pre digest of the B1167 plan must hold in it.
@@ -541,6 +527,21 @@ $pin=['report'=>hash_file('sha256',$report1136),'state'=>$ptr1168['id'],'routes'
 check(preg_match('/^[a-f0-9]{32}$/D',$pin['state'])===1&&is_int($pin['routes'])&&$pin['routes']===$pin1166['routes']+(B1168Payload::ROUTES_AFTER-B1168Payload::ROUTES),'FIXTURE_PINS_READ_FROM_THE_REAL_B1168_RUN');
 $restartServer();sleep(3);check($status('/katalog')===200&&$status('/pravne-informacije')===200&&$status('/registracija')===200&&$status('/notifications/recent')===302,'B1168_SERVED');
 
+// 5v. The real B1169 coordinator installs its overlay (the 7 files of the B1169 commit over the B1168 tree: 2 new and 5 modified application files, no vendor byte) with the shop ON over that shape; its output becomes Report1138,
+// the chain predecessor of THIS rollout. The tree is then the 8694-file tree. No report 1139 is written before this rollout writes it.
+$pin1168=$pin;
+$cfg1169=$base.'/run1169.json';file_put_contents($cfg1169,json_encode($common+['overrides'=>$hostOverrides,'switches'=>$switches,'tools'=>$b1169,'b1168'=>$b1168,'b1166'=>$b1166,'b1165'=>$b1165,'b1164'=>$b1164,'b1163'=>$b1163,'b1161'=>$b1161,'b1160'=>$b1160,'b1158'=>$b1158,'b1157'=>$b1157,'b1156'=>$b1156,'b1155'=>$b1155,'b1154'=>$b1154,'b1153'=>$b1153,'b1152'=>$b1152,'b1151'=>$b1151,'b1150'=>$b1150,'b1149'=>$b1149,'b1148'=>$b1148,'b1147'=>$b1147,'base'=>$private1169,'pointer'=>$private1169.'/current.json','b1146Base'=>$private1146,'b1147Base'=>$private1147,'b1148Base'=>$private1148,'b1149Base'=>$private1149,'b1150Base'=>$private1150,'b1151Base'=>$private1151,'b1152Base'=>$private1152,'b1153Base'=>$private1153,'b1154Base'=>$private1154,'b1155Base'=>$private1155,'b1156Base'=>$private1156,'b1157Base'=>$private1157,'b1158Base'=>$private1158,'b1160Base'=>$private1160,'b1161Base'=>$private1161,'b1162Base'=>$private1162,'b1163Base'=>$private1163,'b1164Base'=>$private1164,'b1165Base'=>$private1165,'b1166Base'=>$private1166,'b1168Base'=>$private1168,'b1168ReportSHA256'=>$pin1168['report'],'b1168StateId'=>$pin1168['state'],'expectedRoutes'=>$pin1168['routes'],'expectedRoutesAfter'=>$pin1168['routes']+(B1169Payload::ROUTES_AFTER-B1169Payload::ROUTES),
+    'appStateScript'=>$incoming.'/b1145-app-state.php','routesScript'=>$incoming.'/b1146-app-check.php','featureScript'=>$incoming.'/b1169-app-check.php','mode'=>'install','stepLog'=>$base.'/steps1169.jsonl','actions'=>[]],JSON_UNESCAPED_SLASHES));
+[$rc,$o1169,$e1169]=child(['php','-d','opcache.enable=0','-d','opcache.enable_cli=0',$b1169.'/fixture-run.php',$cfg1169]);echo "----- B1169 RUN rc=$rc -----\n".$o1169.($e1169!==''?"\nSTDERR=".substr($e1169,-2000)."\n":'');
+check($rc===0&&lastRaw($o1169,'B1169_FINAL')===B1169InstallCoordinator::FINAL_PASS,'REAL_B1169_INSTALLED');
+$report1138=$root.'/docs/operations/1138-B1169-INSTALLER-20261211-111839.md';file_put_contents($report1138,"B1169 fixture report\n".$o1169."EXIT=0\nREPORT=".$report1138."\n");
+check(B1167InstallCoordinator::b1169Facts((string)file_get_contents($report1138),$pin1168['routes']+(B1169Payload::ROUTES_AFTER-B1169Payload::ROUTES))['phase']==='INSTALLED_PASS','REPORT1138_TERMINAL_PASS');
+$ptr1169=json_decode((string)file_get_contents($private1169.'/current.json'),true,8,JSON_THROW_ON_ERROR);$routes1169=lastLine($o1169,'ROUTES_CHECK');
+$pin=['report'=>hash_file('sha256',$report1138),'state'=>$ptr1169['id'],'routes'=>$routes1169['routeCount']];
+check(preg_match('/^[a-f0-9]{32}$/D',$pin['state'])===1&&is_int($pin['routes'])&&$pin['routes']===$pin1168['routes']+(B1169Payload::ROUTES_AFTER-B1169Payload::ROUTES),'FIXTURE_PINS_READ_FROM_THE_REAL_B1169_RUN');
+$restartServer();sleep(3);check($status('/katalog')===200&&$status('/pravne-informacije')===200&&$status('/registracija')===200&&$status('/notifications/recent')===302,'B1169_SERVED');
+
+
 // After B1168 every pre digest of the B1167 plan holds (the five modified app files and the config are the B1168 bytes, the config is the unclamped CONFIG_SHA one), the two new paths are absent, and the tree is the 8692-file tree.
 $frameworkVersion=static fn():string=>sh(['php','-d','opcache.enable=0',$active.'/artisan','--version','--no-ansi'],$active);
 $webauthnVersion=static function()use($active):string{$j=json_decode((string)file_get_contents($active.'/vendor/composer/installed.json'),true,512,JSON_THROW_ON_ERROR);foreach($j['packages'] as $p)if($p['name']==='web-auth/webauthn-lib')return (string)$p['version'];return 'ABSENT';};
@@ -549,612 +550,226 @@ const B1168_LOCK='e285e5f316e2e3c49a24584d512d22edd07eb53a896b39fc95865fcc6b8b7a
 $autoloadFiles=['composer.lock','vendor/composer/installed.json','vendor/composer/installed.php','vendor/composer/autoload_classmap.php','vendor/composer/autoload_static.php'];
 $autoloadDigests=static function()use($autoloadFiles,$active):array{$o=[];foreach($autoloadFiles as $f)$o[$f]=is_file($active.'/'.$f)?hash_file('sha256',$active.'/'.$f):'ABSENT';return $o;};
 $autoloadBefore=$autoloadDigests();
-check($checkPre()&&!in_array('ABSENT',$autoloadBefore,true)&&$autoloadBefore['composer.lock']===B1168_LOCK&&str_contains($frameworkVersion(),'13.44.1')&&$webauthnVersion()==='5.3.18','AFTER_THE_REAL_B1168_EVERY_PRE_DIGEST_OF_THE_B1167_PLAN_HOLDS_THE_VENDOR_IS_FRAMEWORK_13_44_1_WEBAUTHN_5_3_18_LOCK_E285E5F3:'.$frameworkVersion().$webauthnVersion());
-check(array_filter($newShip,static fn($s)=>file_exists($active.'/'.$s['path'])||is_link($active.'/'.$s['path']))===[],'AFTER_THE_REAL_B1168_THE_TWO_NEW_PATHS_ARE_ABSENT');
+check($checkPre()&&!in_array('ABSENT',$autoloadBefore,true)&&$autoloadBefore['composer.lock']===B1168_LOCK&&str_contains($frameworkVersion(),'13.44.1')&&$webauthnVersion()==='5.3.18','AFTER_THE_REAL_B1169_EVERY_PRE_DIGEST_OF_THE_B1167_PLAN_HOLDS_THE_VENDOR_IS_FRAMEWORK_13_44_1_WEBAUTHN_5_3_18_LOCK_E285E5F3:'.$frameworkVersion().$webauthnVersion());
 $strayTemps=static function()use($plan,$active):array{$d=[];foreach($plan as $s)$d[dirname($active.'/'.$s['path'])]=true;$out=[];foreach(array_keys($d) as $dir)foreach(glob($dir.'/.*.b1167-*.tmp')?:[] as $f)$out[]=substr($f,strlen($active)+1);return $out;};
 $vendorPre=static fn():bool=>$autoloadDigests()===$autoloadBefore&&str_contains($frameworkVersion(),'13.44.1')&&$webauthnVersion()==='5.3.18';
-$results['chain']+=['b1165'=>'REAL_PASS_REPORT1134','b1166'=>'REAL_PASS_REPORT1135','b1168'=>'REAL_PASS_REPORT1136','fixtureRouteCountB1168'=>$pin['routes'],'fixtureRouteCountEquals602'=>$pin['routes']===B1167InstallCoordinator::ROUTES,'vendorPre'=>['framework'=>$frameworkVersion(),'webauthn'=>$webauthnVersion(),'autoload'=>$autoloadBefore]];
+$results['chain']+=['b1165'=>'REAL_PASS_REPORT1134','b1166'=>'REAL_PASS_REPORT1135','b1168'=>'REAL_PASS_REPORT1136','b1169'=>'REAL_PASS_REPORT1138','fixtureRouteCountB1169'=>$pin['routes'],'fixtureRouteCountEquals602'=>$pin['routes']===B1167InstallCoordinator::ROUTES,'vendorPre'=>['framework'=>$frameworkVersion(),'webauthn'=>$webauthnVersion(),'autoload'=>$autoloadBefore]];
 
-// What the plan looks like in the fixture: four groups (A new classes, B OrderService and config, D provider, E routes), two guard groups (D classes, E classes), the step numbers the cases below name.
-$groups=array_values(array_unique(array_column($plan,'group')));sort($groups);check($groups===array_values(array_unique(array_map(static fn($s)=>$s[2],B1167InstallCoordinator::STEPS))),'GROUPS_ARE_THE_GENERATED_ONES');
-check(B1167InstallCoordinator::GUARDS===B1167Payload::GUARDS,'GUARDS_ARE_THE_GENERATED_ONES_WITH_D_AND_E');
-$byPath=[];foreach($plan as $s)$byPath[$s['path']]=$s;
-$groupSteps=static fn(string $g):array=>array_values(array_filter($plan,static fn($s)=>$s['group']===$g));
-$stepProvider=$byPath['app/Providers/AppServiceProvider.php']??null;$stepRoutesWeb=$byPath['routes/web.php']??null;$stepRoutesApi=$byPath['routes/api.php']??null;
-$migrationSteps=array_map(static fn(string $path):array=>$byPath[$path],B1167InstallCoordinator::migrationFiles());
-$nMig=count($migrationSteps);$zero=$nMig===0;
-check(($stepProvider===null||$stepRoutesApi===null||$stepRoutesWeb===null||($stepProvider['n']<$stepRoutesApi['n']&&$stepRoutesApi['n']<$stepRoutesWeb['n']))&&array_column($migrationSteps,'group')===array_fill(0,$nMig,'A'),'THE_PROVIDER_THE_ROUTES_AND_THE_MIGRATIONS_ARE_IN_THEIR_GROUPS');
-$newSteps=array_values(array_filter($plan,static fn($s)=>$s['kind']==='new'));$modifiedSteps=array_values(array_filter($plan,static fn($s)=>$s['kind']==='modified'));check(count($newSteps)===B1167Payload::NEW_FILES&&count($modifiedSteps)===B1167Payload::MODIFIED_FILES,'NEW_AND_MODIFIED_COUNTS');
-$stateOf=static function(array $s)use($active):string{$t=$active.'/'.$s['path'];if(!is_file($t))return 'absent';$h=hash_file('sha256',$t);return $h===$s['payloadSHA256']?'payload':($h===$s['preSHA256']?'pre':'foreign');};
-$migrationFilesAre=static fn(string $state):bool=>array_map($stateOf,$migrationSteps)===array_fill(0,$nMig,$state);
-$cssUrls=array_keys(B1167InstallCoordinator::ADMIN_CSS_PATHS);
-$undoMigrationPlaceholder=null;
-$seedSnapshot=null;
-$undoMigration=static function()use($pdo):void{
-    $db=$pdo();
-    foreach(array_reverse(B1167InstallCoordinator::NEW_TABLES) as $tb)$db->exec('DROP TABLE IF EXISTS '.$tb);
-    foreach(B1167InstallCoordinator::NEW_COLUMNS as $tb=>$cols)foreach($cols as $c){$n=(int)$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='".DB."' AND TABLE_NAME='".$tb."' AND COLUMN_NAME='".$c."'")->fetchColumn();if($n===1)$db->exec('ALTER TABLE '.$tb.' DROP COLUMN '.$c);}
-    $db->exec("DELETE FROM migrations WHERE migration IN ('".implode("','",B1167InstallCoordinator::NEW_MIGRATIONS)."')");
-};
-$reset=static function()use($private,$secrets,$faultLog,$stepLog,$logDir,$artisan,$tree,$status,$switches,$envFile,$envOriginal,$undoMigration,$active):void{
-    rmTree($private);foreach(array_merge([$secrets,$faultLog,$stepLog],array_values($switches),glob($logDir.'/laravel*.log')?:[]) as $f)if(file_exists($f))unlink($f);file_put_contents($logDir.'/laravel-'.date('Y-m-d').'.log','');file_put_contents($envFile,$envOriginal);
-    // CI only: the two migration files a schema-ahead rollback keeps are removed and the database is put back to the d2c07f62 schema and rows (the inverse of the two migrations; the shipped tool never does this).
-    foreach(B1167InstallCoordinator::migrationFiles() as $mf)if(is_file($active.'/'.$mf))unlink($active.'/'.$mf);$undoMigration();$artisan(['cache:clear']);
+// ================================================================================================================================================================================
+// B1167 proper: the five deletes and the two folders. The tree is now the 8694-file tree of the real B1169 (Report1138) and the shop is ON.
+// ================================================================================================================================================================================
+$folderRels=B1167InstallCoordinator::FOLDERS_REMOVED;$lgwDir=$active.'/'.$folderRels[0];$vendorDir=$active.'/'.$folderRels[1];
+check(array_values(array_diff(scandir($vendorDir)?:[],['.','..']))===['liquid-glass-web']&&array_values(array_diff(scandir($lgwDir)?:[],['.','..']))===['LICENSE','geometry.js','liquid-glass.js']&&!is_link($vendorDir)&&!is_link($lgwDir),'THE_TWO_FOLDERS_HOLD_EXACTLY_THE_PINNED_FILES_AFTER_THE_REAL_B1169');
+// MANIFEST-SHA256.txt is a host file outside the runtime manifest: the fixture writes the pinned bytes (git commit 8a776f8b, the pre-Build23 integrity manifest) as a plain file; the tool never writes it.
+$gitBlob=static function(string $repo,string $rev,string $path):?string{$h=@proc_open(['git','-C',$repo,'show',$rev.':'.$path],[1=>['pipe','w'],2=>['pipe','w']],$pipes);if(!is_resource($h))return null;$out=stream_get_contents($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);return proc_close($h)===0?$out:null;};
+$manifestBytes=$gitBlob(dirname($tools,3),'8a776f8b8820f51791d990ae436c782944525eac','apps/cms/current/MANIFEST-SHA256.txt');
+check(is_string($manifestBytes)&&hash('sha256',$manifestBytes)===B1167InstallCoordinator::MANIFEST_TXT_SHA256,'MANIFEST_SHA256_TXT_BYTES_FROM_GIT_HISTORY_THE_CHECKOUT_NEEDS_FULL_HISTORY');
+$manifestTxt=$active.'/'.B1167InstallCoordinator::MANIFEST_TXT;check(!file_exists($manifestTxt)&&file_put_contents($manifestTxt,$manifestBytes)===strlen($manifestBytes)&&chmod($manifestTxt,0644),'MANIFEST_SHA256_TXT_PLACED_AS_A_PLAIN_FILE');
+$listed=static fn():bool=>preg_match('/^app:release-integrity(\s|$)/m',$artisan(['list','--raw']))===1;
+check($listed(),'THE_REMOVED_COMMAND_IS_LISTED_BEFORE');
+// A full picture of what the delete touches: per file digest, mode, mtime, group and inode (or ABSENT or LINK); per folder mode, group and exact content; the manifest file. Equal pictures = nothing changed.
+$snap=static function()use($plan,$folderRels,$active,$manifestTxt):array{
+    $o=['files'=>[],'folders'=>[]];
+    foreach($plan as $s){$t=$active.'/'.$s['path'];clearstatcache(true,$t);$o['files'][$s['path']]=is_link($t)?'LINK':(is_file($t)?hash_file('sha256',$t).':'.sprintf('%04o',fileperms($t)&07777).':'.filemtime($t).':'.filegroup($t).':'.fileinode($t):'ABSENT');}
+    foreach($folderRels as $r){$d=$active.'/'.$r;clearstatcache(true,$d);$o['folders'][$r]=is_link($d)?'LINK':(is_dir($d)?sprintf('%04o',fileperms($d)&07777).':'.filegroup($d).':'.implode(',',array_values(array_diff(scandir($d)?:[],['.','..']))):'ABSENT');}
+    clearstatcache(true,$manifestTxt);$o['manifestTxt']=is_link($manifestTxt)?'LINK':(is_file($manifestTxt)?hash_file('sha256',$manifestTxt).':'.filemtime($manifestTxt).':'.fileinode($manifestTxt):'ABSENT');return $o;};
+$before=$snap();
+check(count(array_filter($before['files'],static fn($v)=>$v==='ABSENT'||$v==='LINK'))===0&&!in_array('ABSENT',$before['folders'],true)&&$before['manifestTxt']!=='ABSENT','THE_PICTURE_BEFORE_HAS_ALL_FIVE_FILES_BOTH_FOLDERS_AND_THE_MANIFEST_FILE');
+$fileMeta=static function(string $path)use($active):array{$t=$active.'/'.$path;clearstatcache(true,$t);return ['mode'=>fileperms($t)&07777,'gid'=>filegroup($t),'ino'=>fileinode($t),'sha'=>hash_file('sha256',$t)];};
+$metaBefore=[];foreach($plan as $s)$metaBefore[$s['path']]=$fileMeta($s['path']);
+$folderModes=[];foreach($folderRels as $r){clearstatcache(true,$active.'/'.$r);$folderModes[$r]=['mode'=>fileperms($active.'/'.$r)&07777,'gid'=>filegroup($active.'/'.$r)];}
+// The picture of the state files of the coordinator: the transaction directory it created last (id from the pointer).
+$stateNow=static function()use($private):array{$p=json_decode((string)file_get_contents($private.'/current.json'),true,8,JSON_THROW_ON_ERROR);return json_decode((string)file_get_contents($p['private'].'/state.json'),true,512,JSON_THROW_ON_ERROR);};
+$reset=static function()use($private,$secrets,$faultLog,$stepLog,$logDir,$artisan,$tree,$status,$switches,$envFile,$envOriginal):void{
+    rmTree($private);foreach(array_merge([$secrets,$faultLog,$stepLog],array_values($switches),glob($logDir.'/laravel*.log')?:[]) as $f)if(file_exists($f))unlink($f);file_put_contents($logDir.'/laravel-'.date('Y-m-d').'.log','');file_put_contents($envFile,$envOriginal);$artisan(['cache:clear']);
     check($tree()==='PRE','RESET_TREE_PRE');sleep(3);check($status('/login')===200,'RESET_WARM_LOGIN');
 };
-// B1167: the steps are plain per-file atomic replaces (no staged vendor group), so the site is smoked at every group boundary (GROUP_DONE_g: after A the 2 new classes sit unused, after B the order
-// service and the config are in, after D the provider, after E the routes) and after the invalidation.
-// The rollback restores file by file (reverse order): it is smoked right after the restore of the first step of each group (AFTER_RESTORE_n with n the lowest step of the group, in reverse group order).
-$allSteps=static function()use($groups):array{$a=[];foreach($groups as $g)$a['GROUP_DONE_'.$g]=['stepSmoke'];$a['AFTER_INVALIDATE']=['stepSmoke'];return $a;};
-$allRestores=static function()use($groups,$groupSteps):array{$a=[];foreach(array_reverse($groups) as $g)$a['AFTER_RESTORE_'.min(array_column($groupSteps($g),'n'))]=['stepSmoke'];return $a;};
+$allSteps=static fn():array=>['GROUP_DONE_B'=>['stepSmoke'],'AFTER_INVALIDATE'=>['stepSmoke']];
+$allRestores=static fn():array=>['AFTER_RESTORE_1'=>['stepSmoke']];
 $stepRows=static fn():array=>array_map(static fn($l)=>json_decode($l,true),array_values(array_filter(explode("\n",(string)@file_get_contents($stepLog)))));
-$stepOf=static function(string $path)use($plan):array{foreach($plan as $s)if($s['path']===$path)return $s;throw new RuntimeException('B1167_FIXTURE_STEP_UNKNOWN');};
-$prefix=static function(int $k)use($plan,$active):void{foreach($plan as $s){$t=$active.'/'.$s['path'];$sha=is_file($t)?hash_file('sha256',$t):null;check($sha===($s['n']<=$k?$s['payloadSHA256']:$s['preSHA256']),'PREFIX_'.$k.'_STEP_'.$s['n']);}};
-$allLines=static function(string $o,string $key):array{preg_match_all('/^'.preg_quote($key,'/').'=(.*)$/m',$o,$m);return array_map(static fn(string $j)=>json_decode($j,true,64,JSON_THROW_ON_ERROR),$m[1]);};
 $block=static function(string $o):array{check(preg_match("/^bash -e <<'B1167_RECOVERY'\n(.*?)\nB1167_RECOVERY$/ms",$o,$m)===1,'RECOVERY_BLOCK_PRESENT');return explode("\n",$m[1]);};
-$kindOf=static function(string $l):?string{$last=preg_match("/'([^']*)'$/",$l,$m)?$m[1]:null;
-    if(in_array($l,['set -euo pipefail','umask 022','echo B1167_MANUAL_RECOVERY_BLOCK_DONE'],true))return null;if(str_starts_with($l,'printf ')&&str_contains($l,'| sha256sum --check --strict --quiet -'))return 'verify';
-    if(str_starts_with($l,'mv -f -- '))return 'install:'.$last;if(str_starts_with($l,'cp -- ')||str_starts_with($l,'chmod ')||str_starts_with($l,'chgrp '))return 'stage';if(str_starts_with($l,'rm -f -- '))return B1167Files::isOwnTemp((string)$last)?'stage':'rm:'.$last;if(str_starts_with($l,'rmdir --ignore-fail-on-non-empty -- '))return 'rmdir';if(preg_match('/^sleep [0-9]+$/D',$l))return 'sleep';if(str_contains($l,' artisan view:clear --no-interaction'))return 'view';return 'other';};
 $runBlock=static function(array $lines):array{$p=proc_open(['bash','-e'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);fwrite($pipes[0],implode("\n",$lines)."\n");fclose($pipes[0]);$out=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);return ['rc'=>proc_close($p),'out'=>$out];};
 $conflictNow=(new DateTimeImmutable('2026-11-11 02:10:00',new DateTimeZone('Europe/Belgrade')))->getTimestamp();
-$smokeRows=static function(string $o):array{$s=lastLine($o,'PUBLIC_HTTP_SMOKES');$by=[];foreach($s['rows'] as $r)$by[$r['check']]=$r;return [$s,$by];};
-$rollbackOk=static function(string $what)use($run,$tree,$reset):void{[$rc,$o]=$run([],'rollback');check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE','CLEANUP_ROLLBACK_'.$what);$reset();};
-// A smoke row is fine when it passed or was reported as data-dependent INFO (no product image, no logo).
-$rowOk=static fn(array $by,string $k):bool=>isset($by[$k])&&(str_starts_with((string)$by[$k]['result'],'PASS')||str_starts_with((string)$by[$k]['result'],'INFO'));
-// The B1149 storefront and the B1150/B1151 additions the production tree runs today: asserted in the OLD state and again in the INSTALLED state.
-$b1149Intact=static function(array $s,array $by,string $where)use($rowOk):void{
-    check($by['/katalog']['originScripts']===1&&$by['/katalog']['edgeInjectedScripts']===1&&$by['/katalog']['cspShape']===true&&$by['/katalog']['layoutMarker']===true&&$by['/katalog']['galleryLink']===true&&$by['/katalog']['cacheControlPrivateNoStore']===true&&$by['/katalog']['jsonLd']==='PASS','B1149_FEATURES_NONCE_GALLERY_PRIVATE_NO_STORE_'.$where);
-    check(($by['/katalog']['stylesheetVersionsMatch']??false)===true&&($by['PRODUCT_PAGE_FIRST_CATALOG_LINK']['stylesheetVersionsMatch']??false)===true,'STOREFRONT_PAGES_LINK_THE_PROBED_CSS_VERSIONS_'.$where);
-    // The B1151 layout keeps the page body out of the Cloudflare e-mail obfuscation, so the decoder is not injected: one edge script (the JavaScript-detections loader); the origin script count stays exactly 1.
-    check($by['/kolacici']['originScripts']===1&&in_array($by['/kolacici']['edgeInjectedScripts'],[1,2],true)&&$by['/kolacici']['cspShape']===true&&$by['/kolacici']['layoutMarker']===true,'B1149_LEGAL_NONCE_SCRIPT_'.$where);
-    check($by['/admin/settings/smtp']['observed']===302&&$by['/admin/settings/smtp']['location']==='LOGIN'&&$by['GET /tema']['observed']===405&&$by['HEAD /tema']['observed']===405&&$rowOk($by,'SITE_ASSET_LOGO')&&$by[B1167InstallCoordinator::GALLERY_CSS_PATH]['result']==='PASS','B1149_SMTP_GUEST_302_THEME_405_LOGO_GALLERY_CSS_'.$where);
-    check($by[B1167InstallCoordinator::MERCHANT_PATH]['observed']===302&&$by[B1167InstallCoordinator::MERCHANT_PATH]['location']==='LOGIN'&&$by[B1167InstallCoordinator::MERCHANT_PATH]['result']==='PASS','B1151_MERCHANT_SETTINGS_GUEST_302_'.$where);
-    // B1150 stays: the signed media route, the accessor and the doctor-facing rows pass in both states (the fixture has two product images with files).
-    foreach(['PRODUCT_IMAGE_URL_ACCESSOR','MEDIA_ROUTE_IMAGE','MEDIA_ROUTE_ORIGINAL_HEAD','MEDIA_ROUTE_NOT_MODIFIED','MEDIA_ROUTE_BAD_SIGNATURE','MEDIA_ROUTE_MISSING_SIGNATURE','MEDIA_ROUTE_UNKNOWN_IMAGE'] as $k)check(($by[$k]['result']??'')==='PASS','B1150_MEDIA_ROUTE_ROW_'.$k.'_'.$where.':'.json_encode($by[$k]??null));
-};
-// B1152 stays in both states: the guest admin redirects (the settings pages AND the dashboard /) are on the pinned origin (the pin is live before this rollout, so the plain-http fixture request is redirected to https all the same), the login form is clean.
-$pinRows=static function(array $by,string $where):void{
-    foreach([B1167InstallCoordinator::SMTP_PATH,B1167InstallCoordinator::MERCHANT_PATH,B1167InstallCoordinator::DOCUMENTS_PATH,'/'] as $p)
-        check($by[$p]['observed']===302&&$by[$p]['result']==='PASS'&&$by[$p]['location']==='LOGIN'&&$by[$p]['locationOrigin']==='PINNED_ORIGIN','GUEST_REDIRECT_ON_THE_PINNED_ORIGIN_'.$p.'_'.$where.':'.json_encode([$by[$p]['observed']??null,$by[$p]['locationOrigin']??null]));
-    check($by['/login']['result']==='PASS'&&($by['/login']['absoluteFormActionsOffOrigin']??-1)===0,'LOGIN_FORM_ACTION_ON_THE_ORIGIN_'.$where);
-};
-// The merchant e-mail on the legal pages: B1151 is live, so the count is the same before and after this rollout (the payload touches no legal text).
-$emailState=static function(array $by,bool $installed,string $where):void{
-    $e=$by['LEGAL_EMAIL_STATE'];
-    check($e['result']===($installed?'INFO_SAME_AS_THE_OLD_STATE':'INFO_OLD_STATE_COUNT_RECORDED_NOT_JUDGED')&&$e['now']['checked']===8&&$e['now']['artifacts']===0,'EMAIL_STATE_UNCHANGED_'.$where.':'.json_encode([$e['result'],$e['now'],$e['oldState']??null]));
-};
-// B1153 is live before this rollout, so its catalog facts hold in BOTH states: the catalog page carries the per-page form and the grid/list switch; the layout queries answer 200 (20 and list are taken, 999 falls back to 40);
-// the header logo img has the height attribute 32 (the B1153 default).
-$viewRows=static function(array $by,string $where):void{
-    $k=$by['/katalog'];check($k['perPageControl']===true&&$k['viewSwitch']===true&&$k['result']==='PASS','B1153_PER_PAGE_CONTROL_AND_VIEW_SWITCH_PRESENT_'.$where.':'.json_encode([$k['perPageControl']??null,$k['viewSwitch']??null,$k['result']??null]));
-    $l=$by['/katalog?per_page=20&view=list'];check($l['observed']===200&&$l['result']==='PASS'&&$l['listLayout']===true&&$l['selected20']===true,'B1153_LIST_VIEW_20_PER_PAGE_'.$where.':'.json_encode($l));
-    $d=$by['/katalog?per_page=999'];check($d['observed']===200&&$d['result']==='PASS'&&$d['selected40']===true&&$d['option999']===false,'B1153_PER_PAGE_999_FALLS_BACK_'.$where.':'.json_encode($d));
-    $h=$by['SHOP_HEADER_LOGO_HEIGHT'];check($h['result']==='PASS'&&$h['heightAttribute']===32,'B1153_HEADER_LOGO_IMG_HEIGHT_ATTRIBUTE_32_'.$where.':'.json_encode($h));
-    check($by['/login']['observed']===200&&$by['/up']['observed']===200,'LOGIN_AND_UP_200_'.$where);
-};
-// The rows only this rollout adds. The changed admin stylesheet: installed 200 text/css with the payload bytes; old: served with its pre-state bytes; the unchanged tokens stylesheet keeps its B1154 digest in both states.
-$assetRows=static function(array $by,bool $installed,string $where)use($cssUrls):void{
-    $r=$cssUrls===[]?null:($by['ADMIN_STYLESHEET '.$cssUrls[0]]??null);
-    if($cssUrls===[]){}elseif($installed)check(is_array($r)&&$r['result']==='PASS'&&$r['observed']===200&&$r['contentType']==='text/css'&&$r['sha256EqualsThePayload']===true&&$r['ok']===true,'CHANGED_STYLESHEET_ROW_INSTALLED_'.$where.':'.json_encode($r));
-    else check(is_array($r)&&$r['result']==='PASS'&&$r['observed']===200&&$r['contentType']==='text/css'&&$r['ok']===true,'CHANGED_STYLESHEET_ROW_OLD_SERVES_THE_PRE_STATE_BYTES_'.$where.':'.json_encode($r));
-    $t=$by['TOKENS_STYLESHEET '.B1167InstallCoordinator::TOKENS_CSS_PATH]??null;check(is_array($t)&&$t['result']==='PASS'&&$t['ok']===true,'TOKENS_STYLESHEET_KEEPS_ITS_B1154_DIGEST_'.$where.':'.json_encode($t));
-};
-// The report URLs of B1155 and the foreign-Referer redirect are live in BOTH states; the guest bell URL: installed 302 to the login, old no route (never a 5xx); the CSP baselines.
-$redirectRows=static function(array $by,bool $installed,string $where):void{
-    foreach(['/admin/reports/subagents','/admin/reports/subagents.csv'] as $p){$r=$by[$p]??null;check(is_array($r)&&$r['observed']===302&&$r['result']==='PASS'&&$r['location']==='LOGIN'&&$r['locationOrigin']==='PINNED_ORIGIN','GUEST_REPORT_302_TO_THE_LOGIN_ON_THE_PINNED_ORIGIN_'.$p.'_'.$where.':'.json_encode($r));}
-    $n=$by[B1167InstallCoordinator::NOTIFICATIONS_RECENT_PATH]??null;
-    check(is_array($n)&&$n['observed']===302&&$n['result']==='PASS'&&$n['location']==='LOGIN','GUEST_BELL_URL_302_TO_THE_LOGIN_'.$where.':'.json_encode($n));
-    $x=$by['FOREIGN_REFERER_REDIRECT']??null;check(is_array($x)&&$x['result']==='PASS'&&$x['observed']===302&&$x['locationKind']==='PINNED_CATALOG','FOREIGN_REFERER_REDIRECT_IS_PINNED_TO_THE_ORIGIN_CATALOG_'.$where.':'.json_encode($x));
-    if($installed){$c=$by['CATALOG_CSP_UNCHANGED']??null;check(is_array($c)&&$c['result']==='PASS'&&$c['baselineRecorded']===true,'CATALOG_CSP_EQUALS_THE_PREFLIGHT_BASELINE_'.$where.':'.json_encode($c));
-        $g=$by['REGISTER_CSP']??null;check(is_array($g)&&$g['result']==='PASS'&&$g['youtubeNocookieInFrameSrc']===$g['pageEmbedsYoutubeIframe'],'REGISTER_CSP_TURNSTILE_AS_BEFORE_'.$where.':'.json_encode($g));}
-    else check(isset($by['CATALOG_CSP_BASELINE'])&&isset($by['REGISTER_CSP_BASELINE']),'OLD_STATE_RECORDS_THE_CSP_BASELINES_'.$where);
-};
-// A request with a FORGED Host header (CI only; the shipped tool never sends one): the redirect Location and the login form must stay on the pinned origin (B1152, live before and after this rollout).
-$forged=static function():array{
-    $r=B1167FixtureWeb::getHost(PORT,'/admin/settings/smtp','forged-host.invalid');$l=B1167FixtureWeb::getHost(PORT,'/login','forged-host.invalid');
-    return ['status'=>$r['status'],'location'=>(string)$r['location'],'loginStatus'=>$l['status'],'loginBodyMentionsForged'=>str_contains($l['body'],'forged-host.invalid')];
-};
-// The e-mail header as the CLI renders it (nothing is sent: the mailer is the array driver, a MailMessage is only rendered): MailBranding::logo() and the HTML of a notification mail. B1153 is live, so the logo is there in BOTH states of this rollout.
-$mailScript=$base.'/mail-check.php';file_put_contents($mailScript,'<?php chdir($argv[1]);require "vendor/autoload.php";$app=require "bootstrap/app.php";$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();$logo=class_exists(App\Support\MailBranding::class)?App\Support\MailBranding::logo():null;$html=(string)(new Illuminate\Notifications\Messages\MailMessage)->subject("x")->line("hello")->render();preg_match_all("~<img\\b[^>]*>~i",$html,$m);$img=null;foreach($m[0] as $tag)if(str_contains($tag,"site-assets"))$img=$tag;echo json_encode(["logoIsArray"=>is_array($logo),"logoSrcOnOrigin"=>is_array($logo)&&str_starts_with($logo["src"],"https://cms.ald1n.com/site-assets/"),"logoHeight"=>is_array($logo)?$logo["height"]:null,"logoOnDark"=>is_array($logo)?$logo["on_dark"]:null,"htmlHasLogoImg"=>$img!==null,"imgHeight"=>$img!==null&&preg_match("~height=\"(\\d+)\"~",$img,$h)?(int)$h[1]:null,"imgOnOrigin"=>$img!==null&&str_contains($img,"https://cms.ald1n.com/site-assets/"),"htmlBytes"=>strlen($html)],JSON_THROW_ON_ERROR);');
-$mailCheck=static fn():array=>json_decode(sh(['php','-d','opcache.enable=0','-d','opcache.enable_cli=0',$mailScript,$active],$active),true,8,JSON_THROW_ON_ERROR);
-// What one stylesheet looks like to a browser and to the edge (CI only): the plain URL, the exact ?v=<file mtime> URL the new layout links, and the edge double with the real .htaccess headers: all three 200, text/css and the bytes of the file on disk.
-$assetServed=static function(string $url,string $rel)use($active,$edge):array{
-    $f=$active.'/'.$rel;$mt=(string)filemtime($f);$sha=hash_file('sha256',$f);$mime=static fn(array $r):string=>strtolower(trim(explode(';',(string)$r['contentType'])[0]));
-    $plain=B1167FixtureWeb::get(PORT,$url);$ver=B1167FixtureWeb::get(PORT,$url.'?v='.$mt);$e=$edge->fetch($url,[],bin2hex(random_bytes(8)));
-    return ['plain'=>$plain['status']===200&&$mime($plain)==='text/css'&&hash('sha256',$plain['body'])===$sha,'versioned'=>$ver['status']===200&&$mime($ver)==='text/css'&&hash('sha256',$ver['body'])===$sha,'edge'=>$e['status']===200&&$mime($e)==='text/css'&&hash('sha256',$e['body'])===$sha&&MediaWeb::nosniff($e['nosniff'])&&CatalogWeb::noindex($e['robots'])&&($e['htaccessHeadersApplied']??false)===true];
-};
-// A failed POST /login with a foreign Referer (CI only; the shipped tool never POSTs): the old validation redirect follows the Referer (back()), the payload redirects to the login URL on the pinned origin.
-// The login is a nonexistent address, so no real account is ever counted by the login throttle; Turnstile is off in the fixture environment (TURNSTILE_ENABLED=false), the CSRF token and the session cookie come from a real GET /login.
-$failedLogin=static function():array{
-    $jar=[];$page=B1167FixtureWeb::jarGet(PORT,'/login',$jar);$tok=$page['status']===200?B1167FixtureWeb::csrfToken($page['body']):null;
-    if($tok===null)return ['status'=>$page['status'],'location'=>'','kind'=>'NO_CSRF_TOKEN'];
-    $r=B1167FixtureWeb::jarGet(PORT,'/login',$jar,http_build_query(['_token'=>$tok,'login'=>'ghost-'.bin2hex(random_bytes(4)).'@example.test','password'=>'Wrong-'.bin2hex(random_bytes(6)).'Aa1!'],'','&',PHP_QUERY_RFC3986),['Referer: '.B1167InstallCoordinator::FOREIGN_REFERER]);
-    $loc=(string)($r['location']??'');$want=B1167InstallCoordinator::EXPECTED_APP_URL.'/login';
-    return ['status'=>$r['status'],'location'=>$loc,'kind'=>$loc===''?'NONE':($loc===$want?'PINNED_LOGIN':(preg_match('~^https?://evil\.example(?:[/?#]|$)~i',$loc)===1?'FOREIGN_REFERER':'OTHER'))];
-};
-// The throwaway SuperAdministrator of the window evidence (CI only; the shipped tool never logs in). Its password is generated now, lives in this process and in the private run config of the runner, and is never printed. THE HARD LOGIN GATE: a real POST /login, an authenticated
-// GET of the dashboard / (200, the B1154 shell, not yet the B1167 dashboard) and the logout must work in the fixture app at the OLD state BEFORE any run of the B1167 coordinator. Anything else FAILS the fixture: there is no CLI-only substitute and no skip.
-$winLogin='b1167-window-ci';$winPassword=bin2hex(random_bytes(12)).'Aa1!';
-$pdo()->prepare("INSERT INTO users (role_id,username,email,first_name,password_hash,status,created_at,updated_at) VALUES (?,?,?,?,?,'active',NOW(),NOW())")->execute([$roleId,$winLogin,$winLogin.'@example.test','Fixture',password_hash($winPassword,PASSWORD_BCRYPT)]);
-$jarMain=[];$lg=B1167FixtureWeb::adminLogin(PORT,$winLogin,$winPassword,$jarMain);$dash=$lg['ok']?B1167FixtureWeb::jarGet(PORT,'/',$jarMain):null;$winMode='NOT_PROVEN';$winWhy='LOGIN_'.$lg['step'].'_STATUS_'.$lg['status'];
-if($lg['ok']&&is_array($dash)){
-    $winWhy='DASHBOARD_STATUS_'.$dash['status'];
-    if($dash['status']===200&&str_contains($dash['body'],'a1-header__bar')&&str_contains($dash['body'],'a1-hero__title')){
-        $tok=B1167FixtureWeb::csrfToken($dash['body']);$lo=$tok===null?null:B1167FixtureWeb::jarGet(PORT,'/logout',$jarMain,http_build_query(['_token'=>$tok],'','&',PHP_QUERY_RFC3986));$after=B1167FixtureWeb::jarGet(PORT,'/',$jarMain);
-        if($lo!==null&&$lo['status']===302&&$after['status']===302){$winMode='AUTHENTICATED_HTTP';$winWhy='LOGIN_DASHBOARD_OF_THE_B1154_SHELL_AND_LOGOUT_WORK_IN_THE_FIXTURE_APP';}else $winWhy='LOGOUT_STATUS_'.json_encode([$lo['status']??null,$after['status']]);
-    }
-}
-$jarMain=[];$results['hardLoginGate']=['mode'=>$winMode,'feasibility'=>$winWhy];
-check($winMode==='AUTHENTICATED_HTTP','HARD_LOGIN_GATE_AUTHENTICATED_LOGIN_DASHBOARD_AND_LOGOUT_WORK_IN_THE_FIXTURE_'.$winWhy);putenv('AUTHENTICATED_HTTP=1');check(getenv('AUTHENTICATED_HTTP')==='1','AUTHENTICATED_HTTP_ENVIRONMENT_IS_SET_FOR_THE_CHILD_RUNNERS');
-// From here every coordinator rollback ends with a real login POST (LOGIN_POST_CHECK): a dead web worker can no longer pass as OLD_STATE_VERIFIED.
-$loginCheck=['login'=>$winLogin,'password'=>$winPassword];
-// The sub-agent (role user, a seeded user group: the real setup of tests/Feature/SubagentSalesReportTest.php) and an admin (allowed, sees only the orders it supplies): CI-only accounts with generated passwords.
-$roleOf=static fn(string $slug):int=>(int)$pdo()->query("SELECT id FROM roles WHERE slug='".$slug."'")->fetchColumn();$groupId=(int)$pdo()->query('SELECT id FROM user_groups ORDER BY id LIMIT 1')->fetchColumn();
-check($roleOf('user')>0&&$roleOf('admin')>0&&$groupId>0,'THE_USER_AND_ADMIN_ROLES_AND_A_USER_GROUP_EXIST');
-$subLogin='b1167-subagent-ci';$subPassword=bin2hex(random_bytes(12)).'Bb2!';$admLogin='b1167-admin-ci';$admPassword=bin2hex(random_bytes(12)).'Cc3!';
-$pdo()->prepare("INSERT INTO users (role_id,user_group_id,username,email,first_name,last_name,password_hash,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'active',NOW(),NOW())")->execute([$roleOf('user'),$groupId,$subLogin,$subLogin.'@example.test','Sub','Agent',password_hash($subPassword,PASSWORD_BCRYPT)]);
-$pdo()->prepare("INSERT INTO users (role_id,username,email,first_name,last_name,password_hash,status,created_at,updated_at) VALUES (?,?,?,?,?,?,'active',NOW(),NOW())")->execute([$roleOf('admin'),$admLogin,$admLogin.'@example.test','Ad','Min',password_hash($admPassword,PASSWORD_BCRYPT)]);
-check((int)$pdo()->query("SELECT COUNT(*) FROM users WHERE username IN ('".$subLogin."','".$admLogin."')")->fetchColumn()===2,'SUBAGENT_AND_ADMIN_USERS_CREATED');
-$winCfg=['mode'=>$winMode,'login'=>$winLogin,'password'=>$winPassword];
-$reset();
-// 6. A route cache present: B1146 to B1153 ran without one, so the preflight HOLDs; the cache is never touched.
+$nothingChanged=static fn(string $o):bool=>!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&!str_contains($o,'OVERLAY_FOLDER_REMOVED=')&&!str_contains($o,'OVERLAY_ROLLBACK=');
+
+// 6. A route cache present: the preflight HOLDs; the cache is never touched.
 $artisan(['route:cache']);$cacheBefore=$routeCacheSHA();check($cacheBefore!==null,'ROUTE_CACHE_CREATED');$reset();
 [$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');
-check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('ROUTE_CACHE_PRESENT_NOTHING_CHANGED',$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE'&&$routeCacheSHA()===$cacheBefore,'ROUTE_CACHE_PRESENT_HOLD_UNTOUCHED');
+check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('ROUTE_CACHE_PRESENT_NOTHING_CHANGED',$p['blockers'],true)&&$nothingChanged($o)&&$snap()===$before&&$routeCacheSHA()===$cacheBefore,'ROUTE_CACHE_PRESENT_HOLD_UNTOUCHED');
 $artisan(['route:clear']);check($routeCacheSHA()===null,'FIXTURE_ROUTE_CACHE_REMOVED');$reset();$results['routeCachePresent']='HOLD_NOTHING_CHANGED_CACHE_BYTES_UNCHANGED';
-// 6b. The chain gate on Report1136 (and on the B1168 state it names): every way of not being the verified B1168 PASS is a HOLD with nothing
-// changed: the report missing, only a decoy that is not a PASS, the real report beside a decoy (two reports), the production digest pin (the
-// fixture's report cannot have it), a different B1168 state id, a B1168 state that is not INSTALLED_PASS.
-$gate=static function(string $code,string $name,array $overrides=[])use($run,$tree,$reset):void{
+// 6b. The chain gate on Report1138 (and on the B1169 state it names): every way of not being the verified B1169 PASS is a HOLD with nothing changed.
+$gate=static function(string $code,string $name,array $overrides=[])use($run,$tree,$reset,$snap,$before,$nothingChanged):void{
     [$rc,$o]=$run([],'install',$overrides);$p=lastLine($o,'PREFLIGHT');
-    check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array($code,$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP=')&&!str_contains($o,'OVERLAY_STEP=')&&$tree()==='PRE','CHAIN_GATE_'.$name.':'.json_encode($p['blockers']));$reset();
+    check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array($code,$p['blockers'],true)&&$nothingChanged($o)&&$tree()==='PRE'&&$snap()===$before,'CHAIN_GATE_'.$name.':'.json_encode($p['blockers']));$reset();
 };
-$decoy1136=$root.'/docs/operations/1136-B1168-INSTALLER-20261210-081000.md';
-rename($report1136,$report1136.'.moved');$gate('B1168_REPORT1136_MISSING','REPORT_1136_MISSING');
-file_put_contents($decoy1136,"B1168_FINAL=HOLD\nHOLD_CODE=PREFLIGHT_BLOCKED\nEXIT=2\n");$gate('B1168_REPORT_NOT_TERMINAL_PASS','DECOY_1136_IS_NOT_A_PASS');
-rename($report1136.'.moved',$report1136);$gate('B1168_REPORT1136_AMBIGUOUS','TWO_1136_REPORTS');unlink($decoy1136);
-$gate('B1168_REPORT1136_DIGEST_DIFFERS_FROM_THE_PINNED_ONE','REPORT_DIGEST_DIFFERS_FROM_THE_PRODUCTION_PIN',['b1168ReportSHA256'=>str_repeat('d',64)]);
-$gate('B1168_STATE_ID_DIFFERS_FROM_THE_PINNED_ONE','STATE_ID_DIFFERS',['b1168StateId'=>str_repeat('a',32)]);
-// All-zero pins (either one) are a HOLD with nothing changed, never a pass. The production pins of this package are filled (Report1136 is archived): the fixture's own report cannot match them.
-$gate('B1168_REPORT_PINS_NOT_FILLED_IN','ZERO_REPORT_PIN',['b1168ReportSHA256'=>str_repeat('0',64)]);
-$gate('B1168_REPORT_PINS_NOT_FILLED_IN','ZERO_STATE_PIN',['b1168StateId'=>str_repeat('0',32)]);
-if(B1167Payload::CHAIN_PINS_FILLED)$gate('B1168_REPORT1136_DIGEST_DIFFERS_FROM_THE_PINNED_ONE','THE_PRODUCTION_PINS_DO_NOT_MATCH_THE_FIXTURE_REPORT',['b1168ReportSHA256'=>B1167InstallCoordinator::B1168_REPORT_SHA256,'b1168StateId'=>B1167InstallCoordinator::B1168_STATE_ID]);
-else $gate('B1168_REPORT_PINS_NOT_FILLED_IN','THE_UNFILLED_PRODUCTION_PINS',['b1168ReportSHA256'=>B1167InstallCoordinator::B1168_REPORT_SHA256,'b1168StateId'=>B1167InstallCoordinator::B1168_STATE_ID]);
-$stateFile=$private1168.'/'.$pin['state'].'/state.json';$stateOriginal=(string)file_get_contents($stateFile);check(str_contains($stateOriginal,'"phase":"INSTALLED_PASS"'),'THE_B1168_STATE_IS_INSTALLED_PASS');file_put_contents($stateFile,str_replace('"phase":"INSTALLED_PASS"','"phase":"ROLLED_BACK"',$stateOriginal));
-$gate('B1168_STATE_NOT_INSTALLED_PASS','B1168_STATE_NOT_INSTALLED_PASS');file_put_contents($stateFile,$stateOriginal);
-// Report1132 (B1164) and Report1135 (B1166) are no longer the chain predecessor: without Report1132, and with Report1135 moved away as well, the chain gate still holds on Report1136 alone (no B1161 to B1166 blocker).
-rename($report1132,$report1132.'.moved');rename($report1135,$report1135.'.moved');[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']],'install',[]);$p=lastLine($o,'PREFLIGHT');rename($report1132.'.moved',$report1132);rename($report1135.'.moved',$report1135);
-check(is_array($p)&&preg_grep('/^(B1161_|B1163_|B1164_|B1165_|B1166_|B1168_)/',$p['blockers'])===[]&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE','REPORT1132_AND_REPORT1135_ARE_NOT_CHAIN_GATES_OF_B1167:'.json_encode($p['blockers']??null));$reset();
-// The preflight scope gate. The real plan (one SHIP_CONFIG file with its pinned digests, app files only, no vendor, no composer.lock) has no payloadScope blocker; the same plan with a vendor path,
-// composer.json or another config path substituted for an app step, or the shipped config with a digest other than the pinned one, is blocked (PAYLOAD_TOUCHES_CONFIG_COMPOSER_ENV...) with nothing changed.
-[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']],'install',[]);$p=lastLine($o,'PREFLIGHT');
-check(is_array($p)&&!str_contains(json_encode($p['blockers']),'PAYLOAD_TOUCHES_CONFIG_COMPOSER_ENV')&&($p['values']['scope']['config']??null)===['shippedWithPinnedDigests'=>['config/public_storefront.php']]&&($p['values']['scope']['vendorOutsideTheAllowlist']??null)===0&&($p['values']['scope']['payloadUnderConfigComposerEnv']??null)===0&&($p['values']['scope']['databasePathsOtherThanTheTwoMigrations']??null)===0&&$tree()==='PRE','THE_APP_OVERLAY_PASSES_THE_SCOPE_GATE_WITH_ONLY_THE_PINNED_CONFIG:'.json_encode([$p['blockers']??null,$p['values']['scope']??null]));$reset();
-$scopeVictim=$byPath['app/Services/OrderService.php']['path'];
-foreach(['vendor/symfony/console/Application.php'=>'A_VENDOR_PATH','composer.json'=>'COMPOSER_JSON','config/app.php'=>'ANOTHER_CONFIG_PATH','.env'=>'THE_ENV_FILE'] as $other=>$label){
-    $scopePlan=array_map(static fn($s)=>$s['path']===$scopeVictim?['path'=>$other]+$s:$s,$plan);check($scopePlan!==$plan,'THE_SCOPE_PLAN_DIFFERS_'.$label);
-    [$rc,$o]=$run([],'install',['plan'=>$scopePlan]);$p=lastLine($o,'PREFLIGHT');
-    check($rc===2&&is_array($p)&&str_contains(json_encode($p['blockers']),'PAYLOAD_TOUCHES_CONFIG_COMPOSER_ENV')&&!str_contains($o,'PER_FILE_BACKUP=')&&!str_contains($o,'OVERLAY_STEP=')&&$tree()==='PRE','IS_BLOCKED_BY_THE_SCOPE_GATE_'.$label.':'.json_encode($p['blockers']??null));$reset();
-}
-// The one allowed config path with a digest other than the pinned pair is not shipped config either.
-$scopePlan=array_map(static fn($s)=>$s['path']==='config/public_storefront.php'?['preSHA256'=>str_repeat('a',64)]+$s:$s,$plan);check($scopePlan!==$plan,'THE_SCOPE_PLAN_DIFFERS_CONFIG_DIGEST');
-[$rc,$o]=$run([],'install',['plan'=>$scopePlan]);$p=lastLine($o,'PREFLIGHT');
-check($rc===2&&is_array($p)&&str_contains(json_encode($p['blockers']),'PAYLOAD_TOUCHES_CONFIG_COMPOSER_ENV')&&!str_contains($o,'PER_FILE_BACKUP=')&&!str_contains($o,'OVERLAY_STEP=')&&$tree()==='PRE','THE_CONFIG_WITH_ANOTHER_PRE_DIGEST_IS_BLOCKED_BY_THE_SCOPE_GATE:'.json_encode($p['blockers']??null));$reset();
-// The tree manifests of the real chain build (8692 before, 8694 after); a wrong OrderService pre digest fails closed with _PRE_STATE_MISMATCH.
-[$rc,$o]=$run([],'install',[],['probeManifest'=>true]);$mp=lastLine($o,'MANIFEST_PROBE');
-check($rc===0&&$mp===['hostManifest'=>B1167InstallCoordinator::HOST_TREE_FILES,'installedManifest'=>B1167InstallCoordinator::installedTreeFiles()]&&$mp['hostManifest']===8692&&$mp['installedManifest']===8694,'BOTH_MANIFESTS_BUILD_ON_THE_REAL_CHAIN_8692_AND_8694:'.json_encode($mp));
-$wrongPre=array_map(static fn($s)=>$s['path']==='app/Services/OrderService.php'?['preSHA256'=>str_repeat('a',64)]+$s:$s,$plan);
-[$rc,$o]=$run([],'install',['plan'=>$wrongPre],['probeManifest'=>true]);$mp=lastLine($o,'MANIFEST_PROBE');
-check($rc===0&&($mp['hostManifest']??null)===B1167InstallCoordinator::HOST_TREE_FILES&&($mp['installedManifest']??null)==='B1167_MANIFEST_PRE_STATE_MISMATCH','A_WRONG_ORDERSERVICE_PRE_FAILS_CLOSED:'.json_encode($mp));$reset();
-$results['appScope']=['scopeGateAppOverlay'=>'NO_BLOCKER_ONLY_THE_PINNED_CONFIG','vendorPath'=>'HOLD_PAYLOAD_SCOPE','composerJson'=>'HOLD_PAYLOAD_SCOPE','otherConfigPath'=>'HOLD_PAYLOAD_SCOPE','envFile'=>'HOLD_PAYLOAD_SCOPE','configWithAnotherDigest'=>'HOLD_PAYLOAD_SCOPE','manifests'=>'BUILD_ON_THE_REAL_CHAIN_8692_8694','orderServiceWrongPre'=>'B1167_MANIFEST_PRE_STATE_MISMATCH'];
-// A report that is the right PASS but one byte different (a changed digest) is the same HOLD as the production pin: the pin is the host file's bytes. The production pins are Report1136's facts:
-// its sha256 is that of the git blob (the CRLF worktree copy on a Windows checkout has another digest), its state id is the one Report1136 printed.
-check(B1167InstallCoordinator::ROUTES===602&&B1167InstallCoordinator::ROUTES_AFTER===B1167Payload::ROUTES_AFTER&&B1167InstallCoordinator::B1158_TREE_FILES===8630&&B1167InstallCoordinator::B1160_TREE_FILES===8641&&B1167InstallCoordinator::B1161_TREE_FILES===8666&&B1167InstallCoordinator::B1163_TREE_FILES===8666&&B1167InstallCoordinator::B1164_TREE_FILES===8667&&B1167InstallCoordinator::B1165_TREE_FILES===8672&&B1167InstallCoordinator::B1166_TREE_FILES===8686&&B1167InstallCoordinator::B1168_TREE_FILES===8692&&B1167InstallCoordinator::HOST_TREE_FILES===8692&&B1167InstallCoordinator::installedTreeFiles()===B1167Payload::TREE_FILES_AFTER&&B1167Payload::TREE_FILES_AFTER===8694&&B1167InstallCoordinator::EXPECTED_APP_URL==='https://cms.ald1n.com'&&B1167InstallCoordinator::RAN===80&&B1167InstallCoordinator::RAN_AFTER===80&&B1167InstallCoordinator::NEW_MIGRATIONS===[],'THE_PRODUCTION_CONSTANTS_ARE_602_ROUTES_8692_TO_8694_FILES_80_RAN_NO_MIGRATION');
-// The repository copy of Report1136 is the file the pin names: its git blob digest is the production pin (only checked where the repository is the checkout, as in CI).
-foreach(glob(dirname($tools,3).'/docs/operations/1136-B1168-INSTALLER-*.md')?:[] as $repoReport)check(B1167Payload::CHAIN_PINS_FILLED&&hash_file('sha256',$repoReport)===B1167InstallCoordinator::B1168_REPORT_SHA256&&B1167InstallCoordinator::b1168Facts((string)file_get_contents($repoReport))['phase']==='INSTALLED_PASS'&&str_contains((string)file_get_contents($repoReport),'.ald1n-b1168-state/'.B1167InstallCoordinator::B1168_STATE_ID.'/'),'THE_ARCHIVED_REPORT1136_HAS_THE_PINNED_DIGEST_AND_STATE_ID');
-if(glob(dirname($tools,3).'/docs/operations/1136-B1168-INSTALLER-*.md')===[])check(!B1167Payload::CHAIN_PINS_FILLED&&B1167InstallCoordinator::B1168_REPORT_SHA256===str_repeat('0',64),'WITHOUT_REPORT1136_THE_PRODUCTION_PINS_ARE_UNFILLED');
-// 6c. The pin is strict: the effective config('app.url') must be exactly https://cms.ald1n.com. A trailing slash is a HOLD with nothing changed (the .env of the
-// retained tree is restored by the reset).
+$decoy1138=$root.'/docs/operations/1138-B1169-INSTALLER-20261211-101000.md';
+rename($report1138,$report1138.'.moved');$gate('B1169_REPORT1138_MISSING','REPORT_1138_MISSING');
+file_put_contents($decoy1138,"B1169_FINAL=HOLD\nHOLD_CODE=PREFLIGHT_BLOCKED\nEXIT=2\n");$gate('B1169_REPORT_NOT_TERMINAL_PASS','DECOY_1138_IS_NOT_A_PASS');
+rename($report1138.'.moved',$report1138);$gate('B1169_REPORT1138_AMBIGUOUS','TWO_1138_REPORTS');unlink($decoy1138);
+// The earlier B1169 report of the host (1137, a HOLD run) is another number: it never makes the chain gate ambiguous and never satisfies it.
+$decoy1137=$root.'/docs/operations/1137-B1169-INSTALLER-20261211-081414.md';file_put_contents($decoy1137,"B1169_FINAL=HOLD\nHOLD_CODE=PREFLIGHT_BLOCKED\nEXIT=2\n");
+[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']],'install',[]);$p=lastLine($o,'PREFLIGHT');check(is_array($p)&&preg_grep('/^B1169_/',$p['blockers'])===[]&&$nothingChanged($o),'REPORT1137_IS_NOT_A_CHAIN_GATE_AND_NOT_AMBIGUOUS:'.json_encode($p['blockers']??null));unlink($decoy1137);$reset();
+$gate('B1169_REPORT1138_DIGEST_DIFFERS_FROM_THE_PINNED_ONE','REPORT_DIGEST_DIFFERS_FROM_THE_PRODUCTION_PIN',['b1169ReportSHA256'=>str_repeat('d',64)]);
+$gate('B1169_STATE_ID_DIFFERS_FROM_THE_PINNED_ONE','STATE_ID_DIFFERS',['b1169StateId'=>str_repeat('a',32)]);
+$gate('B1169_REPORT_PINS_NOT_FILLED_IN','ZERO_REPORT_PIN',['b1169ReportSHA256'=>str_repeat('0',64)]);
+$gate('B1169_REPORT_PINS_NOT_FILLED_IN','ZERO_STATE_PIN',['b1169StateId'=>str_repeat('0',32)]);
+if(B1167Payload::CHAIN_PINS_FILLED)$gate('B1169_REPORT1138_DIGEST_DIFFERS_FROM_THE_PINNED_ONE','THE_PRODUCTION_PINS_DO_NOT_MATCH_THE_FIXTURE_REPORT',['b1169ReportSHA256'=>B1167InstallCoordinator::B1169_REPORT_SHA256,'b1169StateId'=>B1167InstallCoordinator::B1169_STATE_ID]);
+else $gate('B1169_REPORT_PINS_NOT_FILLED_IN','THE_UNFILLED_PRODUCTION_PINS',['b1169ReportSHA256'=>B1167InstallCoordinator::B1169_REPORT_SHA256,'b1169StateId'=>B1167InstallCoordinator::B1169_STATE_ID]);
+$stateFile=$private1169.'/'.$pin['state'].'/state.json';$stateOriginal=(string)file_get_contents($stateFile);check(str_contains($stateOriginal,'"phase":"INSTALLED_PASS"'),'THE_B1169_STATE_IS_INSTALLED_PASS');file_put_contents($stateFile,str_replace('"phase":"INSTALLED_PASS"','"phase":"ROLLED_BACK"',$stateOriginal));
+$gate('B1169_STATE_NOT_INSTALLED_PASS','B1169_STATE_NOT_INSTALLED_PASS');file_put_contents($stateFile,$stateOriginal);
+// Reports 1132 (B1164), 1135 (B1166) and 1136 (B1168) are no longer the chain predecessor: moved away, the chain gate still holds on Report1138 alone (no B1161 to B1168 blocker).
+rename($report1132,$report1132.'.moved');rename($report1135,$report1135.'.moved');rename($report1136,$report1136.'.moved');[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']],'install',[]);$p=lastLine($o,'PREFLIGHT');rename($report1132.'.moved',$report1132);rename($report1135.'.moved',$report1135);rename($report1136.'.moved',$report1136);
+check(is_array($p)&&preg_grep('/^(B1161_|B1163_|B1164_|B1165_|B1166_|B1168_|B1169_)/',$p['blockers'])===[]&&$nothingChanged($o)&&$tree()==='PRE','REPORT1132_1135_AND_1136_ARE_NOT_CHAIN_GATES_OF_B1167:'.json_encode($p['blockers']??null));$reset();
+// The production pins are the archived Report1138 (its sha256 is that of the git blob, its state id the one it printed), checked where the repository is the checkout (CI).
+foreach(glob(dirname($tools,3).'/docs/operations/1138-B1169-INSTALLER-*.md')?:[] as $repoReport)check(B1167Payload::CHAIN_PINS_FILLED&&hash_file('sha256',$repoReport)===B1167InstallCoordinator::B1169_REPORT_SHA256&&B1167InstallCoordinator::b1169Facts((string)file_get_contents($repoReport))['phase']==='INSTALLED_PASS'&&str_contains((string)file_get_contents($repoReport),'.ald1n-b1169-state/'.B1167InstallCoordinator::B1169_STATE_ID.'/'),'THE_ARCHIVED_REPORT1138_HAS_THE_PINNED_DIGEST_AND_STATE_ID');
+if(glob(dirname($tools,3).'/docs/operations/1138-B1169-INSTALLER-*.md')===[])check(!B1167Payload::CHAIN_PINS_FILLED&&B1167InstallCoordinator::B1169_REPORT_SHA256===str_repeat('0',64),'WITHOUT_REPORT1138_THE_PRODUCTION_PINS_ARE_UNFILLED');
+$results['chainGate']=['report1138Missing'=>'HOLD','decoy1138'=>'HOLD','report1137IsNotAGate'=>'NO_B1169_BLOCKER','report1132_1135_1136AbsentAreNotGates'=>'NO_B1161_TO_B1169_BLOCKER','pinsNotFilledIn'=>'HOLD_B1169_REPORT_PINS_NOT_FILLED_IN','productionPinsOnTheFixtureReport'=>B1167Payload::CHAIN_PINS_FILLED?'HOLD_DIGEST_DIFFERS':'HOLD_NOT_FILLED_IN','twoReports'=>'HOLD','digestPin'=>'HOLD','stateId'=>'HOLD','stateNotInstalledPass'=>'HOLD','nothingChanged'=>true];
+// 6c. APP_URL exactly the pinned origin; the backup windows (02:30 and Sunday 03:10): HOLD with nothing changed.
 file_put_contents($envFile,str_replace('APP_URL=https://cms.ald1n.com','APP_URL=https://cms.ald1n.com/',$envOriginal));$artisan(['cache:clear']);
 $gate('APP_URL_NOT_EXACTLY_THE_PINNED_ORIGIN_NOTHING_CHANGED','APP_URL_WITH_TRAILING_SLASH');check((string)file_get_contents($envFile)===$envOriginal,'ENV_RESTORED_BY_THE_RESET');
 file_put_contents($envFile,str_replace('APP_URL=https://cms.ald1n.com','APP_URL=http://cms.ald1n.com',$envOriginal));$artisan(['cache:clear']);
 $gate('APP_URL_NOT_EXACTLY_THE_PINNED_ORIGIN_NOTHING_CHANGED','APP_URL_PLAIN_HTTP');
-// 6d. INSIDE THE BACKUP WINDOW: 20 minutes before the 02:30 backup an INSTALL is a HOLD with nothing changed (the install window this run needs would run into the backup). The same clock outside the window is the
-// clock of every other case of this fixture. The Sunday window (03:10) is the same rule with the other schedule row.
 [$rc,$o]=$run([],'install',['fixedNow'=>$conflictNow]);$p=lastLine($o,'PREFLIGHT');
-check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&preg_grep('/^SCHEDULED_BACKUP_WITHIN_THE_NEEDED_WINDOW_[A-Z]+$/D',$p['blockers'])!==[]&&!str_contains($o,'PER_FILE_BACKUP=')&&!str_contains($o,'OVERLAY_STEP=')&&$tree()==='PRE','INSTALL_INSIDE_THE_BACKUP_WINDOW_HOLDS_NOTHING_CHANGED:'.json_encode($p['blockers']));$reset();
+check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&preg_grep('/^SCHEDULED_BACKUP_WITHIN_THE_NEEDED_WINDOW_[A-Z]+$/D',$p['blockers'])!==[]&&$nothingChanged($o)&&$tree()==='PRE'&&$snap()===$before,'INSTALL_INSIDE_THE_BACKUP_WINDOW_HOLDS_NOTHING_CHANGED:'.json_encode($p['blockers']));$reset();
 $sundayNow=(new DateTimeImmutable('2026-11-15 02:55:00',new DateTimeZone('Europe/Belgrade')))->getTimestamp();
 [$rc,$o]=$run([],'install',['fixedNow'=>$sundayNow]);$p=lastLine($o,'PREFLIGHT');
-check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&preg_grep('/^SCHEDULED_BACKUP_WITHIN_THE_NEEDED_WINDOW_[A-Z_]+$/D',$p['blockers'])!==[]&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE','INSTALL_INSIDE_THE_SUNDAY_BACKUP_WINDOW_HOLDS_NOTHING_CHANGED:'.json_encode($p['blockers']));$reset();
+check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&preg_grep('/^SCHEDULED_BACKUP_WITHIN_THE_NEEDED_WINDOW_[A-Z_]+$/D',$p['blockers'])!==[]&&$nothingChanged($o)&&$snap()===$before,'INSTALL_INSIDE_THE_SUNDAY_BACKUP_WINDOW_HOLDS_NOTHING_CHANGED:'.json_encode($p['blockers']));$reset();
 $hp0=array_key_first(B1161InstallCoordinator::HOST_STATE);$hf0=$active.'/'.$hp0;$hOrig0=(string)file_get_contents($hf0);file_put_contents($hf0,$hOrig0."\n// tampered\n");
-[$rc,$o]=$run();check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&str_contains($o,'TREE_MISMATCH_PATHS')&&str_contains($o,basename($hp0))&&!str_contains($o,'PER_FILE_BACKUP=')&&!str_contains($o,'OVERLAY_STEP='),'A_PINNED_VENDOR_FILE_CHANGED_ON_THE_HOST_HOLDS_AND_NAMES_THE_FILE');
+[$rc,$o]=$run();check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&str_contains($o,'TREE_MISMATCH_PATHS')&&str_contains($o,basename($hp0))&&$nothingChanged($o),'A_PINNED_VENDOR_FILE_CHANGED_ON_THE_HOST_HOLDS_AND_NAMES_THE_FILE');
 file_put_contents($hf0,$hOrig0);check(hash_file('sha256',$hf0)===($hostOverrides['b1161HostState'][$hp0][1]??B1161InstallCoordinator::HOST_STATE[$hp0][1]),'THE_TAMPERED_VENDOR_FILE_IS_RESTORED');$reset();
-$results['chainGate']=['report1136Missing'=>'HOLD','decoy1136'=>'HOLD','report1132AndReport1135AbsentAreNotGates'=>'NO_B1161_TO_B1166_BLOCKER','pinsNotFilledIn'=>'HOLD_B1168_REPORT_PINS_NOT_FILLED_IN','productionPinsOnTheFixtureReport'=>B1167Payload::CHAIN_PINS_FILLED?'HOLD_DIGEST_DIFFERS':'HOLD_NOT_FILLED_IN','twoReports'=>'HOLD','digestPin'=>'HOLD','stateId'=>'HOLD','stateNotInstalledPass'=>'HOLD','appUrlTrailingSlash'=>'HOLD','appUrlHttp'=>'HOLD','insideTheBackupWindow0230AndSunday0310'=>'HOLD','nothingChanged'=>true];
-// 7. App scenario (a), refusal: a tampered pre file (OrderService, the SHIP_CONFIG file, the routes file, the last step) is an unknown pre-state that stops the run in the
-// preflight before any change: no backup, no new file, no temp.
-foreach([$byPath['app/Services/OrderService.php'],$byPath['config/public_storefront.php'],$byPath['routes/web.php']] as $victim){
-    $ctl=$active.'/'.$victim['path'];$original=file_get_contents($ctl);file_put_contents($ctl,$original."\n// foreign local edit\n");
-    [$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&in_array('UNKNOWN_PRE_STATE_REFUSED',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP='),'UNKNOWN_PRE_STATE_REFUSED_'.$victim['n']);
-    $newPresent=array_filter($newSteps,static fn($s)=>is_file($active.'/'.$s['path']));check(file_get_contents($ctl)===$original."\n// foreign local edit\n"&&$newPresent===[]&&$strayTemps()===[],'UNKNOWN_PRE_STATE_NOTHING_CHANGED_'.$victim['n']);file_put_contents($ctl,$original);$reset();check($vendorPre()&&$tree()==='PRE','THE_PRE_STATE_AFTER_THE_TAMPER_CASE_'.$victim['n']);
-}
-$results['unknownPreState']='HOLD_NOTHING_CHANGED_ORDERSERVICE_CONFIG_ROUTES_WEB';
-// 7b. A foreign file at the path of either new file is a HOLD with nothing changed too.
-$nvList=array_merge($newSteps,$migrationSteps);
-foreach($nvList as $nv){$foreignNew=$active.'/'.$nv['path'];$madeDir=!is_dir(dirname($foreignNew));if($madeDir)mkdir(dirname($foreignNew),0755,true);file_put_contents($foreignNew,"<?php\n// foreign file at a new path\n");[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');
-    check($rc===2&&in_array('UNKNOWN_PRE_STATE_REFUSED',$p['blockers'],true)&&in_array('NEW_PATH_OR_DIRECTORY_ALREADY_EXISTS_NOTHING_CHANGED',$p['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&file_get_contents($foreignNew)==="<?php\n// foreign file at a new path\n",'FOREIGN_FILE_AT_A_NEW_PATH_HOLDS_NOTHING_CHANGED_'.$nv['path']);unlink($foreignNew);if($madeDir)@rmdir(dirname($foreignNew));$reset();}
-$results['newPathAlreadyThere']='HOLD_NOTHING_CHANGED_BOTH_NEW_FILE_PATHS';
-// 8. Preflight facts with the B1155 tree (the OLD state of this rollout): every B1149 to B1155 fact holds, the 32 B1167 markers are false, no new class, library method or route, 71 ran 0 pending, 570 routes, APP_URL exact, nothing written.
-[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$ft=allLines($o,'FEATURE_CLI_CHECK')[0]??null;$en=allLines($o,'ENVIRONMENT_CLI_CHECK')[0]??null;$rcOld=allLines($o,'ROUTES_CHECK')[0]??null;$pf=allLines($o,'PREFLIGHT')[0]??null;
-check(is_array($ft)&&$ft['expectInstalled']===false&&$ft['themeRoutePostOnly']===true&&$ft['routesCached']===false&&$ft['b1150ClassesLoaded']===true&&$ft['routeMedia']===true&&$ft['throttleApi']===true&&$ft['originConfiguredIsExpected']===true&&$ft['middlewareGlobal']===true&&$ft['pdfRasterGuard']===true&&$ft['logoHeightsApi']===true&&$ft['catalogWhitelist']===true&&$ft['bootstrapNamesRedirect']===true&&count($ft['priorMarkers'])===count(B1167InstallCoordinator::PRIOR_MARKERS)&&!in_array(false,$ft['priorMarkers'],true)&&$ft['newClassesLoaded']===0&&$ft['newClassesTotal']===count(B1167InstallCoordinator::newClasses())&&count($ft['sourceMarkers'])===count(B1167InstallCoordinator::SOURCE_MARKERS)&&!in_array(true,$ft['sourceMarkers'],true),'OLD_STATE_FEATURES_PRESENT_THE_NEW_MARKERS_ABSENT:'.json_encode($ft));
-check(is_array($rcOld)&&$rcOld['routeCount']===$pin['routes']&&$rcOld['expectedRouteCount']===$pin['routes']&&$rcOld['installed']===false&&$rcOld['b1146RouteNamesPresent']===11,'ROUTE_COUNT_IS_THE_B1155_COUNT_AND_THE_NEW_ROUTE_NAMES_ARE_ABSENT_BEFORE:'.json_encode($rcOld));
-check(is_array($en)&&$en['appUrlHttpsOrigin']===true&&$en['appUrlExact']===true&&!array_key_exists('mailFingerprintHMAC',$en),'ENVIRONMENT_FACTS_APP_URL_EXACT_WITHOUT_ANY_FINGERPRINT');
-check(is_array($pf)&&$pf['blockers']===[]&&$pf['values']['scope']['payloadUnderConfigComposerEnv']===0&&$pf['values']['scope']['vendorOutsideTheAllowlist']===0&&$pf['values']['scope']['config']===['shippedWithPinnedDigests'=>['config/public_storefront.php']]&&$pf['values']['scope']['databasePathsOtherThanTheTwoMigrations']===0&&$pf['values']['scope']['migrations']['files']===B1167InstallCoordinator::NEW_MIGRATIONS&&($pf['values']['migrations']['ran']??null)===B1167InstallCoordinator::RAN&&($pf['values']['migrations']['pending']??null)===[],'PREFLIGHT_SCOPE_AND_THE_MIGRATION_SET_80_RAN_0_PENDING_NO_MIGRATION_FILE:'.json_encode([$pf['values']['scope']??null,$pf['values']['migrations']??null]));
-[$s,$by]=$smokeRows($o);check($s['state']==='OLD','OLD_STATE_SMOKES_SHAPE');$b1149Intact($s,$by,'OLD');$pinRows($by,'OLD');$emailState($by,false,'OLD');$viewRows($by,'OLD');$assetRows($by,false,'OLD');$redirectRows($by,false,'OLD');
-check($tree()==='PRE'&&!str_contains($o,'OVERLAY_STEP='),'PREFLIGHT_FACTS_NOTHING_CHANGED');
-$results['preflightFacts']='B1149_TO_B1155_PRESENT_THE_32_B1167_MARKERS_ABSENT_71_RAN_0_PENDING_570_ROUTES';
-$reset();
-// 9. With the shop OFF a fresh install HOLDs; the switch is never written.
-$shopOff();[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&in_array('SHOP_IS_OFF_B1167_INSTALLS_ONLY_WITH_THE_SHOP_ON_NOTHING_CHANGED',$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE'&&$shopFlag()===null,'SHOP_OFF_INSTALL_REFUSED');$shopOn();$reset();$results['shopOffInstall']='HOLD_NOTHING_CHANGED';
-// 9b. The live doctor fails before any change (the file of the newest public image is missing): HOLD, the tree untouched, nothing backed up.
-$newest=$pdo()->query("SELECT file_path FROM product_images WHERE storage_disk='public' ORDER BY id DESC LIMIT 1")->fetchColumn();$newestFile=$retained.'/storage/app/public/'.$newest;check(is_file($newestFile)&&rename($newestFile,$newestFile.'.moved'),'NEWEST_IMAGE_FILE_MOVED_AWAY');
-[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');rename($newestFile.'.moved',$newestFile);
-check($rc===2&&in_array('PRODUCT_MEDIA_DOCTOR_FAILED',$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP=')&&!str_contains($o,'OVERLAY_STEP=')&&$tree()==='PRE','DOCTOR_FAIL_IN_PREFLIGHT_HOLDS_NOTHING_CHANGED');$reset();$results['doctorFailPreflight']='HOLD_NOTHING_CHANGED';
+$results['windowsAndOrigin']='HOLD_NOTHING_CHANGED_APP_URL_SLASH_HTTP_BACKUP_WINDOWS_TAMPERED_VENDOR_FILE';
 
-// 10. An artisan run that starts after the preflight is seen by the census BEFORE the backup; nothing is written.
-[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['busy']]);$pid=(int)trim((string)@file_get_contents($busyPidFile));if($pid>0){@posix_kill(-$pid,9);@posix_kill($pid,9);}shell_exec("pkill -9 -f 'sleep 40; true' || true");@unlink($busyPidFile);
-check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&str_contains($o,'"blockers":["CMS_ARTISAN_RUNNING"]')&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE','CENSUS_BEFORE_BACKUP');$reset();
-// A failure before the first file: "nothing applied", no view or web work.
-[$rc,$o]=$run(['BEFORE_STEP_1'=>['fail']]);$tail=substr($o,(int)strpos($o,'OVERLAY_ROLLBACK='));
-check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&lastLine($o,'ROLLBACK_FILES')['nothingApplied']===true&&!str_contains($tail,'ARTISAN=')&&!str_contains($tail,'WEB_OVERLAY_PROBE=')&&$tree()==='PRE','NOTHING_APPLIED_NO_REFRESH');$reset();
-// The time budget is checked right before the first change.
-[$rc,$o]=$run([],'install',['budgetSeconds'=>0]);check($rc===2&&str_contains($o,'"blockers":["TIME_BUDGET_EXCEEDED_BEFORE_FIRST_CHANGE"]')&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE','TIME_BUDGET_HOLD');$reset();
-// A catalog page without its JSON-LD block, and one without its CSP: acceptance fails, rolled back.
-[$rc,$o]=$run(['BEFORE_SMOKES_INSTALLED'=>['dropJsonLd'],'BEFORE_SMOKES_OLD'=>['clearDrops']]);[$s,$by]=$smokeRows(substr($o,0,(int)strpos($o,'OVERLAY_ROLLBACK=')));
-check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')==='"INSTALLED_SMOKE_FAILED"'&&$by['/katalog']['jsonLd']==='JSON_LD_MISSING'&&lastRaw($o,'B1167_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD'),'MISSING_JSON_LD_AFTER_THE_MIGRATION_IS_A_SCHEMA_AHEAD_ROLLBACK');
-check((lastLine($o,'LOGIN_POST_CHECK')['result']??null)==='PASS','THE_ROLLBACK_ENDS_WITH_A_PASSING_LOGIN_POST_CHECK:'.json_encode(lastLine($o,'LOGIN_POST_CHECK')));$reset();
-[$rc,$o]=$run(['BEFORE_SMOKES_INSTALLED'=>['dropCsp'],'BEFORE_SMOKES_OLD'=>['clearDrops']]);
-check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')==='"INSTALLED_SMOKE_FAILED"'&&lastRaw($o,'B1167_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD'),'MISSING_CSP_AFTER_THE_MIGRATION_IS_A_SCHEMA_AHEAD_ROLLBACK');$reset();
-$results+=['censusBeforeBackup'=>'HOLD_NOTHING_WRITTEN','nothingApplied'=>'NO_REFRESH_NO_WEB_WORK','timeBudget'=>'HOLD','missingJsonLd'=>'ROLLED_BACK','missingCsp'=>'ROLLED_BACK'];
+// 7. The manifests of the real chain build: 8694 before, 8689 after; a wrong pre digest of a delete step fails closed.
+[$rc,$o]=$run([],'install',[],['probeManifest'=>true]);$mp=lastLine($o,'MANIFEST_PROBE');
+check($rc===0&&$mp===['hostManifest'=>B1167InstallCoordinator::HOST_TREE_FILES,'installedManifest'=>B1167InstallCoordinator::installedTreeFiles()]&&$mp['hostManifest']===8694&&$mp['installedManifest']===8689,'BOTH_MANIFESTS_BUILD_ON_THE_REAL_CHAIN_8694_AND_8689:'.json_encode($mp));
+$wrongPre=array_map(static fn($s)=>$s['path']==='public/assets/js/ald1n-liquid-glass-r3.js'?['preSHA256'=>str_repeat('a',64)]+$s:$s,$plan);
+[$rc,$o]=$run([],'install',['plan'=>$wrongPre],['probeManifest'=>true]);$mp=lastLine($o,'MANIFEST_PROBE');
+check($rc===0&&($mp['hostManifest']??null)===B1167InstallCoordinator::HOST_TREE_FILES&&is_string($mp['installedManifest']??null)&&str_starts_with($mp['installedManifest'],'B1167_MANIFEST'),'A_WRONG_DELETE_PRE_DIGEST_FAILS_CLOSED_IN_THE_INSTALLED_MANIFEST:'.json_encode($mp));$reset();
+$results['manifests']='BUILD_ON_THE_REAL_CHAIN_8694_8689_WRONG_DELETE_PRE_FAILS_CLOSED';
 
-// ================================================================== B1167 (commissions and migrations) cases ==================================================================
-// 8b. The commission rows (CI only): the d2c07f62 schema (71 migrations ran) holds realistic data. Rows are inserted with the real column set (information_schema), the NOT NULL columns without a default get a neutral value, the interesting
-// columns are set explicitly. The set the backfill must move is written down HERE from the owner rule (a pending commission of an order that is delivered or fully paid and not cancelled), independent of the tool's own census.
-$colsOf=static function(string $table)use($pdo):array{$st=$pdo()->prepare('SELECT COLUMN_NAME,DATA_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME=? ORDER BY ORDINAL_POSITION');$st->execute([DB,$table]);return $st->fetchAll(PDO::FETCH_ASSOC);};
-$enumPick=static function(string $table,string $column,array $prefer)use($colsOf):string{foreach($colsOf($table) as $c)if($c['COLUMN_NAME']===$column){if(preg_match_all("/'([^']*)'/",(string)$c['COLUMN_TYPE'],$m)&&$c['DATA_TYPE']==='enum'){foreach($prefer as $p)if(in_array($p,$m[1],true))return $p;return $m[1][0];}return $prefer[0];}throw new RuntimeException('B1167_FIXTURE_COLUMN_UNKNOWN_'.$table.'.'.$column);};
-$insertRow=static function(string $table,array $over)use($colsOf,$pdo,$ownerId):int{
-    $vals=[];foreach($colsOf($table) as $c){$n=$c['COLUMN_NAME'];if(array_key_exists($n,$over)){$vals[$n]=$over[$n];continue;}
-        if(str_contains((string)$c['EXTRA'],'auto_increment')||str_contains((string)$c['EXTRA'],'GENERATED')||$c['IS_NULLABLE']==='YES'||$c['COLUMN_DEFAULT']!==null)continue;
-        $t=(string)$c['DATA_TYPE'];$vals[$n]=match(true){in_array($t,['int','bigint','smallint','tinyint','mediumint'],true)=>(str_ends_with($n,'_id')||str_contains($n,'user')?$ownerId:0),in_array($t,['decimal','float','double'],true)=>'0',in_array($t,['datetime','timestamp'],true)=>date('Y-m-d H:i:s'),$t==='date'=>date('Y-m-d'),$t==='json'=>'{}',$t==='enum'=>(preg_match("/^enum\('([^']*)'/",(string)$c['COLUMN_TYPE'],$m)?$m[1]:''),default=>'x'};}
-    $db=$pdo();$cols=array_keys($vals);$db->prepare('INSERT INTO '.$table.' ('.implode(',',$cols).') VALUES ('.implode(',',array_fill(0,count($cols),'?')).')')->execute(array_values($vals));return (int)$db->lastInsertId();
+// 8. The delete HOLDs at coordinator level (the real preflight, plan and state): each leaves the tree, the folders, the manifest file and the private area exactly as they were.
+$holdCase=static function(string $name,string $gateCode,array $alsoBlockers,callable $arm,callable $disarm,string $gateKey='deleteTargetsPinnedAndFoldersExact')use($run,$snap,$before,$tree,$reset,$strayTemps,$private,$nothingChanged):void{
+    $arm();$armed=$snap();check($armed!==$before,'DELETE_HOLD_ARM_CHANGED_NOTHING_'.$name);
+    [$rc,$o]=$run([],'install');$p=lastLine($o,'PREFLIGHT');
+    check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&is_array($p)&&($p['gates'][$gateKey]??null)===$gateCode&&array_diff($alsoBlockers,$p['blockers'])===[]&&$nothingChanged($o)&&$snap()===$armed&&$strayTemps()===[]&&glob($private.'/*/trash/*')===[]&&!str_contains($o,'RESUMED_INTERRUPTED_INSTALL='),'DELETE_HOLD_'.$name.':'.json_encode([$rc,$p['gates'][$gateKey]??null,$p['blockers']??null]));
+    $disarm();check($snap()===$before,'DELETE_HOLD_DISARMED_'.$name);$reset();
 };
-$statusOpen='processing';$statusDone='shipped';$statusCancelled='cancelled';
-check($statusCancelled==='cancelled','THE_CANONICAL_CANCELLED_STATUS_EXISTS');
-$now=date('Y-m-d H:i:s');$seed=[];
-$mkOrder=static function(string $tag,string $status,string $payState,?string $completedAt)use($insertRow,$ownerId,$now):int{return $insertRow('orders',['order_number'=>'APC-'.strtoupper($tag).'-'.random_int(1000,9999),'status'=>$status,'payment_state'=>$payState,'completed_at'=>$completedAt,'user_id'=>$ownerId,'created_by'=>$ownerId,'created_at'=>$now,'updated_at'=>$now]);};
-$mkCommission=static function(int $orderId,string $status,?int $approvedBy)use($insertRow,$ownerId,$now):int{return $insertRow('order_commissions',['order_id'=>$orderId,'user_id'=>$ownerId,'total_eur'=>'12.34','status'=>$status,'approved_by'=>$approvedBy,'approved_at'=>$approvedBy===null?null:$now,'status_updated_at'=>$now,'created_at'=>$now,'updated_at'=>$now]);};
-$orderPaid=$mkOrder('PAID',$statusOpen,'paid',null);$orderDelivered=$mkOrder('DELIV',$statusDone,'unpaid',$now);$orderOpen=$mkOrder('OPEN',$statusOpen,'unpaid',null);$orderCancelled=$mkOrder('CANC',$statusCancelled,'paid',null);$orderPaidDone=$mkOrder('PDONE',$statusDone,'paid',$now);$orderLegacy=$mkOrder('LEGAC',$statusOpen,'paid',null);
-$seed=['paidOrderPending'=>$mkCommission($orderPaid,'pending',null),'deliveredOrderPending'=>$mkCommission($orderDelivered,'pending',null),'unpaidUndeliveredPending'=>$mkCommission($orderOpen,'pending',null),'cancelledOrderPending'=>$mkCommission($orderCancelled,'pending',null),'paidCommission'=>$mkCommission($orderPaidDone,'paid',$ownerId),'legacyApproved'=>$mkCommission($orderLegacy,'approved',$ownerId)];
-$expectedMoved=[$seed['paidOrderPending'],$seed['deliveredOrderPending']];sort($expectedMoved);
-$seedSnapshot=['historyMax'=>(int)$pdo()->query('SELECT COALESCE(MAX(id),0) FROM commission_status_history')->fetchColumn(),'rows'=>$pdo()->query('SELECT * FROM order_commissions ORDER BY id')->fetchAll(PDO::FETCH_ASSOC)];
-$notifCounts=static function()use($pdo):array{$out=[];foreach($pdo()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $tb)if(preg_match('/notif|outbox|mail|push|jobs$|job_batches/i',(string)$tb)===1&&$tb!=='notification_preferences')$out[$tb]=(int)$pdo()->query('SELECT COUNT(*) FROM '.$tb)->fetchColumn();ksort($out);return $out;};
-$notifBefore=$notifCounts();check($notifBefore!==[],'THE_NOTIFICATION_TABLES_ARE_COUNTED_NOT_AN_EMPTY_SET:'.json_encode(array_keys($notifBefore)));
-$statusOf=static function()use($pdo):array{$o=[];foreach($pdo()->query('SELECT id,status,approved_by,approved_at FROM order_commissions')->fetchAll(PDO::FETCH_ASSOC) as $r)$o[(int)$r['id']]=$r;return $o;};
-$schemaIs=static function()use($pdo):array{$db=$pdo();$t=0;foreach(B1167InstallCoordinator::NEW_TABLES as $tb)$t+=(int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='".DB."' AND TABLE_NAME='".$tb."'")->fetchColumn();$c=0;foreach(B1167InstallCoordinator::NEW_COLUMNS as $tb=>$cols)foreach($cols as $col)$c+=(int)$db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='".DB."' AND TABLE_NAME='".$tb."' AND COLUMN_NAME='".$col."'")->fetchColumn();$m=(int)$db->query("SELECT COUNT(*) FROM migrations WHERE migration IN ('".implode("','",B1167InstallCoordinator::NEW_MIGRATIONS)."')")->fetchColumn();$ran=(int)$db->query('SELECT COUNT(*) FROM migrations')->fetchColumn();return ['tables'=>$t,'columns'=>$c,'migrationRows'=>$m,'ran'=>$ran];};
-$schemaOld=static fn():bool=>($s=$schemaIs())['tables']===0&&$s['columns']===0&&$s['migrationRows']===0&&$s['ran']===B1167InstallCoordinator::RAN;
-$schemaNew=static fn():bool=>($s=$schemaIs())['tables']===count(B1167InstallCoordinator::NEW_TABLES)&&$s['columns']===array_sum(array_map('count',B1167InstallCoordinator::NEW_COLUMNS))&&$s['migrationRows']===$nMig&&$s['ran']===B1167InstallCoordinator::RAN_AFTER;
-$winCfg['orderId']=$orderPaid;
-check($schemaOld(),'THE_FIXTURE_DATABASE_IS_AT_THE_B1156_SCHEMA_73_RAN');$reset();
-// The sub-agent of the windows owns the seeded commissions' orders in the old schema too (CI only): nothing more is needed for the pages to render rows.
-$winCfg['sub']=['login'=>$subLogin,'password'=>$subPassword];$winCfg['admin']=['login'=>$winLogin,'password'=>$winPassword];
-$extraCfg=['adminWindow'=>$winCfg,'orderId'=>$orderPaid];
-// BASELINE (old code, old schema, the seeded rows): the pages of both users the windows will judge. A page that already answers 5xx here (a synthetic row the page does not like) is not a finding of the install and is skipped by the window judgement.
-$baselinePages=[];$baselineLogins=[];foreach([['admin',$winLogin,$winPassword,['/','/admin/commissions','/admin/orders','/admin/orders/'.$orderPaid,'/admin/after-sales','/admin/settings/modules','/admin/reports']],['sub',$subLogin,$subPassword,['/','/orders','/orders/'.$orderPaid,'/commissions']]] as [$who,$lg,$pw,$pgs]){$j=[];$l=B1167FixtureWeb::adminLogin(PORT,$lg,$pw,$j);$baselineLogins[$who]=$l;foreach($pgs as $pg){$r=$l['ok']?B1167FixtureWeb::jarGet(PORT,$pg,$j):['status'=>0];$baselinePages[$who.' '.$pg]=$r['status'];}}
-// The diagnosis on failure: the login step and status, and the two users' rows without any secret column.
-$baselineUsers=static function()use($pdo,$winLogin,$subLogin):array{$o=[];foreach($pdo()->query("SELECT * FROM users WHERE username IN ('".$winLogin."','".$subLogin."')")->fetchAll(PDO::FETCH_ASSOC) as $u){foreach(array_keys($u) as $k)if(preg_match('/password|token|secret/i',$k)===1)unset($u[$k]);$o[]=$u;}return $o;};
-$baselineOk=($baselinePages['admin /']??0)===200&&($baselinePages['admin /admin/commissions']??0)===200&&($baselinePages['admin /admin/orders']??0)===200&&($baselinePages['sub /']??0)===200&&($baselinePages['sub /orders']??0)===200;
-if(!$baselineOk){
-    $diag=['pages'=>$baselinePages,'logins'=>$baselineLogins,'users'=>$baselineUsers(),'serverRunning'=>proc_get_status($server)['running']??null];
-    // Where the single-threaded php -S process is: spinning (CPU ticks grow) or blocked (wchan, syscall, open files, POSIX locks), and its native stack.
-    $spid=(int)(proc_get_status($server)['pid']??0);$ticks=static fn():array=>array_slice(explode(' ',(string)@file_get_contents('/proc/'.$spid.'/stat')),13,2);
-    $t0=$ticks();sleep(3);$t1=$ticks();
-    $diag['serverProc']=['pid'=>$spid,'cpuTicks'=>[$t0,$t1],'wchan'=>@file_get_contents('/proc/'.$spid.'/wchan'),'syscall'=>@file_get_contents('/proc/'.$spid.'/syscall'),'fds'=>array_map(static fn($f)=>@readlink($f),glob('/proc/'.$spid.'/fd/*')?:[]),'locks'=>@file_get_contents('/proc/locks')];
-    $diag['serverProc']+=['status'=>@file_get_contents('/proc/'.$spid.'/status'),'tools'=>shell_exec('command -v gdb strace 2>&1'),'kernelStack'=>shell_exec('sudo -n cat /proc/'.$spid.'/stack 2>&1')];
-    $diag['serverProc']['gdb']=substr((string)shell_exec('timeout 20 sudo -n gdb -batch -p '.$spid.' -ex bt 2>&1'),-4000);
-    try{$diag['processlist']=array_map(static fn($r)=>array_intersect_key($r,array_flip(['Id','Command','Time','State','Info'])),$pdo()->query('SHOW FULL PROCESSLIST')->fetchAll(PDO::FETCH_ASSOC));}catch(Throwable $e){$diag['processlist']=$e->getMessage();}
-    $dirs=[];foreach(['storage/framework/sessions','storage/framework/cache/data','bootstrap/cache'] as $d){$fs=[];foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($active.'/'.$d,FilesystemIterator::SKIP_DOTS)) as $f)$fs[]=substr($f->getPathname(),strlen($active)+1).' '.date('H:i:s',$f->getMTime()).' '.$f->getSize();$dirs[$d]=array_slice($fs,-40);}$diag['stateDirs']=$dirs;
-    $diag['laravelLogTail']=substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($logDir.'/laravel*.log')?:[])),-4000);
-    $diag['serverLogTail']=substr((string)@file_get_contents($base.'/server.log'),-4000);
-    $say=static function(string $k,array $d):void{$l=$k.'='.json_encode($d,JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE)."\n";fwrite(STDERR,$l);echo $l;};
-    $say('BASELINE_DIAGNOSIS',$diag);
-    // In-process or on disk: the same login against a FRESH php -S (diagnosis only, the check below still fails this run).
-    proc_terminate($server,9);sleep(2);$server=$startServer($pipes);for($i=0;$i<60&&$status('/up')!==200;$i++)usleep(250000);
-    $j=[];$r2=['freshServerAdmin'=>B1167FixtureWeb::adminLogin(PORT,$winLogin,$winPassword,$j)];$r2['freshServerDashboard']=$r2['freshServerAdmin']['ok']?B1167FixtureWeb::jarGet(PORT,'/',$j)['status']:null;
-    $r2['serverLogTail']=substr((string)@file_get_contents($base.'/server.log'),-3000);$r2['laravelLogTail']=substr(implode('',array_map(static fn($f)=>(string)file_get_contents($f),glob($logDir.'/laravel*.log')?:[])),-3000);
-    $say('BASELINE_FRESH_SERVER_RETRY',$r2);
+$f=static fn(string $rel):string=>$active.'/'.$rel;
+$lg='public/assets/js/vendor/liquid-glass-web/';$r3='public/assets/js/ald1n-liquid-glass-r3.js';$ric='app/Console/Commands/ReleaseIntegrityCommand.php';
+// 8a. An unexpected file, a dotfile or a directory in the folders the install is about to remove: HOLD, zero changes.
+$holdCase('UNEXPECTED_FILE_IN_LIQUID_GLASS_WEB','DELETE_FOLDER_UNEXPECTED_CONTENT',[],static function()use($f,$lg):void{file_put_contents($f($lg.'extra.txt'),"not pinned\n");},static function()use($f,$lg):void{unlink($f($lg.'extra.txt'));});
+$holdCase('DOTFILE_IN_LIQUID_GLASS_WEB','DELETE_FOLDER_UNEXPECTED_CONTENT',[],static function()use($f,$lg):void{file_put_contents($f($lg.'.keep'),'');},static function()use($f,$lg):void{unlink($f($lg.'.keep'));});
+$holdCase('UNEXPECTED_FILE_IN_VENDOR','DELETE_FOLDER_UNEXPECTED_CONTENT',[],static function()use($f):void{file_put_contents($f('public/assets/js/vendor/other.js'),"x\n");},static function()use($f):void{unlink($f('public/assets/js/vendor/other.js'));});
+$holdCase('UNEXPECTED_DIRECTORY_IN_VENDOR','DELETE_FOLDER_UNEXPECTED_CONTENT',[],static function()use($f):void{mkdir($f('public/assets/js/vendor/other'),0755);},static function()use($f):void{rmdir($f('public/assets/js/vendor/other'));});
+// 8b. A wrong pre digest of ANY of the five files (the bytes changed in place, same inode; restored with the old mtime): HOLD, UNKNOWN_PRE_STATE_REFUSED, zero changes.
+foreach($plan as $s){
+    $path=$s['path'];$orig=(string)file_get_contents($f($path));$mtime=filemtime($f($path));
+    $holdCase('WRONG_PRE_DIGEST_OF_STEP_'.$s['n'],'DELETE_PRE_DIGEST_DIFFERS',['UNKNOWN_PRE_STATE_REFUSED'],static function()use($f,$path,$orig):void{file_put_contents($f($path),$orig."\n// foreign local edit\n");},static function()use($f,$path,$orig,$mtime):void{file_put_contents($f($path),$orig);touch($f($path),$mtime);clearstatcache(true,$f($path));});
 }
-check($baselineOk,'BASELINE_THE_OLD_CODE_SERVES_THE_MAIN_PAGES_OF_BOTH_USERS:'.json_encode($baselinePages));
-$results['baselinePages']=$baselinePages;
-$judge=static function(array $rows,string $label)use($stepRows,$baselinePages):void{
-    $bad=[];
-    foreach($rows as $r){
-        foreach($r['anon'] as $p=>$st)if($st!==200&&!($st===429&&preg_match('~^/(katalog|registracija|pravne-informacije|korpa|porucivanje|uslovi-prodaje|politika-privatnosti|podaci-o-trgovcu|pravo-na-odustanak|reklamacije|dostava-i-placanje|kolacici)~',(string)$p)===1))$bad[]=$r['point'].' '.$p.' '.$st;
-        foreach(['/up','/login'] as $p)if(($r['anon'][$p]??null)!==200)$bad[]=$r['point'].' '.$p.' missing';
-        if(array_key_exists('themePost',$r)&&($r['themePost']!==303||$r['themeCookie']!==true))$bad[]=$r['point'].' POST /tema '.$r['themePost'];
-        foreach(['dashGuest','smtpGuest','merchantGuest','documentsGuest','reportGuest','reportCsvGuest'] as $k)if($r[$k]!==302)$bad[]=$r['point'].' '.$k.' '.$r[$k];
-        if(!in_array($r['bellGuest'],[404,302],true))$bad[]=$r['point'].' guest bell URL '.$r['bellGuest'];
-        if((($r['dashAuth']??null)!==200||($r['dashAuthShell']??null)!==true))$bad[]=$r['point'].' AUTHENTICATED superadmin dashboard '.json_encode([$r['dashAuth']??null,$r['dashAuthShell']??null]);
-        if(($r['commissionsAuth']??null)!==200)$bad[]=$r['point'].' superadmin commissions page '.var_export($r['commissionsAuth']??null,true);
-        if(($r['dashSub']??null)!==200)$bad[]=$r['point'].' AUTHENTICATED sub-agent dashboard '.var_export($r['dashSub']??null,true);
-        if(!in_array($r['commissionsSub']??null,[200,403],true))$bad[]=$r['point'].' sub-agent commissions page '.var_export($r['commissionsSub']??null,true);
-        if(isset($r['adminWindow'])){foreach(['admin','sub'] as $who)foreach($r['adminWindow'][$who] as $pg=>$f)if($f['status']>=500&&($baselinePages[$who.' '.$pg]??0)<500)$bad[]=$r['point'].' WINDOW '.$who.' '.$pg.' '.$f['status'];
-            foreach(['/','/admin/commissions','/admin/orders'] as $pg)if(($r['adminWindow']['admin'][$pg]['status']??0)!==200)$bad[]=$r['point'].' WINDOW admin '.$pg.' '.($r['adminWindow']['admin'][$pg]['status']??'none');
-            foreach(['/','/orders'] as $pg)if(($r['adminWindow']['sub'][$pg]['status']??0)!==200)$bad[]=$r['point'].' WINDOW sub '.$pg.' '.($r['adminWindow']['sub'][$pg]['status']??'none');}
-    }
-    check($bad===[],$label.':'.implode(',',array_slice($bad,0,12)));
-};
-$tampered=static function(string $path)use($active):string{$f=$active.'/'.$path;return is_file($f)?hash_file('sha256',$f):'ABSENT';};
-$orphanOk=static function()use($active):bool{foreach(array_merge(CommissionsInstallCoordinator::ORPHANS,B1167InstallCoordinator::ORPHANS) as $p=>$sha)if(!is_file($active.'/'.$p)||hash_file('sha256',$active.'/'.$p)!==$sha)return false;return true;};
-check($orphanOk(),'THE_TWO_ORPHAN_VIEWS_ARE_ON_THE_HOST_WITH_THEIR_B1155_BYTES_BEFORE');
-
-// 9c. Guard groups without their proof are refused, each rolled back to the exact old tree (D: the provider needs the class proof, E: the routes need it; B1167 has no asset guard group).
-check(array_keys(B1167InstallCoordinator::GUARDS)===['D','E']&&array_unique(array_values(B1167InstallCoordinator::GUARDS))===['classes'],'THE_GUARD_GROUPS_ARE_D_AND_E_BOTH_CLASS_PROOFS');
-foreach(array_map(static fn($g)=>[$g,$groupSteps($g)[0]['n'],'clearClassProof:'.$g,'GUARD_REFUSED_NO_WEB_SAPI_CLASS_PROOF'],array_keys(B1167InstallCoordinator::GUARDS)) as [$g,$n,$act,$code]){
-    [$rc,$o]=$run(['BEFORE_STEP_'.$n=>[$act]]);
-    check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode($code)&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld(),'GUARD_GROUP_'.$g.'_REFUSED_WITHOUT_ITS_PROOF_AND_ROLLED_BACK');$reset();
+// 8c. A symlink on a pinned file, and on either folder: HOLD, zero changes. The real file waits in $base meanwhile.
+foreach([[$r3,'DELETE_PATH_SYMLINK','LINK_ON_THE_JS_FILE'],[$lg.'geometry.js','DELETE_PATH_SYMLINK','LINK_ON_A_FILE_IN_THE_FOLDER'],[$ric,'DELETE_PATH_SYMLINK','LINK_ON_THE_COMMAND_FILE']] as [$path,$code,$name]){
+    $saved=$base.'/saved-'.md5($path);
+    $holdCase($name,$code,['TARGET_IS_SYMLINK'],static function()use($f,$path,$saved):void{rename($f($path),$saved);symlink($saved,$f($path));},static function()use($f,$path,$saved):void{unlink($f($path));rename($saved,$f($path));});
 }
-$results['guardGroups']='D_E_REFUSED_WITHOUT_THEIR_CLASS_PROOF_ROLLED_BACK';
-
-// 12. THE INSTALL. A smoke after EVERY step and every group boundary, after the database backup (all files in, OLD schema) and after the migration; both users' pages at every point (hard login gate passed).
-$allPoints=$allSteps()+($zero?[]:['AFTER_DB_BACKUP'=>['stepSmoke'],'AFTER_MIGRATED'=>['stepSmoke']]);
-$histBefore=(int)$pdo()->query('SELECT COUNT(*) FROM commission_status_history')->fetchColumn();$notifBefore=$notifCounts();
-[$rc,$o]=$run($allPoints,'install',[],$extraCfg);$rows=$stepRows();echo 'STEP_SMOKES='.json_encode($rows,JSON_UNESCAPED_SLASHES).PHP_EOL;
-check(!str_contains($o,$winPassword)&&!str_contains(json_encode($rows),$winPassword)&&!str_contains($o,$subPassword)&&!str_contains($o,$admPassword),'THE_THROWAWAY_PASSWORDS_ARE_IN_NO_OUTPUT');
-$logErrors=static function()use($logDir):array{$out=[];foreach(glob($logDir.'/laravel*.log')?:[] as $lf)foreach(file($lf,FILE_IGNORE_NEW_LINES)?:[] as $ln)if(str_contains($ln,'.ERROR:')&&count($out)<14)$out[]=substr($ln,0,260);return $out;};
-echo 'LARAVEL_ERRORS_AFTER_THE_INSTALL_RUN='.json_encode($logErrors(),JSON_UNESCAPED_SLASHES).PHP_EOL;
-check($rc===0&&lastRaw($o,'B1167_FINAL')===B1167InstallCoordinator::FINAL_PASS&&$tree()==='INSTALLED','INSTALL_PASS:'.json_encode(array_slice($logErrors(),0,4)));
-$expectedPoints=[];foreach($plan as $i=>$s){if(!isset($plan[$i+1])||$plan[$i+1]['group']!==$s['group'])$expectedPoints[]='GROUP_DONE_'.$s['group'];}if(!$zero){$expectedPoints[]='AFTER_DB_BACKUP';$expectedPoints[]='AFTER_MIGRATED';}$expectedPoints[]='AFTER_INVALIDATE';
-$points=array_column($rows,'point');
-check($points===$expectedPoints,'EVERY_GROUP_BOUNDARY_AND_THE_ACCEPTANCE_SMOKED:'.implode(',',$points));
-$judge($rows,'INSTALL_EVERY_POINT_SERVES_THE_SITE_AND_BOTH_USERS_PAGES');
-$win=[];foreach($rows as $r)if(isset($r['adminWindow']))$win[$r['point']]=$r['adminWindow'];
-check($zero||(isset($win['AFTER_DB_BACKUP'],$win['AFTER_MIGRATED'])&&$win['AFTER_DB_BACKUP']['admin']['/notifications/recent']['status']===200&&$win['AFTER_MIGRATED']['admin']['/admin/orders']['status']===200),'THE_NEW_CODE_ON_THE_OLD_SCHEMA_SERVES_EVERY_PAGE_BEFORE_THE_MIGRATION_AND_AFTER_IT');
-
-
-
-$bellBad=[];foreach($rows as $r)if($r['bellGuest']!==302)$bellBad[]=$r['point'].' '.$r['bellGuest'];
-check($bellBad===[],'THE_GUEST_BELL_URL_IS_302_AT_EVERY_POINT_THE_ROUTE_IS_LIVE_SINCE_B1156:'.implode(',',$bellBad));
-// Group order and "each group together": the 7 OVERLAY_STEP lines in plan order, two full guard holds (before D and E), no migration (zero-migration payload).
-check(preg_match_all('/^OVERLAY_STEP=(\{.*\})$/m',$o,$ms)===count($plan),'ONE_OVERLAY_STEP_PER_FILE');$order=array_map(static fn($x)=>json_decode($x,true),$ms[1]);
-check(implode(',',array_map(static fn($x)=>$x['n'].$x['group'],$order))===implode(',',array_map(static fn($s)=>$s['n'].$s['group'],$plan))&&$order[0]['path']===$plan[0]['path'],'GROUP_ORDER_IS_THE_GENERATED_ONE');
-$phases=array_map(static fn($x)=>json_decode($x,true),(preg_match_all('/^B1167_PHASE=(.*)$/m',$o,$pm)?$pm[1]:[]));
-$wantPhases=$zero?['PREFLIGHT','BACKED_UP','INSTALL_INTENT','FILES_INSTALLED','ACCEPTANCE_INTENT','INSTALLED_PASS']:['PREFLIGHT','BACKED_UP','INSTALL_INTENT','FILES_INSTALLED','DB_BACKUP_INTENT','DB_BACKUP_VERIFIED','MIGRATE_INTENT','MIGRATED','ACCEPTANCE_INTENT','INSTALLED_PASS'];
-check(array_values(array_intersect($phases,$wantPhases))===$wantPhases,'PHASES_FILES_THEN_BACKUP_THEN_MIGRATE_INTENT_THEN_MIGRATED_THEN_ACCEPTANCE:'.json_encode($phases));
-$pos=static fn(string $needle):int=>(int)strpos($o,$needle);
-if(!$zero){check($pos('OVERLAY_STEP={"n":'.count($plan))<$pos('DB_BACKUP=')&&$pos('DB_BACKUP=')<$pos('BACKUP_RECHECKED_BEFORE_MIGRATE=')&&$pos('BACKUP_RECHECKED_BEFORE_MIGRATE=')<$pos('MIGRATE_SET_RECHECK=')&&$pos('MIGRATE_SET_RECHECK=')<$pos("\nMIGRATE={")&&$pos("\nMIGRATE={")<$pos('MIGRATION_EVIDENCE=')&&$pos('MIGRATION_EVIDENCE=')<$pos('VIEW_COMPILE_CHECK='),'THE_MIGRATION_RUNS_AFTER_EVERY_FILE_BEHIND_THE_BACKUP_ITS_RECHECK_AND_THE_SET_RECHECK');
-$db1=lastLine($o,'DB_BACKUP');$rk=lastLine($o,'BACKUP_RECHECKED_BEFORE_MIGRATE');$mig=lastLine($o,'MIGRATE');$bf=lastLine($o,'MIGRATION_EVIDENCE');$sc=allLines($o,'SCHEMA_CHECK');
-check($db1['status']==='VERIFIED'&&$rk['reverified']===true&&$rk['sameProcess']===true&&$mig['rc']===0&&$bf['ok']===true&&$bf['notificationRowsChangedInfo']===[]&&$bf['notificationTablesWatched']>0&&$sc[0]['expectInstalled']===false&&end($sc)['expectInstalled']===true,'THE_BACKUP_THE_RECHECK_THE_ONE_MIGRATE_CALL_AND_THE_BACKFILL_EVIDENCE:'.json_encode([$db1,$rk,$mig,$bf]));
-check(preg_match_all('/^MIGRATE=/m',$o)===1&&!str_contains($o,'migrate:fresh')&&!str_contains($o,'migrate:rollback')&&!str_contains($o,'migrate:refresh')&&!str_contains($o,'migrate:reset'),'EXACTLY_ONE_MIGRATE_CALL_NO_FRESH_ROLLBACK_REFRESH_RESET');}
-// The database, independently of the tool: 73 ran, both new tables, three columns, the moved set is exactly the hardcoded one, nothing else changed, no notification row.
-check($schemaNew(),'AFTER_THE_INSTALL_THE_SCHEMA_IS_AHEAD');
-$moved=[];
-check($notifCounts()===$notifBefore,'NO_NOTIFICATION_ROW_WRITTEN_BY_THE_MIGRATIONS:'.json_encode([$notifBefore,$notifCounts()]));
-
-
-
-// Retained orphans, tree and routes.
-check($orphanOk()&&$migrationFilesAre('payload'),'THE_ORPHANS_AND_ALL_MIGRATION_FILES_MATCH_THEIR_DIGESTS');
-// Vendor scenario (d): the ship is live. composer.lock is e285e5f3, installed.json is its payload digest, the framework stays 13.44.1 (artisan boots on it), the composer autoloader files B1167
-// never writes (installed.php, autoload_classmap.php, autoload_static.php) are byte for byte the ones before, no config file is excluded and the route count is still 602.
-// App scenario (d): the overlay is live. Both new files are on the host with their pinned digests (and nothing else of the plan is a foreign byte), the config is the 5ccd0dab post digest, OrderService, provider and
-// both route files are their payload bytes, no config file is excluded, vendor/ and composer.lock are byte for byte the B1168 ones (the lock, installed.json, the autoloader files), the framework stays 13.44.1 and the route count is still 602.
-check(array_keys(B1167Payload::EXCLUDED_FILES)===['bin/brand-manager-v0.9-smoke.php','phpunit.mysql.xml','phpunit.xml']&&array_map($stateOf,$plan)===array_fill(0,count($plan),'payload')&&hash_file('sha256',$active.'/config/public_storefront.php')===CONFIG_POST,'EVERY_STEP_IS_ITS_PAYLOAD_AND_THE_CONFIG_IS_THE_PINNED_POST_DIGEST');
-foreach(NEW_DIGESTS as $np=>$nd)check(is_file($active.'/'.$np)&&!is_link($active.'/'.$np)&&hash_file('sha256',$active.'/'.$np)===$nd,'THE_NEW_FILE_IS_ON_THE_HOST_WITH_ITS_PINNED_DIGEST_'.$np);
-$versionInstalled=$frameworkVersion();check(str_contains($versionInstalled,'13.44.1')&&$webauthnVersion()==='5.3.18','THE_FRAMEWORK_STAYS_13_44_1_AND_WEBAUTHN_STAYS_5_3_18:'.$versionInstalled.$webauthnVersion());
-check($autoloadDigests()===$autoloadBefore&&$autoloadBefore['composer.lock']===B1168_LOCK,'THE_LOCK_INSTALLED_JSON_AND_THE_AUTOLOADER_FILES_ARE_UNCHANGED_AFTER_THE_INSTALL:'.json_encode($autoloadDigests()));
-// The new command is registered (read-only: artisan list only prints the registered commands): this fixture, like the installer, NEVER executes app:expire-public-reservations.
-$cmdList=$artisan(['list','--raw']);check(preg_match('/^app:expire-public-reservations\s/m',$cmdList)===1,'THE_NEW_COMMAND_IS_REGISTERED_READ_ONLY_NEVER_EXECUTED');
-check(preg_match_all('/^OVERLAY_HOLD_START=(\{.*\})$/m',$o,$hm)>=2&&count(array_filter(array_map(static fn($x)=>json_decode($x,true),$hm[1]),static fn($h)=>in_array($h['label'],['before-guard-group-D','before-guard-group-E'],true)))===2&&!str_contains($o,'before-guard-group-F'),'TWO_FULL_GUARD_HOLDS_BEFORE_D_AND_E_NONE_BEFORE_F');
-$results['appInstalled']=['framework'=>$versionInstalled,'webauthn'=>$webauthnVersion(),'configPost'=>CONFIG_POST,'newFiles'=>NEW_DIGESTS,'commandRegistered'=>true,'vendorUntouched'=>true,'autoloadUnchanged'=>true];
-$tr=lastLine($o,'ACTIVE_TREE_AFTER_INSTALL');check(is_array($tr)&&$tr['verifiedFiles']===B1167Payload::TREE_FILES_AFTER&&B1167Payload::TREE_FILES_AFTER===8694&&$tr['verifiedFiles']===B1167Payload::TREE_FILES_BEFORE+B1167Payload::NEW_FILES&&count(glob($active.'/database/migrations/*.php'))===B1167InstallCoordinator::RAN+$nMig,'THE_TREE_IS_8694_FILES_THE_8692_B1168_TREE_PLUS_THE_TWO_NEW_FILES');
-$rcNew=array_values(array_filter(allLines($o,'ROUTES_CHECK'),static fn($x)=>$x['installed']===true))[0]??null;
-check(is_array($rcNew)&&$rcNew['routeCount']===$pin['routes']+(B1167Payload::ROUTES_AFTER-B1167Payload::ROUTES)&&$rcNew['routeCount']===602,'ROUTE_COUNT_IS_THE_B1156_COUNT_PLUS_THE_GENERATED_DELTA_(IF_THIS_FAILS_THE_GENERATOR_ESTIMATE_IS_WRONG_PASS_--routes-after_WITH_THE_MEASURED_COUNT):'.json_encode($rcNew));
-$rcOk=true;foreach(B1167InstallCoordinator::NEW_WEB_ROUTES as $nm=>$mt)if(($rcNew['newWebRoutes'][$nm]['methods']??null)!==[$mt])$rcOk=false;check($rcOk,'THE_NEW_WEB_ROUTES_HAVE_THEIR_METHODS');
-$smokesInstalled=array_values(array_filter(allLines($o,'PUBLIC_HTTP_SMOKES'),static fn($x)=>$x['state']==='INSTALLED'));$s=end($smokesInstalled);$by=[];foreach($s['rows'] as $r)$by[$r['check']]=$r;
-$b1149Intact($s,$by,'INSTALLED');$pinRows($by,'INSTALLED');$emailState($by,true,'INSTALLED');$viewRows($by,'INSTALLED');$assetRows($by,true,'INSTALLED');$redirectRows($by,true,'INSTALLED');
-check(!str_contains($o,'"MAIL_SENT"')&&lastLine($o,'MAIL_TRANSPORT_FINGERPRINT')['status']==='MAIL_TRANSPORT_UNCHANGED'&&lastLine($o,'SHOP_STATE_CHECK')['shop']['open']===true,'MAIL_UNCHANGED_SHOP_STATE_UNCHANGED');
-$results['install']=['steps'=>count($plan),'migration'=>'AFTER_ALL_FILES_BEHIND_A_VERIFIED_BACKUP','tree'=>B1167Payload::TREE_FILES_AFTER,'routes'=>$rcNew['routeCount']];
-$installedOutput=$o;
-
-// 13. Idempotent re-run: nothing is applied again, the preflight of the installed state passes (80 ran, 0 pending).
-// B1167 has no migration: the migration-centred scenarios of the earlier fixtures (schema-ahead rollback, failures and kills around the backup and the migrate call) do not apply and are not carried here.
-check($zero&&$nMig===0&&B1167InstallCoordinator::NEW_TABLES===[]&&B1167InstallCoordinator::NEW_COLUMNS===[],'B1167_IS_A_ZERO_MIGRATION_PAYLOAD');
-[$rc,$o]=$run();check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ALREADY_INSTALLED'&&!str_contains($o,'OVERLAY_STEP=')&&!preg_match('/^MIGRATE=\{/m',$o)&&!str_contains($o,'DB_BACKUP=')&&$tree()==='INSTALLED'&&$schemaNew(),'IDEMPOTENT_RERUN_NO_FILE_NO_BACKUP_NO_MIGRATION');
-
-// Zero-migration payload: the owner rollback restores every file (nothing in the database is ahead), a failure in the middle rolls back completely, a kill in the middle is restored by the same command, a failed acceptance rolls back.
-// App scenario (e): the owner rollback puts the pre bytes back (OrderService, config, provider and both route files exactly, the two new files gone), vendor/ and composer.lock untouched, no temp left; a new preflight then has no blocker.
-[$rc,$o]=$run($allRestores(),'rollback',[],$extraCfg);$rrows=array_values(array_filter($stepRows(),static fn($r)=>str_starts_with($r['point'],'AFTER_RESTORE_')));
-check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk(),'OWNER_ROLLBACK_FILES_BACK_NOTHING_IN_THE_DATABASE');
-check(count($rrows)===count($groups)&&array_column($rrows,'point')===array_keys($allRestores()),'THE_ROLLBACK_WAS_SMOKED_AFTER_THE_FIRST_STEP_OF_EVERY_GROUP_IS_RESTORED:'.json_encode(array_column($rrows,'point')));$judge($rrows,'ROLLBACK_EVERY_WHOLE_TREE_POINT_SERVES_THE_SITE_AND_BOTH_USERS_PAGES');
-check($vendorPre()&&$strayTemps()===[]&&array_filter($newShip,static fn($s)=>file_exists($active.'/'.$s['path']))===[]&&hash_file('sha256',$active.'/config/public_storefront.php')===CONFIG_PRE,'THE_OWNER_ROLLBACK_RESTORES_THE_PRE_BYTES_AND_NEVER_TOUCHES_VENDOR:'.json_encode([$frameworkVersion(),$autoloadDigests(),$strayTemps()]));$reset();
-[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$p=lastLine($o,'PREFLIGHT');check(is_array($p)&&$p['blockers']===[]&&$tree()==='PRE','AFTER_THE_ROLLBACK_THE_TREE_GATE_PASSES:'.json_encode($p['blockers']??null));$reset();
-$results['appRollback']=['framework'=>$frameworkVersion(),'webauthn'=>$webauthnVersion(),'configPre'=>CONFIG_PRE,'vendorUntouched'=>true,'preflightBlockers'=>[]];
-[$rc,$o]=$run(['AFTER_STEP_'.max(1,intdiv(count($plan),2))=>['fail']]);check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk()&&$vendorPre()&&$strayTemps()===[],'FAILURE_IN_THE_MIDDLE_OF_THE_LOOP_IS_A_FULL_ROLLBACK');$reset();
-[$rc,$o]=$run(['AFTER_SMOKES_INSTALLED'=>['logError']],'install',[],$extraCfg);check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld()&&$orphanOk()&&$vendorPre(),'AN_ERROR_LINE_IN_THE_LOG_AFTER_THE_FILES_IS_A_FULL_ROLLBACK');$reset();
-// App scenario (b), drift caught by the per-file replace guard: a target changes (one LF appended) right before its step. B1167Files::replace compares the live digest with the pre digest and refuses
-// (OVERLAY_TARGET_CHANGED_BEFORE_RENAME), the steps after it are never written, the run rolls back. A rollback never overwrites foreign content, so the drift is taken out when the rollback starts
-// (SAVED_ROLLBACK_INTENT): the tree is then exactly the pre tree and no temp is left. Two victims: OrderService (step 3, first modified step) and the config (step 4, SHIP_CONFIG file).
-foreach([$byPath['app/Services/OrderService.php'],$byPath['config/public_storefront.php']] as $driftStep){
-    [$rc,$o]=$run(['BEFORE_STEP_'.$driftStep['n']=>['drift:'.$driftStep['path']],'SAVED_ROLLBACK_INTENT'=>['undrift:'.$driftStep['path']]],'install',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');
-    $writtenFrom=array_filter(array_map(static fn($m)=>(int)$m,(preg_match_all('/^OVERLAY_STEP=\{"n":(\d+),/m',$o,$mm)?$mm[1]:[])),static fn($n)=>$n>=$driftStep['n']);
-    check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('OVERLAY_TARGET_CHANGED_BEFORE_RENAME')&&$writtenFrom===[]&&is_array($rf)&&$rf['newRemoved']===B1167Payload::NEW_FILES&&$rf['modifiedRestored']===count(array_filter($modifiedSteps,static fn($s)=>$s['n']<$driftStep['n']))&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'
-        &&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'DRIFT_BEFORE_STEP_'.$driftStep['n'].'_IS_REFUSED_AND_ROLLED_BACK_EXACTLY:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1167_FINAL'),$rf,$strayTemps()]));$reset();
+foreach([['public/assets/js/vendor/liquid-glass-web','LINK_ON_THE_INNER_FOLDER'],['public/assets/js/vendor','LINK_ON_THE_OUTER_FOLDER']] as [$dir,$name]){
+    $saved=$base.'/saved-dir-'.md5($dir);
+    $holdCase($name,'DELETE_FOLDER_MISSING_OR_LINK',[],static function()use($f,$dir,$saved):void{rename($f($dir),$saved);symlink($saved,$f($dir));},static function()use($f,$dir,$saved):void{unlink($f($dir));rename($saved,$f($dir));});
 }
-$results['driftBeforeAStep']='CAUGHT_BY_THE_PER_FILE_REPLACE_GUARD_OVERLAY_TARGET_CHANGED_BEFORE_RENAME_ROLLED_BACK_EXACTLY';
-// App scenario (b3): a foreign edit of an installed file refuses ITS restore and stops the reverse loop at it (the tree stays an exact install prefix). After a full install OrderService (step 3) gets
-// one LF appended; the owner rollback restores the later steps (4 to 7: config, provider, both route files), refuses step 3 (ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_3), removes no new file and leaves no temp.
-// With the LF taken out the same command finishes the rollback exactly.
-$lowB=$byPath['app/Services/OrderService.php'];$lowT=$active.'/'.$lowB['path'];
-[$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED','INSTALL_FOR_THE_FOREIGN_FILE_CASE');
-file_put_contents($lowT,file_get_contents($lowT)."\n");clearstatcache();
-[$rc,$o]=$run([],'rollback',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');$othersPayload=true;$laterRestored=0;foreach($plan as $s){if($s['n']>$lowB['n']){if($s['kind']==='modified')$laterRestored++;continue;}if($s['n']!==$lowB['n']&&$tampered($s['path'])!==$s['payloadSHA256'])$othersPayload=false;}
-check($rc===2&&is_array($rf)&&$rf['modifiedRestored']===$laterRestored&&$laterRestored===4&&$rf['newRemoved']===0&&in_array('ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_'.$lowB['n'],$rf['problems'],true)&&$othersPayload&&$strayTemps()===[],
-    'A_FOREIGN_FILE_STOPS_THE_RESTORE_AT_ITS_STEP_AND_NOTHING_BEFORE_IT_IS_TOUCHED:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$rf,$othersPayload,$strayTemps()]));
-file_put_contents($lowT,substr((string)file_get_contents($lowT),0,-1));clearstatcache();
-[$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'WITH_THE_FOREIGN_BYTES_GONE_THE_SAME_COMMAND_FINISHES_THE_ROLLBACK:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$strayTemps()]));$reset();
-$results['foreignFileRefusal']='RESTORE_STOPS_AT_THE_FOREIGN_STEP_THEN_FINISHED';
-// App scenario (c): an interrupted write. SIGKILL right before step 4 (the tree is mixed: both new files and OrderService are in), right after the two new files (end of group A) and right after the
-// provider rename (guard group D just written). The same command restores the pre tree exactly: nothing stays, no temp left.
-foreach([['BEFORE_STEP_4','BEFORE_THE_CONFIG_STEP'],['AFTER_STEP_2','AFTER_THE_TWO_NEW_FILES'],['AFTER_STEP_'.$byPath['app/Providers/AppServiceProvider.php']['n'],'RIGHT_AFTER_THE_PROVIDER_RENAME']] as [$point,$label]){
-    [$rc,$o]=$run([$point=>['kill']],'install',[],$extraCfg);check($rc!==0&&$rc!==2&&$tree()==='MIXED','KILLED_'.$label.'_THE_WRITE_IS_INTERRUPTED_MID_LOOP');
-    [$rc,$o]=$run();check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&str_contains($o,'RESUMED_INTERRUPTED_INSTALL=')&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],'RESUME_AFTER_A_KILL_'.$label.'_RESTORES_THE_PRE_TREE:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$strayTemps()]));$reset();
+// 8d. A file already absent at the start: a HOLD (the tree gate cannot pass either); and everything already deleted without a state of this tool: a HOLD with its own blocker, not a pass.
+foreach([[$ric,'DELETE_TARGET_ABSENT_AT_START','ABSENT_COMMAND_FILE'],[$r3,'DELETE_TARGET_ABSENT_AT_START','ABSENT_JS_FILE'],[$lg.'geometry.js','DELETE_FOLDER_UNEXPECTED_CONTENT','ABSENT_FILE_IN_THE_FOLDER']] as [$path,$code,$name]){
+    $saved=$base.'/absent-'.md5($path);
+    $holdCase($name,$code,['UNKNOWN_PRE_STATE_REFUSED'],static function()use($f,$path,$saved):void{rename($f($path),$saved);},static function()use($f,$path,$saved):void{rename($saved,$f($path));});
 }
-$results['interruptedWrite']='KILL_MID_LOOP_AFTER_GROUP_A_AND_AFTER_THE_PROVIDER_RESUMED_AS_EXACT_RESTORE';
-// App scenario (c2): an interrupted ROLLBACK. After a full install the owner rollback is killed in the middle of the reverse loop (before step 4) and right after the OrderService restore (step 3).
-// The same --rollback command finishes exactly, and the hold before the new files go is timed from a change of THIS run (monotonic clock) when this run restored a file, from the saved change time
-// otherwise: never from a missing record (a full wait) and never a stale wall clock that would make it ~0 s.
-foreach([['BEFORE_RESTORE_4','IN_THE_MIDDLE_OF_THE_RESTORE_LOOP',['MONOTONIC_THIS_PROCESS']],['AFTER_RESTORE_3','RIGHT_AFTER_THE_LAST_MODIFIED_RESTORE',['MONOTONIC_THIS_PROCESS','SAVED_WALL_CLOCK_OF_THE_LAST_CHANGE']]] as [$point,$label,$clocks]){
-    [$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED','INSTALL_FOR_THE_KILLED_ROLLBACK_'.$label);
-    [$rc,$o]=$run([$point=>['kill']],'rollback',[],$extraCfg);check($rc!==0&&$rc!==2&&$tree()==='MIXED','KILLED_THE_ROLLBACK_'.$label);
-    [$rc,$o]=$run([],'rollback',[],$extraCfg);$hA=array_values(array_filter($allLines($o,'OVERLAY_HOLD_START'),static fn($h)=>$h['label']==='rollback-before-new-classes'));
-    check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[]&&count($hA)===1&&in_array($hA[0]['clock'],$clocks,true),
-        'THE_SAME_ROLLBACK_COMMAND_FINISHES_'.$label.'_WITH_A_FRESH_HOLD:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$hA,$strayTemps()]));$reset();
+$savedVendor=$base.'/absent-vendor';$savedRic=$base.'/absent-ric';$savedR3=$base.'/absent-r3';
+$holdCase('EVERYTHING_ALREADY_DELETED_WITHOUT_A_STATE','DELETE_FOLDER_MISSING_OR_LINK',['OVERLAY_ALREADY_PRESENT_WITHOUT_B1167_STATE_NO_BACKUP_NOTHING_CHANGED'],
+    static function()use($f,$savedVendor,$savedRic,$savedR3,$ric,$r3):void{rename($f('public/assets/js/vendor'),$savedVendor);rename($f($ric),$savedRic);rename($f($r3),$savedR3);},
+    static function()use($f,$savedVendor,$savedRic,$savedR3,$ric,$r3):void{rename($savedVendor,$f('public/assets/js/vendor'));rename($savedRic,$f($ric));rename($savedR3,$f($r3));});
+// 8e. MANIFEST-SHA256.txt changed, missing or a symlink: HOLD (the tool never writes it, and never installs over a changed one).
+$mOrig=(string)file_get_contents($manifestTxt);$mMtime=filemtime($manifestTxt);$mSaved=$base.'/manifest-saved';
+$holdCase('MANIFEST_TXT_CHANGED','MANIFEST_SHA256_TXT_CHANGED',[],static function()use($manifestTxt,$mOrig):void{file_put_contents($manifestTxt,$mOrig."\n");},static function()use($manifestTxt,$mOrig,$mMtime):void{file_put_contents($manifestTxt,$mOrig);touch($manifestTxt,$mMtime);clearstatcache(true,$manifestTxt);},'manifestSha256TxtUnchanged');
+$holdCase('MANIFEST_TXT_MISSING','MANIFEST_SHA256_TXT_MISSING_OR_LINK',[],static function()use($manifestTxt,$mSaved):void{rename($manifestTxt,$mSaved);},static function()use($manifestTxt,$mSaved):void{rename($mSaved,$manifestTxt);},'manifestSha256TxtUnchanged');
+$holdCase('MANIFEST_TXT_IS_A_SYMLINK','MANIFEST_SHA256_TXT_MISSING_OR_LINK',[],static function()use($manifestTxt,$mSaved):void{rename($manifestTxt,$mSaved);symlink($mSaved,$manifestTxt);},static function()use($manifestTxt,$mSaved):void{unlink($manifestTxt);rename($mSaved,$manifestTxt);},'manifestSha256TxtUnchanged');
+$results['deleteHolds']=['unexpectedFileDotfileDirectoryInEitherFolder'=>'HOLD_NOTHING_CHANGED','wrongPreDigestOfEachOfTheFiveFiles'=>'HOLD_NOTHING_CHANGED','symlinkOnAFileOrOnEitherFolder'=>'HOLD_NOTHING_CHANGED','oneFileAlreadyAbsent'=>'HOLD_NOTHING_CHANGED','everythingAlreadyDeletedWithoutState'=>'HOLD_NOTHING_CHANGED','manifestTxtChangedMissingOrLink'=>'HOLD_NOTHING_CHANGED'];
+
+// 9. Preflight facts of the OLD state (the B1169 tree): no blocker, the delete gate counts, the manifest file, the command still listed, the 8694-file tree, 80 ran 0 pending, nothing written.
+[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$pf=allLines($o,'PREFLIGHT')[0]??null;
+check(is_array($pf)&&$pf['blockers']===[]&&$pf['gates']['deleteTargetsPinnedAndFoldersExact']==='PASS'&&$pf['gates']['manifestSha256TxtUnchanged']==='PASS'&&$pf['gates']['removedCommandAbsentFromArtisanList']==='PASS'&&$pf['gates']['chainB1169Report1138']==='PASS'
+    &&$pf['values']['deleteGate']['deletes']===5&&$pf['values']['deleteGate']['folders']===$folderRels&&$pf['values']['deleteGate']['trashSameDevice']===true&&$pf['values']['manifestSha256Txt']['unchanged']===true&&$pf['values']['manifestSha256Txt']['sha256']===B1167InstallCoordinator::MANIFEST_TXT_SHA256&&$pf['values']['removedCommandListed']===true
+    &&($pf['values']['tree']['verifiedFiles']??null)===8694&&($pf['values']['migrations']['ran']??null)===80&&($pf['values']['migrations']['pending']??null)===[]&&$pf['values']['scope']['payloadUnderConfigComposerEnv']===0&&$pf['values']['scope']['config']==='NONE','PREFLIGHT_FACTS_OF_THE_OLD_STATE:'.json_encode(array_intersect_key($pf['values']??[],array_flip(['deleteGate','manifestSha256Txt','removedCommandListed','tree','scope']))+['gates'=>$pf['gates']??null,'blockers'=>$pf['blockers']??null]));
+$rcOld=allLines($o,'ROUTES_CHECK')[0]??null;check(is_array($rcOld)&&$rcOld['routeCount']===$pin['routes']&&$rcOld['installed']===false,'ROUTE_COUNT_IS_THE_B1169_COUNT_BEFORE:'.json_encode($rcOld));
+check($tree()==='PRE'&&$nothingChanged($o)&&$snap()===$before,'PREFLIGHT_FACTS_NOTHING_CHANGED');$reset();
+// 9b. With the shop OFF a fresh install HOLDs; the switch is never written. A failure before the first delete changes nothing.
+$shopOff();sleep(3);[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');check($rc===2&&in_array('SHOP_IS_OFF_B1167_INSTALLS_ONLY_WITH_THE_SHOP_ON_NOTHING_CHANGED',$p['blockers'],true)&&$nothingChanged($o)&&$shopFlag()===null&&$snap()===$before,'SHOP_OFF_HOLDS_NOTHING_CHANGED');$shopOn();sleep(3);$reset();
+[$rc,$o]=$run(['BEFORE_STEP_1'=>['fail']]);check($rc===2&&$tree()==='PRE'&&$snap()===$before&&!str_contains($o,'OVERLAY_STEP=')&&$strayTemps()===[],'A_FAILURE_BEFORE_THE_FIRST_DELETE_CHANGES_NOTHING:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));$reset();
+$results['preflightFacts']='DELETE_GATE_5_FILES_2_FOLDERS_MANIFEST_TXT_UNCHANGED_COMMAND_LISTED_8694_FILES_80_RAN_0_PENDING';
+
+// 10. THE INSTALL: five renames into the private trash, then the two folders; every step smoked.
+[$rc,$o]=$run($allSteps());$steps=allLines($o,'OVERLAY_STEP');$res=lastLine($o,'B1167_RESULT');$backupRow=lastLine($o,'PER_FILE_BACKUP');$rts=allLines($o,'ROUTES_CHECK');$routesNow=end($rts);
+check($rc===0&&lastRaw($o,'B1167_FINAL')===B1167InstallCoordinator::FINAL_PASS,'B1167_INSTALL_PASSES:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),lastLine($o,'HOLD_CODE_DETAIL')]));
+check(count($steps)===5&&array_column($steps,'kind')===array_fill(0,5,'delete')&&array_column($steps,'n')===[1,2,3,4,5]&&array_column($steps,'path')===array_column($plan,'path')&&array_column($steps,'op')===array_fill(0,5,'RENAME_TO_TRASH')&&array_column($steps,'sha256')===array_column($plan,'preSHA256'),'FIVE_DELETE_STEPS_RAN_IN_PLAN_ORDER_EACH_A_RENAME_TO_THE_TRASH:'.json_encode($steps));
+check(allLines($o,'OVERLAY_FOLDER_REMOVED')===[['path'=>$folderRels[0]],['path'=>$folderRels[1]]],'THE_TWO_FOLDERS_WERE_REMOVED_DEEPEST_FIRST');
+check(is_array($backupRow)&&$backupRow['deleteFilesCopied']===5&&$backupRow['foldersRecorded']===2&&$backupRow['modifiedFilesCopied']===0&&$backupRow['newFilesRecordedAbsent']===0,'THE_BACKUP_RECORDED_FIVE_DELETES_AND_TWO_FOLDERS_AND_COPIED_NO_FILE:'.json_encode($backupRow));
+check(array_filter($plan,static fn($s)=>file_exists($f($s['path']))||is_link($f($s['path'])))===[]&&!file_exists($lgwDir)&&!file_exists($vendorDir)&&is_dir($active.'/public/assets/js')&&is_dir($active.'/app/Console/Commands')&&$tree()==='INSTALLED','FIVE_FILES_AND_BOTH_FOLDERS_ARE_GONE_THE_PARENTS_STAY');
+$after=$snap();check($after['manifestTxt']===$before['manifestTxt']&&hash_file('sha256',$manifestTxt)==='115afe66a1363167521cdb5e18f8bae6de58a855d59a5a9d35a4a8d95f0ddd8b','MANIFEST_SHA256_TXT_IS_UNCHANGED_BYTES_MTIME_AND_INODE');
+check(!$listed(),'THE_REMOVED_COMMAND_IS_NOT_IN_ARTISAN_LIST_ANY_MORE');
+check(is_array($res)&&$res['treeFiles']===8689&&$res['deleted']===array_keys(B1167InstallCoordinator::DELETE_PINS)&&$res['newFiles']===0&&$res['modifiedFiles']===0&&$res['deletedFiles']===5&&is_array($routesNow)&&$routesNow['routeCount']===$pin['routes']&&$routesNow['expectedRouteCount']===$pin['routes'],'THE_RESULT_IS_8689_FILES_FIVE_DELETES_AND_THE_ROUTE_COUNT_UNCHANGED:'.json_encode([$res['treeFiles']??null,$routesNow]));
+$results['install']=['files'=>'FIVE_DELETED','folders'=>'TWO_REMOVED','tree'=>'8694_TO_8689','manifestTxt'=>'UNCHANGED','artisanList'=>'WITHOUT_app:release-integrity','routeCount'=>$routesNow['routeCount'],'routeCountEquals602'=>$routesNow['routeCount']===602];
+$st=$stateNow();$trashDir=(string)$st['trash'];
+check(($st['phase']??null)==='INSTALLED_PASS'&&array_values($st['applied'])===array_fill(0,5,'DONE')&&($st['foldersRemoved']??null)===true&&is_dir($trashDir)&&(fileperms($trashDir)&0777)===0700&&count($st['deletedFolders']??[])===2,'THE_STATE_IS_INSTALLED_PASS_WITH_FIVE_DONE_AND_THE_FOLDERS_RECORDED');
+foreach($plan as $s){$tp=B1167Files::trashPath($trashDir,$s['n']);check(B1167Files::trashHolds($tp,$s['preSHA256'])&&fileinode($tp)===$metaBefore[$s['path']]['ino']&&(fileperms($tp)&07777)===$metaBefore[$s['path']]['mode'],'THE_TRASH_HOLDS_THE_SAME_INODE_WITH_THE_SAME_BYTES_AND_MODE_'.$s['n']);}
+foreach($st['deletedFolders'] as $df)check(($df['mode']??null)===$folderModes[$df['path']]['mode']&&($df['gid']??null)===$folderModes[$df['path']]['gid'],'THE_FOLDER_MODE_AND_GROUP_ARE_RECORDED_'.$df['path']);
+$rows=$stepRows();check(count(array_filter($rows,static fn($r)=>($r['point']??null)==='GROUP_DONE_B'))===1&&count(array_filter($rows,static fn($r)=>($r['point']??null)==='AFTER_INVALIDATE'))===1,'THE_SITE_WAS_SMOKED_AFTER_THE_GROUP_AND_AFTER_THE_INVALIDATION');
+$report1139=$root.'/docs/operations/1139-B1167-INSTALLER-20261212-090000.md';file_put_contents($report1139,"B1167 fixture report\n".$o."EXIT=0\nREPORT=".$report1139."\n");
+check(preg_match('/^1139-B1167-INSTALLER-\d{8}-\d{6}\.md$/D',basename($report1139))===1&&str_contains((string)file_get_contents($report1139),'B1167_FINAL='.B1167InstallCoordinator::FINAL_PASS),'THE_B1167_REPORT_IS_NUMBER_1139');
+// 10b. The same command again: PASS_ALREADY_INSTALLED, nothing repeated. The tree gate of the installed state (8689 files) passes.
+[$rc,$o]=$run();check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ALREADY_INSTALLED'&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&$snap()===$after,'THE_RERUN_IS_PASS_ALREADY_INSTALLED_AND_CHANGES_NOTHING');
+// 10c. The command file put back by hand makes the installed re-verification a HOLD (digests changed, command listed again); it is removed again afterwards.
+copy(B1167Files::trashPath($trashDir,1),$f($ric));[$rc,$o]=$run();check($rc===2&&str_contains($o,'HOLD_INSTALLED_REVERIFY=')&&str_contains($o,'REMOVED_COMMAND_STILL_LISTED_IN_ARTISAN')&&str_contains($o,'INSTALLED_DIGESTS_CHANGED'),'THE_COMMAND_FILE_PUT_BACK_IS_A_HOLD_ON_THE_RERUN');unlink($f($ric));
+check($snap()===$after&&B1167Files::trashHolds(B1167Files::trashPath($trashDir,1),$plan[0]['preSHA256']),'THE_PLANTED_COMMAND_FILE_IS_REMOVED_AND_THE_TRASH_COPY_STAYS');
+// 11. THE OWNER ROLLBACK: every file comes back as the same inode (bytes, mode, group, mtime), both folders come back with their recorded mode and group, the command is listed again, the manifest file never changed.
+[$rc,$o]=$run($allRestores(),'rollback');
+check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE','OWNER_ROLLBACK_PASSES:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),lastLine($o,'HOLD_CODE_DETAIL')]));
+check($snap()===$before,'THE_ROLLBACK_RESTORES_EXACT_BYTES_MODE_GROUP_MTIME_INODE_FOLDER_MODE_AND_GROUP_AND_THE_MANIFEST_FILE');
+$restored=allLines($o,'ROLLBACK_DELETE_RESTORED');$recreated=allLines($o,'ROLLBACK_FOLDER_RECREATED');
+check(array_column($restored,'n')===[5,4,3,2,1]&&array_column($restored,'path')===array_reverse(array_column($plan,'path'))&&array_column($recreated,'path')===array_reverse($folderRels)&&array_map(static fn($r)=>$r['mode'],$recreated)===array_map(static fn($r)=>sprintf('%04o',$folderModes[$r]['mode']),array_reverse($folderRels))&&array_map(static fn($r)=>$r['gid'],$recreated)===array_map(static fn($r)=>$folderModes[$r]['gid'],array_reverse($folderRels)),'FILES_RESTORED_IN_REVERSE_ORDER_AND_THE_FOLDERS_RECREATED_OUTERMOST_FIRST_WITH_THEIR_MODE_AND_GROUP:'.json_encode([$restored,$recreated]));
+foreach($plan as $s)check($fileMeta($s['path'])===$metaBefore[$s['path']],'ROLLBACK_META_EQUALS_BEFORE_'.$s['n']);
+check($listed()&&glob($trashDir.'/*')===[]&&$strayTemps()===[]&&$vendorPre(),'THE_COMMAND_IS_LISTED_AGAIN_THE_TRASH_IS_EMPTY_AND_THE_VENDOR_IS_UNTOUCHED');
+// 11b. A repeated rollback changes nothing.
+[$rc,$o]=$run([],'rollback');check($rc===2&&str_contains($o,'HOLD_NOTHING_TO_ROLL_BACK=')&&!str_contains($o,'ROLLBACK_DELETE_RESTORED=')&&!str_contains($o,'ROLLBACK_FOLDER_RECREATED=')&&$snap()===$before&&$tree()==='PRE','A_REPEATED_ROLLBACK_CHANGES_NOTHING');$reset();
+$results['rollback']=['bytesModeGroupMtimeInode'=>'EXACT','foldersModeAndGroup'=>'EXACT','repeatedRollback'=>'HOLD_NOTHING_TO_ROLL_BACK_NOTHING_CHANGED','commandListedAgain'=>true];
+
+// 12. SIGKILL in the middle of the deletes; the same command then restores the pre tree exactly (this tool resumes an interrupted install by rolling it back, from the trash copies).
+// BEFORE_STEP_3 plain kill (two files moved), the trash rename of step 3 done and the state not told (trashKill:3), after the fifth file (both folders still there), after the first folder, after the second folder (state not yet written).
+foreach([['BEFORE_STEP_3',['kill'],'KILL_BEFORE_THE_THIRD_RENAME'],['BEFORE_STEP_3',['trashKill:3'],'KILL_BETWEEN_THE_TRASH_RENAME_AND_THE_STATE_WRITE'],['AFTER_STEP_5',['kill'],'KILL_AFTER_THE_FIFTH_FILE'],['AFTER_FOLDER_liquid-glass-web',['kill'],'KILL_AFTER_THE_FIRST_FOLDER'],['AFTER_FOLDER_vendor',['kill'],'KILL_AFTER_THE_SECOND_FOLDER']] as [$point,$act,$label]){
+    [$rc,$o]=$run([$point=>$act],'install');check($rc!==0&&$rc!==2&&$snap()!==$before,$label.'_THE_DELETE_IS_INTERRUPTED:'.$rc);
+    if($label==='KILL_BETWEEN_THE_TRASH_RENAME_AND_THE_STATE_WRITE'){$sk=$stateNow();check(($sk['applied'][3]??null)==='PENDING'&&!file_exists($f($lg.'LICENSE'))&&B1167Files::trashHolds(B1167Files::trashPath((string)$sk['trash'],3),$plan[2]['preSHA256']),'THE_TRASH_COPY_OF_STEP_3_EXISTS_WHILE_THE_STATE_SAYS_PENDING');}
+    [$rc,$o]=$run([],'install');check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&str_contains($o,'RESUMED_INTERRUPTED_INSTALL=')&&$snap()===$before&&$tree()==='PRE'&&$strayTemps()===[]&&$listed(),'RESUME_AFTER_'.$label.'_RESTORES_THE_PRE_TREE_EXACTLY:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$strayTemps()]));
+    foreach($plan as $s)check($fileMeta($s['path'])===$metaBefore[$s['path']],'RESUME_META_EQUALS_BEFORE_'.$label.'_'.$s['n']);$reset();
 }
-// App scenario (c3): the rollback stops at step 3 (the failure is injected before its restore), then one of the two new files is removed by hand. The next --rollback restores step 3, removes the
-// remaining new file and accepts the one that is already absent (an absent new file is a legal rollback state): PASS, the pre tree.
-[$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED','INSTALL_FOR_THE_HALF_REMOVED_NEW_FILES_CASE');
-[$rc,$o]=$run(['BEFORE_RESTORE_3'=>['fail']],'rollback',[],$extraCfg);check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLBACK_INCOMPLETE','THE_ROLLBACK_STOPPED_BEFORE_STEP_3:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));
-$half=array_slice($newSteps,0,intdiv(count($newSteps),2));foreach($half as $s)unlink($active.'/'.$s['path']);clearstatcache();
-[$rc,$o]=$run([],'rollback',[],$extraCfg);$rf=lastLine($o,'ROLLBACK_FILES');
-check($rc===0&&lastRaw($o,'B1167_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&is_array($rf)&&$rf['modifiedRestored']===1&&$rf['newRemoved']===count($newSteps)-count($half)&&$tree()==='PRE'&&$vendorPre()&&$strayTemps()===[],
-    'AN_ABSENT_NEW_FILE_IS_ACCEPTED_AND_THE_SAME_COMMAND_FINISHES_THE_ROLLBACK:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$rf,$strayTemps()]));$reset();
-$results['halfRemovedNewFiles']='ABSENT_NEW_FILE_ACCEPTED_ROLLBACK_FINISHED';
-$results['interruptedRollback']='KILL_MID_RESTORE_LOOP_AND_AFTER_THE_LAST_MODIFIED_RESTORE_FINISHED_BY_THE_SAME_COMMAND_FRESH_HOLD';
-$results['zeroMigrationCases']='OWNER_ROLLBACK_FAILURE_LOG_ERROR_KILL_DRIFT_FOREIGN_FILE';
-// 19. 429 that stays during the acceptance: the files and the migration stay, the run HOLDs, the same command repeats only the acceptance.
-[$rc,$o]=$run(['BEFORE_SMOKES_INSTALLED'=>['rateLimitAlways'],'BEFORE_SMOKES_OLD'=>['clearDrops']],'install',[],$extraCfg);
-check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_INSTALLED_ACCEPTANCE_NOT_VERIFIED'&&$tree()==='INSTALLED'&&$schemaNew(),'PERSISTENT_429_HOLDS_THE_FILES_AND_THE_MIGRATION_STAY');
-@unlink($switches['rate429']);[$rc,$o]=$run([],'install',[],$extraCfg);
-check($rc===0&&lastRaw($o,'B1167_FINAL')===B1167InstallCoordinator::FINAL_PASS&&str_contains($o,'RESUMED_ACCEPTANCE_ONLY=')&&!str_contains($o,'OVERLAY_STEP=')&&!preg_match('/^MIGRATE=\{/m',$o),'THE_SAME_COMMAND_REPEATS_ONLY_THE_ACCEPTANCE');
-[$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&lastRaw($o,'B1167_FINAL')===($zero?'PASS_ROLLED_BACK_BY_OWNER':'PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD'),'OWNER_ROLLBACK_AFTER_THE_429_RESUME');$reset();
-$results['persistent429']='ACCEPTANCE_REPEATED_ONLY';
+$results['killResume']='FIVE_KILL_POINTS_THE_SAME_COMMAND_RESTORES_EXACT_BYTES_INODES_AND_FOLDERS';
 
-// 20. Cases ported from the B1155 fixture for code B1167 rewrote or added.
-if($stepProvider!==null){
-// 20a. A provider whose register() throws is refused by the boot proof BEFORE the provider (group D) is written: the files of A to C are rolled back, the schema is untouched.
-$badProvider="<?php\nnamespace App\\Providers;\nuse Illuminate\\Support\\ServiceProvider;\nfinal class AppServiceProvider extends ServiceProvider{public function register(): void{throw new RuntimeException('B1167_FIXTURE_REGISTER_THROWS');}}\n";
-[$rc,$o]=$run([],'install',['bootProofBytes'=>$badProvider],$extraCfg);
-check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('APP_CHECK_BOOT_OR_CLASS_UNAVAILABLE')&&!str_contains($o,'OVERLAY_STEP={"n":'.$stepProvider['n'])&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld(),'A_PROVIDER_THAT_THROWS_IN_REGISTER_IS_REFUSED_BEFORE_GROUP_D_AND_ROLLED_BACK');$reset();
-// 20b. The site dies right after the provider (every request answers 500): the fast check rolls the install back at once.
-[$rc,$o]=$run(['AFTER_STEP_'.$stepProvider['n']=>['upFails'],'SAVED_ROLLBACK_INTENT'=>['clearDrops']],'install',[],$extraCfg);
-check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('FAST_CHECK_FAILED_AFTER_BOOTSTRAP')&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$tree()==='PRE'&&$schemaOld(),'THE_FAST_CHECK_AFTER_THE_PROVIDER_ROLLS_BACK');$reset();
+// 13. A failure after the deletes rolls back by itself (after the fifth file, after the first folder, after the invalidation, the folders gone): everything comes back exactly.
+foreach([['AFTER_STEP_5','THE_FIFTH_FILE'],['AFTER_FOLDER_liquid-glass-web','THE_FIRST_FOLDER'],['AFTER_INVALIDATE','THE_INVALIDATION']] as [$point,$label]){
+    [$rc,$o]=$run([$point=>['fail']],'install');check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&str_contains($o,'INSTALL_OR_ACCEPTANCE_FAILED=')&&$snap()===$before&&$tree()==='PRE'&&$strayTemps()===[]&&$listed(),'A_FAILURE_AFTER_'.$label.'_ROLLS_BACK_EXACTLY:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));$reset();
 }
-// 20c. A deliberately broken Blade view (not part of the payload) fails the acceptance AFTER the migration: files back, migration files kept, schema ahead.
-[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['mkBroken'],'SAVED_ROLLBACK_INTENT'=>['rmBroken']],'install',['viewChecks'=>array_merge(B1167InstallCoordinator::VIEW_CHECKS,['resources/views/zz-b1167-broken.blade.php'])],$extraCfg);
-check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('BLADE_VIEW_COMPILE_OR_LINT_FAILED')&&lastRaw($o,'B1167_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$schemaNew()&&!is_file($active.'/resources/views/zz-b1167-broken.blade.php'),'A_BROKEN_VIEW_AFTER_THE_MIGRATION_IS_A_SCHEMA_AHEAD_ROLLBACK');$reset();
-// 20d. A schema-ahead rollback that stops half way: the recovery note's manual block is executed as pasted and never removes a migration file.
-$meta=static function()use($plan,$active):array{$m=[];foreach($plan as $s)if($s['kind']==='modified'){$t=$active.'/'.$s['path'];clearstatcache(true,$t);$m[$s['path']]=is_file($t)?[fileperms($t)&07777,filegroup($t)]:null;}return $m;};$metaPre=$meta();
-[$rc,$o]=$run([],'install',[],$extraCfg);check($rc===0&&$tree()==='INSTALLED'&&$schemaNew(),'INSTALL_FOR_THE_MANUAL_BLOCK_CASE');
-[$rc,$o]=$run(['BEFORE_RESTORE_'.max(1,intdiv(count($plan),2))=>['fail']],'rollback',[],$extraCfg);
-check($rc===2&&str_contains($o,'ROLLBACK_INCOMPLETE')&&str_contains($o,'RECOVERY_NOTE='),'THE_INTERRUPTED_SCHEMA_AHEAD_ROLLBACK_PRINTS_A_RECOVERY_NOTE');
-$lines=$block($o);$rm=array_values(array_filter($lines,static fn($l)=>str_starts_with($l,'rm -f -- ')));
-check(array_filter($rm,static fn($l)=>str_contains($l,'database/migrations'))===[],'THE_MANUAL_BLOCK_NEVER_REMOVES_A_MIGRATION_FILE:'.json_encode(array_slice($rm,0,3)));
-// Every replace is rm (a leftover temp), verify the private copy, cp, chmod, chgrp, verify the temp, mv; every temp has an isOwnTemp() name. A leftover temp of the first one is planted: the block removes it.
-$tmps=[];foreach($lines as $i=>$l)if(str_starts_with($l,'mv -f -- ')&&preg_match("/^mv -f -- '([^']+)' '[^']+'$/",$l,$m)){$tm=$m[1];$tmps[]=$tm;
-    check(B1167Files::isOwnTemp($tm)&&$i>=7&&$lines[$i-7]==='rm -f -- '.escapeshellarg($tm)&&str_starts_with($lines[$i-5],'cp -- ')&&str_ends_with($lines[$i-5],' '.escapeshellarg($tm))&&str_starts_with($lines[$i-2],'printf ')&&str_contains($lines[$i-2],escapeshellarg($tm).' | sha256sum --check --strict --quiet -')
-        &&str_starts_with($lines[$i-1],'case "$(sha256sum -- ')&&str_contains($lines[$i-1],'exit 2;; esac'),'THE_MANUAL_REPLACE_REMOVES_A_LEFTOVER_TEMP_VERIFIES_ITS_COPY_AND_THE_TARGET_BEFORE_THE_MV:'.json_encode(array_slice($lines,max(0,$i-7),8)));}
-check($tmps!==[],'THE_MANUAL_BLOCK_REPLACES_FILES');file_put_contents($tmps[0],'leftover from an earlier paste');
-// A target that is neither new nor old stops the block right before its mv (exit 2, the target untouched); with the bytes back the same block runs through.
-foreach($lines as $l)if(str_starts_with($l,'mv -f -- ')&&preg_match("/^mv -f -- '[^']+' '([^']+)'$/",$l,$m)){$guarded=$m[1];break;}
-$gb=(string)file_get_contents($guarded);file_put_contents($guarded,$gb."\n");$run0=$runBlock($lines);
-check($run0['rc']===2&&str_contains($run0['out'],'TARGET_NOT_NEW_OR_OLD')&&file_get_contents($guarded)===$gb."\n",'A_TARGET_NEITHER_NEW_NOR_OLD_STOPS_THE_MANUAL_BLOCK_BEFORE_ITS_MV:'.json_encode([$run0['rc'],substr($run0['out'],-200)]));
-file_put_contents($guarded,$gb);clearstatcache();
-$run1=$runBlock($lines);check($run1['rc']===0,'THE_MANUAL_BLOCK_RUNS_AS_PASTED:'.substr($run1['out'],-300));
-check($meta()===$metaPre&&$strayTemps()===[],'AFTER_THE_MANUAL_BLOCK_MODE_AND_GROUP_ARE_THE_OLD_ONES_AND_NO_TEMP_IS_LEFT:'.json_encode([array_diff_assoc(array_map('json_encode',$meta()),array_map('json_encode',$metaPre)),$strayTemps()]));
-$ok=true;foreach($plan as $s){$isMig=in_array($s['path'],B1167InstallCoordinator::migrationFiles(),true);$want=$isMig?$s['payloadSHA256']:($s['kind']==='new'?'ABSENT':$s['preSHA256']);if($tampered($s['path'])!==$want)$ok=false;}
-check($ok&&$schemaNew()&&$orphanOk(),'AFTER_THE_MANUAL_BLOCK_THE_FILES_ARE_BACK_THE_MIGRATION_FILES_STAY_THE_SCHEMA_IS_AHEAD');
-// A block stopped between cp and mv leaves its temp: the note recorded every block temp, so the next run of the same command removes it.
-file_put_contents($tmps[0],'left by a block stopped before its mv');[$rc,$o]=$run([],'rollback',[],$extraCfg);
-check($rc===0&&$strayTemps()===[]&&!is_file($tmps[0]),'THE_SAME_COMMAND_AFTER_THE_MANUAL_BLOCK_REMOVES_ITS_LEFTOVER_TEMP:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$strayTemps()]));$reset();
-$results['portedCases']='PROVIDER_REGISTER_THROWS_FAST_CHECK_BROKEN_VIEW_SCHEMA_AHEAD_MANUAL_BLOCK';
+// 13b. The folder removal itself fails (a file appears in vendor/ after the five deletes): the install rolls back, the folders stay.
+[$rc,$o]=$run(['AFTER_STEP_5'=>['plant:public/assets/js/vendor/late.txt']],'install');check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&str_contains($o,'OVERLAY_FOLDER_NOT_EMPTY')&&is_file($f('public/assets/js/vendor/late.txt'))&&$tree()==='PRE','A_FILE_APPEARING_IN_THE_FOLDER_STOPS_THE_FOLDER_REMOVAL_AND_ROLLS_THE_FILES_BACK:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));
+unlink($f('public/assets/js/vendor/late.txt'));check($snap()===$before,'THE_FIXTURE_PLANT_IS_REMOVED_AND_EVERYTHING_ELSE_IS_EXACT');$reset();
+$results['failureRollback']='AFTER_FIFTH_FILE_FIRST_FOLDER_INVALIDATION_AND_A_BLOCKED_FOLDER_REMOVAL_ALL_ROLLED_BACK_EXACTLY';
 
-// 21. B1167: the target config on the host while every other file is still at its pre bytes is NOT a start state (the config moves together with its group, a half-applied host is never resumed by
-// guessing): the preflight HOLDs with UNKNOWN_PRE_STATE_REFUSED and nothing changed. CI only: the start config is put back before the reset.
-$cfgFile=$active.'/config/public_storefront.php';$cfgPre=(string)file_get_contents($cfgFile);$cfgTarget=(string)file_get_contents(dirname($tools,3).'/apps/cms/current/config/public_storefront.php');
-check(hash('sha256',$cfgPre)===CONFIG_PRE&&hash('sha256',$cfgTarget)===CONFIG_POST,'THE_REPOSITORY_CONFIG_IS_THE_PAYLOAD_CONFIG');
-file_put_contents($cfgFile,$cfgTarget);
-[$rc,$o]=$run([],'install',[],$extraCfg);
-$hold=lastLine($o,'HOLD_NO_MUTATION');
-check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD'&&is_array($hold)&&in_array('UNKNOWN_PRE_STATE_REFUSED',$hold['blockers'],true)&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'PER_FILE_BACKUP=')&&hash_file('sha256',$cfgFile)===CONFIG_POST,'THE_TARGET_CONFIG_WITH_THE_OLD_APP_FILES_IS_A_HOLD_WITH_NOTHING_CHANGED:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$hold['blockers']??null]));
-file_put_contents($cfgFile,$cfgPre);check($tree()==='PRE'&&$strayTemps()===[],'THE_TREE_STAYED_PRE_AFTER_THE_CONFIG_HOLD');$reset();
-$results['configAlreadyCurrent']='HOLD_NOTHING_CHANGED_THE_CONFIG_MOVES_WITH_ITS_GROUP';
+// 14. A rollback that finds a foreign file at a deleted path never overwrites it (ROLLBACK_INCOMPLETE, the other four files come back); after the owner removes it the same command finishes.
+[$rc,$o]=$run(['AFTER_STEP_5'=>['kill']],'install');check($rc!==0&&$rc!==2,'KILL_AFTER_THE_FIFTH_FILE_FOR_THE_FOREIGN_FILE_CASE');
+file_put_contents($f($ric),"<?php\n// a foreign file at the deleted path\n");
+[$rc,$o]=$run([],'install');check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLBACK_INCOMPLETE'&&str_contains($o,'ROLLBACK_FOREIGN_CONTENT_NOT_OVERWRITTEN_1')&&str_contains($o,'RECOVERY_NOTE=')&&file_get_contents($f($ric))==="<?php\n// a foreign file at the deleted path\n"&&hash_file('sha256',$f($r3))===$plan[1]['preSHA256']&&is_dir($lgwDir)&&is_dir($vendorDir),'A_FOREIGN_FILE_AT_A_DELETED_PATH_IS_NOT_OVERWRITTEN_THE_OTHER_FOUR_COME_BACK:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));
+unlink($f($ric));[$rc,$o]=$run([],'install');check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&$snap()===$before&&$tree()==='PRE','AFTER_THE_FOREIGN_FILE_IS_REMOVED_THE_SAME_COMMAND_FINISHES_THE_ROLLBACK_EXACTLY:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));$reset();
+// 14b. The manual recovery block (the one the tool prints when its own rollback stops): run by bash -e it restores every file from the trash (same inode) and recreates the folders.
+[$rc,$o]=$run(['AFTER_FOLDER_vendor'=>['kill']],'install');check($rc!==0&&$rc!==2&&!file_exists($vendorDir)&&!file_exists($lgwDir),'KILL_AFTER_BOTH_FOLDERS_FOR_THE_MANUAL_BLOCK_CASE');
+[$rc,$o]=$run(['BEFORE_RESTORE_3'=>['fail']],'install');check($rc===2&&lastRaw($o,'B1167_FINAL')==='HOLD_ROLLBACK_INCOMPLETE'&&str_contains($o,'OWNER_COMMAND_BLOCK='),'THE_ROLLBACK_STOPS_MIDWAY_AND_PRINTS_THE_MANUAL_BLOCK:'.json_encode([$rc,lastRaw($o,'B1167_FINAL')]));
+$lines=$block($o);$rb=$runBlock($lines);check($rb['rc']===0&&str_contains($rb['out'],'B1167_MANUAL_RECOVERY_BLOCK_DONE')&&$snap()===$before&&$tree()==='PRE','THE_MANUAL_BLOCK_RESTORES_THE_FIVE_FILES_AND_THE_FOLDERS_EXACTLY:'.json_encode([$rb['rc'],substr($rb['out'],-600)]));
+foreach($plan as $s)check($fileMeta($s['path'])===$metaBefore[$s['path']],'MANUAL_BLOCK_META_EQUALS_BEFORE_'.$s['n']);$reset();
+$results['foreignFileAndManualBlock']='FOREIGN_FILE_NOT_OVERWRITTEN_THEN_FINISHED_AND_THE_MANUAL_BLOCK_RESTORES_EXACTLY';
 
-// 22. B1167 (Report1129): an OPcache restart during the acceptance probe ($allLines: every JSON line of one key in a run's output, defined with the block helpers).
-$failuresOf=static fn(string $o):array=>array_map(static fn(array $p)=>$p['failures'],$allLines($o,'WEB_OVERLAY_PROBE'));
-$restartFixture=['restartWaitSeconds'=>3,'restartRetries'=>3];
-// 22a. The acceptance probe request resets OPcache first (the prepend calls opcache_reset(), so the page runs while the restart is pending): the ONLY failure is
-// OVERLAY_OPCACHE_RESTARTING, the coordinator waits and probes again, the restart has completed, the run PASSES; the B1162 sibling of every run is the host shape.
-[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['opcacheReset:1']],'install',$restartFixture,$extraCfg);
-$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');$sib=lastLine($o,'B1162_SIBLING');
-check($rc===0&&lastRaw($o,'B1167_FINAL')===B1167InstallCoordinator::FINAL_PASS&&$tree()==='INSTALLED','A_RESTART_DURING_THE_ACCEPTANCE_PROBE_IS_WAITED_OUT_AND_THE_RUN_PASSES:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$failuresOf($o)]));
-check(in_array([B1167OverlayProbe::RESTARTING],$failuresOf($o),true)&&count($waits)===1&&$waits[0]['label']==='installed-invalidate'&&$waits[0]['restartPending']===true&&$waits[0]['statusAccess']===true,'THE_PROBE_SAW_ONLY_THE_RESTART_AND_THE_COORDINATOR_WAITED_ONCE:'.json_encode([$failuresOf($o),$waits]));
-check(count($res)===1&&$res[0]['reprobes']===1&&$res[0]['failures']===[]&&$res[0]['opcacheRunning']===true&&trim((string)file_get_contents($opcacheResetSwitch))==='0','THE_REPROBE_FOUND_OPCACHE_RUNNING_AGAIN:'.json_encode($res));
-check(is_array($sib)&&$sib['state']['present']===true&&$sib['state']['phase']==='ROLLED_BACK'&&array_column($sib['reports'],'final')===['HOLD_ROLLBACK_INCOMPLETE','HOLD_ROLLED_BACK_OLD_STATE_VERIFIED']&&array_column($sib['reports'],'digestPinned')===[false,false]&&$sib['acceptedPhases']===['ROLLED_BACK']&&$sib['lock']==='FREE','THE_B1162_SIBLING_WAS_THE_ROLLED_BACK_HOST_SHAPE:'.json_encode($sib));
-[$rc,$o]=$run([],'rollback',[],$extraCfg);check($rc===0&&lastRaw($o,'B1167_FINAL')===($zero?'PASS_ROLLED_BACK_BY_OWNER':'PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD'),'OWNER_ROLLBACK_AFTER_THE_RESTART_CASE');$reset();
-// 22b. The acceptance probe answers as a worker whose opcache_get_status() is false (the web double, one probe): NOT a restart, so no wait; the run fails and rolls back exactly as before.
-[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['statusFalse:1']],'install',$restartFixture,$extraCfg);
-check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode('OVERLAY_OPCACHE_STATUS_UNAVAILABLE')&&!str_contains($o,'OVERLAY_OPCACHE_RESTART_WAIT=')&&!str_contains($o,'OVERLAY_OPCACHE_RESTART_RESULT=')
-    &&lastRaw($o,'B1167_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$tree()==='PRE','STATUS_FALSE_IS_NOT_WAITED_FOR_AND_STILL_ROLLS_BACK:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1167_FINAL'),$failuresOf($o)]));
-$reset();
-// 22c. A restart that never ends inside the bound (every probe request of the acceptance resets OPcache again, 1 + restartRetries of them): the coordinator gives up after restartRetries waits, the run fails and rolls back.
-// One probe sends one token-gated request per partition (at most 40 targets each, as probeOnce splits them): the first request of every probe up to the last one resets OPcache, no count is left for the rollback.
-$probeParts=count(array_chunk($plan,max(1,(int)ceil(count($plan)/max(1,(int)ceil(count($plan)/40))))));
-[$rc,$o]=$run(['SAVED_ACCEPTANCE_INTENT'=>['opcacheReset:'.($probeParts*$restartFixture['restartRetries']+1)]],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');
-check($rc===2&&lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED')===json_encode(B1167OverlayProbe::RESTARTING)&&count($waits)===$restartFixture['restartRetries']&&count($res)>=1&&$res[0]['opcacheRunning']===false&&$res[0]['reprobes']===$restartFixture['restartRetries']
-    &&lastRaw($o,'B1167_FINAL')===($zero?'HOLD_ROLLED_BACK_OLD_STATE_VERIFIED':'HOLD_ROLLED_BACK_SCHEMA_AHEAD')&&$tree()==='PRE','A_RESTART_BEYOND_THE_BOUND_FAILS_AND_ROLLS_BACK:'.json_encode([$rc,lastRaw($o,'INSTALL_OR_ACCEPTANCE_FAILED'),lastRaw($o,'B1167_FINAL'),count($waits),$res]));
-$reset();
-// 22d. The same restart met by the PREFLIGHT web probe (the switch is armed before the run, so the first probe request is the preflight one): the coordinator waits once at
-// the preflight-<stage> site, the reprobe finds OPcache running, the preflight has no blockers, and the run stops at AFTER_PREFLIGHT with nothing changed.
-file_put_contents($opcacheResetSwitch,'1');[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');$p=lastLine($o,'PREFLIGHT');
-check(count($waits)===1&&str_starts_with((string)$waits[0]['label'],'preflight-')&&$waits[0]['restartPending']===true&&count($res)===1&&$res[0]['label']===$waits[0]['label']&&$res[0]['reprobes']===1&&$res[0]['failures']===[]&&$res[0]['opcacheRunning']===true
-    &&trim((string)file_get_contents($opcacheResetSwitch))==='0'&&is_array($p)&&$p['blockers']===[]&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE','A_RESTART_DURING_THE_PREFLIGHT_PROBE_IS_WAITED_OUT_WITH_NO_BLOCKER:'.json_encode([$rc,$waits,$res,$p['blockers']??null]));
-$reset();
-// 22e. B1167: an OPcache restart met by the invalidating probe right after the LAST step is written (the app overlay has no staged vendor group and so no group-written probe: the first web probe after
-// the last file is the installed-invalidate one). It judges the fully installed tree, the restart is its ONLY failure and is waited out like anywhere else; the run PASSES. Then the owner rollback, with a
-// restart met by the invalidating probe right after the last restore (the two new files removed): restored-invalidate waits once, the rollback completes.
-$lastStep=count($plan);
-[$rc,$o]=$run(['AFTER_STEP_'.$lastStep=>['opcacheReset:1']],'install',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');$res=$allLines($o,'OVERLAY_OPCACHE_RESTART_RESULT');
-check($rc===0&&lastRaw($o,'B1167_FINAL')===B1167InstallCoordinator::FINAL_PASS&&count($waits)===1&&$waits[0]['label']==='installed-invalidate'&&count($res)===1&&$res[0]['failures']===[]&&$res[0]['opcacheRunning']===true
-    &&$tree()==='INSTALLED','A_RESTART_RIGHT_AFTER_THE_LAST_STEP_IS_WAITED_OUT_BY_THE_INSTALLED_INVALIDATE_PROBE:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$waits,$res]));
-[$rc,$o]=$run(['AFTER_RESTORE_1'=>['opcacheReset:1']],'rollback',$restartFixture,$extraCfg);$waits=$allLines($o,'OVERLAY_OPCACHE_RESTART_WAIT');
-check($rc===0&&lastRaw($o,'B1167_FINAL')===($zero?'PASS_ROLLED_BACK_BY_OWNER':'PASS_ROLLED_BACK_FILES_SCHEMA_AHEAD')&&$tree()==='PRE'&&count($waits)===1&&$waits[0]['label']==='restored-invalidate'&&$vendorPre()&&$strayTemps()===[]
-    &&str_contains($o,'2_THIS_TOOL_NEVER_LOGS_IN_SO_THE_LOGIN_AFTER_THE_ROLLBACK_IS_NOT_PROVEN_LOG_IN_AND_OPEN_THE_DASHBOARD_NOW'),'A_RESTART_RIGHT_AFTER_THE_LAST_RESTORE_IS_WAITED_OUT_BY_THE_RESTORED_INVALIDATE_PROBE:'.json_encode([$rc,lastRaw($o,'B1167_FINAL'),$waits]));
-$reset();
-$results['opcacheRestart']=['restartRightAfterTheLastStep'=>'WAITED_ONCE_THEN_PASS','restartRightAfterTheLastRestore'=>'WAITED_ONCE_THEN_ROLLED_BACK','restartDuringAcceptance'=>'WAITED_ONCE_THEN_PASS','statusFalse'=>'NO_WAIT_ROLLED_BACK','restartBeyondTheBound'=>'GAVE_UP_AFTER_'.$restartFixture['restartRetries'].'_WAITS_ROLLED_BACK','restartDuringPreflight'=>'WAITED_ONCE_AT_PREFLIGHT_NO_BLOCKER'];
-
-// 23. The B1162 sibling, one part of the host shape changed at a time. Refused with nothing changed: a B1162 state in any phase but ROLLED_BACK (ROLLBACK_INCOMPLETE, the
-// phase B1163 still accepted, and INSTALL_INTENT, a run in flight), a B1162 run holding its operator lock, two reports with one number, a report that is not a terminal HOLD.
-// Accepted (preflight clean, the run is stopped right after it): no B1162 state and no report at all, and the ROLLED_BACK state without its reports.
-// (the caller puts the changed part back, then resets)
-$blocked=static function(string $code,string $name)use($run,$tree):void{[$rc,$o]=$run();$p=lastLine($o,'PREFLIGHT');
-    check($rc===2&&lastLine($o,'B1167_PHASE')==='HOLD_PREFLIGHT_BLOCKED'&&is_array($p)&&in_array($code,$p['blockers'],true)&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()!=='INSTALLED',$name.':'.json_encode($p['blockers']??null));};
-$clean=static function(string $name)use($run,$tree,$reset):array{[$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$p=lastLine($o,'PREFLIGHT');
-    check(is_array($p)&&$p['blockers']===[]&&!str_contains($o,'PER_FILE_BACKUP=')&&$tree()==='PRE',$name.':'.json_encode($p['blockers']??null));$s=lastLine($o,'B1162_SIBLING');$reset();return is_array($s)?$s:[];};
-$seed1162('ROLLBACK_INCOMPLETE');$blocked('B1162_STATE_ROLLBACK_INCOMPLETE_NOT_ROLLED_BACK','A_B1162_STATE_ROLLBACK_INCOMPLETE_IS_REFUSED');$seed1162('ROLLED_BACK');$reset();
-$seed1162('INSTALL_INTENT');$blocked('B1162_STATE_INSTALL_INTENT_NOT_ROLLED_BACK','A_B1162_STATE_IN_FLIGHT_IS_REFUSED');$seed1162('ROLLED_BACK');$reset();
-$lockHandle=fopen($private1162.'/operator.lock','c');check($lockHandle!==false&&flock($lockHandle,LOCK_EX|LOCK_NB),'FIXTURE_HOLDS_THE_B1162_LOCK');
-$blocked('B1162_RUN_ACTIVE','A_B1162_RUN_HOLDING_ITS_LOCK_IS_REFUSED');flock($lockHandle,LOCK_UN);fclose($lockHandle);$reset();
-$second=$root.'/docs/operations/1130-B1162-INSTALLER-ROLLBACK-20261130-160000.md';file_put_contents($second,$report1130Bytes);
-$blocked('B1162_REPORT1130_AMBIGUOUS','TWO_REPORTS_1130_ARE_REFUSED');unlink($second);$reset();
-file_put_contents($report1130,"B1162 fixture report\nB1162_PHASE=\"INSTALLED_PASS\"\nB1162_FINAL=PASS_INSTALLED_B1162\nEXIT=0\n");
-$blocked('B1162_REPORT_NOT_A_TERMINAL_HOLD','A_REPORT_1130_THAT_IS_NOT_A_HOLD_IS_REFUSED');file_put_contents($report1130,$report1130Bytes);$reset();
-rename($report1129,$report1129.'.parked');rename($report1130,$report1130.'.parked');
-$s=$clean('A_B1162_STATE_ROLLED_BACK_WITHOUT_REPORTS_IS_ACCEPTED');check(($s['state']['phase']??null)==='ROLLED_BACK'&&($s['reports']??null)===[],'THE_SIBLING_RECORDS_ROLLED_BACK_WITHOUT_REPORTS:'.json_encode($s));
-rename($private1162,$private1162.'.parked');
-$s=$clean('NO_B1162_STATE_AND_NO_REPORT_IS_ACCEPTED');check(($s['state']['present']??null)===false&&($s['reports']??null)===[],'THE_SIBLING_RECORDS_B1162_ABSENT:'.json_encode($s));
-rename($private1162.'.parked',$private1162);rename($report1129.'.parked',$report1129);rename($report1130.'.parked',$report1130);
-$s=$clean('THE_HOST_SHAPE_IS_ACCEPTED');check(($s['state']['phase']??null)==='ROLLED_BACK'&&count($s['reports']??[])===2,'THE_SIBLING_RECORDS_THE_HOST_SHAPE:'.json_encode($s));
-$results['b1162Sibling']=['refused'=>['STATE_ROLLBACK_INCOMPLETE','STATE_INSTALL_INTENT','LOCK_HELD','TWO_REPORTS_1130','REPORT_1130_NOT_A_HOLD'],'accepted'=>['ROLLED_BACK_WITH_REPORTS_1129_1130_HOLD(EVERY_RUN)','ROLLED_BACK_WITHOUT_REPORTS','ABSENT']];
-// Final: after every case the live tree is the B1168 tree (8692 files) again and the schema is unchanged (no migration).
-check($tree()==='PRE'&&$schemaOld()&&$orphanOk()&&$vendorPre()&&$strayTemps()===[],'THE_FIXTURE_ENDS_AT_THE_B1168_TREE_AND_THE_UNCHANGED_SCHEMA');
+check($tree()==='PRE'&&$snap()===$before&&$vendorPre()&&$strayTemps()===[]&&$listed(),'THE_FIXTURE_ENDS_AT_THE_B1169_TREE_WITH_ALL_FIVE_FILES_BOTH_FOLDERS_AND_THE_MANIFEST_FILE');
 @proc_terminate($server);
-$results['counts']='FILES='.B1167Payload::FILES.' NEW='.B1167Payload::NEW_FILES;
+$results['counts']='FILES='.B1167Payload::FILES.' DELETED='.B1167Payload::DELETED_FILES.' TREE='.B1167Payload::TREE_FILES_BEFORE.'_TO_'.B1167Payload::TREE_FILES_AFTER;
 echo json_encode(['b1167Fixture'=>'PASS','results'=>$results],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES).PHP_EOL;

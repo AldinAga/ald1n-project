@@ -36,7 +36,7 @@ date_default_timezone_set('UTC');
 $package=json_decode((string)file_get_contents($cfg['incoming'].'/b1167-package.json'),true,64,JSON_THROW_ON_ERROR);
 $o=(new ReflectionClass(B1167InstallCoordinator::class))->newInstanceWithoutConstructor();
 $set=static function(string $name,mixed $value)use($o):void{(new ReflectionProperty($o,$name))->setValue($o,$value);};
-foreach(['root','home','base','pointer','stage','b1146Base','b1147Base','b1148Base','b1149Base','b1150Base','b1151Base','b1152Base','b1153Base','b1154Base','b1155Base','b1156Base','b1157Base','b1158Base','b1160Base','b1161Base','b1162Base','b1163Base','b1164Base','b1165Base','b1166Base','b1168Base','appStateScript','routesScript','featureScript','php','allowedSapis','censusSeconds','minFreeBytes','scheduleGate','fixedNow','incoming','mode','b1168ReportSHA256','b1168StateId','expectedRoutes','expectedRoutesAfter'] as $key)$set($key,$cfg[$key]);
+foreach(['root','home','base','pointer','stage','b1146Base','b1147Base','b1148Base','b1149Base','b1150Base','b1151Base','b1152Base','b1153Base','b1154Base','b1155Base','b1156Base','b1157Base','b1158Base','b1160Base','b1161Base','b1162Base','b1163Base','b1164Base','b1165Base','b1166Base','b1168Base','b1169Base','appStateScript','routesScript','featureScript','php','allowedSapis','censusSeconds','minFreeBytes','scheduleGate','fixedNow','incoming','mode','b1169ReportSHA256','b1169StateId','expectedRoutes','expectedRoutesAfter'] as $key)$set($key,$cfg[$key]);
 // Explicit doubles for CI time only, scaled down but run through the real logic: request pacing, whole-batch 429 pause and
 // per-batch 429 budget (production: 0.7 s, 65 s, 120 s; the fixture answers Retry-After: 3, so the 7 s budget allows two waits).
 $set('ignoreSchedule',false);$set('backupTimeout',600);$set('verifyTimeout',300);$set('migrateTimeout',300);$set('paceMicros',150000);$set('rateLimitPauseSeconds',3);$set('rateLimitCapSeconds',7);(new ReflectionMethod($o,'load'))->invoke($o,$package,$cfg['incoming']);foreach((array)($cfg['overrides']??[]) as $key=>$value)if($key!=='probeRoute')$set($key,$value);
@@ -78,6 +78,18 @@ $authGet=static function(string $path,string $who='admin')use($cfg,&$jar,&$jarSu
     $r=B1167FixtureWeb::jarGet($cfg['port'],$path,$j);
     if($r['status']===302&&str_contains((string)$r['location'],'/login')){$l=$login($who,$j);if($l['ok'])$r=B1167FixtureWeb::jarGet($cfg['port'],$path,$j);}
     return $r;
+};
+// B1167 delete steps, CI only. trashKill:<n> = the crash between the rename into the private trash and the DONE mark: step <n> is marked PENDING, its file moves to the trash name derived from <n>, then this process is SIGKILLed
+// (the saved state knows nothing of the rename; the same command must find the trash copy by its derived name). plant:<rel> = an unexpected file appears inside one of the folders the install is about to remove (limited to FOLDERS_REMOVED).
+$trashKill=static function(string $arg)use($o,$active):void{
+    $n=(int)$arg;$rel=null;foreach(B1167InstallCoordinator::STEPS as $i=>[$p,$k])if($i+1===$n&&$k==='delete')$rel=$p;
+    $st=new ReflectionProperty($o,'state');$s=$st->getValue($o);if($rel===null||!is_string($s['trash']??null))throw new RuntimeException('FIXTURE_TRASH_KILL_STEP');
+    $s['applied'][$n]='PENDING';$st->setValue($o,$s);(new ReflectionMethod($o,'persist'))->invoke($o);
+    B1167Files::trashMove($active.'/'.$rel,B1167Files::trashPath($s['trash'],$n),B1167InstallCoordinator::DELETE_PINS[$rel]);posix_kill(getmypid(),9);
+};
+$plant=static function(string $rel)use($active):void{
+    $ok=false;foreach(B1167InstallCoordinator::FOLDERS_REMOVED as $f)if(str_starts_with($rel,$f.'/')&&!str_contains($rel,'..'))$ok=true;if(!$ok||file_exists($active.'/'.$rel))throw new RuntimeException('FIXTURE_PLANT_SCOPE');
+    file_put_contents($active.'/'.$rel,"unexpected file planted by the fixture\n");
 };
 $orderId=(int)($cfg['orderId']??0);
 // The pages of the dashboard, the commissions, the orders, the after-sales, the module settings, the reports and the bell that a logged-in user meets: the SuperAdministrator and the sub-agent, at EVERY step of the install and of the rollback
@@ -123,7 +135,7 @@ $stepSmoke=static function(string $point)use($cfg,$authGet,$adminWindow):void{
     file_put_contents($cfg['stepLog'],json_encode($row,JSON_UNESCAPED_SLASHES)."\n",FILE_APPEND);
 };
 $sw=$cfg['switches'];
-$set('fault',static function(string $point)use($actions,$cfg,$stepSmoke,$busy,$corrupt,$shopOff,$mailChange,$removeFile,$chmodFile,$clearAssetProof,$clearClassProof,$setAppUrl,$sw,$active,$drift):void{
+$set('fault',static function(string $point)use($actions,$cfg,$stepSmoke,$busy,$corrupt,$shopOff,$mailChange,$removeFile,$chmodFile,$clearAssetProof,$clearClassProof,$setAppUrl,$sw,$active,$drift,$trashKill,$plant):void{
     foreach((array)($actions[$point]??[]) as $action){
         file_put_contents($cfg['faultLog'],$point.' '.$action."\n",FILE_APPEND);
         [$name,$arg]=array_pad(explode(':',(string)$action,2),2,'');
@@ -153,6 +165,8 @@ $set('fault',static function(string $point)use($actions,$cfg,$stepSmoke,$busy,$c
             'drift'=>$drift($arg,false),
             'undrift'=>$drift($arg,true),
             'badTemp'=>$drift($arg,null),
+            'trashKill'=>$trashKill($arg),
+            'plant'=>$plant($arg),
             'mkBroken'=>file_put_contents($active.'/resources/views/zz-b1167-broken.blade.php',"<?php if( ?>\n"),
             'rmBroken'=>@unlink($active.'/resources/views/zz-b1167-broken.blade.php'),
             'clearDrops'=>array_map(static fn(string $f):bool=>!is_file($f)||unlink($f),[$sw['dropCsp'],$sw['dropJsonLd'],$sw['dropVaryEdge'],$sw['dropVaryAll'],$sw['rogueScript'],$sw['edgeKeepsEmailOff'],$sw['cssWrongType'],$sw['cssTamperBody'],$sw['upFails']]),
