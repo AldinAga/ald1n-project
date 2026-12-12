@@ -85,3 +85,9 @@ Open with the owner:
 Housekeeping:
 
 8. Keep `docs/operations/000-LATEST.md` and `AGENTS.md` in step with every install.
+
+Planned (nothing deployed):
+
+9. Instagram slide generator in the CMS (PHP, Imagick/GD): public route `GET /ig/{sku}/{n}.jpg` (1080x1350 JPEG, slides 1-10), cached in `storage/app/ig-slides`, throttled, only in-stock SKUs with a photo, field `ig_slajdovi` in `/feed/trazimnudim.json`, Artisan `ig:slides`. Plan: `docs/plans/ig-slides-plan-SR.md` (branch `feat/ig-slides`, worktree `wt-igslides`).
+   Steps: 1 recon, 2 renderer core, 3 route + cache + guard, 4 tests, 5 review + draft PR, 6 host install via installer (the owner runs it), 7 local `instagram_publish.py` reads the feed.
+   Open: Cloudflare vs Meta crawlers on cms.ald1n.com, Imagick version on the host, render time (<= 2 s), poster/rotation config vs DB field.
