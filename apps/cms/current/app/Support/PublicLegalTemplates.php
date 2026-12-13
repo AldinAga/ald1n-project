@@ -58,6 +58,7 @@ final class PublicLegalTemplates
         'uslovi_dostave' => 'Opis uslova dostave',
         'cena_dostave' => 'Cena dostave u RSD',
         'internet_adresa' => 'Adresa sajta (APP_URL)',
+        'rok_brisanja_naloga' => 'Rok mirovanja pri brisanju naloga u danima (config account_deletion)',
     ];
 
     public static function body(string $page): string
@@ -160,7 +161,7 @@ Podatke naloga čuvamo dok nalog postoji. Podatke o porudžbinama čuvamo onolik
 ## Brisanje naloga
 Nalog možete obrisati sami, na dva načina: u aplikaciji (Nalog, Bezbednost, Brisanje naloga) ili na stranici Brisanje naloga ({{internet_adresa}}/brisanje-naloga), bez prijave, uz potvrdu e-poštom.
 
-Posle zahteva nalog se odmah blokira i odjavljuje sa svih uređaja. Rok mirovanja je 14 dana i u tom roku zahtev možete poništiti linkom iz e-pošte. Posle roka brišemo ime, e-poštu, telefon, adresu, vezu sa Google nalogom, sačuvane prijavne podatke, push token, nazive i oznake uređaja. IP adrese i podatke o uređaju uklanjamo iz evidencije prijava i dnevnika izmena. Nalog postaje anoniman.
+Posle zahteva nalog se odmah blokira i odjavljuje sa svih uređaja. Rok mirovanja je {{rok_brisanja_naloga}} dana i u tom roku zahtev možete poništiti linkom iz e-pošte. Posle roka brišemo ime, e-poštu, telefon, adresu, vezu sa Google nalogom, sačuvane prijavne podatke, push token, nazive i oznake uređaja. IP adrese i podatke o uređaju uklanjamo iz evidencije prijava i dnevnika izmena. Nalog postaje anoniman.
 
 Brisanje čeka ako nalog ima otvorene provizije ili zaduženja, dok se one ne zatvore. Nalog administratora može da se obriše samo kada postoji drugi aktivni SuperAdministrator koji preuzima porudžbine i aktivan rad.
 

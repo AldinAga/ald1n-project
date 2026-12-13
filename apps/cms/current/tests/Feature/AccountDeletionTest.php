@@ -65,7 +65,7 @@ final class AccountDeletionTest extends TestCase
         $row = DB::table('account_deletion_requests')->where('user_id', $user->id)->first();
         self::assertSame('pending', $row->status);
         self::assertSame('app', $row->source);
-        self::assertEqualsWithDelta(14 * 86400, \Illuminate\Support\Carbon::parse($row->requested_at)->diffInSeconds(\Illuminate\Support\Carbon::parse($row->grace_until)), 5);
+        self::assertEqualsWithDelta(30 * 86400,\Illuminate\Support\Carbon::parse($row->requested_at)->diffInSeconds(\Illuminate\Support\Carbon::parse($row->grace_until)), 5);
         $audit = AuditLog::query()->where('action', 'account.deletion_requested')->firstOrFail();
         self::assertNull($audit->ip_address);
         self::assertNull($audit->user_agent);
@@ -973,6 +973,148 @@ final class AccountDeletionTest extends TestCase
         $this->post('/brisanje-naloga/potvrda', ['token' => $confirm])
             ->assertOk()->assertSee('nije moguće', false)->assertDontSee('Link nije važeći', false);
         $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => 'active']);
+    }
+
+    // ---- administratorsko brisanje i rok mirovanja ---------------------------
+
+    public function test_grace_period_comes_from_one_config_value_in_every_text(): void
+    {
+        Notification::fake();
+        self::assertSame(30, \App\Services\UserDeletionService::graceDays());
+        config(['account_deletion.grace_days' => 45]);
+        $user = $this->user('del-days', 'user');
+        Sanctum::actingAs($user, ['*']);
+
+        $this->postJson('/api/v1/account/deletion', ['password' => self::PASSWORD])
+            ->assertStatus(202)->assertSee('45 dana', false);
+        $row = DB::table('account_deletion_requests')->where('user_id', $user->id)->first();
+        self::assertEqualsWithDelta(45 * 86400, \Illuminate\Support\Carbon::parse($row->requested_at)->diffInSeconds(\Illuminate\Support\Carbon::parse($row->grace_until)), 5);
+        Notification::assertSentTo($user, AccountDeletionNotification::class, static fn ($n): bool => $n->kind === 'scheduled'
+            && str_contains(implode(' ', $n->toMail($user)->introLines), '45 dana'));
+        $this->get('/brisanje-naloga')->assertOk()->assertSee('traje 45 dana', false);
+        self::assertStringNotContainsString('14 dana', \App\Support\PublicLegalTemplates::body('privacy'));
+        self::assertSame('45', app(\App\Services\PublicLegalPagesService::class)->values()['rok_brisanja_naloga']);
+    }
+
+    public function test_plain_administrator_cannot_delete_or_preview_an_account(): void
+    {
+        $admin = $this->user('adm-plain', 'admin');
+        $target = $this->user('adm-target', 'user');
+        Sanctum::actingAs($admin, ['*']);
+
+        $this->getJson('/api/v1/admin/users/'.$target->id.'/retirement')->assertForbidden();
+        $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['confirmation' => 'OBRISI'])->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'active', 'retired_at' => null, 'username' => 'adm-target']);
+        self::assertSame(0, DB::table('account_deletion_requests')->count());
+    }
+
+    public function test_admin_deletion_anonymises_the_same_fields_as_self_service_after_the_grace_period(): void
+    {
+        $this->requireMysql();
+        Notification::fake();
+        $super = $this->user('adm-super', 'superadmin');
+        $byAdmin = $this->user('adm-full', 'customer');
+        $bySelf = $this->user('adm-self', 'customer');
+        $orders = [];
+        foreach ([$byAdmin, $bySelf] as $person) {
+            $person->forceFill(['first_name' => 'Marko', 'last_name' => 'Markovic', 'phone' => '0601234567', 'address' => 'Ulica 1', 'city' => 'Beograd', 'postal_code' => '11000'])->save();
+            $orders[$person->id] = $this->order($person, 'ADM-'.$person->id);
+            DB::table('order_commissions')->insert([
+                'order_id' => $orders[$person->id], 'user_id' => $person->id, 'total_eur' => '20.00', 'status' => 'paid',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->linkGoogle($person, 'sub-'.$person->id);
+            $this->loginSession($person, '203.0.113.7');
+            AuditLog::query()->create([
+                'user_id' => $person->id, 'action' => 'account.profile_updated', 'level' => 'info', 'subject' => 'Profil',
+                'auditable_type' => (new User())->getMorphClass(), 'auditable_id' => $person->id,
+                'before_json' => ['phone' => '0601234567'], 'after_json' => ['phone' => '0609999999'],
+                'ip_address' => '203.0.113.7', 'user_agent' => 'Mozilla', 'created_at' => now(),
+            ]);
+        }
+
+        Sanctum::actingAs($super, ['*']);
+        $this->getJson('/api/v1/admin/users/'.$byAdmin->id.'/retirement')
+            ->assertOk()->assertJsonPath('personal_data_erased', true)->assertJsonPath('personal_data_erased_after_days', 30);
+        $this->postJson('/api/v1/admin/users/'.$byAdmin->id.'/retirement', ['confirmation' => 'OBRISI'])
+            ->assertOk()->assertJsonPath('data.anonymization_after_days', 30);
+        app(\App\Services\UserDeletionService::class)->startForVerifiedUser($bySelf);
+
+        // Rok mirovanja traje: nalog je povučen i blokiran, ali lični podaci još stoje.
+        $row = DB::table('account_deletion_requests')->where('user_id', $byAdmin->id)->first();
+        self::assertSame('admin', $row->source);
+        self::assertSame('pending', $row->status);
+        self::assertNull($row->cancel_token_hash);
+        self::assertEqualsWithDelta(30 * 86400, \Illuminate\Support\Carbon::parse($row->requested_at)->diffInSeconds(\Illuminate\Support\Carbon::parse($row->grace_until)), 5);
+        $this->assertDatabaseHas('users', ['id' => $byAdmin->id, 'status' => 'blocked', 'username' => 'adm-full', 'email' => 'adm-full@example.test', 'phone' => '0601234567']);
+        self::assertNotNull(DB::table('users')->where('id', $byAdmin->id)->value('retired_at'));
+        Notification::assertNotSentTo($byAdmin, AccountDeletionNotification::class);
+        $this->processDeletions();
+        $this->assertDatabaseHas('users', ['id' => $byAdmin->id, 'username' => 'adm-full']);
+
+        DB::table('account_deletion_requests')->whereIn('user_id', [$byAdmin->id, $bySelf->id])->update(['grace_until' => now()->subMinute()]);
+        $this->processDeletions();
+
+        $a = DB::table('users')->where('id', $byAdmin->id)->first();
+        $s = DB::table('users')->where('id', $bySelf->id)->first();
+        foreach (['first_name', 'last_name', 'phone', 'address', 'city', 'postal_code', 'email_verified_at', 'portal_activated_at', 'status'] as $column) {
+            self::assertSame($s->{$column}, $a->{$column}, $column);
+        }
+        self::assertSame('deleted_'.$byAdmin->id, $a->username);
+        self::assertSame('deleted_'.$byAdmin->id.'@invalid.local', $a->email);
+        self::assertSame('Obrisan', $a->first_name);
+        self::assertNull($a->phone);
+        self::assertNotNull($a->retired_at);
+        foreach ([$byAdmin, $bySelf] as $person) {
+            self::assertSame(0, DB::table('user_external_identities')->where('user_id', $person->id)->count());
+            self::assertSame(0, DB::table('user_login_sessions')->where('user_id', $person->id)->count());
+            $this->assertDatabaseHas('account_deletion_requests', ['user_id' => $person->id, 'status' => 'completed']);
+        }
+        $profile = AuditLog::query()->where('action', 'account.profile_updated')->where('auditable_id', $byAdmin->id)->firstOrFail();
+        self::assertNull($profile->before_json);
+        self::assertNull($profile->ip_address);
+        self::assertSame(0, AuditLog::query()->where('ip_address', '203.0.113.7')->count());
+
+        // Finansijski podaci i evidencija ostaju: porudžbina (prenesena na SuperAdministratora), provizija i audit.
+        $this->assertDatabaseHas('orders', ['id' => $orders[$byAdmin->id], 'user_id' => $super->id, 'shipping_full_name' => 'QA Kupac']);
+        $this->assertDatabaseHas('portal_order_link_history', ['order_id' => $orders[$byAdmin->id], 'from_user_id' => $byAdmin->id]);
+        $this->assertDatabaseHas('order_commissions', ['order_id' => $orders[$byAdmin->id], 'user_id' => $byAdmin->id, 'total_eur' => '20.00', 'status' => 'paid']);
+        $requested = AuditLog::query()->where('action', 'account.deletion_requested')->where('auditable_id', $byAdmin->id)->firstOrFail();
+        self::assertSame('admin', $requested->metadata_json['source']);
+        self::assertSame($super->id, $requested->metadata_json['actor_user_id']);
+        self::assertNull($requested->ip_address);
+        self::assertSame(1, AuditLog::query()->where('action', 'user.retired')->where('auditable_id', $byAdmin->id)->count());
+        self::assertSame(1, AuditLog::query()->where('action', 'account.deletion_completed')->where('auditable_id', $byAdmin->id)->count());
+    }
+
+    public function test_admin_deletion_waits_for_open_commissions_without_mailing_the_person(): void
+    {
+        $this->requireMysql();
+        Notification::fake();
+        $super = $this->user('adm-wait-super', 'superadmin');
+        $target = $this->user('adm-wait', 'customer');
+        $order = $this->order($target, 'ADM-WAIT');
+        DB::table('order_commissions')->insert([
+            'order_id' => $order, 'user_id' => $target->id, 'total_eur' => '20.00', 'status' => 'approved',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        app(\App\Services\UserRetirementService::class)->retire($target, $super);
+        DB::table('account_deletion_requests')->where('user_id', $target->id)->update(['grace_until' => now()->subMinute()]);
+        $this->processDeletions();
+
+        $this->assertDatabaseHas('account_deletion_requests', ['user_id' => $target->id, 'status' => 'waiting_obligations']);
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'username' => 'adm-wait']);
+        Notification::assertNotSentTo($target, AccountDeletionNotification::class);
+        Notification::assertSentTo($super, AccountDeletionNotification::class, static fn ($n): bool => $n->kind === 'owner_waiting');
+
+        DB::table('order_commissions')->where('order_id', $order)->update(['status' => 'paid']);
+        $this->processDeletions();
+
+        $this->assertDatabaseHas('account_deletion_requests', ['user_id' => $target->id, 'status' => 'completed']);
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'username' => 'deleted_'.$target->id]);
+        $this->assertDatabaseHas('order_commissions', ['order_id' => $order, 'user_id' => $target->id, 'total_eur' => '20.00']);
     }
 
     // ---- pomocno -----------------------------------------------------------

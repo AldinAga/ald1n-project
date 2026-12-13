@@ -82,3 +82,20 @@ Redoslijed:
 3. Ko sve smije da briše: samo SuperAdministrator (kao danas), ili i Administrator za obične korisnike? Smije li korisnik sa ulogom podagenta da briše svoj nalog sam, i kada ima otvorene provizije?
 4. Da li je `schedule:run` zaista u cPanel Cron Jobs? Bez toga završno brisanje ne radi.
 5. Da li treba aplikacija na engleskom i njemačkom, ili ostaje samo srpski?
+
+## Odluke vlasnika (13.12.2026) i stanje backenda
+
+Odluke:
+1. Administratorsko brisanje anonimizuje lične podatke kao samouslužno brisanje (ne samo deaktivacija).
+2. Rok čekanja je 30 dana, na jednom mjestu (`config/account_deletion.php`, `ACCOUNT_DELETION_GRACE_DAYS`), za samouslužno i administratorsko brisanje.
+3. Administratorsko brisanje smije samo SuperAdministrator (obični Administrator dobija 403).
+4. `schedule:run` je potvrđen na hostu (cron svake minute), pa dnevna komanda `app:account-deletions-process` (04:20) radi završno brisanje.
+
+Šta backend radi poslije izmjene:
+- `POST /api/v1/admin/users/{user}/retirement` (i web ruta) i dalje odmah povlači nalog (blokada, `retired_at`, prenos porudžbina i zaduženja). Uz to upisuje zahtjev u `account_deletion_requests` sa izvorom `admin` i rokom iz konfiguracije. Po isteku roka ista komanda kao kod samouslužnog brisanja anonimizuje lične podatke. Bez migracije.
+- Otvorene provizije i zaduženja drže zahtjev u statusu `waiting_obligations`. Vlasnika (SuperAdministratora) obavještava jednom, osobi ne šalje e-poštu.
+- Poništavanja nema: povučen nalog se ne vraća, pa za administratorski tok nema linka za poništavanje. Samouslužni tok zadržava poništavanje linkom iz e-pošte.
+- Pregled posljedica vraća `personal_data_erased` i `personal_data_erased_after_days`; odgovor povlačenja vraća `anonymization_after_days`.
+- Tekstovi (e-pošta, `/brisanje-naloga`, poruke API-ja, šablon politike privatnosti) čitaju rok iz konfiguracije. Zahtjevi zakazani prije izmjene zadržavaju rok od 14 dana.
+
+Ostaje mobilnoj aplikaciji: ekran `admin/users/[id]` (tekst o anonimizaciji i roku iz `personal_data_erased_after_days`, poruke za 403 i 422), tekst na ekranu `account/delete` (danas piše 14 dana) i klijent `endpoints.ts`.

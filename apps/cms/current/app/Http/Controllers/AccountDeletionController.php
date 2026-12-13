@@ -35,7 +35,7 @@ final class AccountDeletionController extends Controller
             'hideShopNav' => true,
             'turnstileEnabled' => $turnstile->enabled(),
             'turnstileSiteKey' => $turnstile->siteKey(),
-            'graceDays' => UserDeletionService::GRACE_DAYS,
+            'graceDays' => UserDeletionService::graceDays(),
         ]);
     }
 
@@ -133,7 +133,7 @@ final class AccountDeletionController extends Controller
             'mode' => 'confirm',
             'token' => $token,
             'valid' => $deletions->confirmTokenIsValid($token),
-            'graceDays' => UserDeletionService::GRACE_DAYS,
+            'graceDays' => UserDeletionService::graceDays(),
         ]);
     }
 
@@ -152,7 +152,7 @@ final class AccountDeletionController extends Controller
                 default => 'Link nije važeći',
             },
             'message' => match ($outcome) {
-                'ok' => 'Nalog je blokiran, a konačno brisanje sledi posle '.UserDeletionService::GRACE_DAYS.' dana. U poruci koju smo vam poslali nalazi se link za poništavanje.',
+                'ok' => 'Nalog je blokiran, a konačno brisanje sledi posle '.UserDeletionService::graceDays().' dana. U poruci koju smo vam poslali nalazi se link za poništavanje.',
                 'unavailable' => 'Nismo mogli da pošaljemo poruku sa linkom za poništavanje, pa nalog nije promijenjen. Pokušajte ponovo kasnije.',
                 default => 'Link je istekao, već je iskorišćen ili nalog ne ispunjava uslove. Zahtev možete ponoviti.',
             },
@@ -166,7 +166,7 @@ final class AccountDeletionController extends Controller
             'mode' => 'cancel',
             'token' => $token,
             'valid' => $deletions->cancelTokenIsValid($token),
-            'graceDays' => UserDeletionService::GRACE_DAYS,
+            'graceDays' => UserDeletionService::graceDays(),
         ]);
     }
 

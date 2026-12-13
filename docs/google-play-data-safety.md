@@ -10,7 +10,7 @@ Kamera/skener parkirani, nisu u izdanju (vidi docs/parked-features/camera-barcod
 
 - U aplikaciji: Nalog, Bezbednost, Brisanje naloga (ekran `account/delete`, API `POST /api/v1/account/deletion`).
 - Javni URL za polje "Delete account URL": `https://cms.ald1n.com/brisanje-naloga` (bez prijave, potvrda e-poštom).
-- Rok mirovanja 14 dana: nalog je blokiran, poništavanje linkom iz e-pošte. Posle roka dnevna komanda `app:account-deletions-process` anonimizuje nalog.
+- Rok mirovanja 30 dana (config `account_deletion.grace_days`, od 13.12.2026; ranije 14): nalog je blokiran, poništavanje linkom iz e-pošte. Posle roka dnevna komanda `app:account-deletions-process` anonimizuje nalog.
 - Briše se: ime, e-pošta, telefon, adresa, veza sa Google nalogom, push tokeni, oznake i nazivi uređaja, passkey i restore podaci, IP adrese i user agent iz evidencije prijava, dnevnika izmena i bezbednosnih događaja.
 - Bezbednosni događaji (`security_events`): IP i user agent se brišu, `context_json` ostaje. PROVJERITI (vlasnik): može li kontekst sadržati lične podatke.
 - Ostaje (poslovna istorija bez veze sa imenom): porudžbine (uključujući podatke o isporuci), provizije, garancije, razgovori, CRM beleške, dokumenta.
@@ -42,7 +42,7 @@ Svi podaci se šalju preko HTTPS-a (šifrovanje u prenosu) [kod: `apiUrl` je `ht
 
 ## Predlog dopune politike privatnosti (nacrt, nije objavljeno)
 
-Politika živi u `apps/cms/current/app/Support/PublicLegalTemplates.php` (`PRIVACY`) i uređuje se u administraciji. Već pokriva: podatke mobilne aplikacije, Expo push token, Google prijavu, brisanje naloga sa rokom od 14 dana i Expo kao primaoca. Šablon se ne mijenja zbog izdanja play3. Predlog:
+Politika živi u `apps/cms/current/app/Support/PublicLegalTemplates.php` (`PRIVACY`) i uređuje se u administraciji. Već pokriva: podatke mobilne aplikacije, Expo push token, Google prijavu, brisanje naloga sa rokom mirovanja iz `account_deletion.grace_days` (30 dana; šablon ga čita iz rezervisanog mjesta `{{rok_brisanja_naloga}}`) i Expo kao primaoca. Šablon se ne mijenja zbog izdanja play3. Predlog:
 
 - Rečenicu da aplikacija ne snima zvuk i ne koristi lokaciju (samo ako se potvrdi).
 - Link na politiku privatnosti mora biti isti u Play Console i u aplikaciji.

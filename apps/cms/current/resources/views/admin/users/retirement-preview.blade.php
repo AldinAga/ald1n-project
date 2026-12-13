@@ -9,6 +9,8 @@
             <strong>{{ $target->displayName() }}</strong> · {{ $target->username }}.
             Nalog će biti trajno deaktiviran i uklonjen iz operativnog spiska korisnika.
             Korisnički zapis i poslovna istorija <strong>ne brišu se fizički</strong>.
+            Ime, e-pošta, telefon i adresa se anonimizuju posle {{ \App\Services\UserDeletionService::graceDays() }} dana,
+            a narudžbe, provizije, uplate i evidencija izmena ostaju.
         </p>
 
         <h2 class="a1-h3">Istorija koja ostaje nepromenjena</h2>

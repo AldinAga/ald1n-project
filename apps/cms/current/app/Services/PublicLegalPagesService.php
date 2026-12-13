@@ -65,6 +65,7 @@ final class PublicLegalPagesService
             'cena_dostave' => preg_match('/^\d+(?:\.\d{1,2})?$/D', $fee) === 1
                 ? rtrim(rtrim(number_format((float) $fee, 2, ',', '.'), '0'), ',').' RSD' : '',
             'internet_adresa' => str_starts_with($appUrl, 'https://') ? $appUrl : '',
+            'rok_brisanja_naloga' => (string) UserDeletionService::graceDays(),
         ];
         return array_map(static fn (string $v): ?string => $v === '' ? null : $v, $values);
     }

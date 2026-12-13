@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Services\AdminUserService;
+use App\Services\UserDeletionService;
 use App\Services\UserGroupAdminService;
 use App\Services\UserRetirementService;
 use Illuminate\Http\RedirectResponse;
@@ -80,6 +81,6 @@ final class UserController extends Controller
         $validated = $request->validate(['confirmation' => ['required', 'in:OBRISI']]);
         $retirement->retire($user, $request->user());
         return redirect()->route('admin.users.index')
-            ->with('status', 'Nalog je deaktiviran; porudžbine su prenete na SuperAdministratora.');
+            ->with('status', 'Nalog je deaktiviran; porudžbine su prenete na SuperAdministratora. Lični podaci se brišu posle '.UserDeletionService::graceDays().' dana.');
     }
 }

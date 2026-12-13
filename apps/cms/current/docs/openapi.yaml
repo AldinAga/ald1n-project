@@ -1032,7 +1032,7 @@ paths:
     post:
       tags: [Account]
       summary: Zahtev za brisanje naloga uz ponovnu proveru identiteta
-      description: Traži lozinku ili Google ID token (Google nalog mora biti povezan sa ovim nalogom). Nalog se odmah blokira, API tokeni i push tokeni se opozivaju, a konačno brisanje sledi posle roka mirovanja od 14 dana. Poništavanje je moguće linkom iz e-pošte, jer posle zahteva nijedna prijava nije važeća. Administratorski nalog traži drugog aktivnog SuperAdministratora (inače 422). Otvorene provizije i zaduženja zadržavaju zahtev u statusu waiting_obligations.
+      description: Traži lozinku ili Google ID token (Google nalog mora biti povezan sa ovim nalogom). Nalog se odmah blokira, API tokeni i push tokeni se opozivaju, a konačno brisanje sledi posle roka mirovanja (podrazumevano 30 dana, config account_deletion.grace_days). Poništavanje je moguće linkom iz e-pošte, jer posle zahteva nijedna prijava nije važeća. Administratorski nalog traži drugog aktivnog SuperAdministratora (inače 422). Otvorene provizije i zaduženja zadržavaju zahtev u statusu waiting_obligations.
       operationId: requestAccountDeletion
       requestBody:
         required: true
@@ -4130,7 +4130,7 @@ paths:
     post:
       tags: [Admin]
       summary: Trajno deaktiviranje naloga sa sacuvanom istorijom
-      description: "Nepovratno postavlja retired_at i status blocked, cuva korisnicki red i 121 FK, prenosi operativno vlasnistvo porudzbina i pet vrsta aktivnih zaduzenja na aktivnog SuperAdministratora uz transakciju i audit. Povlaci Sanctum tokene, sesije i push destinacije."
+      description: "Nepovratno postavlja retired_at i status blocked, cuva korisnicki red i 121 FK, prenosi operativno vlasnistvo porudzbina i pet vrsta aktivnih zaduzenja na aktivnog SuperAdministratora uz transakciju i audit. Povlaci Sanctum tokene, sesije i push destinacije. Lični podaci (ime, e-posta, telefon, adresa, veza sa Google nalogom) se anonimizuju po isteku istog roka mirovanja kao kod samouslužnog brisanja (podrazumevano 30 dana), uz zadržane porudžbine, provizije, uplate i audit zapise. Samo SuperAdministrator (inače 403)."
       operationId: retireAdminUser
       requestBody:
         required: true
@@ -5501,6 +5501,8 @@ components:
         data: { $ref: '#/components/schemas/AdminUserRetirementImpact' }
         target_user_id: { type: integer, minimum: 1 }
         mode: { type: string, const: non_destructive_retirement }
+        personal_data_erased: { type: boolean, description: Lični podaci se anonimizuju po isteku roka mirovanja }
+        personal_data_erased_after_days: { type: integer, minimum: 1 }
     AdminUserRetirementConfirmation:
       type: object
       additionalProperties: false
@@ -5520,6 +5522,7 @@ components:
         after_sales_actions: { type: integer, minimum: 0 }
         portal_assignments: { type: integer, minimum: 0 }
         receivable_cases: { type: integer, minimum: 0 }
+        anonymization_after_days: { type: integer, minimum: 1 }
     AdminUserRetirementResultResponse:
       type: object
       additionalProperties: false

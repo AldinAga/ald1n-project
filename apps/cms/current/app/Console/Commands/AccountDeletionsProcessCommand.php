@@ -16,7 +16,7 @@ final class AccountDeletionsProcessCommand extends Command
 {
     protected $signature = 'app:account-deletions-process';
 
-    protected $description = 'Završava brisanje naloga kojima je istekao rok mirovanja (14 dana)';
+    protected $description = 'Završava brisanje naloga kojima je istekao rok mirovanja (account_deletion.grace_days)';
 
     public function handle(UserDeletionService $deletions): int
     {
