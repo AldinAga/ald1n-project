@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp;
+
+use App\Models\User;
+use App\Services\AuditLogger;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Laravel\Sanctum\PersonalAccessToken;
+use Throwable;
+
+/**
+ * Minimalni MCP server nad JSON-RPC 2.0 (Streamable HTTP, odgovor je običan JSON, bez SSE).
+ * Metode: initialize, notifications/*, ping, tools/list, tools/call.
+ */
+final class McpServer
+{
+    public const PARSE_ERROR = -32700;
+    public const INVALID_REQUEST = -32600;
+    public const METHOD_NOT_FOUND = -32601;
+    public const INVALID_PARAMS = -32602;
+    public const INTERNAL_ERROR = -32603;
+
+    public function __construct(
+        private readonly ToolRegistry $registry,
+        private readonly WriteGuard $writeGuard,
+        private readonly AuditLogger $audit,
+    ) {
+    }
+
+    /**
+     * @param mixed $message dekodirana JSON-RPC poruka
+     * @return array<string,mixed>|null null za notifikaciju (HTTP 202 bez tijela)
+     */
+    public function handle(mixed $message, User $user, PersonalAccessToken $token, Request $request): ?array
+    {
+        if (!is_array($message) || array_is_list($message) || ($message['jsonrpc'] ?? null) !== '2.0' || !is_string($message['method'] ?? null)) {
+            // Batch (niz poruka) nije dio verzije 2025-06-18 pa se odbija kao neispravan zahtjev.
+            return $this->error(is_array($message) && isset($message['id']) && (is_int($message['id']) || is_string($message['id'])) ? $message['id'] : null, self::INVALID_REQUEST, 'Neispravan JSON-RPC zahtjev.');
+        }
+
+        $hasId = array_key_exists('id', $message);
+        $id = $message['id'] ?? null;
+        if ($hasId && !is_int($id) && !is_string($id)) {
+            return $this->error(null, self::INVALID_REQUEST, 'Neispravan id.');
+        }
+        $params = is_array($message['params'] ?? null) ? $message['params'] : [];
+        $method = $message['method'];
+
+        if (!$hasId) {
+            return null; // notifikacije (npr. notifications/initialized) se samo potvrđuju
+        }
+
+        try {
+            return match ($method) {
+                'initialize' => $this->result($id, $this->initialize($params)),
+                'ping' => $this->result($id, new \stdClass()),
+                'tools/list' => $this->result($id, ['tools' => $this->listTools($user)]),
+                'tools/call' => $this->callTool($id, $params, $user, $token, $request),
+                default => $this->error($id, self::METHOD_NOT_FOUND, 'Metoda nije podržana.'),
+            };
+        } catch (Throwable $e) {
+            report($e);
+
+            return $this->error($id, self::INTERNAL_ERROR, 'Interna greška.');
+        }
+    }
+
+    /** @param array<string,mixed> $params @return array<string,mixed> */
+    private function initialize(array $params): array
+    {
+        $supported = (array) config('mcp.protocol_versions', ['2025-06-18']);
+        $requested = $params['protocolVersion'] ?? null;
+        $version = is_string($requested) && in_array($requested, $supported, true) ? $requested : $supported[0];
+
+        return [
+            'protocolVersion' => $version,
+            'capabilities' => ['tools' => ['listChanged' => false]],
+            'serverInfo' => ['name' => (string) config('mcp.server_name'), 'version' => (string) config('mcp.server_version')],
+            'instructions' => 'Faza 1: samo čitanje. Svi alati vraćaju najviše '.(int) config('mcp.max_page_size').' redova po stranici (argumenti page i limit).',
+        ];
+    }
+
+    /** @return list<array<string,mixed>> */
+    private function listTools(User $user): array
+    {
+        $out = [];
+        foreach ($this->registry->all() as $tool) {
+            if ($tool->isWrite() && !config('mcp.write_enabled')) {
+                continue;
+            }
+            $out[] = [
+                'name' => $tool->name(),
+                'description' => $tool->description(),
+                'inputSchema' => $tool->inputSchema(),
+                'annotations' => ['readOnlyHint' => !$tool->isWrite(), 'destructiveHint' => false, 'openWorldHint' => false],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @param array<string,mixed> $params @return array<string,mixed> */
+    private function callTool(int|string $id, array $params, User $user, PersonalAccessToken $token, Request $request): array
+    {
+        $name = $params['name'] ?? null;
+        $tool = is_string($name) ? $this->registry->find($name) : null;
+        if ($tool === null) {
+            return $this->error($id, self::INVALID_PARAMS, 'Nepoznat alat.');
+        }
+        $args = $params['arguments'] ?? [];
+        if (!is_array($args) || (array_is_list($args) && $args !== [])) {
+            return $this->error($id, self::INVALID_PARAMS, 'Argumenti moraju biti objekat.');
+        }
+        $unknown = array_diff(array_keys($args), array_keys($tool->properties()), $tool->isWrite() ? ['confirmation'] : []);
+        if ($unknown !== []) {
+            return $this->error($id, self::INVALID_PARAMS, 'Nepoznat argument: '.(string) reset($unknown).'.');
+        }
+
+        $started = microtime(true);
+        $ctx = new ToolContext($user, $token, Redactor::fromConfig());
+        $outcome = 'ok';
+        $payload = [];
+        $isError = false;
+
+        try {
+            if (!Gate::forUser($user)->allows($tool->permission())) {
+                throw new ToolException('Nemate potrebnu dozvolu ('.$tool->permission().').');
+            }
+            $payload = $tool->isWrite() ? $this->runWrite($tool, $args, $ctx) : $tool->run($args, $ctx);
+        } catch (ToolException $e) {
+            $isError = true;
+            $outcome = 'refused';
+            $payload = ['error' => $e->getMessage()];
+        }
+
+        // Revizija je obavezna: ako se ne upiše, podaci se ne vraćaju.
+        $this->audit->log(
+            'mcp.tool_call',
+            'MCP alat: '.$tool->name(),
+            null,
+            null,
+            null,
+            [
+                'source' => 'mcp',
+                'tool' => $tool->name(),
+                'write' => $tool->isWrite(),
+                'arguments' => $this->auditArguments($args),
+                'outcome' => $outcome,
+                'rows' => isset($payload['data']) && is_array($payload['data']) && array_is_list($payload['data']) ? count($payload['data']) : null,
+                'duration_ms' => (int) round((microtime(true) - $started) * 1000),
+                'token_name' => $token->name,
+                'token_id' => $token->id,
+            ],
+            $user,
+            $request,
+            $isError ? 'warning' : 'info',
+        );
+
+        return $this->result($id, [
+            'content' => [['type' => 'text', 'text' => (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR)]],
+            'structuredContent' => $payload,
+            'isError' => $isError,
+        ]);
+    }
+
+    /** @param array<string,mixed> $args @return array<string,mixed> */
+    private function runWrite(Tool $tool, array $args, ToolContext $ctx): array
+    {
+        if (!config('mcp.write_enabled')) {
+            throw new ToolException('Pisanje preko MCP-a je isključeno.');
+        }
+        if (!in_array('mcp:write', (array) $ctx->token->abilities, true)) {
+            throw new ToolException('Token nema sposobnost mcp:write.');
+        }
+        $confirmation = $args['confirmation'] ?? null;
+        if (!is_string($confirmation) || $confirmation === '') {
+            return [
+                'requires_confirmation' => true,
+                'preview' => $tool->preview($args, $ctx),
+                'confirmation' => $this->writeGuard->issueConfirmation((int) $ctx->token->id, $tool->name(), $args),
+                'expires_in_seconds' => (int) config('mcp.confirmation_ttl_seconds', 300),
+            ];
+        }
+        if (!$this->writeGuard->verifyConfirmation($confirmation, (int) $ctx->token->id, $tool->name(), $args)) {
+            throw new ToolException('Potvrda nije ispravna ili je istekla.');
+        }
+        if (!$this->writeGuard->consume((int) $ctx->token->id)) {
+            throw new ToolException('Dnevna kapa pisanja je potrošena; pokušajte sutra.');
+        }
+        unset($args['confirmation']);
+
+        return $tool->run($args, $ctx);
+    }
+
+    /** @param array<string,mixed> $args @return array<string,mixed> */
+    private function auditArguments(array $args): array
+    {
+        $clean = [];
+        foreach ($args as $key => $value) {
+            if (is_string($key) && ($key === 'confirmation' || FieldSpec::isSecretKey($key))) {
+                $clean[$key] = '[REDACTED]';
+            } elseif (is_string($value)) {
+                $clean[$key] = mb_substr($value, 0, 200);
+            } elseif (is_scalar($value) || $value === null) {
+                $clean[$key] = $value;
+            } else {
+                $clean[$key] = '[složena vrijednost]';
+            }
+        }
+
+        return $clean;
+    }
+
+    /** @return array<string,mixed> */
+    private function result(int|string|null $id, mixed $result): array
+    {
+        return ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result];
+    }
+
+    /** @return array<string,mixed> */
+    public function error(int|string|null $id, int $code, string $message): array
+    {
+        return ['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => $code, 'message' => $message]];
+    }
+}
