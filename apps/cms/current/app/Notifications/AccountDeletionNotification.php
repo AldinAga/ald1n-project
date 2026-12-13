@@ -27,7 +27,7 @@ final class AccountDeletionNotification extends Notification
     public function __construct(
         public readonly string $kind,
         public readonly ?string $token = null,
-        public readonly int $graceDays = 14,
+        public readonly ?int $graceDays = null,
         public readonly ?int $subjectUserId = null,
     ) {
     }
@@ -43,18 +43,19 @@ final class AccountDeletionNotification extends Notification
         $base = rtrim((string) config('app.url'), '/');
         $name = method_exists($notifiable, 'displayName') ? $notifiable->displayName() : 'korisniče';
         $mail = (new MailMessage)->greeting('Zdravo, '.$name);
+        $days = $this->graceDays ?? \App\Services\UserDeletionService::graceDays();
 
         if ($this->kind === self::CONFIRM) {
             return $mail->subject('Potvrda brisanja naloga')
                 ->line('Primili smo zahtev za brisanje vašeg naloga.')
                 ->action('Potvrdi brisanje naloga', $base.route('account-deletion.confirm.show', ['token' => (string) $this->token], false))
-                ->line('Link važi 60 minuta. Posle potvrde nalog se odmah blokira, a konačno brisanje sledi posle '.$this->graceDays.' dana. U tom roku zahtev možete poništiti.')
+                ->line('Link važi 60 minuta. Posle potvrde nalog se odmah blokira, a konačno brisanje sledi posle '.$days.' dana. U tom roku zahtev možete poništiti.')
                 ->line('Ako zahtev niste poslali vi, ignorišite ovu poruku. Ništa se neće desiti.');
         }
 
         if ($this->kind === self::SCHEDULED) {
             return $mail->subject('Brisanje naloga je zakazano')
-                ->line('Vaš nalog je blokiran, a konačno brisanje je zakazano za '.$this->graceDays.' dana.')
+                ->line('Vaš nalog je blokiran, a konačno brisanje je zakazano za '.$days.' dana.')
                 ->line('Ako ste se predomislili, poništite zahtev dok rok traje.')
                 ->action('Poništi brisanje naloga', $base.route('account-deletion.cancel.show', ['token' => (string) $this->token], false))
                 ->line('Posle isteka roka brisanje se ne može poništiti.');

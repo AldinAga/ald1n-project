@@ -44,7 +44,14 @@ final class UserRetirementService
         abort_unless($actor->status === 'active' && $actor->retired_at === null && $actor->hasRole('superadmin'), 403);
         abort_if((int) $actor->getKey() === (int) $target->getKey(), 422, 'Ne možete obrisati sopstveni nalog.');
 
-        return $this->execute($target, $actor, false);
+        // Povlačenje i zakazivanje anonimizacije ličnih podataka su jedna celina: bez reda zahteva
+        // nalog bi ostao povučen, a ime i e-pošta bi ostali u bazi.
+        return DB::transaction(function () use ($target, $actor): array {
+            $result = $this->execute($target, $actor, false);
+            app(UserDeletionService::class)->scheduleAdminAnonymization($target, $actor);
+
+            return $result + ['anonymization_after_days' => UserDeletionService::graceDays()];
+        }, 5);
     }
 
     /**

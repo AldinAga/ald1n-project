@@ -214,7 +214,7 @@ final class AccountController extends Controller
         $state = $deletions->startForVerifiedUser($user);
 
         return response()->json([
-            'message' => 'Brisanje naloga je zakazano. Nalog je blokiran, a poništavanje je moguće linkom iz e-pošte u narednih '.UserDeletionService::GRACE_DAYS.' dana.',
+            'message' => 'Brisanje naloga je zakazano. Nalog je blokiran, a poništavanje je moguće linkom iz e-pošte u narednih '.UserDeletionService::graceDays().' dana.',
             'data' => $state,
             'reauthenticate' => true,
         ], 202);

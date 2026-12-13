@@ -19,7 +19,7 @@ use Throwable;
  * Brisanje naloga na zahtev korisnika (Google Play: brisanje u aplikaciji i na javnom URL-u).
  *
  * Tok: zahtev (aplikacija sa lozinkom/Google tokenom ili web sa potvrdom e-poštom) -> rok
- * mirovanja od 14 dana (nalog blokiran, sesije opozvane, poništavanje moguće linkom iz e-pošte)
+ * mirovanja od graceDays() dana, podrazumevano 30 (nalog blokiran, sesije opozvane, poništavanje moguće linkom iz e-pošte)
  * -> komanda app:account-deletions-process radi konačno brisanje: povlačenje naloga kroz
  * UserRetirementService (sistem kao aktor), anonimizacija reda u users i brisanje identifikatora.
  * Porudžbine, provizije, garancije, razgovori i CRM ostaju vezani za anonimizovanog korisnika.
@@ -32,7 +32,6 @@ use Throwable;
  */
 final class UserDeletionService
 {
-    public const GRACE_DAYS = 14;
     public const CONFIRM_TTL_MINUTES = 60;
     public const RESEND_PAUSE_MINUTES = 10;
     public const MAX_SENDS_PER_DAY = 3;
@@ -41,6 +40,12 @@ final class UserDeletionService
         private readonly UserRetirementService $retirement,
         private readonly UserRetirementWorkTransferService $work,
     ) {
+    }
+
+    /** Rok mirovanja u danima (config/account_deletion.php): jedno mesto za samouslužno i administratorsko brisanje. */
+    public static function graceDays(): int
+    {
+        return max(1, (int) config('account_deletion.grace_days', 30));
     }
 
     public static function available(): bool
@@ -357,7 +362,7 @@ final class UserDeletionService
             $values = [
                 'status' => 'pending',
                 'source' => $source,
-                'grace_until' => now()->addDays(self::GRACE_DAYS),
+                'grace_until' => now()->addDays(self::graceDays()),
                 'confirm_token_hash' => null,
                 'confirm_expires_at' => null,
                 'cancel_token_hash' => hash('sha256', $plainCancel),
@@ -377,7 +382,7 @@ final class UserDeletionService
             }
 
             $this->lockOut($locked);
-            $this->audit('account.deletion_requested', (int) $locked->getKey(), ['source' => $source, 'grace_days' => self::GRACE_DAYS]);
+            $this->audit('account.deletion_requested', (int) $locked->getKey(), ['source' => $source, 'grace_days' => self::graceDays()]);
 
             // Link za poništavanje je jedini put nazad (nalog je blokiran, nema prijava): ako e-pošta
             // ne može da se pošalje, ceo zahtev se poništava umesto da korisnik ostane bez izlaza.
@@ -388,6 +393,39 @@ final class UserDeletionService
                 abort(503, 'E-pošta sa linkom za poništavanje nije mogla da se pošalje. Pokušajte kasnije.');
             }
         }, 3);
+    }
+
+    /**
+     * Administratorsko brisanje: poziva UserRetirementService::retire() u istoj transakciji, kad je nalog već
+     * povučen. Lični podaci se anonimizuju komandom app:account-deletions-process po isteku istog roka mirovanja
+     * kao kod samouslužnog brisanja. Bez e-pošte i bez linka za poništavanje: povučen nalog se ne vraća.
+     */
+    public function scheduleAdminAnonymization(User $retired, User $actor): void
+    {
+        // Bez tabele zahteva lični podaci ne bi bili obrisani: povlačenje se poništava umesto da ostane samo deaktivacija.
+        abort_unless(self::available(), 503, 'Evidencija zahteva za brisanje naloga nije dostupna. Nijedna promena nije izvršena.');
+        $id = (int) $retired->getKey();
+        // Nepotvrđen web zahtev iste osobe postaje suvišan.
+        DB::table('account_deletion_requests')->where('user_id', $id)->where('status', 'pending')->whereNull('grace_until')->delete();
+        if ($this->activeRequest($id) !== null) {
+            return;
+        }
+        $values = [
+            'user_id' => $id,
+            'requested_at' => now(),
+            'status' => 'pending',
+            'source' => 'admin',
+            'grace_until' => now()->addDays(self::graceDays()),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        if (self::hasFlagColumn()) {
+            $values['blocked_by_request'] = false;
+        }
+        DB::table('account_deletion_requests')->insert($values);
+        $this->audit('account.deletion_requested', $id, [
+            'source' => 'admin', 'grace_days' => self::graceDays(), 'actor_user_id' => (int) $actor->getKey(),
+        ]);
     }
 
     /** Blokira nalog i opoziva sve pristupe tokom roka mirovanja. */
@@ -540,7 +578,8 @@ final class UserDeletionService
     public function complete(int $requestId): string
     {
         $notifyWaiting = null;
-        $outcome = DB::transaction(function () use ($requestId, &$notifyWaiting): string {
+        $notifyUser = true;
+        $outcome = DB::transaction(function () use ($requestId, &$notifyWaiting, &$notifyUser): string {
             $row = DB::table('account_deletion_requests')->where('id', $requestId)->lockForUpdate()->first();
             if ($row === null || $row->grace_until === null || !in_array($row->status, ['pending', 'waiting_obligations'], true)
                 || ($row->status === 'pending' && \Illuminate\Support\Carbon::parse($row->grace_until)->isFuture())) {
@@ -571,11 +610,18 @@ final class UserDeletionService
             $this->superadmins((int) $user->getKey(), true);
             $successor = $this->successorFor($user);
             $needsSuccessor = $user->hasRole('admin', 'superadmin') || array_sum($this->work->counts((int) $user->getKey())) > 0;
-            if (!$alreadyRetired && ($this->openObligations((int) $user->getKey()) > 0 || ($needsSuccessor && $successor === null))) {
+            // Administratorsko brisanje povlači nalog odmah (porudžbine i zaduženja su već prenete), ali lični
+            // podaci se brišu tek kad nema otvorenih provizija i zaduženja, isto kao kod samouslužnog toka.
+            $adminSource = (string) $row->source === 'admin';
+            $blocked = $alreadyRetired
+                ? $adminSource && $this->openObligations((int) $user->getKey()) > 0
+                : $this->openObligations((int) $user->getKey()) > 0 || ($needsSuccessor && $successor === null);
+            if ($blocked) {
                 $update = ['status' => 'waiting_obligations', 'updated_at' => now()];
                 if ($row->owner_notified_at === null) {
                     $update['owner_notified_at'] = now();
                     $notifyWaiting = $user;
+                    $notifyUser = !$adminSource;
                 }
                 DB::table('account_deletion_requests')->where('id', $row->id)->update($update);
 
@@ -600,10 +646,12 @@ final class UserDeletionService
         }, 3);
 
         if ($notifyWaiting instanceof User) {
-            $this->send($notifyWaiting, new AccountDeletionNotification(AccountDeletionNotification::WAITING));
+            if ($notifyUser) {
+                $this->send($notifyWaiting, new AccountDeletionNotification(AccountDeletionNotification::WAITING));
+            }
             // Vlasnik poslovanja zatvara provizije i zaduženja, pa ga obaveštavamo bez ličnih podataka.
             foreach ($this->superadmins((int) $notifyWaiting->getKey()) as $owner) {
-                $this->send($owner, new AccountDeletionNotification(AccountDeletionNotification::OWNER_WAITING, null, self::GRACE_DAYS, (int) $notifyWaiting->getKey()));
+                $this->send($owner, new AccountDeletionNotification(AccountDeletionNotification::OWNER_WAITING, null, self::graceDays(), (int) $notifyWaiting->getKey()));
             }
         }
 

@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGroup;
 use App\Services\AdminUserService;
+use App\Services\UserDeletionService;
 use App\Services\UserGroupAdminService;
 use App\Services\UserRetirementService;
 use DateTimeInterface;
@@ -133,6 +134,9 @@ final class UserController extends Controller
             'data' => $retirement->impact($user, $this->actor($request)),
             'target_user_id' => (int) $user->getKey(),
             'mode' => 'non_destructive_retirement',
+            // Lični podaci (ime, e-pošta, telefon, adresa) se anonimizuju po isteku roka; finansijska istorija ostaje.
+            'personal_data_erased' => true,
+            'personal_data_erased_after_days' => UserDeletionService::graceDays(),
         ]);
     }
 
@@ -142,7 +146,7 @@ final class UserController extends Controller
         $request->validate(['confirmation' => ['required', 'in:OBRISI']]);
         $result = $retirement->retire($user, $actor);
         return $this->jsonNoStore([
-            'message' => 'Nalog je deaktiviran i porudžbine su prenete.',
+            'message' => 'Nalog je deaktiviran i porudžbine su prenete. Lični podaci se brišu posle '.UserDeletionService::graceDays().' dana.',
             'data' => $result,
         ]);
     }
