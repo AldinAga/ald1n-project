@@ -31,7 +31,7 @@ trait McpFixtures
     public const FREE_TEXT = ['FREE-NOTE-KUPAC', 'FREE-COMPLETION-NOTE', 'FREE-PRODUCT-NOTES', 'FREE-PAY-REF', 'FREE-PAY-NOTE', 'FREE-COMM-NOTE', 'FREE-COMM-REF', 'FREE-MOVE-NOTE', 'FREE-RECV-NOTE'];
 
     /** Tajne: ne smiju izaći nikad. */
-    public const SECRETS = ['SECRET-BANK-ACCT-160-5550001', 'SECRET-BANK-DISPLAY-160', 'SECRET-PROOF-PATH', 'SECRET-PROOF-NAME', 'SECRET-IDEMPOTENCY', 'SECRET-IMG-PATH-/storage/'];
+    public const SECRETS = ['SECRET-ACCT-55501', 'SECRET-DISP-5550001', 'SECRET-PROOF-PATH', 'SECRET-PROOF-NAME', 'SECRET-IDEMPOTENCY', 'SECRET-IMG-PATH-/storage/'];
 
     protected User $super;
     protected User $customer;
@@ -83,7 +83,7 @@ trait McpFixtures
             'customer_note' => 'FREE-NOTE-KUPAC', 'completion_note' => 'FREE-COMPLETION-NOTE',
             'payment_method' => 'bank_transfer', 'payment_status' => 'pending', 'payment_state' => 'partial', 'paid_total_rsd' => 10000,
             'payment_due_at' => now()->subDay(),
-            'bank_account_number_snapshot' => 'SECRET-BANK-ACCT-160-5550001', 'bank_account_number_display_snapshot' => 'SECRET-BANK-DISPLAY-160',
+            'bank_account_number_snapshot' => 'SECRET-ACCT-55501', 'bank_account_number_display_snapshot' => 'SECRET-DISP-5550001',
         ]);
         OrderItem::query()->create([
             'order_id' => $this->order->id, 'product_id' => $this->product->id, 'product_sku' => $this->product->sku,
