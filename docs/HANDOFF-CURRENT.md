@@ -91,3 +91,11 @@ Planned (nothing deployed):
 9. Instagram slide generator in the CMS (PHP, Imagick/GD): public route `GET /ig/{sku}/{n}.jpg` (1080x1350 JPEG, slides 1-10), cached in `storage/app/ig-slides`, throttled, only in-stock SKUs with a photo, field `ig_slajdovi` in `/feed/trazimnudim.json`, Artisan `ig:slides`. Plan: `docs/plans/ig-slides-plan-SR.md` (branch `feat/ig-slides`, worktree `wt-igslides`).
    Steps: 1 recon, 2 renderer core, 3 route + cache + guard, 4 tests, 5 review + draft PR, 6 host install via installer (the owner runs it), 7 local `instagram_publish.py` reads the feed.
    Open: Cloudflare vs Meta crawlers on cms.ald1n.com, Imagick version on the host, render time (<= 2 s), poster/rotation config vs DB field.
+
+10. MCP server for the CMS (owner request 2026-12-13: manage the whole CMS through an AI assistant). Recommended: thin layer over the existing `/api/v1` with one scoped token per user (same permissions, audit tag `ai`), not direct database access. Plan and recon: `docs/plans/mcp-server-plan-SR.md`.
+   Steps: F0 route list and response review, F1 read-only (10 tools, local stdio), F2 write products and stock with two-step confirm, F3 orders and payments (SuperAdministrator only), F4 optional `/mcp` endpoint in Laravel.
+   Open: who uses it, stdio vs `/mcp`, whether AI may write payments, customer data sent to the AI provider, daily write cap.
+
+11. Account deletion in the Android app (owner request 2026-12-13). Recon found that self-service deletion (API, public page, app screen, 14-day grace, anonymisation) and admin retirement already exist on `main`. Gaps: admin retirement does not anonymise personal data, final deletion needs `schedule:run` (NOT CONFIRMED), Play Console link and the store build are not verified. Plan: `docs/plans/account-deletion-plan-SR.md`.
+   Steps: 1 confirm cron, table, Play link and store build, 2 owner decisions, 3 CMS admin anonymisation + tests + installer, 4 app admin screen + error messages as OTA (no native build), 5 update data-safety doc.
+   Open: anonymise vs deactivate on admin delete, grace period (14 or 30 days), who may delete whom, cron status, languages beyond Serbian.
