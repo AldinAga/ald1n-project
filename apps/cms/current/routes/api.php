@@ -529,7 +529,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->middleware('throttle:api-sensitive')
             ->name('me.password');
         Route::put('/me/notification-preferences', [AccountController::class, 'notifications'])->name('me.notification-preferences');
-        // Google Play: brisanje naloga iz aplikacije (rok mirovanja 14 dana, poništavanje linkom iz e-pošte).
+        // Google Play: brisanje naloga iz aplikacije (rok mirovanja iz config/account_deletion.php, poništavanje linkom iz e-pošte).
         Route::get('/account/deletion', [AccountController::class, 'deletionStatus'])->name('account.deletion.show');
         Route::post('/account/deletion', [AccountController::class, 'requestDeletion'])
             ->middleware('throttle:api-sensitive')->name('account.deletion.store');

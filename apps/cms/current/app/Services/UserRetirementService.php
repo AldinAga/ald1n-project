@@ -51,7 +51,7 @@ final class UserRetirementService
             app(UserDeletionService::class)->scheduleAdminAnonymization($target, $actor);
 
             return $result + ['anonymization_after_days' => UserDeletionService::graceDays()];
-        });
+        }, 5);
     }
 
     /**

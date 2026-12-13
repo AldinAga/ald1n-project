@@ -1088,6 +1088,21 @@ final class AccountDeletionTest extends TestCase
         self::assertSame(1, AuditLog::query()->where('action', 'account.deletion_completed')->where('auditable_id', $byAdmin->id)->count());
     }
 
+    public function test_admin_cannot_delete_an_account_that_already_has_a_deletion_request(): void
+    {
+        Notification::fake();
+        $super = $this->user('adm-dup-super', 'superadmin');
+        $target = $this->user('adm-dup', 'user');
+        app(\App\Services\UserDeletionService::class)->startForVerifiedUser($target);
+
+        Sanctum::actingAs($super, ['*']);
+        $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['confirmation' => 'OBRISI'])->assertStatus(422);
+
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'blocked', 'retired_at' => null]);
+        self::assertSame(1, DB::table('account_deletion_requests')->where('user_id', $target->id)->count());
+        $this->assertDatabaseHas('account_deletion_requests', ['user_id' => $target->id, 'status' => 'pending', 'source' => 'app']);
+    }
+
     public function test_admin_deletion_waits_for_open_commissions_without_mailing_the_person(): void
     {
         $this->requireMysql();

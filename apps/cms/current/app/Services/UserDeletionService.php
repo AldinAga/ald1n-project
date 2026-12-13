@@ -402,9 +402,8 @@ final class UserDeletionService
      */
     public function scheduleAdminAnonymization(User $retired, User $actor): void
     {
-        if (!self::available()) {
-            return;
-        }
+        // Bez tabele zahteva lični podaci ne bi bili obrisani: povlačenje se poništava umesto da ostane samo deaktivacija.
+        abort_unless(self::available(), 503, 'Evidencija zahteva za brisanje naloga nije dostupna. Nijedna promena nije izvršena.');
         $id = (int) $retired->getKey();
         // Nepotvrđen web zahtev iste osobe postaje suvišan.
         DB::table('account_deletion_requests')->where('user_id', $id)->where('status', 'pending')->whereNull('grace_until')->delete();
