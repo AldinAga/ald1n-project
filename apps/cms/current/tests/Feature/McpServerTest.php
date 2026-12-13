@@ -180,8 +180,11 @@ final class McpServerTest extends TestCase
     {
         config(['mcp.require_https' => true]);
         $token = $this->mcpToken();
-        $this->rpc($token, 'ping')->assertForbidden();
-        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], ['Authorization' => 'Bearer '.$token, 'X-Forwarded-Proto' => 'https'])->assertOk();
+        // Apsolutni URL: shema se ne nasljeđuje iz APP_URL okruženja (CI koristi https).
+        $body = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'];
+        $this->postJson('http://localhost/mcp', $body, ['Authorization' => 'Bearer '.$token])->assertForbidden();
+        $this->postJson('http://localhost/mcp', $body, ['Authorization' => 'Bearer '.$token, 'X-Forwarded-Proto' => 'https'])->assertOk();
+        $this->postJson('https://localhost/mcp', $body, ['Authorization' => 'Bearer '.$token])->assertOk();
     }
 
     public function test_every_tool_call_writes_audit_row_with_source_mcp(): void
@@ -240,7 +243,7 @@ final class McpServerTest extends TestCase
             public function run(array $args, ToolContext $ctx): array { return ['data' => ['ok' => 1]]; }
         });
         $tokenModel = PersonalAccessToken::findToken($this->mcpToken());
-        $message = ['jsonrpc' => '2.0', 'id' => 9, 'method' => 'tools/call', 'params' => ['name' => 'fake_backups', 'arguments' => new \stdClass()]];
+        $message = ['jsonrpc' => '2.0', 'id' => 9, 'method' => 'tools/call', 'params' => ['name' => 'fake_backups', 'arguments' => []]];
 
         // SuperAdministrator ima dozvolu, korisnik bez nje dobija grešku iz Gate-a (iste dozvole kao web).
         $allowed = app(\App\Mcp\McpServer::class)->handle($message, $this->super, $tokenModel, request());
