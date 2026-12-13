@@ -139,7 +139,7 @@ jobs:
           grep -q 'setsid nohup bash "$SCRIPT" --worker > /dev/null 2>&1 < /dev/null &' "$w"
           test "$(grep -v '^#' "$w" | head -n 1)" = "clear 2>/dev/null || printf '\033c'"
           grep -q 'exec >> "$REPORT" 2>&1 < /dev/null' "$w"
-          grep -q 'if($highest<1140)exit(2)' "$w"
+          grep -q 'if($highest<1142)exit(2)' "$w"
           printf '%s\n' \
             '9dce8324bd4464a1689918775736bcd3a850f2b1c2b1b0ca7e130a9e486da12b  tools/storefront/b1134/InstallFileOps.php' \
             '20ba7d5baa2affa719f8e858a5d5c6e89d46341cb20d2dbef4d8cfb2ca64b077  tools/storefront/b1134/ReleasePrimitives.php' \

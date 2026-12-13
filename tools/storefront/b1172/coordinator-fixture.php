@@ -677,7 +677,7 @@ $private1171=$home.'/.ald1n-b1171-state';$id1171=bin2hex(random_bytes(16));mkdir
 file_put_contents($private1171.'/'.$id1171.'/state.json',json_encode(['schemaVersion'=>1,'kind'=>'B1171','id'=>$id1171,'private'=>$private1171.'/'.$id1171,'phase'=>'ROLLED_BACK'],JSON_UNESCAPED_SLASHES));
 file_put_contents($private1171.'/current.json',json_encode(['schemaVersion'=>1,'kind'=>'B1171','private'=>$private1171.'/'.$id1171,'id'=>$id1171],JSON_UNESCAPED_SLASHES));
 [$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$p=lastLine($o,'PREFLIGHT');
-check(is_array($p)&&preg_grep('/^(B1161_|B1163_|B1164_|B1165_|B1166_|B1167_|B1168_|B1169_|B1171_)|1141|1142|B1171/',$p['blockers'])===[]&&$nothingChanged($o)&&$tree()==='PRE'&&$snap()===$before,'REPORTS_1141_AND_1142_AND_THE_ROLLED_BACK_B1171_STATE_BLOCK_NOTHING:'.json_encode($p['blockers']??null));$reset();
+check(is_array($p)&&$p['blockers']===[]&&$nothingChanged($o)&&$tree()==='PRE'&&$snap()===$before,'REPORTS_1141_AND_1142_AND_THE_ROLLED_BACK_B1171_STATE_BLOCK_NOTHING:'.json_encode($p['blockers']??null));$reset();
 $ptrFile=$private1171.'/current.json';$ptrOriginal=(string)file_get_contents($ptrFile);
 // Not-a-gate does not mean not-an-error: the 1140 gate still works with the two decoys present (the real report moved away is missing, a second 1140 is ambiguous).
 rename($report1140,$report1140.'.moved');$gate('B1167_REPORT1140_MISSING','REPORT_1140_MISSING_WITH_THE_B1171_REPORTS_PRESENT');rename($report1140.'.moved',$report1140);
