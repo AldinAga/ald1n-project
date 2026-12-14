@@ -621,7 +621,7 @@
     body.addEventListener('change', (event) => {
         const el = event.target;
         if (!wide.matches || !(el instanceof HTMLElement) || el.form !== form || el === perPage) return;
-        schedule(el instanceof HTMLInputElement && el.type === 'number' ? 500 : 0);
+        schedule(el instanceof HTMLInputElement && el.type === 'number' ? 500 : 300);
     });
     window.addEventListener('pageshow', () => { sent = serialize(); });
 

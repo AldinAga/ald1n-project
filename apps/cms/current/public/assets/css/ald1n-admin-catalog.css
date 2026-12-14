@@ -44,13 +44,14 @@ body.catalog-filter-drawer-open{overflow:hidden}
 }
 @media (forced-colors:active){.a1-cat-drawer{border-color:CanvasText;background:Canvas}}
 
+/* The 72 px bottom clearance keeps the fixed back-to-top button (48 px + 16 px offset) off the sidebar. */
 /* Two columns from 1280 px: results left, filters as an always-visible sticky sidebar right (~280 px, the width of one card column). */
 /* The sidebar is a sibling of the filter form (cards carry their own forms), its controls bind to the form with form="catalog-filter-form". */
 .a1-cat-body{display:grid;gap:var(--a1-space-16);min-width:0}
 .a1-cat-main{display:grid;gap:var(--a1-space-16);align-content:start;min-width:0}
 @media (min-width:1280px){
   .a1-cat-body{grid-template-columns:minmax(0,1fr) 280px;align-items:start}
-  .a1-cat-drawer{position:sticky;z-index:auto;top:calc(var(--a1-header-h,88px) + var(--a1-space-16));grid-column:2;grid-row:1;display:flex;flex-direction:column;width:auto;height:auto;max-height:calc(100dvh - var(--a1-header-h,88px) - 2*var(--a1-space-16));border:var(--a1x-border-width) solid var(--a1-border-normal);border-radius:var(--a1-radius-lg);box-shadow:var(--a1-shadow-card);visibility:visible;transform:none;transition:none}
+  .a1-cat-drawer{position:sticky;z-index:auto;top:calc(var(--a1-header-h,88px) + var(--a1-space-16));grid-column:2;grid-row:1;display:flex;flex-direction:column;width:auto;height:auto;max-height:calc(100dvh - var(--a1-header-h,88px) - var(--a1-space-16) - 72px);border:var(--a1x-border-width) solid var(--a1-border-normal);border-radius:var(--a1-radius-lg);box-shadow:var(--a1-shadow-card);visibility:visible;transform:none;transition:none}
   .a1-cat-drawer__head,.a1-cat-drawer__foot{padding:var(--a1-space-12) var(--a1-space-16)}
   .a1-cat-drawer__body{flex:1 1 auto;min-height:0;padding:var(--a1-space-16)}
   .a1-cat-drawer__grid{gap:var(--a1-space-12)}
