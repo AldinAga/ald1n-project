@@ -1100,7 +1100,7 @@ const MENU_VIEWPORTS = [[1200, 800], [1280, 720], [1280, 800], [1440, 900], [192
 const MENU_SHOTS = { 'Podešavanja': 'settings', 'Administracija': 'administration' };
 async function runMenuMatrix(browser, state) {
   const inPageMenu = require('./lib-inpage-menu.cjs');
-  const seen = { dropdowns: 0, measured: 0, settingsItems: 0, coarseConfirmed: false };
+  const seen = { dropdowns: 0, measured: 0, settingsItems: 0, systemItems: 0, coarseConfirmed: false };
   // Coarse pointer (touch) is emulated on Chromium only; WebKit has no equivalent switch.
   const pointers = browserName === 'chromium' ? ['fine', 'coarse'] : ['fine'];
   for (const pointer of pointers) {
@@ -1128,6 +1128,7 @@ async function runMenuMatrix(browser, state) {
             if (pointer === 'coarse' && m.coarse) seen.coarseConfirmed = true;
             if (pointer === 'coarse' && !m.coarse) fail('MENU', `${browserName} ${theme} ${where}: pointer:coarse emulation did not apply`);
             if (m.label.startsWith('Podešavanja')) seen.settingsItems = Math.max(seen.settingsItems, m.items);
+            if (m.label.startsWith('Sistem')) seen.systemItems = Math.max(seen.systemItems, m.items);
             const add = (rule, detail) => findings.push({ ...base, rule, count: 1, detail: `${m.label} (${where}): ${detail}`, selectors: [m.label] });
             if (m.items < 1) add('menu-no-items', 'no item rendered');
             if (m.scrollOver > 1) add('menu-internal-scroll', `scrollHeight exceeds clientHeight by ${m.scrollOver}px`);
@@ -1154,7 +1155,9 @@ async function runMenuMatrix(browser, state) {
   }
   // Floors: the detector must have looked at the real superadmin menus (an empty header would make every assertion pass).
   if (seen.dropdowns < 5) fail('MENU_FLOOR', `only ${seen.dropdowns} header dropdowns found, expected at least 5`);
-  if (seen.settingsItems < 12) fail('MENU_FLOOR', `Podešavanja menu had ${seen.settingsItems} items, expected at least 12 for superadmin`);
+  // The superadmin-only tools moved from Podešavanja into the Sistem group, so the two floors together keep the old total of 12+.
+  if (seen.settingsItems < 11) fail('MENU_FLOOR', `Podešavanja menu had ${seen.settingsItems} items, expected at least 11 for superadmin`);
+  if (seen.systemItems < 6) fail('MENU_FLOOR', `Sistem menu had ${seen.systemItems} items, expected at least 6 for superadmin`);
   if (pointers.includes('coarse') && !seen.coarseConfirmed) fail('MENU_FLOOR', 'no coarse-pointer measurement happened');
   return seen;
 }

@@ -558,6 +558,10 @@ html:has(.a1-body,.a1-app){scroll-padding-block:var(--a1x-sticky-top) var(--a1x-
   .a1-nav-dd[open]::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--a1-space-8)}
   .a1-header__user .a1-nav-dd__panel{min-width:280px}
 }
+/* Narrow desktop (1200-1359px): the Sistem group makes the top row one item longer, so trim side padding to keep it on one line. */
+@media (min-width:1200px) and (max-width:1359px){
+  .a1-header .a1-nav__link{padding-inline:calc(var(--a1-space-8) * .75)}
+}
 /* Desktop pointer: compact rows. Touch keeps the 44px target. */
 @media (min-width:1200px) and (pointer:fine),(min-width:1200px) and (pointer:none){
   .a1-nav-dd__item{min-height:38px;padding-block:var(--a1-space-4)}

@@ -31,7 +31,7 @@ final class AdminShellNavigationTest extends TestCase
         $html = $this->page($this->userWithRole('superadmin', 'shell-nav-super'), '/');
         $nav = $this->nav($html);
 
-        foreach (['Početna', 'Artikli', 'Porudžbine', 'Administracija', 'Korisnici', 'Podešavanja'] as $label) {
+        foreach (['Početna', 'Artikli', 'Porudžbine', 'Administracija', 'Korisnici', 'Podešavanja', 'Sistem'] as $label) {
             self::assertStringContainsString('>'.$label, $nav, $label);
         }
         foreach (['admin.users.index', 'admin.settings.index', 'admin.orders.index', 'admin.stock.index'] as $route) {
@@ -53,7 +53,7 @@ final class AdminShellNavigationTest extends TestCase
         foreach (['admin.users.index', 'admin.settings.index', 'admin.settings.smtp.index', 'admin.settings.public-storefront.index', 'admin.user-groups.index'] as $route) {
             self::assertStringNotContainsString('href="'.route($route).'"', $nav, $route);
         }
-        foreach (['>Korisnici', '>Podešavanja'] as $label) {
+        foreach (['>Korisnici', '>Podešavanja', '>Sistem'] as $label) {
             self::assertStringNotContainsString($label, $nav, $label);
         }
         self::assertStringNotContainsString('data-nav-smtp-settings', $nav);
@@ -129,9 +129,80 @@ final class AdminShellNavigationTest extends TestCase
     {
         $nav = $this->nav($this->page($this->userWithRole('superadmin', 'shell-nav-dupes'), '/admin/user-groups'));
 
-        // "Grupe pristupa" is listed under Korisnici and again under Podešavanja / Pristup.
-        self::assertSame(2, substr_count($nav, 'href="'.route('admin.user-groups.index').'"'));
+        // "Grupe pristupa" is listed once, under Korisnici (the duplicate under Podešavanja is gone).
+        self::assertSame(1, substr_count($nav, 'href="'.route('admin.user-groups.index').'"'));
         self::assertSame(1, substr_count($nav, 'aria-current="page"'));
+        self::assertMatchesRegularExpression('~<summary class="a1-nav__link a1-nav__link--active">Korisnici</summary>~', $nav);
+    }
+
+    public function test_superadmin_tools_live_in_the_sistem_group_and_not_in_podesavanja(): void
+    {
+        $nav = $this->nav($this->page($this->userWithRole('superadmin', 'shell-nav-system'), '/'));
+        $sistem = $this->section($nav, 'Sistem');
+        $settings = $this->section($nav, 'Podešavanja');
+
+        foreach (['admin.settings.system-health.index', 'admin.settings.automation.index', 'admin.settings.smtp.index', 'admin.settings.modules.index', 'admin.settings.couriers.index', 'admin.settings.public-storefront.index'] as $route) {
+            self::assertStringContainsString('href="'.route($route).'"', $sistem, $route);
+            self::assertStringNotContainsString('href="'.route($route).'"', $settings, $route);
+        }
+        // Everyday settings stay where they were.
+        foreach (['admin.settings.index', 'admin.settings.exchange.index', 'admin.settings.bank-accounts.index', 'admin.settings.documents.index'] as $route) {
+            self::assertStringContainsString('href="'.route($route).'"', $settings, $route);
+            self::assertStringNotContainsString('href="'.route($route).'"', $sistem, $route);
+        }
+    }
+
+    public function test_sistem_group_is_active_on_its_pages_and_podesavanja_is_not(): void
+    {
+        $user = $this->userWithRole('superadmin', 'shell-nav-system-active');
+
+        $onSmtp = $this->nav($this->page($user, route('admin.settings.smtp.index', [], false)));
+        self::assertMatchesRegularExpression('~<summary class="a1-nav__link a1-nav__link--active">Sistem</summary>~', $onSmtp);
+        self::assertMatchesRegularExpression('~<summary class="a1-nav__link">Podešavanja</summary>~', $onSmtp);
+
+        $onSettings = $this->nav($this->page($user, route('admin.settings.index', [], false)));
+        self::assertMatchesRegularExpression('~<summary class="a1-nav__link a1-nav__link--active">Podešavanja</summary>~', $onSettings);
+        self::assertMatchesRegularExpression('~<summary class="a1-nav__link">Sistem</summary>~', $onSettings);
+    }
+
+    public function test_administrator_sees_at_most_system_health_in_sistem(): void
+    {
+        $nav = $this->nav($this->page($this->userWithRole('admin', 'shell-nav-admin-system'), '/'));
+        $settings = $this->section($nav, 'Podešavanja');
+
+        // Podešavanja has no system tools for the Administrator; System Health stays reachable.
+        self::assertStringNotContainsString('href="'.route('admin.settings.system-health.index').'"', $settings);
+        $sistem = $this->section($nav, 'Sistem');
+        self::assertStringContainsString('href="'.route('admin.settings.system-health.index').'"', $sistem);
+        foreach (['admin.settings.automation.index', 'admin.settings.smtp.index', 'admin.settings.modules.index', 'admin.settings.couriers.index', 'admin.settings.public-storefront.index'] as $route) {
+            self::assertStringNotContainsString('href="'.route($route).'"', $nav, $route);
+        }
+    }
+
+    public function test_pending_payments_item_is_listed_under_porudzbine_for_payments_manage_only(): void
+    {
+        $url = route('admin.payments.pending');
+
+        foreach (['superadmin', 'admin'] as $slug) {
+            $nav = $this->nav($this->page($this->userWithRole($slug, 'shell-nav-pay-'.$slug), '/'));
+            self::assertStringContainsString('>Uplate na čekanju</a>', $this->section($nav, 'Porudžbine'), $slug);
+            self::assertStringContainsString('href="'.$url.'"', $nav, $slug);
+        }
+
+        $nav = $this->nav($this->page($this->userWithRole('user', 'shell-nav-pay-user', 1), '/'));
+        self::assertStringNotContainsString($url, $nav);
+        self::assertStringNotContainsString('Uplate na čekanju', $nav);
+    }
+
+    /** The dropdown that starts at the given summary label, up to its closing tag. */
+    private function section(string $nav, string $label): string
+    {
+        $begin = strpos($nav, '>'.$label.'</summary>');
+        self::assertNotFalse($begin, $label);
+        $end = strpos($nav, '</details>', $begin);
+        self::assertNotFalse($end, $label);
+
+        return substr($nav, $begin, $end - $begin);
     }
 
     private function userWithRole(string $slug, string $username, ?int $groupId = null): User
