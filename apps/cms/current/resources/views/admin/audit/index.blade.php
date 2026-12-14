@@ -51,6 +51,17 @@
                     @endforeach
                 </select>
             </label>
+            @if($source === 'current')
+                <label class="a1-field">
+                    <span class="a1-label">Kanal</span>
+                    <select class="a1-select" name="channel">
+                        <option value="">Svi</option>
+                        @foreach(\App\Models\AuditLog::CHANNELS + ['unknown' => 'Nepoznato'] as $key => $label)
+                            <option value="{{ $key }}" @selected(request('channel') === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
             <label class="a1-field">
                 <span class="a1-label">Od</span>
                 <input class="a1-input" type="date" name="date_from" value="{{ request('date_from') }}">
@@ -78,6 +89,7 @@
                         <span class="a1-muted">{{ $log->action }} · {{ $log->user?->displayName() ?? 'Sistem' }} · {{ $log->created_at?->format('d.m.Y. H:i:s') }}</span>
                     @else
                         <strong>{{ $log->subject }}</strong>
+                        <span class="a1-pill">{{ $log->channelLabel() }}</span>
                         <span class="a1-muted">{{ $log->level ?? 'info' }} · {{ $log->action }} · {{ $log->user?->displayName() ?? 'Sistem' }} · {{ $log->created_at?->format('d.m.Y. H:i:s') }}</span>
                     @endif
                 </div>

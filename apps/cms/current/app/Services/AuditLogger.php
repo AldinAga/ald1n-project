@@ -42,8 +42,19 @@ final class AuditLogger
             'metadata_json' => $this->sanitize($metadata),
             'ip_address' => $request->ip(),
             'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
+            'channel' => $this->channel($request),
             'created_at' => now(),
         ]);
+    }
+
+    /** Izvor iz konteksta zahtjeva: /api/* mobilna, /mcp mcp, konzola (lazni zahtjev "/" bez rute) cli, ostalo web. */
+    private function channel(Request $request): string
+    {
+        if ($request->is('api', 'api/*')) return 'mobile';
+        if ($request->is('mcp', 'mcp/*')) return 'mcp';
+        if ($request->route() === null && $request->path() === '/' && app()->runningInConsole()) return 'cli';
+
+        return 'web';
     }
 
     /** @param array<string,mixed>|null $payload @return array<string,mixed>|null */

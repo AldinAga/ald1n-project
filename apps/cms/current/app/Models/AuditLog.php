@@ -13,8 +13,15 @@ final class AuditLog extends Model
 
     protected $fillable = [
         'user_id', 'action', 'level', 'request_id', 'auditable_type', 'auditable_id', 'subject',
-        'before_json', 'after_json', 'metadata_json', 'ip_address', 'user_agent', 'created_at',
+        'before_json', 'after_json', 'metadata_json', 'ip_address', 'user_agent', 'channel', 'created_at',
     ];
+
+    public const CHANNELS = ['web' => 'Web', 'mobile' => 'Mobilna', 'mcp' => 'MCP', 'cli' => 'CLI/sistem'];
+
+    public function channelLabel(): string
+    {
+        return self::CHANNELS[$this->channel] ?? 'Nepoznato';
+    }
 
     protected function casts(): array
     {
