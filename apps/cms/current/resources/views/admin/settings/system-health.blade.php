@@ -54,7 +54,7 @@
         <div class="a1-set-actions">
             <form method="post" action="{{ route('admin.settings.system-health.backup') }}">@csrf<button class="a1-btn a1-btn--primary" type="submit">Kreiraj kompletan backup</button></form>
             <form method="post" action="{{ route('admin.settings.system-health.backup') }}">@csrf<input type="hidden" name="database_only" value="1"><button class="a1-btn" type="submit">Samo baza</button></form>
-            <form method="post" action="{{ route('admin.settings.system-health.prune') }}">@csrf<button class="a1-btn" type="submit">Primeni retention</button></form>
+            <form method="post" action="{{ route('admin.settings.system-health.prune') }}">@csrf<button class="a1-btn" type="submit" data-confirm-message="Obrisati sve backupe osim dva najnovija ispravna? Ne može se poništiti.">Primeni retention</button></form>
         </div>
         @endcan
         <ul class="a1-list">

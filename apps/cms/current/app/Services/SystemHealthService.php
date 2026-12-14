@@ -127,8 +127,16 @@ final class SystemHealthService
         }
         $add('security_events', 'Security događaji / 24h', $securityCritical > 0 ? 'warning' : 'healthy', $securityCritical.' kritičnih događaja.');
 
-        $logErrors = $this->recentLogErrorCount();
-        $add('errors', 'Aplikacione greške / 24h', $logErrors > 0 ? 'warning' : 'healthy', $logErrors.' zapisa ERROR/CRITICAL/ALERT/EMERGENCY.');
+        $log = $this->logErrorWindow(storage_path('logs/laravel.log'));
+        $logErrors = $log['count'];
+        $logMessage = $logErrors.' zapisa ERROR/CRITICAL/ALERT/EMERGENCY.';
+        if ($log['partial']) {
+            $logMessage = 'Najmanje '.$logMessage.' Provereni su samo poslednji zapisi loga, pa broj može biti veći.';
+        }
+        if ($log['oversize']) {
+            $logMessage .= ' Log je veći od 50 MB: arhiviraj ili rotiraj laravel.log.';
+        }
+        $add('errors', 'Aplikacione greške / 24h', ($logErrors > 0 || $log['partial'] || $log['oversize']) ? 'warning' : 'healthy', $logMessage);
 
         $overall = 'healthy';
         foreach ($checks as $check) {
@@ -189,14 +197,35 @@ final class SystemHealthService
         }
     }
 
-    private function recentLogErrorCount(): int
+    /**
+     * Counts ERROR+ entries of the last 24 h from the tail of the log only (bounded read).
+     * partial = the tail did not reach back 24 h, so the count may be too low; oversize = log above the size limit.
+     *
+     * @return array{count:int,partial:bool,oversize:bool}
+     */
+    public function logErrorWindow(string $path, int $tailBytes = 2_000_000, int $maxBytes = 50_000_000): array
     {
-        $path = storage_path('logs/laravel.log');
-        if (!is_file($path) || filesize($path) > 50_000_000) return 0;
-        $contents = (string) @file_get_contents($path);
-        if ($contents === '') return 0;
-        $date = now()->format('Y-m-d');
-        preg_match_all('/\['.preg_quote($date, '/').'[^\]]*\].*\.(?:ERROR|CRITICAL|ALERT|EMERGENCY):/i', $contents, $matches);
-        return count($matches[0]);
+        $size = is_file($path) ? (int) filesize($path) : 0;
+        if ($size === 0) return ['count' => 0, 'partial' => false, 'oversize' => false];
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) return ['count' => 0, 'partial' => false, 'oversize' => $size > $maxBytes];
+        $truncated = $size > $tailBytes;
+        if ($truncated) fseek($handle, -$tailBytes, SEEK_END);
+        $contents = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        $cutoff = now()->subDay();
+        $count = 0;
+        $reachedCutoff = !$truncated;
+        preg_match_all('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})[^\]]*\]\s+\S+\.([A-Za-z]+):/m', $contents, $entries, PREG_SET_ORDER);
+        foreach ($entries as $entry) {
+            if (\Illuminate\Support\Carbon::parse($entry[1])->lt($cutoff)) {
+                $reachedCutoff = true;
+                continue;
+            }
+            if (in_array(strtoupper($entry[2]), ['ERROR', 'CRITICAL', 'ALERT', 'EMERGENCY'], true)) $count++;
+        }
+
+        return ['count' => $count, 'partial' => !$reachedCutoff, 'oversize' => $size > $maxBytes];
     }
 }
