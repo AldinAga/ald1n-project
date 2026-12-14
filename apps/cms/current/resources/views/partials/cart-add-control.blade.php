@@ -13,6 +13,7 @@
             data-cart-add-control
             data-cart-stock="{{ $cartStock }}"
         >
+            <p class="a1-cart__msg" data-cart-feedback role="status" aria-live="polite" hidden></p>
             @if($cartStock > 1)
                 <button
                     class="a1-btn a1-btn--primary {{ $cartButtonSize }}"
@@ -28,6 +29,7 @@
                     action="{{ route('cart.items.store', $product) }}"
                     class="a1-cart__form"
                     data-cart-quantity-form
+                    data-cart-add-form
                     data-ux-allow-multiple-submit
                     hidden
                 >
@@ -57,7 +59,7 @@
                     <small class="a1-cart__stock">Dostupno: {{ $cartStock }}</small>
                 </form>
             @else
-                <form method="post" action="{{ route('cart.items.store', $product) }}" class="a1-cart__single" data-ux-allow-multiple-submit>
+                <form method="post" action="{{ route('cart.items.store', $product) }}" class="a1-cart__single" data-cart-add-form data-ux-allow-multiple-submit>
                     @csrf
                     <input type="hidden" name="quantity" value="1">
                     <button class="a1-btn a1-btn--primary {{ $cartButtonSize }}" type="submit">
