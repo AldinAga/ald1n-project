@@ -58,7 +58,12 @@ final class SystemHealthController extends Controller
 
     public function prune(Request $request, BackupService $backup, AuditLogger $audit): RedirectResponse
     {
-        $result = $backup->prune();
+        try {
+            $result = $backup->prune();
+        } catch (Throwable $exception) {
+            $audit->log('backup.prune_failed', 'Primena backup retention pravila nije uspela.', null, metadata: ['error' => $exception->getMessage()], user: $request->user(), level: 'error');
+            return back()->withErrors(['backup' => 'Retention nije primenjen. Potrebna su najmanje dva ispravna backupa; nijedan backup nije obrisan. Kreiraj novi backup pa pokušaj ponovo.']);
+        }
         $audit->log('backup.pruned', 'Primena backup retention pravila.', null, metadata: $result, user: $request->user());
         return back()->with('status', 'Backup retention je primenjen. Uklonjeno: '.$result['removed'].'.');
     }

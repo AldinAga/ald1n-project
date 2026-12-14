@@ -60,6 +60,22 @@ final class SecurityHealthBackupTest extends TestCase
             ->assertSee('Privatni backup');
     }
 
+    public function test_prune_failure_shows_message_instead_of_server_error_and_button_asks_for_confirmation(): void
+    {
+        $this->mock(\App\Services\BackupService::class)
+            ->shouldReceive('prune')->once()->andThrow(new \RuntimeException('Nisu pronadjena dva restore-ready backupa'));
+        $admin = $this->superadmin();
+
+        $this->actingAs($admin)->get('/admin/settings/system-health')
+            ->assertOk()
+            ->assertSee('data-confirm-message', false);
+
+        $this->actingAs($admin)->from('/admin/settings/system-health')
+            ->post(route('admin.settings.system-health.prune'))
+            ->assertRedirect('/admin/settings/system-health')
+            ->assertSessionHasErrors('backup');
+    }
+
     public function test_permission_denial_creates_security_event(): void
     {
         $user = User::query()->create([
