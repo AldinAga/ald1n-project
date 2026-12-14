@@ -87,17 +87,7 @@ final class OrderIndexService
             });
         }
 
-        $status = (string) ($filters['status'] ?? '');
-        if ($status === 'completed') {
-            $query->whereNotNull('completed_at');
-        } elseif ($status === 'shipped') {
-            $query->where('status', 'shipped')->whereNull('completed_at');
-        } elseif (in_array($status, ['new', 'processing'], true)) {
-            // Stari status "processing" se prikazuje kao Nova, pa oba filtera vraćaju iste redove.
-            $query->whereIn('status', ['new', 'processing'])->whereNull('completed_at');
-        } elseif (in_array($status, ['confirmed', 'cancelled'], true)) {
-            $query->where('status', $status)->whereNull('completed_at');
-        }
+        self::applyStatusFilter($query, (string) ($filters['status'] ?? ''));
         if (in_array($filters['payment_status'] ?? null, ['pending', 'paid', 'cancelled'], true)) {
             $query->where('payment_status', $filters['payment_status']);
         }
@@ -121,9 +111,57 @@ final class OrderIndexService
                 ->whereIn('status', ['new', 'processing']);
         } elseif ($attention === 'overdue') {
             $this->applyOverdueScope($query);
+        } elseif ($attention === 'confirmed_late') {
+            self::applyConfirmedUnshipped($query, self::shipDays());
         }
 
         return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Filter statusa liste. Deli ga lista narudžbi (admin i kupac) i brojači dashboarda,
+     * pa broj na kartici i red u listi uvijek dolaze iz istog uslova (ADM-01).
+     *
+     * @param Builder<Order> $query
+     * @return Builder<Order>
+     */
+    public static function applyStatusFilter(Builder $query, string $status): Builder
+    {
+        if ($status === 'completed') {
+            $query->whereNotNull('completed_at');
+        } elseif ($status === 'shipped') {
+            $query->where('status', 'shipped')->whereNull('completed_at');
+        } elseif (in_array($status, ['new', 'processing'], true)) {
+            // Stari status "processing" se prikazuje kao Nova, pa oba filtera vraćaju iste redove.
+            $query->whereIn('status', ['new', 'processing'])->whereNull('completed_at');
+        } elseif (in_array($status, ['confirmed', 'cancelled'], true)) {
+            $query->where('status', $status)->whereNull('completed_at');
+        }
+
+        return $query;
+    }
+
+    /**
+     * Potvrđene, a neposlate duže od $days dana (brojač "Potvrđene, a neposlate" i filter attention=confirmed_late).
+     *
+     * @param Builder<Order> $query
+     * @return Builder<Order>
+     */
+    public static function applyConfirmedUnshipped(Builder $query, int $days): Builder
+    {
+        return $query->where('orders.status', 'confirmed')
+            ->whereNull('orders.completed_at')
+            ->whereRaw('COALESCE(orders.accepted_at, orders.updated_at) <= ?', [now()->subDays($days)->toDateTimeString()]);
+    }
+
+    /** Podešavanje "dana do slanja" (1 do 30, podrazumijevano 2); isto čitaju dashboard i lista. */
+    public static function shipDays(?SettingsService $settings = null): int
+    {
+        try {
+            return max(1, min(30, (int) ($settings ?? app(SettingsService::class))->get('dashboard_confirmed_ship_days', '2')));
+        } catch (Throwable) {
+            return 2;
+        }
     }
 
     /** @return array{unaccepted:int,overdue:int} */

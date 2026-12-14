@@ -15,7 +15,7 @@
     $suppliers = $suppliers ?? collect();
 
     // Active filters as removable chips, derived from the same query parameters the filter form submits.
-    $attentionLabels = ['unaccepted' => 'Čekaju potvrdu', 'overdue' => 'Prekoračen rok'];
+    $attentionLabels = ['unaccepted' => 'Čekaju potvrdu', 'overdue' => 'Prekoračen rok', 'confirmed_late' => 'Potvrđene, a neposlate'];
     $sourceLabels = ['laravel' => 'Laravel', 'legacy' => 'Legacy'];
     $chips = [];
     if ((string) request('q') !== '') {

@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrderPayment;
+use App\Models\User;
 use App\Services\OrderAccessService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,12 +21,18 @@ use Illuminate\View\View;
  */
 final class PendingPaymentsController extends Controller
 {
-    public function __invoke(Request $request, OrderAccessService $access): View
+    /** Isti upit koristi i brojač "Uplate čekaju potvrdu" na dashboardu, pa se broj slaže sa redovima ovdje (ADM-01). */
+    public static function pendingQuery(User $actor, OrderAccessService $access): Builder
     {
-        $payments = OrderPayment::query()
+        return OrderPayment::query()
             ->where('status', 'submitted')
             ->where('entry_type', 'payment')
-            ->whereHas('order', fn ($orders) => $access->applyManagedScope($orders, $request->user()))
+            ->whereHas('order', fn ($orders) => $access->applyManagedScope($orders, $actor));
+    }
+
+    public function __invoke(Request $request, OrderAccessService $access): View
+    {
+        $payments = self::pendingQuery($request->user(), $access)
             ->with('order.user')
             ->orderBy('paid_at')
             ->orderBy('id')

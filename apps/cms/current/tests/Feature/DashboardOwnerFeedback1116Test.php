@@ -52,7 +52,7 @@ final class DashboardOwnerFeedback1116Test extends TestCase
             self::fail('no order card for '.$number);
         };
         self::assertStringContainsString('a1-pill a1-pill--ok">Isporučena<', $card('OF-DELIVERED-1'));
-        self::assertStringContainsString('a1-pill a1-pill--warning">Poslata<', $card('OF-SHIPPED-1'));
+        self::assertStringContainsString('a1-pill a1-pill--info">Poslata<', $card('OF-SHIPPED-1'));
         self::assertStringContainsString('a1-pill a1-pill--danger">Otkazana<', $card('OF-CANCELLED-1'));
         self::assertStringContainsString('class="a1-ordercard__no">OF-DELIVERED-1<', $card('OF-DELIVERED-1'));
         // Display only: the stored status values are what they were.
@@ -444,7 +444,8 @@ final class DashboardOwnerFeedback1116Test extends TestCase
         $count = static function (string $title) use ($dash): ?string {
             return preg_match('/a1-item__title">'.preg_quote($title, '/').'<\/span>.*?a1-item__count">(\d+)</s', $dash, $m) === 1 ? $m[1] : null;
         };
-        self::assertSame('2', $count('Nove porudžbine za potvrdu'));
+        // Two "new" plus the legacy "processing" order: the list filter ?status=new shows them all, so the counter counts them all (ADM-01).
+        self::assertSame('3', $count('Nove porudžbine za potvrdu'));
         self::assertSame('1', $count('Uplate čekaju potvrdu'));
         self::assertSame('1', $count('Potvrđene, a neposlate'));
         self::assertSame('1', $count('Provizije za isplatu'));
@@ -452,8 +453,8 @@ final class DashboardOwnerFeedback1116Test extends TestCase
         self::assertNull($count('Otvorene reklamacije'), 'a zero counter is hidden');
         self::assertStringNotContainsString('Nema hitnih stavki', $dash);
         foreach ([
-            route('admin.orders.index', ['status' => 'new']), route('admin.orders.index', ['payment_status' => 'pending']),
-            route('admin.orders.index', ['status' => 'confirmed']), route('admin.commissions.index', ['status' => 'approved']),
+            route('admin.orders.index', ['status' => 'new']), route('admin.payments.pending'),
+            route('admin.orders.index', ['attention' => 'confirmed_late']), route('admin.commissions.index', ['status' => 'approved']),
             route('admin.users.index', ['status' => 'pending']),
         ] as $href) {
             self::assertStringContainsString('href="'.e($href).'"', $dash);

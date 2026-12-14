@@ -35,12 +35,21 @@ final class OrderController extends Controller
 
     public function index(Request $request): View
     {
+        $query = Order::query()->operational()
+            ->where('user_id', $request->user()->id)
+            ->with(['commission', 'supplier'])
+            ->latest('id');
+        // Kartice dashboarda vode ovamo sa ?status=; isti uslov kojim su izbrojane (ADM-01).
+        $status = (string) $request->query('status', '');
+        if (in_array($status, ['new', 'confirmed', 'shipped'], true)) {
+            \App\Services\OrderIndexService::applyStatusFilter($query, $status);
+        } else {
+            $status = '';
+        }
+
         return view('orders.index', [
-            'orders' => Order::query()->operational()
-                ->where('user_id', $request->user()->id)
-                ->with(['commission', 'supplier'])
-                ->latest('id')
-                ->paginate(30),
+            'orders' => $query->paginate(30)->withQueryString(),
+            'statusFilter' => $status,
         ]);
     }
 

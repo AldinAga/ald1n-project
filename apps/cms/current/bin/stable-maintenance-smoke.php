@@ -51,7 +51,7 @@ $check('Navigacija nema duplu listu artikala', str_contains($layout, 'Katalog ar
 $check('Layout nema mrtav filter-collapse blok', !str_contains($layout, 'form.filter-panel'));
 
 $dashboard = $source('app/Http/Controllers/DashboardController.php');
-$check('Dashboard katalog link vodi na jedinstveni katalog', str_contains($dashboard, "route('catalog.index', ['stock'=>'out'])") && !str_contains($dashboard, "route('admin.products.index', ['stock'=>'out'])"));
+$check('Dashboard katalog link vodi na jedinstveni katalog', str_contains($dashboard, "route('catalog.index', ['stock'=>'out', 'status'=>'active'])") && !str_contains($dashboard, "route('admin.products.index', ['stock'=>'out'])"));
 $check('Dashboard agregira product i user KPI u jednom upitu', substr_count($dashboard, 'aggregate_total') >= 2 && str_contains($dashboard, 'SUM(CASE WHEN status = ?'));
 $backup = $source('app/Console/Commands/BackupVerifyCommand.php');
 $check('Backup version-mismatch poruka koristi Stable terminologiju', str_contains($backup, 'strict Stable provera dobije svež backup trenutne verzije.') && !str_contains($backup, 'svez RC backup'));

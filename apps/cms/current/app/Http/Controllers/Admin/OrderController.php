@@ -378,7 +378,7 @@ final class OrderController extends Controller
             'supplier_user_id' => ['nullable', 'integer', 'min:1'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
-            'attention' => ['nullable', Rule::in(['unaccepted', 'overdue'])],
+            'attention' => ['nullable', Rule::in(['unaccepted', 'overdue', 'confirmed_late'])],
         ]);
     }
 
