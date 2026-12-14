@@ -25,6 +25,8 @@
     </style>
 @php
     $orderIndex = $access['orders_manage'] ? route('admin.orders.index') : route('orders.index');
+    // ADM-01: a card opens the list filtered by the same condition its number was counted with (OrderIndexService::applyStatusFilter).
+    $orderListFor = fn (string $status): string => route($access['orders_manage'] ? 'admin.orders.index' : 'orders.index', ['status' => $status]);
     $reportSummary = $reportStats['summary'] ?? [];
     $trend = collect($reportStats['trend'] ?? []);
     $portalEnabled = (bool) ($portal['enabled'] ?? false);
@@ -45,12 +47,15 @@
     );
     $customerFocused = $portalEnabled && !$hasBusinessDashboard;
     // Status tone as the modifier of an a1-pill (dot plus text).
-    $statusTone = fn(string $status) => match($status) {
-        'completed','paid','verified','active','resolved','closed' => 'ok',
-        'cancelled','rejected','void','expired','overdue' => 'danger',
-        'new','processing','confirmed','shipped','planned','en_route','on_site','partial','pending','awaiting_customer' => 'warning',
-        default => 'info',
-    };
+    // Statuses in the shared map (App\Support\StatusTone: expired is warning, shipped is info) use it; the rest keep their local tone.
+    $statusTone = fn(string $status) => isset(\App\Support\StatusTone::MAP[$status])
+        ? substr(\App\Support\StatusTone::pill($status), strlen('a1-pill--'))
+        : match($status) {
+            'verified','resolved' => 'ok',
+            'rejected' => 'danger',
+            'partial','awaiting_customer' => 'warning',
+            default => 'info',
+        };
     $periodChoices = ['default' => 'Ovaj mesec', '7d' => '7 dana', '30d' => '30 dana'];
 @endphp
 
@@ -169,6 +174,10 @@
 @include('dashboard.partials.priorities', ['strip' => true])
 @endif
 @else
+{{-- ADM-07: "Fokus danas" for the Administrator sits right under the greeting, before the KPI cards and the sales chart (also on phones). --}}
+@if($hasBusinessDashboard)
+@include('dashboard.partials.priorities', ['strip' => true])
+@endif
 @include('dashboard.partials.subagent')
 <section class="a1-kpis a1-kpis--4" aria-label="Glavni pokazatelji">
     @if($customerFocused)
@@ -179,14 +188,14 @@
     @elseif($reportStats['ready'] ?? false)
         <a class="a1-kpi a1-kpi--link" href="{{ route('admin.reports.index') }}"><span class="a1-kpi__label">Prihod ovog meseca</span><span class="a1-kpi__value a1-num">{{ number_format((float) ($reportSummary['revenue_rsd'] ?? 0), 2, ',', '.') }} <span class="a1-kpi__unit">RSD</span></span><span class="a1-kpi__eur">{{ number_format((float) ($reportSummary['revenue_eur'] ?? 0), 2, ',', '.') }} EUR</span><span class="a1-kpi__note">{{ number_format((int) ($reportSummary['orders_count'] ?? 0), 0, ',', '.') }} završenih porudžbina</span></a>
         {{-- Administrator (odgovorno lice): revenue and operations only; commission, gross and net profit are not part of this role's dashboard. --}}
-        <a class="a1-kpi a1-kpi--link" href="{{ $orderIndex }}"><span class="a1-kpi__label">Nove porudžbine</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['new'], 0, ',', '.') }}</span><span class="a1-kpi__note">Čekaju potvrdu</span></a>
-        <a class="a1-kpi a1-kpi--link" href="{{ $orderIndex }}"><span class="a1-kpi__label">U obradi</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['processing'], 0, ',', '.') }}</span><span class="a1-kpi__note">Potvrđene i u pripremi · {{ number_format((int) $orderStats['shipped'], 0, ',', '.') }} poslato</span></a>
+        <a class="a1-kpi a1-kpi--link" href="{{ $orderListFor('new') }}"><span class="a1-kpi__label">Nove porudžbine</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['new'], 0, ',', '.') }}</span><span class="a1-kpi__note">Čekaju potvrdu</span></a>
+        <a class="a1-kpi a1-kpi--link" href="{{ $orderListFor('confirmed') }}"><span class="a1-kpi__label">U obradi</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['confirmed'], 0, ',', '.') }}</span><span class="a1-kpi__note">Potvrđene, još nisu poslate · {{ number_format((int) $orderStats['shipped'], 0, ',', '.') }} poslato</span></a>
         <a class="a1-kpi a1-kpi--link" href="{{ $access['receivables_manage'] ? route('admin.receivables.index') : $orderIndex }}"><span class="a1-kpi__label">Otvoreno potraživanje</span><span class="a1-kpi__value a1-num">{{ number_format((float) ($reportSummary['outstanding_rsd'] ?? 0), 2, ',', '.') }} <span class="a1-kpi__unit">RSD</span></span><span class="a1-kpi__note">{{ number_format((int) $receivableStats['active'], 0, ',', '.') }} aktivnih predmeta</span></a>
     @else
-        <a class="a1-kpi a1-kpi--link" href="{{ $orderIndex }}"><span class="a1-kpi__label">Nove porudžbine</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['new'], 0, ',', '.') }}</span><span class="a1-kpi__note">Čekaju obradu</span></a>
-        <a class="a1-kpi a1-kpi--link" href="{{ $orderIndex }}"><span class="a1-kpi__label">U obradi</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['processing'], 0, ',', '.') }}</span><span class="a1-kpi__note">Aktivne porudžbine</span></a>
-        <a class="a1-kpi a1-kpi--link" href="{{ $orderIndex }}"><span class="a1-kpi__label">Poslate</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['shipped'], 0, ',', '.') }}</span><span class="a1-kpi__note">U procesu dostave</span></a>
-        <a class="a1-kpi a1-kpi--link" href="{{ $orderIndex }}"><span class="a1-kpi__label">Vrednost porudžbina</span><span class="a1-kpi__value a1-num">{{ number_format((float) $orderStats['value_rsd'], 2, ',', '.') }} <span class="a1-kpi__unit">RSD</span></span><span class="a1-kpi__note">Bez otkazanih</span></a>
+        <a class="a1-kpi a1-kpi--link" href="{{ $orderListFor('new') }}"><span class="a1-kpi__label">Nove porudžbine</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['new'], 0, ',', '.') }}</span><span class="a1-kpi__note">Čekaju obradu</span></a>
+        <a class="a1-kpi a1-kpi--link" href="{{ $orderListFor('confirmed') }}"><span class="a1-kpi__label">U obradi</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['confirmed'], 0, ',', '.') }}</span><span class="a1-kpi__note">Potvrđene, još nisu poslate</span></a>
+        <a class="a1-kpi a1-kpi--link" href="{{ $orderListFor('shipped') }}"><span class="a1-kpi__label">Poslate</span><span class="a1-kpi__value a1-num">{{ number_format((int) $orderStats['shipped'], 0, ',', '.') }}</span><span class="a1-kpi__note">U procesu dostave</span></a>
+        <a class="a1-kpi a1-kpi--link" href="{{ $orderIndex }}"><span class="a1-kpi__label">Vrednost porudžbina</span><span class="a1-kpi__value a1-num">{{ number_format((float) $orderStats['value_rsd'], 2, ',', '.') }} <span class="a1-kpi__unit">RSD</span></span><span class="a1-kpi__note">Bez otkazanih · otvara punu listu</span></a>
     @endif
 </section>
 @endif
@@ -194,7 +203,7 @@
 @if($hasBusinessDashboard)
     @php
         $showBrandMix = $isSuper && is_array($dashboardBrandMix);
-        $trendSpan = $isSuper ? ($showBrandMix ? 'a1-lg-7' : '') : 'a1-lg-8';
+        $trendSpan = $showBrandMix ? 'a1-lg-7' : '';
     @endphp
     <div class="a1-g12{{ $showBrandMix ? ' a1-g12--stack' : '' }}">
         <section class="a1-card {{ $trendSpan }}" aria-labelledby="dash-trend-title">
@@ -280,10 +289,6 @@
                 </div>
             @endif
         </section>
-
-        @unless($isSuper)
-        @include('dashboard.partials.priorities', ['span' => 'a1-lg-4'])
-        @endunless
 
         @if($showBrandMix)
         <section class="a1-card a1-lg-5" data-dashboard-d3="1" aria-labelledby="dash-brand-title">

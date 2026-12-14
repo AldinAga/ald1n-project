@@ -34,6 +34,10 @@
         </div>
     </header>
 
+    @if(($statusFilter ?? '') !== '')
+        <p class="a1-text" data-orders-status-filter="{{ $statusFilter }}">Prikazano: <b>{{ ['new' => 'Nove porudžbine', 'confirmed' => 'Potvrđene porudžbine', 'shipped' => 'Poslate porudžbine'][$statusFilter] }}</b> · <a class="a1-link" href="{{ route('orders.index') }}">Prikaži sve</a></p>
+    @endif
+
     @if($orders->isEmpty())
         <div class="a1-empty">
             <span class="a1-empty__icon"><x-icon name="orders" :size="28" :shell="true" /></span>
