@@ -133,6 +133,69 @@ final class CatalogCobaltContractTest extends TestCase
         self::assertStringContainsString('.a1-cat-grid>.a1-empty{grid-column:1/-1}', $css);
     }
 
+    /** A3: from 1280 px the filters are a sticky ~280 px sidebar on the right, the grid drops to 4 columns, below that the drawer stays. */
+    public function test_filters_are_a_sticky_right_sidebar_from_1280_and_a_drawer_below(): void
+    {
+        $css = (string) file_get_contents(self::root().'/public/assets/css/ald1n-admin-catalog.css');
+
+        self::assertSame(1, preg_match('/@media \(min-width:1280px\)\{(.*?)\n\}/s', $css, $wide), 'no 1280px block');
+        self::assertStringContainsString('.a1-cat-body{grid-template-columns:minmax(0,1fr) 280px', $wide[1]);
+        self::assertMatchesRegularExpression('/\.a1-cat-drawer\{position:sticky;[^}]*top:calc\(var\(--a1-header-h,88px\)[^}]*max-height:calc\(100dvh[^}]*visibility:visible;transform:none/', $wide[1]);
+        self::assertStringContainsString('.a1-cat-drawer__close,.a1-cat-open,.a1-cat-scrim{display:none}', $wide[1]);
+        self::assertStringContainsString('.a1-cat-body.is-autoapply .a1-cat-apply{display:none}', $wide[1]);
+        // 4 columns: 240 px cards beside the 280 px sidebar inside the 1440 px shell never reach a fifth column.
+        self::assertStringContainsString('.a1-cat-body .a1-cat-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}', $wide[1]);
+        // The phone drawer rules stay outside the media block.
+        self::assertStringContainsString('.a1-cat-drawer{position:fixed;', $css);
+        self::assertStringContainsString('.a1-cat-drawer.is-open{visibility:visible;transform:none}', $css);
+    }
+
+    /** Cards own forms, so the filter controls sit outside the filter form and bind to it with form="". */
+    public function test_filter_controls_live_outside_the_form_and_bind_to_it(): void
+    {
+        $view = self::view('catalog/index');
+
+        self::assertStringContainsString('<div class="a1-cat-body" data-catalog-body data-correlated-spec-filter-form>', $view);
+        self::assertSame(1, preg_match('/<form [^>]*id="catalog-filter-form"[^>]*data-catalog-filter-form>/', $view));
+
+        $formEnd = strpos($view, '</form>', (int) strpos($view, 'id="catalog-filter-form"'));
+        $asideStart = strpos($view, '<aside class="a1-cat-drawer"');
+        $asideEnd = strpos($view, '</aside>', (int) $asideStart);
+        self::assertNotFalse($formEnd);
+        self::assertNotFalse($asideStart);
+        self::assertGreaterThan($formEnd, $asideStart, 'the sidebar must not be inside the filter form');
+        self::assertGreaterThan(strpos($view, 'data-catalog-grid'), $asideStart, 'the sidebar follows the results so the cards keep their own forms');
+
+        $aside = substr($view, (int) $asideStart, (int) $asideEnd - (int) $asideStart);
+        self::assertStringNotContainsString('<form', $aside);
+        preg_match_all('/<(?:select|input|button)\b[^>]*>/', $aside, $controls);
+        self::assertNotEmpty($controls[0]);
+        foreach ($controls[0] as $control) {
+            if (str_contains($control, 'data-catalog-filter-close')) {
+                continue;
+            }
+            self::assertStringContainsString('form="catalog-filter-form"', $control, $control);
+        }
+        self::assertStringContainsString("'formId' => 'catalog-filter-form'", $aside);
+        self::assertStringContainsString('aria-label="Filteri kataloga"', $aside);
+        self::assertStringContainsString('id="catalog-filter-title"', $aside);
+    }
+
+    public function test_filters_apply_on_their_own_on_wide_screens_and_the_drawer_keeps_focus_and_aria(): void
+    {
+        $view = self::view('catalog/index');
+
+        foreach ([
+            "window.matchMedia('(min-width:1280px)')", 'form.requestSubmit()', 'schedule(600)', 'el.form !== form',
+            "drawer.setAttribute('role', 'dialog')", "drawer.setAttribute('aria-modal', 'true')", "event.key !== 'Tab'", 'opener?.focus()',
+            "body.classList.toggle('is-autoapply', wide.matches)",
+        ] as $needle) {
+            self::assertStringContainsString($needle, $view, $needle);
+        }
+        // The filter script must stay on the page nonce (no inline script without it).
+        self::assertSame(substr_count($view, '<script'), substr_count($view, '<script nonce="{{ request()->attributes->get(\'_csp_nonce\') }}">'));
+    }
+
     /** A tall product photo must never stretch the 4:3 image box and cover the title/SKU rows of the card below it. */
     public function test_catalog_card_image_is_clipped_to_its_aspect_box(): void
     {

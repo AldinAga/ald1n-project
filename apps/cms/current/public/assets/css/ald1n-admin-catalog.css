@@ -9,7 +9,7 @@
 .a1-cat{display:grid;gap:var(--a1-space-16);min-width:0}
 
 /* ---- Index: search and filter bar ------------------------------------------------------------------- */
-/* No backdrop-filter here: it would make the form the containing block of the fixed drawer (it then sat 460 px past the right edge: scrollWidth 1715 at 1280). */
+/* No backdrop-filter on any ancestor of the fixed drawer: it would become the containing block (the drawer then sat 460 px past the right edge: scrollWidth 1715 at 1280). The drawer is now a sibling of the form, not a child. */
 .a1-cat-filters{gap:var(--a1-space-16);-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--a1-glass-fill-strong)}
 .a1-cat-bar{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)) auto auto;gap:var(--a1-space-12);align-items:end}
 .a1-cat-bar>.a1-btn{align-self:end}
@@ -43,6 +43,25 @@ body.catalog-filter-drawer-open{overflow:hidden}
   .a1-cat-drawer.is-open{transition-delay:0s}
 }
 @media (forced-colors:active){.a1-cat-drawer{border-color:CanvasText;background:Canvas}}
+
+/* The 72 px bottom clearance keeps the fixed back-to-top button (48 px + 16 px offset) off the sidebar. */
+/* Two columns from 1280 px: results left, filters as an always-visible sticky sidebar right (~280 px, the width of one card column). */
+/* The sidebar is a sibling of the filter form (cards carry their own forms), its controls bind to the form with form="catalog-filter-form". */
+.a1-cat-body{display:grid;gap:var(--a1-space-16);min-width:0}
+.a1-cat-main{display:grid;gap:var(--a1-space-16);align-content:start;min-width:0}
+@media (min-width:1280px){
+  .a1-cat-body{grid-template-columns:minmax(0,1fr) 280px;align-items:start}
+  .a1-cat-drawer{position:sticky;z-index:auto;top:calc(var(--a1-header-h,88px) + var(--a1-space-16));grid-column:2;grid-row:1;display:flex;flex-direction:column;width:auto;height:auto;max-height:calc(100dvh - var(--a1-header-h,88px) - var(--a1-space-16) - 72px);border:var(--a1x-border-width) solid var(--a1-border-normal);border-radius:var(--a1-radius-lg);box-shadow:var(--a1-shadow-card);visibility:visible;transform:none;transition:none}
+  .a1-cat-drawer__head,.a1-cat-drawer__foot{padding:var(--a1-space-12) var(--a1-space-16)}
+  .a1-cat-drawer__body{flex:1 1 auto;min-height:0;padding:var(--a1-space-16)}
+  .a1-cat-drawer__grid{gap:var(--a1-space-12)}
+  .a1-cat-drawer__close,.a1-cat-open,.a1-cat-scrim{display:none}
+  .a1-cat-body.is-autoapply .a1-cat-apply{display:none}
+  .a1-cat-bar{grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
+  .a1-cat-bar--lean{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  /* 240 px cards: 4 columns from ~1380 px and never 5 (the shell is capped at 1440 px, 5 x 240 + 4 x 16 + 296 sidebar = 1560). */
+  .a1-cat-body .a1-cat-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+}
 
 /* ---- Index: product cards --------------------------------------------------------------------------- */
 .a1-cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:var(--a1-space-16);align-items:stretch}
