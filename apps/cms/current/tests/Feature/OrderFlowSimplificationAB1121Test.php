@@ -91,6 +91,48 @@ final class OrderFlowSimplificationAB1121Test extends TestCase
         self::assertSame('new', $order->fresh()->status);
     }
 
+    public function test_confirm_from_the_list_row_uses_the_token_rendered_in_the_row_and_confirms_in_one_step(): void
+    {
+        $order = $this->placeOrder();
+
+        $list = (string) $this->actingAs($this->admin)->get('/admin/orders')->assertOk()->getContent();
+        self::assertSame(1, preg_match('~<form class="a1-ol-inline" method="post" action="[^"]*/admin/orders/'.$order->id.'/confirm">.*?name="order_version_token" value="([a-f0-9]{64})".*?name="from_list" value="1"~s', $list, $m));
+        self::assertSame(app(OrderVersionService::class)->token($order->fresh()), $m[1], 'row token must equal the detail token');
+
+        $this->actingAs($this->admin)->post('/admin/orders/'.$order->id.'/confirm', ['order_version_token' => $m[1], 'from_list' => '1'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'je potvrđena'));
+        self::assertSame('confirmed', $order->fresh()->status);
+        self::assertSame($this->admin->id, (int) $order->fresh()->accepted_by);
+    }
+
+    public function test_confirm_from_the_list_with_a_stale_token_returns_to_the_list_with_a_message_and_changes_nothing(): void
+    {
+        $order = $this->placeOrder();
+        $staleToken = app(OrderVersionService::class)->token($order);
+        $order->forceFill(['shipping_phone' => '0611111111'])->save();
+
+        $this->actingAs($this->admin)->from('/admin/orders')->post('/admin/orders/'.$order->id.'/confirm', ['order_version_token' => $staleToken, 'from_list' => '1'])
+            ->assertRedirect('/admin/orders')
+            ->assertSessionHasErrors(['order_version_token' => 'Porudžbina '.$order->order_number.' je izmijenjena nakon učitavanja liste. Otvori detalj i potvrdi ponovo.']);
+        self::assertSame('new', $order->fresh()->status);
+        self::assertNull($order->fresh()->accepted_at);
+        self::assertSame(0, DB::table('order_status_history')->where('order_id', $order->id)->where('new_status', 'confirmed')->count());
+    }
+
+    public function test_confirm_from_the_list_is_refused_for_roles_without_the_right(): void
+    {
+        $order = $this->placeOrder();
+        $token = app(OrderVersionService::class)->token($order);
+        $payload = ['order_version_token' => $token, 'from_list' => '1'];
+
+        $this->actingAs($this->buyer)->post('/admin/orders/'.$order->id.'/confirm', $payload)->assertForbidden();
+        $this->actingAs($this->otherAdmin)->post('/admin/orders/'.$order->id.'/confirm', $payload)->assertNotFound();
+        self::assertSame('new', $order->fresh()->status);
+        // Tuđa porudžbina se ne nudi ni u listi drugog administratora.
+        self::assertStringNotContainsString($order->order_number, (string) $this->actingAs($this->otherAdmin)->get('/admin/orders')->assertOk()->getContent());
+    }
+
     public function test_superadmin_confirming_somebody_elses_order_takes_it_over_for_himself(): void
     {
         $order = $this->placeOrder();

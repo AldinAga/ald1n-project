@@ -60,9 +60,11 @@ final class OrderIndexService
         $relations = [
             'user',
             // Load immutable order-item snapshots once per page (no N+1 per card).
+            // Kolone za token svežine (OrderVersionService::token) moraju biti učitane da "Potvrdi" iz liste šalje isti token kao detalj.
             'items' => static fn ($query) => $query
-                ->select(['id', 'order_id', 'product_name', 'product_sku'])
+                ->select(['id', 'order_id', 'product_id', 'product_name', 'product_sku', 'quantity', 'unit_price_original', 'original_currency', 'unit_price_rsd', 'purchase_unit_rsd_snapshot', 'commission_unit_eur_snapshot'])
                 ->orderBy('id'),
+            'shipment',
         ];
         if (Schema::hasColumn('orders', 'supplier_user_id')) {
             $relations[] = 'supplier';

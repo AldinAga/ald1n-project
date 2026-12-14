@@ -100,7 +100,9 @@ final class OrdersModuleThreeListsTest extends TestCase
             self::assertStringContainsString('aria-label="Potvrdi porudžbinu: M3L-'.$suffix.'"', $page);
         }
         $newOrder = Order::query()->where('order_number', 'M3L-NEW-001')->firstOrFail();
-        self::assertStringContainsString('href="'.route('admin.orders.show', $newOrder).'#order-confirm" aria-label="Potvrdi porudžbinu: M3L-NEW-001"', $page);
+        // ADM-02: potvrda iz liste je POST forma sa tokenom svežine istim kao na detalju, ne link.
+        self::assertStringNotContainsString('#order-confirm"', $page);
+        self::assertMatchesRegularExpression('~<form class="a1-ol-inline" method="post" action="'.preg_quote(route('admin.orders.confirm', $newOrder), '~').'">.*?name="order_version_token" value="'.app(\App\Services\OrderVersionService::class)->token($newOrder->fresh()).'".*?aria-label="Potvrdi porudžbinu: M3L-NEW-001" data-confirm-message=~s', $page);
         foreach (['OLD-004', 'CONF-003', 'SHIP-005'] as $suffix) {
             self::assertStringNotContainsString('aria-label="Potvrdi porudžbinu: M3L-'.$suffix.'"', $page);
         }
@@ -116,9 +118,10 @@ final class OrdersModuleThreeListsTest extends TestCase
         self::assertStringNotContainsString('aria-label="Potvrdi isporuku: M3L-PROC-002"', $page);
         self::assertStringNotContainsString('Evidentiraj isporuku', $page);
 
-        // F1: lista više nema forme koje šalju status bez tokena svežine (to je padalo sa 409); potvrda ide kroz detalj.
-        self::assertSame(0, substr_count($page, '<form class="a1-ol-inline"'));
-        self::assertSame(0, substr_count($page, 'name="_token"'), 'No row forms; the filter form is GET and has none.');
+        // Jedine forme u redovima su potvrde (NEW, PROC), svaka sa tokenom svežine; nema PATCH formi za status.
+        self::assertSame(2, substr_count($page, '<form class="a1-ol-inline"'));
+        self::assertSame(2, substr_count($page, 'name="_token"'), 'Only the two confirm forms carry CSRF; the filter form is GET.');
+        self::assertSame(2, substr_count($page, 'name="order_version_token"'));
         self::assertSame(0, substr_count($page, 'name="_method" value="PATCH"'));
         self::assertStringNotContainsString('name="status" value=', $page);
     }
