@@ -20,6 +20,7 @@ final class StatusToneTest extends TestCase
     private const VIEWS = [
         'admin/receivables/index', 'admin/receivables/show', 'admin/warranties/index', 'admin/warranties/show',
         'warranties/index', 'warranties/show', 'admin/field-operations/show', 'admin/service-parts/purchase-show',
+        'admin/field-operations/index', 'admin/service-parts/purchase-requests',
     ];
 
     /** @return list<string> */
@@ -74,6 +75,19 @@ final class StatusToneTest extends TestCase
             $this->assertStringContainsString('StatusTone::pill(', $source, $view);
             $this->assertDoesNotMatchRegularExpression('/\$(statusTone|installmentTone|maintenanceTone|tone)\s*=/', $source, $view);
             $this->assertStringNotContainsString("=> ' a1-pill--", $source, $view);
+        }
+    }
+
+    public function test_field_work_order_and_purchase_request_tones_are_pinned(): void
+    {
+        $expected = [
+            'planned' => 'a1-pill--warning', 'en_route' => 'a1-pill--info', 'on_site' => 'a1-pill--info',
+            'completed' => 'a1-pill--ok', 'cancelled' => 'a1-pill--danger',
+            'submitted' => 'a1-pill--warning', 'ordered' => 'a1-pill--info', 'received' => 'a1-pill--ok',
+            'draft' => 'a1-pill--off',
+        ];
+        foreach ($expected as $status => $class) {
+            $this->assertSame($class, StatusTone::pill($status), $status);
         }
     }
 }
