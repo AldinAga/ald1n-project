@@ -387,6 +387,7 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
             Route::put('/catalog/{product}', [AdminProductController::class, 'update'])->middleware('throttle:admin-write')->name('products.update');
             // V0_8_PRODUCT_STATUS_LIGHTWEIGHT_CONTROL_BATCH2
             Route::patch('/catalog/{product}/status', \App\Http\Controllers\Admin\ProductStatusController::class)->whereNumber('product')->middleware('throttle:admin-write')->name('products.status');
+            Route::patch('/catalog/{product}/inline', \App\Http\Controllers\Admin\ProductInlineUpdateController::class)->whereNumber('product')->middleware('throttle:admin-write')->name('products.inline-update');
             Route::delete('/catalog/{product}', [AdminProductController::class, 'archive'])->middleware('throttle:admin-write')->name('products.archive');
             Route::post('/catalog/{product}/restore', [AdminProductController::class, 'restore'])->middleware('throttle:admin-write')->name('products.restore');
             Route::delete('/catalog/{product}/purge', [AdminProductController::class, 'purge'])->middleware('throttle:admin-write')->name('products.purge');
