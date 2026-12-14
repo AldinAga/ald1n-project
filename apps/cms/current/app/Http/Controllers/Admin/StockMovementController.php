@@ -23,21 +23,28 @@ final class StockMovementController extends Controller
             $query->where('movement_type', $type);
         }
 
-        $products = Product::query()
+        $sort = in_array($request->query('sort'), ['name', 'sku', 'stock'], true) ? (string) $request->query('sort') : 'stock';
+        $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
+
+        $productsQuery = Product::query()
             ->when(trim((string) $request->query('q')) !== '', function ($q) use ($request): void {
                 $search = trim((string) $request->query('q'));
                 $q->where(fn ($nested) => $nested->where('sku', 'like', '%'.$search.'%')->orWhere('name', 'like', '%'.$search.'%'));
             })
-            ->whereNull('deleted_at')
-            ->orderByRaw('CASE WHEN stock_quantity <= low_stock_threshold THEN 0 ELSE 1 END')
-            ->orderBy('stock_quantity')
-            ->limit(30)
-            ->get();
+            ->when($request->query('level') === 'low', static fn ($q) => $q->whereColumn('stock_quantity', '<=', 'low_stock_threshold'))
+            ->whereNull('deleted_at');
+        if ($sort === 'stock') {
+            // Zadano: nisko stanje prvo, zatim najmanja količina.
+            $productsQuery->orderByRaw('CASE WHEN stock_quantity <= low_stock_threshold THEN 0 ELSE 1 END')->orderBy('stock_quantity', $dir);
+        } else {
+            $productsQuery->orderBy($sort, $dir);
+        }
+        $products = $productsQuery->orderBy('id')->paginate(30, ['*'], 'stanje_page')->withQueryString();
 
         return view('admin.stock.index', [
             'movements' => $query->paginate(50)->withQueryString(),
             'products' => $products,
-            'idempotencyKeys' => $products->mapWithKeys(fn (Product $product) => [$product->id => (string) Str::uuid()]),
+            'idempotencyKeys' => $products->getCollection()->mapWithKeys(fn (Product $product) => [$product->id => (string) Str::uuid()]),
         ]);
     }
 }

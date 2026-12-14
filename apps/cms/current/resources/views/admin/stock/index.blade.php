@@ -29,6 +29,28 @@
                     @endforeach
                 </select>
             </label>
+            <label class="a1-field">
+                <span class="a1-label">Stanje</span>
+                <select class="a1-select" name="level">
+                    <option value="">Sva</option>
+                    <option value="low" @selected(request('level') === 'low')>Samo nisko / nema na stanju</option>
+                </select>
+            </label>
+            <label class="a1-field">
+                <span class="a1-label">Sortiranje</span>
+                <select class="a1-select" name="sort">
+                    <option value="stock" @selected(request('sort', 'stock') === 'stock')>Lager (najniže prvo)</option>
+                    <option value="name" @selected(request('sort') === 'name')>Naziv</option>
+                    <option value="sku" @selected(request('sort') === 'sku')>SKU</option>
+                </select>
+            </label>
+            <label class="a1-field">
+                <span class="a1-label">Smjer</span>
+                <select class="a1-select" name="dir">
+                    <option value="asc" @selected(request('dir', 'asc') !== 'desc')>Rastuće</option>
+                    <option value="desc" @selected(request('dir') === 'desc')>Opadajuće</option>
+                </select>
+            </label>
         </div>
         <div class="a1-filters__actions">
             <button class="a1-btn a1-btn--primary" type="submit">Filtriraj</button>
@@ -39,6 +61,7 @@
     <section class="a1-card a1-card--flush" aria-labelledby="stock-current-title">
         <div class="a1-g5-tablehead">
             <h2 class="a1-os-heading" id="stock-current-title">Trenutno stanje</h2>
+            <span class="a1-ol-count">{{ $products->total() }} artikala</span>
         </div>
         @if($products->isEmpty())
             <div class="a1-empty"><p>Nema artikala.</p></div>
@@ -75,6 +98,7 @@
                 </table>
             </div>
         @endif
+        {{ $products->links('partials.ol-pager') }}
     </section>
 
     <section class="a1-card a1-card--flush" aria-labelledby="stock-history-title">
