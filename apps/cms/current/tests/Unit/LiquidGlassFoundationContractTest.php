@@ -92,7 +92,7 @@ final class LiquidGlassFoundationContractTest extends TestCase
     {
         $css = $this->css();
         self::assertStringContainsString('min-height:44px', $css);
-        self::assertStringContainsString('@media (pointer:coarse){.a1-btn--sm{min-height:var(--a1-btn-h-md)}', $css);
+        self::assertStringContainsString('@media (pointer:coarse),(max-width:1099px){.a1-btn--sm{min-height:var(--a1-btn-h-md)}', $css);
         self::assertMatchesRegularExpression('/--a1-btn-h-md:\s*44px/', (string) file_get_contents(dirname(__DIR__, 2).'/public/assets/css/ald1n-tokens.css'));
     }
 

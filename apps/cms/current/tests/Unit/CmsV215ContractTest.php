@@ -30,7 +30,7 @@ final class CmsV215ContractTest extends TestCase
         // DES-05: sm 36 / md 44 / lg 48; touch screens keep 44 for sm.
         self::assertStringContainsString('.a1-btn--sm{min-height:var(--a1-btn-h-sm)', $css);
         self::assertStringContainsString('.a1-btn--lg{min-height:var(--a1-btn-h-lg)', $css);
-        self::assertStringContainsString('@media (pointer:coarse){.a1-btn--sm{min-height:var(--a1-btn-h-md)}', $css);
+        self::assertStringContainsString('@media (pointer:coarse),(max-width:1099px){.a1-btn--sm{min-height:var(--a1-btn-h-md)}', $css);
         // DES-08: one focus ring for the whole body, not four wrappers.
         self::assertStringContainsString('.a1-body :focus-visible,.a1-app :focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring)', $css);
         self::assertStringContainsString('html:has(.a1-body,.a1-app){scroll-padding-block', $css);

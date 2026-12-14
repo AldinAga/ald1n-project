@@ -66,7 +66,7 @@ $rules = [
         && !str_contains($blade, '<style'),
     'Touch-size CTA (44px target) on the shared a1 button' =>
         str_contains($tokens, '--a1-size-touch-target: 44px;')
-        && str_contains($admin, '@media (pointer:coarse){.a1-btn--sm{min-height:var(--a1-btn-h-md)}')
+        && str_contains($admin, '@media (pointer:coarse),(max-width:1099px){.a1-btn--sm{min-height:var(--a1-btn-h-md)}')
         && str_contains($blade, 'a1-btn a1-btn--sm'),
     'Focus-visible keyboard treatment on a1-ops' =>
         str_contains($admin, '.a1-body :focus-visible,.a1-app :focus-visible{outline:'),
