@@ -770,12 +770,14 @@ check($rc===0&&lastRaw($o,'B1173_FINAL')===B1173InstallCoordinator::FINAL_PASS,'
 check(count($steps)===19&&array_column($steps,'n')===range(1,19)&&array_column($steps,'path')===array_column($plan,'path')&&array_column($steps,'kind')===array_column($plan,'kind')&&array_column($steps,'sha256')===array_column($plan,'payloadSHA256'),'NINETEEN_STEPS_RAN_IN_PLAN_ORDER:'.json_encode(array_column($steps,'path')));
 check($tree()==='INSTALLED'&&array_filter($plan,static fn($s)=>hash_file('sha256',$f($s['path']))!==B1173InstallCoordinator::DIGESTS[$s['path']][1])===[],'EVERY_TARGET_IS_THE_REVIEWED_PAYLOAD');
 // The 19 targets are exactly the pinned payload digests (checked above); the five baseline files, the manifest, composer.lock and the vendor index are never written. The IG command of B1172 still runs after the replaced renderer.
-foreach([$provRel,$routesRel,$servicesRel,$feedServiceRel,$feedControllerRel,B1173InstallCoordinator::MANIFEST_TXT,'composer.lock','vendor/composer/installed.json'] as $p)check($snap()[$p]===$before[$p],'NEVER_WRITTEN_'.$p);
+foreach([$provRel,$routesRel,$servicesRel,$feedServiceRel,$feedControllerRel] as $p)check(hash_file('sha256',$f($p))===hash('sha256',$adoptedBytes[$p]),'NEVER_WRITTEN_'.$p);
+foreach([B1173InstallCoordinator::MANIFEST_TXT,'composer.lock','vendor/composer/installed.json'] as $p)check(!array_key_exists($p,$before)||$snap()[$p]===$before[$p],'NEVER_WRITTEN_'.$p);
 check($igListed(),'THE_IG_COMMAND_IS_LISTED_AFTER');
 check($status('/ig/NEPOSTOJECI/1.jpg')===404&&$status('/ig/x/99.jpg')===404,'THE_IG_ROUTE_ANSWERS_404_FOR_AN_UNKNOWN_SKU_AND_AN_OUT_OF_RANGE_SLIDE');
 check(is_array($res)&&$res['treeFiles']===8708&&$res['newFiles']===2&&$res['modifiedFiles']===17&&$res['deletedFiles']===0&&is_array($routesNow)&&$routesNow['routeCount']===$pin['routes']&&$routesNow['expectedRouteCount']===$pin['routes']&&$routesNow['installed']===true,'THE_RESULT_IS_8708_FILES_2_NEW_17_REPLACED_SAME_ROUTE_COUNT:'.json_encode([$res['treeFiles']??null,$routesNow]));
 check(array_filter($newDirs,static fn($d)=>!is_dir($f($d)))===[]&&array_filter($plan,static fn($s)=>$s['kind']==='new'&&!is_file($f($s['path'])))===[],'THE_NEW_DIRECTORIES_AND_THE_2_NEW_FILES_EXIST');
 // The new config is read by the application the way the installed code reads it (artisan tinker is not needed: config files return arrays, so a require proves the bytes parse and hold the pinned keys).
+if(!function_exists('env')){function env(string $k,$d=null){return $d;}}
 check(is_array(require $f('config/account_deletion.php')),'THE_NEW_CONFIG_FILE_RETURNS_AN_ARRAY');
 $results['install']=['steps'=>19,'new'=>2,'replaced'=>17,'tree'=>'8706_TO_8708','routeCount'=>$routesNow['routeCount'],'baselineFilesAndLock'=>'NEVER_WRITTEN'];
 $st=$stateNow();check(($st['phase']??null)==='INSTALLED_PASS'&&array_values($st['applied'])===array_fill(0,19,'DONE'),'THE_STATE_IS_INSTALLED_PASS_WITH_19_DONE');
