@@ -28,6 +28,7 @@ export const kobaltDark = {
     ring: "#ffffff",
   },
   border: {
+    control: "#66727f",
     normal: "rgba(206, 222, 234, 0.13)",
     strong: "rgba(206, 222, 234, 0.26)",
   },
@@ -220,6 +221,7 @@ export const kobaltLight = {
     ring: "#121b24",
   },
   border: {
+    control: "#858f9b",
     normal: "rgba(24, 40, 58, 0.11)",
     strong: "rgba(24, 40, 58, 0.22)",
   },
@@ -425,6 +427,13 @@ export const kobaltScale = {
     strong: {
       radius: 30,
       saturatePercent: 210,
+    },
+  },
+  btn: {
+    h: {
+      lg: 48,
+      md: 44,
+      sm: 36,
     },
   },
   fallback: {

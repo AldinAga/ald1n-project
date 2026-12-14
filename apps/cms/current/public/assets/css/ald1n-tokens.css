@@ -41,6 +41,7 @@
   --a1-back-to-top-border: #b5c8ff;
   --a1-back-to-top-hover: #4466d6;
   --a1-back-to-top-ring: #ffffff;
+  --a1-border-control: #66727f;
   --a1-border-normal: rgba(206,222,234,.13);
   --a1-border-strong: rgba(206,222,234,.26);
   --a1-button-ghost-bg: rgba(206,222,234,.07);
@@ -102,6 +103,9 @@
   --a1-blur-standard-saturate: 185%;
   --a1-blur-strong-radius: 30px;
   --a1-blur-strong-saturate: 210%;
+  --a1-btn-h-lg: 48px;
+  --a1-btn-h-md: 44px;
+  --a1-btn-h-sm: 36px;
   --a1-fallback-contrast-image-stage-text: #1e2731;
   --a1-focus-offset: 3px;
   --a1-focus-offset-inset: 1px;
@@ -193,6 +197,7 @@
   --a1-back-to-top-border: #ffffff;
   --a1-back-to-top-hover: #2a4fb8;
   --a1-back-to-top-ring: #121b24;
+  --a1-border-control: #858f9b;
   --a1-border-normal: rgba(24,40,58,.11);
   --a1-border-strong: rgba(24,40,58,.22);
   --a1-button-ghost-bg: rgba(24,40,58,.05);
@@ -260,6 +265,7 @@
   --a1-back-to-top-border: #ffffff;
   --a1-back-to-top-hover: #2a4fb8;
   --a1-back-to-top-ring: #121b24;
+  --a1-border-control: #858f9b;
   --a1-border-normal: rgba(24,40,58,.11);
   --a1-border-strong: rgba(24,40,58,.22);
   --a1-button-ghost-bg: rgba(24,40,58,.05);
@@ -397,6 +403,7 @@
   --a1-text-tertiary: CanvasText;
   --a1-border-normal: CanvasText;
   --a1-border-strong: CanvasText;
+  --a1-border-control: CanvasText;
   --a1-accent-link: LinkText;
   --a1-button-primary-bg: ButtonFace;
   --a1-button-primary-hover: ButtonFace;

@@ -92,7 +92,8 @@ final class LiquidGlassFoundationContractTest extends TestCase
     {
         $css = $this->css();
         self::assertStringContainsString('min-height:44px', $css);
-        self::assertStringContainsString('.a1-btn--sm{min-height:var(--a1-size-touch-target)', $css);
+        self::assertStringContainsString('@media (pointer:coarse){.a1-btn--sm{min-height:var(--a1-btn-h-md)}', $css);
+        self::assertMatchesRegularExpression('/--a1-btn-h-md:\s*44px/', (string) file_get_contents(dirname(__DIR__, 2).'/public/assets/css/ald1n-tokens.css'));
     }
 
     public function test_product_editor_native_sticky_bar_blocks_duplicate_mobile_ux_dock(): void

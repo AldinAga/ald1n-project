@@ -37,7 +37,8 @@
 /* ---------- Base ---------- */
 .a1-app,.a1-app *,.a1-app *::before,.a1-app *::after{box-sizing:border-box}
 .a1-app{position:relative;margin:0;min-width:0;min-height:100vh;color:var(--a1-text-primary);font:var(--a1-typography-font-weight-regular) var(--a1-typography-font-size-base)/var(--a1-typography-line-height-body) var(--a1-typography-font-family-sans);background:radial-gradient(1100px 620px at 4% -6%,var(--a1-glow-1),transparent 64%),radial-gradient(900px 620px at 100% 4%,var(--a1-glow-2),transparent 64%),radial-gradient(1000px 760px at 12% 980px,var(--a1-glow-3),transparent 66%),radial-gradient(900px 700px at 88% 1700px,var(--a1-glow-4),transparent 66%),var(--a1-surface-page);background-repeat:no-repeat;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;text-rendering:optimizeLegibility}
-.a1-app :focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring);outline-offset:var(--a1-focus-offset)}
+/* One focus ring for the whole page body (login and error pages carry .a1-app instead of .a1-body). */
+.a1-body :focus-visible,.a1-app :focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring);outline-offset:var(--a1-focus-offset)}
 .a1-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .a1-skip{position:absolute;left:-9999px;top:var(--a1-space-8);z-index:var(--a1x-z-toast);padding:var(--a1-space-12) var(--a1-space-16);border-radius:var(--a1-radius-sm);border:var(--a1x-border-width-strong) solid var(--a1-focus-ring);background:var(--a1-surface-solid);color:var(--a1-text-primary);font-weight:var(--a1-typography-font-weight-button);text-decoration:none}
 .a1-skip:focus{left:var(--a1-space-12)}
@@ -151,7 +152,7 @@
 .a1-actionbar__buttons{display:flex;flex-wrap:wrap;gap:var(--a1-space-8)}
 
 /* ---------- Buttons ---------- */
-.a1-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--a1-space-8);min-height:var(--a1-size-control);padding:var(--a1-space-12) var(--a1-space-20);border:var(--a1x-border-width) solid var(--a1-border-strong);border-radius:var(--a1-radius-sm);background:var(--a1-button-ghost-bg);color:var(--a1-text-primary);font:var(--a1-typography-font-weight-button) var(--a1-typography-font-size-md)/var(--a1-typography-line-height-button) var(--a1-typography-font-family-sans);letter-spacing:var(--a1-typography-letter-spacing-button);text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+.a1-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--a1-space-8);min-height:var(--a1-btn-h-md);padding:var(--a1-space-12) var(--a1-space-20);border:var(--a1x-border-width) solid var(--a1-border-strong);border-radius:var(--a1-radius-sm);background:var(--a1-button-ghost-bg);color:var(--a1-text-primary);font:var(--a1-typography-font-weight-button) var(--a1-typography-font-size-md)/var(--a1-typography-line-height-button) var(--a1-typography-font-family-sans);letter-spacing:var(--a1-typography-letter-spacing-button);text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
 .a1-btn:hover{background:var(--a1-button-ghost-hover);border-color:var(--a1-accent-link)}
 .a1-btn:active{transform:translateY(1px)}
 /* Native file inputs: the "choose file" button follows the Kobalt button (the label text itself is set by the browser language). */
@@ -165,9 +166,13 @@
 .a1-btn--quiet:hover{border-color:transparent;background:var(--a1-button-ghost-hover);color:var(--a1-text-primary)}
 .a1-btn--danger{border-color:var(--a1-status-danger-dot);background:var(--a1-status-danger-bg);color:var(--a1-status-danger-text)}
 .a1-btn--danger:hover{border-color:var(--a1-status-danger-text);background:var(--a1-status-danger-bg)}
-.a1-btn--sm{min-height:var(--a1-size-touch-target);padding:var(--a1-space-8) var(--a1-space-16);font-size:var(--a1-typography-font-size-sm-plus)}
-.a1-btn--icon{flex:0 0 auto;width:var(--a1-size-control);padding:0;border-radius:var(--a1-radius-pill)}
-.a1-btn--icon.a1-btn--sm{width:var(--a1-size-touch-target)}
+/* Height scale: sm (tables, dense toolbars; 44 on touch screens), md (default), lg (one main call to action per screen). */
+.a1-btn--sm{min-height:var(--a1-btn-h-sm);padding:var(--a1-space-4) var(--a1-space-16);font-size:var(--a1-typography-font-size-sm-plus)}
+.a1-btn--lg{min-height:var(--a1-btn-h-lg);padding:var(--a1-space-12) var(--a1-space-24)}
+.a1-btn--icon{flex:0 0 auto;width:var(--a1-btn-h-md);padding:0;border-radius:var(--a1-radius-pill)}
+.a1-btn--icon.a1-btn--sm{width:var(--a1-btn-h-sm)}
+.a1-btn--icon.a1-btn--lg{width:var(--a1-btn-h-lg)}
+@media (pointer:coarse){.a1-btn--sm{min-height:var(--a1-btn-h-md)}.a1-btn--icon.a1-btn--sm{width:var(--a1-btn-h-md)}}
 .a1-btn--block{display:flex;width:100%}
 .a1-btn:disabled,.a1-btn[aria-disabled=true]{opacity:var(--a1x-disabled-opacity);cursor:not-allowed;pointer-events:none;box-shadow:none}
 .a1-btn[aria-busy=true]{color:transparent;pointer-events:none}
@@ -187,7 +192,7 @@
 .a1-help{margin:0;font-size:var(--a1-typography-font-size-sm);line-height:var(--a1-typography-line-height-caption);color:var(--a1-text-tertiary)}
 .a1-error{display:flex;align-items:flex-start;gap:var(--a1-space-8);margin:0;font-size:var(--a1-typography-font-size-sm-plus);font-weight:var(--a1-typography-font-weight-semibold);line-height:var(--a1-typography-line-height-caption);color:var(--a1-status-danger-text)}
 .a1-error .a1-icon{width:16px;height:16px;margin-top:1px;color:var(--a1-status-danger-dot)}
-.a1-input,.a1-select,.a1-textarea{display:block;width:100%;min-width:0;min-height:var(--a1-size-control);padding:var(--a1-space-12);border:var(--a1x-border-width) solid var(--a1-border-strong);border-radius:var(--a1-radius-sm);background-color:var(--a1-surface-field);color:var(--a1-text-primary);font:var(--a1-typography-font-weight-regular) var(--a1-typography-font-size-md-plus)/var(--a1-typography-line-height-button) var(--a1-typography-font-family-sans)}
+.a1-input,.a1-select,.a1-textarea{display:block;width:100%;min-width:0;min-height:var(--a1-size-control);padding:var(--a1-space-12);border:var(--a1x-border-width) solid var(--a1-border-control);border-radius:var(--a1-radius-sm);background-color:var(--a1-surface-field);color:var(--a1-text-primary);font:var(--a1-typography-font-weight-regular) var(--a1-typography-font-size-md-plus)/var(--a1-typography-line-height-button) var(--a1-typography-font-family-sans)}
 .a1-input::placeholder,.a1-textarea::placeholder{color:var(--a1-text-tertiary);opacity:1}
 .a1-input:hover,.a1-select:hover,.a1-textarea:hover{border-color:var(--a1-accent-link)}
 .a1-input:focus-visible,.a1-select:focus-visible,.a1-textarea:focus-visible{outline-offset:1px;border-color:var(--a1-accent-link)}
@@ -412,10 +417,10 @@ a.a1-page:hover{border-color:var(--a1-accent-link);background-color:var(--a1-gla
   .a1-skeleton{animation:a1-pulse 1.4s var(--a1-motion-easing-basic) infinite}
   .a1-dialog[open]:modal{animation:a1-rise var(--a1-motion-duration-slow) var(--a1-motion-easing-standard)}
   .a1-toasts>*{animation:a1-rise var(--a1-motion-duration-slow) var(--a1-motion-easing-standard)}
-  html:has(.a1-app){scroll-behavior:smooth}
+  html:has(.a1-body,.a1-app){scroll-behavior:smooth}
 }
 /* Focus and anchor jumps keep the target clear of the sticky header and action bar (WCAG 2.2 SC 2.4.11). */
-html:has(.a1-app){scroll-padding-block:var(--a1x-sticky-top) var(--a1x-sticky-bottom)}
+html:has(.a1-body,.a1-app){scroll-padding-block:var(--a1x-sticky-top) var(--a1x-sticky-bottom)}
 .a1-tablewrap--sticky{scroll-padding-top:var(--a1x-sticky-th)}
 @keyframes a1-spin{to{transform:rotate(360deg)}}
 @keyframes a1-pulse{50%{opacity:.55}}
@@ -482,7 +487,7 @@ html:has(.a1-app){scroll-padding-block:var(--a1x-sticky-top) var(--a1x-sticky-bo
 .a1-body{overflow-x:clip}
 .a1-shell,.a1-shell *,.a1-shell *::before,.a1-shell *::after{box-sizing:border-box}
 .a1-shell{--a1x-container:1720px;color:var(--a1-text-primary);font:var(--a1-typography-font-weight-regular) var(--a1-typography-font-size-base)/var(--a1-typography-line-height-body) var(--a1-typography-font-family-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-.a1-shell :focus-visible,.a1-shell:focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring);outline-offset:var(--a1-focus-offset);box-shadow:none}
+.a1-shell :focus-visible,.a1-shell:focus-visible{box-shadow:none}
 .a1-lock{overflow:hidden}
 .a1-skip{z-index:60}
 .a1-frame{display:block;min-width:0}
@@ -617,7 +622,7 @@ html:has(.a1-app){scroll-padding-block:var(--a1x-sticky-top) var(--a1x-sticky-bo
    ========================================================================== */
 .a1-dash{--a1x-kpi-size:clamp(24px,2.6vw,32px);display:grid;gap:var(--a1-space-16);min-width:0;color:var(--a1-text-primary);font:var(--a1-typography-font-weight-regular) var(--a1-typography-font-size-base)/var(--a1-typography-line-height-body) var(--a1-typography-font-family-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .a1-dash,.a1-dash *,.a1-dash *::before,.a1-dash *::after{box-sizing:border-box}
-.a1-dash :focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring);outline-offset:var(--a1-focus-offset);box-shadow:none}
+.a1-dash :focus-visible{box-shadow:none}
 .a1-dash>*{min-width:0}
 /* Page glows of the storefront ("a1-app" background) on pages that carry the dashboard; the old body paint stays elsewhere. */
 .a1-body:has(.a1-dash){background:radial-gradient(1100px 620px at 4% -6%,var(--a1-glow-1),transparent 64%),radial-gradient(900px 620px at 100% 4%,var(--a1-glow-2),transparent 64%),radial-gradient(1000px 760px at 12% 980px,var(--a1-glow-3),transparent 66%),radial-gradient(900px 700px at 88% 1700px,var(--a1-glow-4),transparent 66%),var(--a1-surface-page);background-repeat:no-repeat}
@@ -818,7 +823,7 @@ html:has(.a1-app){scroll-padding-block:var(--a1x-sticky-top) var(--a1x-sticky-bo
    ========================================================================== */
 .a1-ops{display:grid;gap:var(--a1-space-16);min-width:0;color:var(--a1-text-primary);font:var(--a1-typography-font-weight-regular) var(--a1-typography-font-size-base)/var(--a1-typography-line-height-body) var(--a1-typography-font-family-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .a1-ops,.a1-ops *,.a1-ops *::before,.a1-ops *::after{box-sizing:border-box}
-.a1-ops :focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring);outline-offset:var(--a1-focus-offset);box-shadow:none}
+.a1-ops :focus-visible{box-shadow:none}
 .a1-ops>*{min-width:0}
 .a1-body:has(.a1-ops){background:radial-gradient(1100px 620px at 4% -6%,var(--a1-glow-1),transparent 64%),radial-gradient(900px 620px at 100% 4%,var(--a1-glow-2),transparent 64%),radial-gradient(1000px 760px at 12% 980px,var(--a1-glow-3),transparent 66%),radial-gradient(900px 700px at 88% 1700px,var(--a1-glow-4),transparent 66%),var(--a1-surface-page);background-repeat:no-repeat}
 /* Dense fill under text, solid wherever the tokens switch the material off. */

@@ -11,6 +11,16 @@
       "saturate": { "$extensions": { "com.ald1n.unit": "%" }, "$type": "number", "$value": 210 }
     }
   },
+  "btn": {
+    "$description": "DERIVED, not part of the storefront parity claim: the admin button height scale. sm is for tables and dense toolbars (44 on coarse pointers, set in the admin CSS), md is the default, lg is for one main call to action per screen.",
+    "$extensions": { "com.ald1n.source": "derived" },
+    "$type": "dimension",
+    "h": {
+      "lg": { "$value": 48 },
+      "md": { "$value": 44 },
+      "sm": { "$value": 36 }
+    }
+  },
   "color": {
     "$type": "color",
     "dark": {
@@ -25,6 +35,7 @@
         "ring": { "$value": "#ffffff" }
       },
       "border": {
+        "control": { "$extensions": { "com.ald1n.source": "derived" }, "$value": "#66727f" },
         "normal": { "$value": "rgba(206,222,234,.13)" },
         "strong": { "$value": "rgba(206,222,234,.26)" }
       },
@@ -124,6 +135,7 @@
         "ring": { "$value": "#121b24" }
       },
       "border": {
+        "control": { "$extensions": { "com.ald1n.source": "derived" }, "$value": "#858f9b" },
         "normal": { "$value": "rgba(24,40,58,.11)" },
         "strong": { "$value": "rgba(24,40,58,.22)" }
       },
