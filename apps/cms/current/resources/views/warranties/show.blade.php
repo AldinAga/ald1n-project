@@ -5,7 +5,6 @@
 @php
     $status = $warranty->effectiveStatus();
     $statusLabels = ['active' => 'Aktivna', 'expired' => 'Istekla', 'void' => 'Poništena'];
-    $statusTone = ['active' => ' a1-pill--ok', 'expired' => ' a1-pill--warning', 'void' => ' a1-pill--off'];
     $maintenanceLabels = ['due' => 'Planirano', 'scheduled' => 'Zakazano', 'completed' => 'Završeno', 'cancelled' => 'Otkazano'];
 @endphp
 <div class="a1-ops a1-g5" data-warranty-customer-show>
@@ -26,7 +25,7 @@
             <section class="a1-card" aria-labelledby="warranty-data-title">
                 <div class="a1-card__head">
                     <h2 class="a1-os-heading" id="warranty-data-title">Podaci o garanciji</h2>
-                    <span class="a1-pill{{ $statusTone[$status] ?? '' }}">{{ $statusLabels[$status] }}</span>
+                    <span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statusLabels[$status] }}</span>
                 </div>
                 <dl class="a1-dl">
                     <div class="a1-dl__row"><dt>Porudžbina</dt><dd>{{ $warranty->order?->order_number }}</dd></div>

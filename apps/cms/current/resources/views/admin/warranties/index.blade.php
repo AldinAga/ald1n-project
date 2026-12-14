@@ -5,7 +5,6 @@
 @include('admin.settings.partials.context-nav', ['settingsSection' => 'Poslovna pravila'])
 @php
     $statusLabels = ['active' => 'Aktivna', 'expired' => 'Istekla', 'void' => 'Poništena'];
-    $statusTone = ['active' => ' a1-pill--ok', 'expired' => ' a1-pill--warning', 'void' => ' a1-pill--off'];
 @endphp
 <div class="a1-ops a1-g5" data-warranties-admin>
     <header class="a1-pagehead">
@@ -275,7 +274,7 @@
                                 <td data-label="Kupac">{{ $warranty->customer_name_snapshot }}</td>
                                 <td data-label="Proizvod">{{ $warranty->product_name_snapshot }}<span class="a1-table__sub">{{ $warranty->product_sku_snapshot }}</span></td>
                                 <td data-label="Važi do">{{ $warranty->expires_at?->format('d.m.Y') }}@if($warranty->next_maintenance_at)<span class="a1-table__sub">Sledeći servis: {{ $warranty->next_maintenance_at->format('d.m.Y') }}</span>@endif</td>
-                                <td data-label="Status"><span class="a1-pill{{ $statusTone[$status] ?? '' }}">{{ $statusLabels[$status] }}</span></td>
+                                <td data-label="Status"><span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statusLabels[$status] }}</span></td>
                                 <td class="a1-table__actions"><a class="a1-btn a1-btn--sm" href="{{ route('admin.warranties.show', $warranty) }}" aria-label="Otvori garantni list {{ $warranty->warranty_number }}">Otvori</a></td>
                             </tr>
                         @endforeach

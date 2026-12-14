@@ -4,7 +4,6 @@
 @php
     $canManagePayments = request()->user()?->can('payments.manage') ?? false;
     $money = static fn ($v): string => number_format((float) $v, 2, ',', '.');
-    $statusTone = ['contacted' => ' a1-pill--info', 'promised' => ' a1-pill--info', 'installment_plan' => ' a1-pill--info', 'escalated' => ' a1-pill--danger', 'disputed' => ' a1-pill--warning', 'closed' => ' a1-pill--ok'];
 @endphp
 <div class="a1-ops">
     <header class="a1-pagehead">
@@ -89,7 +88,7 @@
                             <td data-label="Kupac / porudžbina"><strong>{{ $order?->shipping_full_name ?: $order?->user?->displayName() ?: 'Kupac' }}</strong><span class="a1-ol-sub">{{ $order?->order_number }}</span></td>
                             <td data-label="Dospeće">{{ $order?->payment_due_at?->format('d.m.Y') ?? 'Nije definisano' }}@if($days>0)<span class="a1-ol-flag">Kasni {{ $days }} dana</span>@endif</td>
                             <td data-label="Dugovanje" class="a1-num"><strong>{{ $money($remaining) }} RSD</strong><span class="a1-ol-sub">Plaćeno {{ $money($order?->paid_total_rsd ?? 0) }}</span></td>
-                            <td data-label="Status"><span class="a1-pill{{ $statusTone[$case->status] ?? '' }}">{{ $statusLabels[$case->status] ?? $case->status }}</span>@if($case->promised_payment_at)<span class="a1-ol-sub">Obećano {{ $case->promised_payment_at->format('d.m.Y') }}</span>@endif</td>
+                            <td data-label="Status"><span class="a1-pill {{ \App\Support\StatusTone::pill($case->status) }}">{{ $statusLabels[$case->status] ?? $case->status }}</span>@if($case->promised_payment_at)<span class="a1-ol-sub">Obećano {{ $case->promised_payment_at->format('d.m.Y') }}</span>@endif</td>
                             <td data-label="Sledeći korak">{{ $case->next_action_at?->format('d.m.Y H:i') ?? 'Nije zakazano' }}</td>
                             <td class="a1-table__actions">
                                 <div class="a1-ol-actions">

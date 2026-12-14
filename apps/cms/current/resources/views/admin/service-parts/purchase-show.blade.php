@@ -4,13 +4,6 @@
 @php
     $status = $purchaseRequest->status;
     $canAct = \App\Services\ServicePartsInventoryService::mayActOnOwnPurchase($purchaseRequest, auth()->user());
-    $tone = match ($status) {
-        'submitted' => 'warning',
-        'ordered' => 'info',
-        'received' => 'ok',
-        'cancelled' => 'danger',
-        default => '',
-    };
 @endphp
 <div class="a1-ops">
     <nav aria-label="Putanja">
@@ -27,7 +20,7 @@
                 <span class="a1-eyebrow">Nabavka rezervnih delova</span>
                 <div class="a1-cluster">
                     <h1 class="a1-title">{{ $purchaseRequest->request_number }}</h1>
-                    <span class="a1-pill{{ $tone !== '' ? ' a1-pill--'.$tone : '' }}">{{ $statuses[$status] ?? $status }}</span>
+                    <span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statuses[$status] ?? $status }}</span>
                 </div>
                 <p class="a1-text">{{ $purchaseRequest->supplier?->name ?? 'Dobavljač nije određen' }}</p>
             </div>

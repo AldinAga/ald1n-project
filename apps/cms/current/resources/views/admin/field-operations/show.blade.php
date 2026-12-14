@@ -4,12 +4,6 @@
 @php
     $status = $workOrder->status;
     $terminal = $workOrder->isTerminal();
-    $tone = match ($status) {
-        'completed' => 'ok',
-        'cancelled' => 'danger',
-        'en_route', 'on_site' => 'info',
-        default => 'warning',
-    };
     // Same reached-step logic as before the redesign.
     $steps = [
         ['Planiran', $status === 'planned'],
@@ -32,7 +26,7 @@
                 <span class="a1-eyebrow">Radni nalog</span>
                 <div class="a1-cluster">
                     <h1 class="a1-title">{{ $workOrder->work_order_number }}</h1>
-                    <span class="a1-pill a1-pill--{{ $tone }}">{{ $statuses[$status] ?? $status }}</span>
+                    <span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statuses[$status] ?? $status }}</span>
                 </div>
                 <p class="a1-text">{{ $workOrder->action?->case?->case_number }} · {{ $workOrder->action?->action_number }}</p>
             </div>
