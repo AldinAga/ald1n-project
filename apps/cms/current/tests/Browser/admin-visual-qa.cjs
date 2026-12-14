@@ -556,7 +556,8 @@ async function dashboardChecks(page, pg, width, theme) {
     const controls = [...root.querySelectorAll('a[href], button, summary, select, input:not([type=hidden]), .a1-check')].filter(shown);
     const small = controls
       .filter((e) => !e.matches('.a1-link--inline, .a1-check__input'))
-      .filter((e) => { const r = e.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; })
+      // DES-05: .a1-btn--sm is 36px with a precise pointer on wide screens; narrow screens and touch keep 44px.
+      .filter((e) => { const r = e.getBoundingClientRect(); const c = e.matches('.a1-btn--sm') && innerWidth >= 1100 && !matchMedia('(pointer: coarse)').matches; return c ? (r.width < 35.5 || r.height < 35.5) : (r.width < 43.5 || r.height < 43.5); })
       .map((e) => e.tagName.toLowerCase() + label(e) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
     const nameOf = (e) => (e.getAttribute('aria-label') || '').trim()
       || (e.getAttribute('aria-labelledby') ? [...e.getAttribute('aria-labelledby').split(/\s+/)].map((id) => document.getElementById(id)?.textContent || '').join(' ').trim() : '')

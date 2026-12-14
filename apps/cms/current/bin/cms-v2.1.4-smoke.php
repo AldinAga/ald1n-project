@@ -44,7 +44,7 @@ $check('Korisnik bira da li se brišu lokalne slike', str_contains($form, 'name=
 $check('Poslovna istorija blokira destruktivno brisanje', str_contains($deletion, "'Porudžbine' => 'order_items'") && str_contains($deletion, 'Arhiviraj ga'));
 $check('Lokalni direktorijum slika briše se kontrolisano', str_contains($deletion, "Storage::disk('public')->deleteDirectory") && str_contains($deletion, 'catch (Throwable $exception)'));
 $check('Semantičke klase boja postoje', str_contains($css, '.a1-btn--primary{') && str_contains($css, '.a1-btn--quiet{') && str_contains($css, '.a1-btn--danger{'));
-$check('Svi standardni tasteri dele visinu radius i interakcije', str_contains($css, '.a1-btn--sm{min-height:var(--a1-size-touch-target)') && str_contains($css, '.a1-btn:hover{') && str_contains($css, '.a1-app :focus-visible{') && str_contains($css, 'prefers-reduced-motion'));
+$check('Svi standardni tasteri dele visinu radius i interakcije', str_contains($css, '.a1-btn--sm{min-height:var(--a1-btn-h-sm)') && str_contains($css, '.a1-btn:hover{') && str_contains($css, '.a1-app :focus-visible{') && str_contains($css, 'prefers-reduced-motion'));
 $check('Ikonice arhive obnove i brisanja postoje', str_contains($icons, "@case('archive')") && str_contains($icons, "@case('refresh')") && str_contains($icons, "@case('trash')"));
 $check('Stable release check uključuje v2.1.4 doctor', str_contains($release, "'cms_v214'") && str_contains($release, "'command' => 'app:cms-v2-1-4-doctor'"));
 $check('Doctor proverava šemu rute CSS i šablone', str_contains($doctor, "Schema::hasColumn") && str_contains($doctor, "Route::has") && str_contains($doctor, 'repairTemplates'));

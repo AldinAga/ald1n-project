@@ -103,8 +103,11 @@ function inPageAudit(selector) {
     if (box.width < 44 && el.labels && el.labels[0]) box = el.labels[0].getBoundingClientRect();
     // Desktop dropdown rows with a precise pointer are 38px by design (WCAG 2.5.8 needs 24px); touch and the sheet keep 44px.
     const compactRow = el.classList.contains('a1-nav-dd__item') && window.innerWidth >= 1200 && !matchMedia('(pointer: coarse)').matches;
-    const minH = compactRow ? 36 : 43.5;
-    if (box.width < 43.5 || box.height < minH) out.small.push(label + ' ' + Math.round(box.width) + 'x' + Math.round(box.height));
+    // DES-05: .a1-btn--sm is 36px with a precise pointer on wide screens; narrow screens and touch keep 44px.
+    const compactBtn = el.classList.contains('a1-btn--sm') && window.innerWidth >= 1100 && !matchMedia('(pointer: coarse)').matches;
+    const minH = compactRow || compactBtn ? 36 : 43.5;
+    const minW = compactBtn ? 35.5 : 43.5;
+    if (box.width < minW || box.height < minH) out.small.push(label + ' ' + Math.round(box.width) + 'x' + Math.round(box.height));
   }
   return out;
 }

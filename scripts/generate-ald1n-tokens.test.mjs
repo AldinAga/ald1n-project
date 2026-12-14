@@ -130,9 +130,10 @@ test('storefront parity: every token except the derived space scale equals the v
   assert.deepEqual(errors, []);
   assert.ok(Object.keys(PARITY_COLORS).length >= 57 && Object.keys(PARITY_SHADOWS).length === 5, 'mapping floor');
   assert.ok(TYPE_PARITY.length >= 42, 'typography rows floor');
-  // Only the space group may be derived; every other leaf was compared.
-  const derived = [...leaves(fresh())].filter((l) => l.source === 'derived').map((l) => l.full[0]);
-  assert.ok(derived.length >= 11 && derived.every((g) => g === 'space'));
+  // Only the space and btn groups and the border.control colour may be derived; every other leaf was compared.
+  const derived = [...leaves(fresh())].filter((l) => l.source === 'derived');
+  assert.ok(derived.length >= 16);
+  assert.ok(derived.every((l) => ['space', 'btn'].includes(l.full[0]) || l.full.slice(2).join('.') === 'border.control'));
 });
 
 test('parity mutations on scale tokens: typography, radius.pill, easing.basic, focus, size, motion, blur', () => {
@@ -194,6 +195,24 @@ test('parity mutations on scale tokens: typography, radius.pill, easing.basic, f
   const t = clone(fresh());
   delete t.space.$extensions;
   assert.ok(parity(t, sf, ga).some((e) => e.includes('space.16 has no parity check')));
+  // A colour may be derived only when listed: marking another one is an error.
+  const tc = clone(fresh());
+  tc.color.dark.border.strong.$extensions = { 'com.ald1n.source': 'derived' };
+  assert.ok(parity(tc, sf, ga).some((e) => e.includes('marked derived but color')));
+});
+
+test('button height scale (DES-05) and control border contrast (DES-15, WCAG 1.4.11)', () => {
+  const t = fresh();
+  assert.deepEqual([t.btn.h.sm.$value, t.btn.h.md.$value, t.btn.h.lg.$value], [36, 44, 48]);
+  const css = readRoot(PATHS.css);
+  for (const [n, v] of [['sm', 36], ['md', 44], ['lg', 48]]) assert.match(css, new RegExp(`--a1-btn-h-${n}: ${v}px;`));
+  const { results } = evaluateGates(t);
+  const rows = results.filter((r) => r.label.startsWith('border.control on'));
+  assert.equal(rows.length, 6, 'three surfaces in two modes');
+  assert.ok(rows.every((r) => r.min === 3 && r.ratio >= 3));
+  const weak = clone(t);
+  weak.color.light.border.control.$value = '#c0c6cc';
+  assert.ok(evaluateGates(weak, {}).errors.some((e) => e.includes('light: border.control on surface.field')));
 });
 
 test('parity reads the rule a value belongs to, not any match in the file', () => {

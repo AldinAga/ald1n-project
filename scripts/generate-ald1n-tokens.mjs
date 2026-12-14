@@ -219,6 +219,11 @@ export function evaluateGates(tokens, knownGaps = KNOWN_GAPS) {
         addOnGlass(`status.${s}.strong on status.${s}.bg over every glass surface`, parseColor(val('status', s, 'strong')), 4.5, bg);
       }
     }
+    // WCAG 1.4.11: the outline of a form control against the fill it borders (field), the card (solid) or the bare page it sits on.
+    const control = parseColor(val('border', 'control'));
+    for (const s of ['field', 'solid', 'page']) {
+      add(`border.control on surface.${s}`, control, parseColor(val('surface', s)), 3, `surface.${s}`);
+    }
     // The ring is drawn at the edge of an element, over the page and its glows.
     let ring = null;
     for (const b of backdrops) {
@@ -383,6 +388,7 @@ function fallbackLayers() {
     ['text-tertiary', 'CanvasText'],
     ['border-normal', 'CanvasText'],
     ['border-strong', 'CanvasText'],
+    ['border-control', 'CanvasText'],
     ['accent-link', 'LinkText'],
     ['button-primary-bg', 'ButtonFace'],
     ['button-primary-hover', 'ButtonFace'],
@@ -728,7 +734,10 @@ export const NOT_TOKENISED = {
 };
 
 /** Groups the JSON may mark as derived (a design decision with no single storefront source). */
-export const DERIVED_GROUPS = ['space'];
+export const DERIVED_GROUPS = ['space', 'btn'];
+
+/** Colour leaves (path inside the mode group) that are derived: the field border, tuned for WCAG 1.4.11 (3:1). */
+export const DERIVED_COLORS = ['border.control'];
 
 /** The CSS keyword `ease` is defined by the CSS Easing spec, not by the storefront. */
 const CSS_EASE = [0.25, 0.1, 0.25, 1];
@@ -1047,6 +1056,8 @@ export function parity(tokens, storefrontCss, galleryCss) {
       key = l.full.slice(1).join('.');
     } else continue;
     covered.add(l.full.join('.'));
+    // A listed derived colour has no storefront twin; the coverage loop below checks it is listed.
+    if (l.source === 'derived') continue;
     const prop = table[key];
     if (!prop) {
       errors.push(`No parity mapping for ${l.full.join('.')}`);
@@ -1080,7 +1091,7 @@ export function parity(tokens, storefrontCss, galleryCss) {
   for (const l of leaves(tokens)) {
     const id = l.full.join('.');
     if (l.source === 'derived') {
-      if (!DERIVED_GROUPS.includes(l.full[0])) errors.push(`${id} is marked derived but ${l.full[0]} is not in DERIVED_GROUPS`);
+      if (!DERIVED_GROUPS.includes(l.full[0]) && !DERIVED_COLORS.includes(l.full.slice(2).join('.'))) errors.push(`${id} is marked derived but ${l.full[0]} is not in DERIVED_GROUPS`);
     } else if (!covered.has(id)) errors.push(`${id} has no parity check and is not marked derived`);
   }
   return errors;

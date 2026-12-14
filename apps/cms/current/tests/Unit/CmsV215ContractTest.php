@@ -27,7 +27,15 @@ final class CmsV215ContractTest extends TestCase
         // G7: touch target, action dock and field errors are a1-* in ald1n-admin.css; the old --ux-* / .has-field-error rules go with app.css.
         $css = (string) file_get_contents(dirname(__DIR__, 2).'/public/assets/css/ald1n-admin.css');
 
-        self::assertStringContainsString('.a1-btn--sm{min-height:var(--a1-size-touch-target)', $css);
+        // DES-05: sm 36 / md 44 / lg 48; touch screens keep 44 for sm.
+        self::assertStringContainsString('.a1-btn--sm{min-height:var(--a1-btn-h-sm)', $css);
+        self::assertStringContainsString('.a1-btn--lg{min-height:var(--a1-btn-h-lg)', $css);
+        self::assertStringContainsString('@media (pointer:coarse),(max-width:1099px){.a1-btn--sm{min-height:var(--a1-btn-h-md)}', $css);
+        // DES-08: one focus ring for the whole body, not four wrappers.
+        self::assertStringContainsString('.a1-body :focus-visible,.a1-app :focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring)', $css);
+        self::assertStringContainsString('html:has(.a1-body,.a1-app){scroll-padding-block', $css);
+        // DES-15: form field outline uses the 3:1 control border token.
+        self::assertMatchesRegularExpression('/\.a1-input,\.a1-select,\.a1-textarea\{[^}]*border:var\(--a1x-border-width\) solid var\(--a1-border-control\)/', $css);
         self::assertStringContainsString('.a1-dock', $css);
         self::assertStringContainsString('.a1-error{', $css);
         self::assertStringContainsString('aria-invalid', $css);
