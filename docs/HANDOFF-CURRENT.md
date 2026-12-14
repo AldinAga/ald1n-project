@@ -99,3 +99,44 @@ Planned (nothing deployed):
 11. Account deletion in the Android app (owner request 2026-12-13). Recon found that self-service deletion (API, public page, app screen, 14-day grace, anonymisation) and admin retirement already exist on `main`. Gaps: admin retirement does not anonymise personal data, final deletion needs `schedule:run` (NOT CONFIRMED), Play Console link and the store build are not verified. Plan: `docs/plans/account-deletion-plan-SR.md`.
    Steps: 1 confirm cron, table, Play link and store build, 2 owner decisions, 3 CMS admin anonymisation + tests + installer, 4 app admin screen + error messages as OTA (no native build), 5 update data-safety doc.
    Open: anonymise vs deactivate on admin delete, grace period (14 or 30 days), who may delete whom, cron status, languages beyond Serbian.
+
+## UX paketi 2026-12-14 (prihvaćeno, još ništa nije implementirano)
+
+The owner accepted all six packages from the 2026-12-14 read-only UX review (SubAgent, Administrator, SuperAdministrator, design consistency). Nothing is implemented yet. The detailed review files stay local and are not in the repo. Effort is taken from the review summaries: S small, M medium, L large.
+
+Order of execution: A and B first (visible to every user), C next for safety, then D, E, F. Every package that changes the CMS needs a new installer through the usual chain: PR, merge, dry-run, backup, owner GO, installer, numbered report. Package F item SUB-06 also needs a separate owner decision on a business rule before any code.
+
+- Package A, catalog (effort L in total, SUB-02 is the large item). Goal: the SubAgent reaches the catalog in one click and filters without opening a drawer.
+  - SUB-01 direct "Katalog" link in the main menu (S).
+  - SUB-02 filters always visible on the right on desktop, applied automatically (L).
+  - SUB-03 check the cropped product image first, then change the card image (S). Verify before editing.
+  - DES-01 to DES-04 one button in the catalog card and a fixed card height, with aligned bottoms and a consistent quantity control (S each).
+- Package B, design system (effort M in total). Goal: one button scale, one focus ring, readable fields and one pattern for confirmations.
+  - DES-05, DES-06 button scale sm, md, lg instead of six heights, with a check against mixing sizes in one row (M, S).
+  - DES-08 visible focus ring on every page (S).
+  - DES-15 form field border contrast (S).
+  - DES-16 one status colour map instead of local copies (M).
+  - DES-17 one confirmation dialog instead of 52 `confirm()` calls (M).
+  - One shared vocabulary for action names (no review ID, effort S to M, to be scoped when the package starts).
+- Package C, security and safety (effort M in total). Goal: close the review findings on admin screens before the visible work in D to F.
+  - SA-01 audit view protection (S).
+  - SA-02 confirmation and error handling for the retention action (S).
+  - SA-05 error card that does not read the whole log (S).
+  - SA-07 stronger confirmation for account withdrawal (M).
+  - Public repo: titles only. Details are discussed with the owner outside the repo.
+- Package D, Administrator (effort L in total, ADM-06 is the large item). Goal: fewer clicks for the daily order and stock work.
+  - ADM-01 dashboard counts link to a matching list (S).
+  - ADM-02 confirm an order from the list (M).
+  - ADM-03 "Uplate na čekanju" page (M).
+  - ADM-04 cancel in a dialog (S).
+  - ADM-05 stock with search (M).
+  - ADM-06 inline edit of price and stock (L).
+  - ADM-07 "Fokus danas" at the top of the dashboard (S).
+- Package E, SuperAdministrator system (effort M in total). Goal: one place for system health and a cleaner menu.
+  - SA-03 "Stanje sistema" page (M).
+  - SA-04 "Sistem" group in the menu and removal of the duplicate "Grupe pristupa" (S).
+  - SA-06 source tag in the audit: web, mobile, mcp (M).
+- Package F, SubAgent ordering (effort M in total). Goal: fewer reloads and fewer required fields.
+  - SUB-04 add to cart without a full page reload (M).
+  - SUB-05 "Nazad na artikle" keeps filters and page (S).
+  - SUB-06 "Naruči odmah" and fewer required fields (M). Blocked until the owner decides the business rule.
