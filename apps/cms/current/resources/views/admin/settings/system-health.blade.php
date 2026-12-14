@@ -19,6 +19,35 @@
     </div>
 </header>
 
+@if(is_array($board ?? null))
+<section class="a1-card" data-system-status-board aria-labelledby="sh-board-title">
+    <div class="a1-card__title">
+        <h2 class="a1-h2" id="sh-board-title">Stanje sistema</h2>
+        <p class="a1-muted" data-system-status-summary="{{ $board['status'] }}">
+            <span class="a1-pill a1-pill--{{ $statusTone[$board['status']] ?? 'warning' }}">{{ $statusLabels[$board['status']] ?? $board['status'] }}</span>
+            {{ $board['counts']['healthy'] }} u redu · {{ $board['counts']['warning'] }} upozorenja · {{ $board['counts']['critical'] }} kritično
+        </p>
+    </div>
+    <ul class="a1-list a1-list--grid" aria-label="Stanje sistema na jednom mjestu">
+        @foreach($board['items'] as $item)
+            <li class="a1-item a1-item--plain a1-item--static" data-board-item="{{ $item['key'] }}" data-board-status="{{ $item['status'] }}">
+                <div class="a1-item__main">
+                    <span class="a1-item__title">{{ $item['label'] }}: {{ $item['value'] }}</span>
+                    <span class="a1-item__sub">{{ $item['detail'] }}@if($item['route']) <a href="{{ route($item['route']) }}">Otvori</a>@endif</span>
+                </div>
+                <span class="a1-pill a1-pill--{{ $statusTone[$item['status']] ?? 'warning' }}">{{ $statusLabels[$item['status']] ?? $item['status'] }}</span>
+            </li>
+        @endforeach
+    </ul>
+    <nav class="a1-set-actions" aria-label="Brzi linkovi">
+        <a class="a1-btn" href="{{ route('admin.settings.smtp.index') }}">SMTP</a>
+        <a class="a1-btn" href="{{ route('admin.settings.automation.index') }}">Automatizacija</a>
+        <a class="a1-btn" href="#sh-backup-title">Backup</a>
+        <a class="a1-btn" href="{{ route('admin.audit.index') }}">Audit</a>
+    </nav>
+</section>
+@endif
+
 <div class="a1-grid a1-grid--kpi">
     <div class="a1-kpi">
         <span class="a1-kpi__label">Ukupni status</span>

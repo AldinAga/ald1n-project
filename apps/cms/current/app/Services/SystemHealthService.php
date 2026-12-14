@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\BackupRun;
+use App\Models\OrderEmailOutbox;
 use App\Models\SecurityEvent;
 use App\Models\SystemHealthSnapshot;
 use App\Models\SystemRuntimeState;
 use App\Support\DiskSpaceHealthPolicy;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -154,6 +156,8 @@ final class SystemHealthService
                 'php_version' => PHP_VERSION,
                 'laravel_version' => Application::VERSION,
                 'app_version' => (string) config('app.version'),
+                'last_backup_at' => $latestBackup?->finished_at?->toIso8601String(),
+                'scheduler_heartbeat_age_min' => $heartbeatAge,
                 'pending_migrations' => $pendingMigrations,
                 'security_critical_24h' => $securityCritical,
                 'log_errors_24h' => $logErrors,
@@ -163,6 +167,132 @@ final class SystemHealthService
             ],
             'checked_at' => now()->toIso8601String(),
         ];
+    }
+
+    /**
+     * "Stanje sistema" (SA-03): one traffic-light board built on inspect() plus the mail queue, failed jobs,
+     * cache and MCP state. Never contains secrets, env values or tokens.
+     *
+     * @param array<string,mixed>|null $report result of inspect() when the caller already has it
+     * @return array{status:string,items:list<array{key:string,label:string,status:string,value:string,detail:string,route:?string}>,counts:array{healthy:int,warning:int,critical:int},checked_at:string}
+     */
+    public function statusBoard(?array $report = null): array
+    {
+        $report ??= $this->inspect();
+        $checks = [];
+        foreach ($report['checks'] as $check) $checks[$check['key']] = $check;
+        $metrics = $report['metrics'];
+        $items = [];
+        $add = static function (string $key, string $label, string $status, string $value, string $detail, ?string $route = null) use (&$items): void {
+            $items[] = compact('key', 'label', 'status', 'value', 'detail', 'route');
+        };
+        $worst = static function (string ...$statuses): string {
+            return in_array('critical', $statuses, true) ? 'critical' : (in_array('warning', $statuses, true) ? 'warning' : 'healthy');
+        };
+
+        $lastBackup = $metrics['last_backup_at'] ?? null;
+        $add('backup', 'Backup', $checks['backup']['status'] ?? 'warning',
+            $lastBackup !== null ? \Illuminate\Support\Carbon::parse($lastBackup)->format('d.m.Y H:i') : 'Nema backupa',
+            (string) ($checks['backup']['message'] ?? ''), 'admin.settings.system-health.index');
+
+        $mail = $this->mailQueueState();
+        $add('mail_queue', 'Red e-pošte', $mail['status'], $mail['value'], $mail['detail'], 'admin.settings.order-emails.index');
+
+        $failedJobs = $this->failedJobsCount();
+        if ($failedJobs !== null) {
+            $add('failed_jobs', 'Neuspjeli poslovi', $failedJobs > 0 ? 'warning' : 'healthy', (string) $failedJobs,
+                $failedJobs > 0 ? 'Poslovi u tablici failed_jobs čekaju pregled ili ponovno pokretanje.' : 'Nema neuspjelih poslova.');
+        }
+
+        $age = $metrics['scheduler_heartbeat_age_min'] ?? null;
+        $add('scheduler', 'Cron (schedule:run)',
+            $age === null ? 'warning' : ($age <= 5 ? 'healthy' : 'critical'),
+            $age === null ? 'Nepotvrđeno' : 'Prije '.$age.' min',
+            $age === null ? 'Heartbeat još nije zabilježen, pa se rad crona ne može potvrditi.' : (string) ($checks['scheduler']['message'] ?? ''),
+            'admin.settings.automation.index');
+
+        $errors = (int) ($metrics['log_errors_24h'] ?? 0);
+        $add('errors', 'Greške u logu / 24h', $checks['errors']['status'] ?? 'warning', (string) $errors, (string) ($checks['errors']['message'] ?? ''), 'admin.audit.index');
+
+        $add('version', 'Verzija i izdanje', $checks['app_debug']['status'] ?? 'healthy', 'v'.$metrics['app_version'],
+            'PHP '.$metrics['php_version'].' · Laravel '.$metrics['laravel_version'].' · okruženje '.app()->environment().'.');
+
+        $dbStatus = $worst($checks['database']['status'] ?? 'critical', $checks['migrations']['status'] ?? 'healthy');
+        $add('database', 'Baza', $dbStatus, $dbStatus === 'healthy' ? 'Radi' : 'Problem',
+            ($checks['database']['status'] ?? 'critical') !== 'healthy' ? 'Konekcija nije uspjela.' : (string) ($checks['migrations']['message'] ?? ''));
+
+        $cacheOk = $this->cacheRoundTrip();
+        $add('cache', 'Keš', $cacheOk ? 'healthy' : 'critical', $cacheOk ? 'Radi' : 'Ne radi', $cacheOk ? 'Upis i čitanje iz keša su uspjeli.' : 'Upis ili čitanje iz keša nije uspjelo.');
+
+        $mcpOn = (bool) config('mcp.enabled');
+        $mcpRisk = $mcpOn && app()->environment('production') && !config('mcp.require_https');
+        $add('mcp', 'MCP', $mcpRisk ? 'warning' : 'healthy', $mcpOn ? 'Uključen' : 'Isključen',
+            $mcpRisk ? 'MCP je uključen bez obaveznog HTTPS-a.' : ($mcpOn ? 'Ruta /mcp prima zahtjeve s važećim tokenom.' : 'Ruta /mcp odgovara 404.'));
+
+        $counts = ['healthy' => 0, 'warning' => 0, 'critical' => 0];
+        foreach ($items as $item) $counts[$item['status']]++;
+
+        return [
+            'status' => $worst(...array_column($items, 'status')),
+            'items' => $items,
+            'counts' => $counts,
+            'checked_at' => now()->toIso8601String(),
+        ];
+    }
+
+    /** Short cached copy of statusBoard() for the dashboard card (2 min); a broken cache falls back to a live read. */
+    public function statusSummary(): array
+    {
+        try {
+            return Cache::remember('system_status_board_summary', 120, fn (): array => $this->statusBoard());
+        } catch (Throwable) {
+            return $this->statusBoard();
+        }
+    }
+
+    /** @return array{status:string,value:string,detail:string} */
+    private function mailQueueState(): array
+    {
+        try {
+            if (!Schema::hasTable('order_email_outbox')) {
+                return ['status' => 'healthy', 'value' => 'Nije podešeno', 'detail' => 'Tablica reda e-pošte ne postoji.'];
+            }
+            $pending = OrderEmailOutbox::query()->whereIn('status', ['pending', 'retry'])->count();
+            $stale = OrderEmailOutbox::query()->whereIn('status', ['pending', 'retry'])->where('scheduled_for', '<=', now()->subHour())->count();
+            $failed = OrderEmailOutbox::query()->where('status', 'failed')->count();
+        } catch (Throwable) {
+            return ['status' => 'warning', 'value' => 'Nije provjereno', 'detail' => 'Red e-pošte se nije mogao pročitati.'];
+        }
+        $detail = $failed > 0 ? $failed.' poruka nije poslato.' : 'Nema neuspjelih poruka.';
+        if ($stale > 0) $detail .= ' '.$stale.' čeka duže od sat vremena.';
+
+        return [
+            'status' => ($failed > 0 || $stale > 0) ? 'warning' : 'healthy',
+            'value' => $pending.' na čekanju · '.$failed.' neuspjelo',
+            'detail' => $detail,
+        ];
+    }
+
+    private function failedJobsCount(): ?int
+    {
+        try {
+            return Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function cacheRoundTrip(): bool
+    {
+        try {
+            $token = bin2hex(random_bytes(4));
+            Cache::put('system_status_probe', $token, 30);
+            $ok = Cache::get('system_status_probe') === $token;
+            Cache::forget('system_status_probe');
+            return $ok;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** @param array{status:string,checks:array<int,array<string,mixed>>,metrics:array<string,mixed>,checked_at:string} $report */

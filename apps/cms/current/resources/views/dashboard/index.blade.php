@@ -170,6 +170,7 @@
         <span class="a1-kpi__note">Stanje sada @if(is_array($inventoryValuation) && (int) ($inventoryValuation['missing_sale_value_items'] ?? 0) > 0) · {{ (int) $inventoryValuation['missing_sale_value_items'] }} bez prodajne cene ili kursa @endif</span>
     </a>
 </section>
+@include('dashboard.partials.system-status')
 @if($hasBusinessDashboard)
 @include('dashboard.partials.priorities', ['strip' => true])
 @endif
