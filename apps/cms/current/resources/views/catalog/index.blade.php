@@ -4,6 +4,7 @@
 @php
     // ALD1N B8F V4: numeric per-page keys require string comparison.
     $catalogFilterChips = [];
+    $canAdjustStock = (bool) auth()->user()?->can('stock.adjust');
     $catalogStatusLabels = ['active' => 'Aktivan', 'draft' => 'Nacrt', 'inactive' => 'Neaktivan', 'archived' => 'Arhiviran'];
     $catalogOwnershipLabels = ['mine' => 'Moji artikli', 'unassigned' => 'Bez vlasnika'];
     $catalogQualityLabels = [
@@ -190,11 +191,14 @@
         $primaryImageDownload = $product->primaryImage?->download_url;
         $canManageThis = (bool) $product->getAttribute('can_manage');
         $canManageThisImages = (bool) $product->getAttribute('can_manage_images');
+        // Brza izmena: can_manage vec znaci catalog.manage_products + vlasnistvo; lager trazi i stock.adjust.
+        $canInlinePrice = $canManageThis && $canViewPrices && $product->deleted_at === null;
+        $canInlineStock = $canManageThis && $canAdjustStock && $product->deleted_at === null;
         $displayStatus = $product->deleted_at ? 'archived' : $product->status;
         $statusLabel = ['active'=>'Aktivan','draft'=>'Nacrt','inactive'=>'Neaktivan','archived'=>'Arhiviran'][$displayStatus] ?? $displayStatus;
         $statusPill = \App\Support\StatusTone::pill($displayStatus);
     @endphp
-    <article class="a1-card a1-card--flush a1-cat-card" data-catalog-card data-build16-catalog-card="1">
+    <article class="a1-card a1-card--flush a1-cat-card" data-catalog-card data-build16-catalog-card="1"@if($canInlinePrice || $canInlineStock) data-inline-url="{{ route('admin.products.inline-update', $product) }}" data-inline-version="{{ (int) $product->updated_at?->getTimestamp() }}" data-inline-currency="{{ strtoupper((string) $product->price_currency) }}" data-inline-name="{{ $product->name }}"@endif>
         @if($canManageCatalog && $canManageThis)
             <label class="a1-check a1-cat-select" title="Izaberi za bulk izmenu">
                 <input class="a1-check__input" type="checkbox" name="product_ids[]" form="catalog-bulk-operation-form" value="{{ $product->id }}" data-unified-product-select>
@@ -227,12 +231,22 @@
                 </p>
             @endif
             <p class="a1-cat-card__meta">
-                <span>Lager: <strong>{{ $product->stock_quantity }}</strong></span>
+                <span data-inline-slot="stock">Lager:
+                    @if($canInlineStock)
+                        <button class="a1-cat-inline" type="button" data-inline-field="stock" data-inline-value="{{ $product->stock_quantity }}" aria-label="Izmeni lager za {{ $product->name }}"><strong data-inline-display>{{ $product->stock_quantity }}</strong></button>
+                    @else
+                        <strong>{{ $product->stock_quantity }}</strong>
+                    @endif
+                </span>
                 <span>Provizija: <strong>{{ number_format((float)$product->commission_eur, 2, ',', '.') }} €</strong></span>
             </p>
             <div class="a1-cat-card__foot">
                 @if($canViewPrices)
-                    <strong class="a1-cat-price" data-display-money data-money-amount="{{ $product->price_amount }}" data-money-currency="{{ strtoupper((string) $product->price_currency) }}">{{ number_format((float)$product->price_amount, 2, ',', '.') }} {{ $product->price_currency }}</strong>
+                    @if($canInlinePrice)
+                        <span data-inline-slot="price"><button class="a1-cat-inline" type="button" data-inline-field="price" data-inline-value="{{ number_format((float) $product->price_amount, 2, '.', '') }}" aria-label="Izmeni cenu za {{ $product->name }}"><strong class="a1-cat-price" data-inline-display data-display-money data-money-amount="{{ $product->price_amount }}" data-money-currency="{{ strtoupper((string) $product->price_currency) }}">{{ number_format((float)$product->price_amount, 2, ',', '.') }} {{ $product->price_currency }}</strong></button></span>
+                    @else
+                        <strong class="a1-cat-price" data-display-money data-money-amount="{{ $product->price_amount }}" data-money-currency="{{ strtoupper((string) $product->price_currency) }}">{{ number_format((float)$product->price_amount, 2, ',', '.') }} {{ $product->price_currency }}</strong>
+                    @endif
                 @else
                     <span class="a1-muted">Cena nije dostupna</span>
                 @endif
@@ -375,6 +389,12 @@
 </div>
 </div>
 @endsection
+
+@if($canManageCatalog)
+@push('scripts')
+<script nonce="{{ request()->attributes->get('_csp_nonce') }}" src="{{ asset('assets/js/catalog-inline-edit.js') }}?v={{ @filemtime(public_path('assets/js/catalog-inline-edit.js')) ?: config('app.version') }}" defer data-catalog-inline-edit></script>
+@endpush
+@endif
 
 
 
