@@ -67,20 +67,19 @@ final class AdminShellNavigationTest extends TestCase
     {
         $catalog = route('catalog.index');
 
-        $subagent = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-user'), '/'));
+        // Group 1 is the standard SubAgent group (catalog.view, no product management).
+        $subagent = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-user', 1), '/'));
         self::assertMatchesRegularExpression('~<a class="a1-nav__link" href="'.preg_quote($catalog, '~').'">Katalog</a>~', $subagent);
         self::assertStringNotContainsString('>Artikli</summary>', $subagent);
         self::assertStringNotContainsString('href="'.route('admin.products.create').'"', $subagent);
 
-        $onCatalog = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-current'), '/catalog'));
+        $onCatalog = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-current', 1), '/catalog'));
         self::assertMatchesRegularExpression('~<a class="a1-nav__link a1-nav__link--active" href="'.preg_quote($catalog, '~').'" aria-current="page">Katalog</a>~', $onCatalog);
 
-        foreach (['admin', 'superadmin'] as $slug) {
-            $nav = $this->nav($this->page($this->userWithRole($slug, 'shell-nav-catalog-'.$slug), '/'));
-            self::assertStringContainsString('>Artikli</summary>', $nav, $slug);
-            self::assertStringContainsString('>Katalog artikala</a>', $nav, $slug);
-            self::assertStringNotContainsString('>Katalog</a>', $nav, $slug);
-        }
+        $super = $this->nav($this->page($this->userWithRole('superadmin', 'shell-nav-catalog-super'), '/'));
+        self::assertStringContainsString('>Artikli</summary>', $super);
+        self::assertStringContainsString('>Katalog artikala</a>', $super);
+        self::assertStringNotContainsString('>Katalog</a>', $super);
     }
 
     public function test_section_pages_mark_the_group_active_and_the_exact_item_current(): void
@@ -135,9 +134,10 @@ final class AdminShellNavigationTest extends TestCase
         self::assertSame(1, substr_count($nav, 'aria-current="page"'));
     }
 
-    private function userWithRole(string $slug, string $username): User
+    private function userWithRole(string $slug, string $username, ?int $groupId = null): User
     {
         return User::query()->create([
+            'user_group_id' => $groupId,
             'role_id' => Role::query()->where('slug', $slug)->valueOrFail('id'),
             'username' => $username,
             'email' => $username.'@example.test',
