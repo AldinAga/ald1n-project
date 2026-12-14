@@ -42,7 +42,9 @@ final class AdminOrdersIndexUxContractTest extends TestCase
         }
         self::assertStringContainsString('<form class="a1-filters a1-ol-filters" method="get"', $blade);
         self::assertStringContainsString('role="search" aria-label="Filtriranje porudžbina"', $blade);
-        self::assertSame(1, substr_count($blade, '<form'), 'filters are the only form on the page');
+        // Filters are the only form in the index view; the row-action partial adds exactly one more (the confirm POST, ADM-02).
+        self::assertSame(1, substr_count(self::read('resources/views/admin/orders/index.blade.php'), '<form'), 'filters are the only form in the index view');
+        self::assertSame(1, substr_count(self::read('resources/views/admin/orders/partials/row-action.blade.php'), '<form'), 'row action has only the confirm form');
     }
 
     public function test_table_is_semantic_with_unique_labelled_cells_in_dom_order(): void
