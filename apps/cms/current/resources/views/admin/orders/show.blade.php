@@ -152,7 +152,7 @@
                     @endif
                 @endif
                 @if($canCancelNow)
-                    <a class="a1-btn" href="#order-cancel">Otkaži porudžbinu</a>
+                    <button class="a1-btn" type="button" data-order-cancel-open aria-haspopup="dialog" aria-controls="order-cancel">Otkaži porudžbinu</button>
                 @endif
                 {{-- Račun se pravi automatski pri potvrdi isporuke; ponovno preuzimanje i ručno izdavanje su u kartici Dokumenti. --}}
                 <a class="a1-btn" href="#order-workspace-documents"><x-icon name="receipt" :size="20" :shell="true" /> Dokumenti</a>
@@ -296,22 +296,28 @@
                 </div>
             @endif
             @if($canCancelNow)
-                <details class="a1-acc" data-order-cancel @if($errors->has('reason') && old('status') === null) open @endif>
-                    <summary id="order-cancel"><span class="a1-od-acc-title"><strong>Otkaži porudžbinu</strong><small>{{ ($order['status'] ?? '') === 'shipped' ? 'Poslata, a neisporučena: otkazivanje odmah vraća rezervisani lager' : 'Razlog je obavezan; rezervisani lager se vraća odmah' }}</small></span></summary>
-                    <div class="a1-acc__body">
-                        <form method="post" action="{{ $urls['cancel'] }}" class="a1-form" aria-label="Otkazivanje porudžbine">
-                            @csrf
+                {{-- Dijalog je potvrda: bez dodatnog confirm(). Ponovo se otvara kad server vrati grešku za razlog. --}}
+                <dialog class="a1-dialog" id="order-cancel" data-order-cancel @if($errors->has('reason') && old('status') === null) data-open-on-load @endif aria-labelledby="order-cancel-title" aria-describedby="order-cancel-note">
+                    <div class="a1-dialog__head">
+                        <h2 class="a1-h2" id="order-cancel-title">Otkaži porudžbinu {{ $order['order_number'] ?? '' }}</h2>
+                        <button class="a1-btn a1-btn--icon a1-btn--sm a1-btn--quiet" type="button" data-order-cancel-close aria-label="Zatvori dijalog"><x-icon name="x" :size="20" :shell="true" /></button>
+                    </div>
+                    <form method="post" action="{{ $urls['cancel'] }}" class="a1-form">
+                        @csrf
+                        <div class="a1-dialog__body">
+                            <p id="order-cancel-note">{{ ($order['status'] ?? '') === 'shipped' ? 'Poslata, a neisporučena: otkazivanje odmah vraća rezervisani lager i ne može se poništiti.' : 'Rezervisani lager se vraća odmah i otkazivanje se ne može poništiti.' }}</p>
                             <div class="a1-field">
                                 <label class="a1-label" for="od-cancel-reason">Razlog otkazivanja<span class="a1-req" aria-hidden="true">*</span></label>
                                 <textarea class="a1-textarea" id="od-cancel-reason" name="reason" rows="3" minlength="3" maxlength="1000" required{!! $ctl('reason', 'od-cancel-reason') !!}>{{ old('reason') }}</textarea>
                                 @error('reason')<p class="a1-error" id="od-cancel-reason-err"><x-icon name="alert" :size="16" :shell="true" /><span>{{ $message }}</span></p>@enderror
                             </div>
-                            <div class="a1-od-actions">
-                                <button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Otkazati porudžbinu {{ $order['order_number'] ?? '' }}? Rezervisani lager se vraća odmah i otkazivanje se ne može poništiti.">Otkaži porudžbinu</button>
-                            </div>
-                        </form>
-                    </div>
-                </details>
+                        </div>
+                        <div class="a1-dialog__foot">
+                            <button class="a1-btn" type="button" data-order-cancel-close>Odustani</button>
+                            <button class="a1-btn a1-btn--danger" type="submit">Otkaži porudžbinu</button>
+                        </div>
+                    </form>
+                </dialog>
             @endif
         </section>
     </div>
@@ -999,6 +1005,19 @@
 
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}">
 (() => {
+    // Otkazivanje: native <dialog> daje fokus-zamku i Esc; fokus se vraća na dugme koje ga je otvorilo.
+    const cancelDialog = document.querySelector('dialog[data-order-cancel]');
+    if (cancelDialog && typeof cancelDialog.showModal === 'function') {
+        const opener = document.querySelector('[data-order-cancel-open]');
+        const openCancel = () => { if (!cancelDialog.open) cancelDialog.showModal(); };
+        opener?.addEventListener('click', openCancel);
+        cancelDialog.addEventListener('click', (event) => {
+            if (event.target instanceof Element && event.target.closest('[data-order-cancel-close]')) cancelDialog.close();
+        });
+        cancelDialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); });
+        if (cancelDialog.hasAttribute('data-open-on-load')) openCancel();
+    }
+
     // Kartica "Isporuka": način isporuke bira korak. Kurir = "Pošiljka je poslata", ostalo = samo "Potvrdi isporuku".
     const methodSwitch = document.querySelector('[data-delivery-method-switch]');
     if (methodSwitch) {

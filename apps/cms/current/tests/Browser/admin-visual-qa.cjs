@@ -765,8 +765,8 @@ async function ordersFlowChecks(page, pg, width, base) {
     const txt = (root ? root.innerText : '');
     const q = (sel) => (root ? [...root.querySelectorAll(sel)] : []);
     const confirmForm = root ? root.querySelector('#order-confirm-form') : null;
-    const cancelSummary = root ? root.querySelector('summary#order-cancel') : null;
-    const cancelForm = cancelSummary ? cancelSummary.closest('details').querySelector('form') : null;
+    const cancelDialog = root ? root.querySelector('dialog#order-cancel[data-order-cancel]') : null;
+    const cancelForm = cancelDialog ? cancelDialog.querySelector('form') : null;
     const status = root ? root.querySelector('#od-status') : null;
     const vis = (sel) => root ? [...root.querySelectorAll(sel)].filter((e) => e.getClientRects().length > 0) : [];
     const cardEl = root ? root.querySelector('#order-workspace-logistics-actions') : null;
@@ -788,7 +788,7 @@ async function ordersFlowChecks(page, pg, width, base) {
       primary: q('.a1-btn--primary').filter((e) => e.getClientRects().length > 0).map((e) => (e.textContent || '').trim()),
       confirmToken: confirmForm ? (confirmForm.querySelector('input[name=order_version_token]') || {}).value || '' : null,
       confirmNote: root ? !!root.querySelector('textarea[name=note][form="order-confirm-form"]') : false,
-      cancelReason: cancelForm ? { required: !!cancelForm.querySelector('textarea[name=reason][required]'), confirm: ((cancelForm.querySelector('button[type=submit]') || document.createElement('i')).getAttribute('data-confirm-message')) || '' } : null,
+      cancelReason: cancelForm ? { required: !!cancelForm.querySelector('textarea[name=reason][required]'), confirm: ((cancelForm.querySelector('button[type=submit]') || document.createElement('i')).getAttribute('data-confirm-message')) || '', opener: root.querySelectorAll('[data-order-cancel-open][aria-controls="order-cancel"]').length, labelled: !!cancelDialog.getAttribute('aria-labelledby') } : null,
       pill: (root && root.querySelector('.a1-od-facts .a1-pill')) ? root.querySelector('.a1-od-facts .a1-pill').textContent.trim() : null,
       manualOptions: status ? [...status.options].map((o) => o.value) : null,
     };
@@ -825,7 +825,7 @@ async function ordersFlowChecks(page, pg, width, base) {
     if (d.primary.length !== 1 || !/^Potvrdi porudžbinu$/.test(d.primary[0])) bad('order-flow-one-primary-confirm', JSON.stringify(d.primary));
     if (!d.confirmToken || d.confirmToken.length !== 64) bad('order-flow-confirm-token', 'token length ' + (d.confirmToken ? d.confirmToken.length : 'none'));
     if (!d.confirmNote) bad('order-flow-confirm-note', 'note field with form= missing');
-    if (!d.cancelReason || !d.cancelReason.required || !/^Otkazati porudžbinu/.test(d.cancelReason.confirm)) bad('order-flow-cancel-panel', JSON.stringify(d.cancelReason));
+    if (!d.cancelReason || !d.cancelReason.required || d.cancelReason.confirm !== '' || d.cancelReason.opener !== 1 || !d.cancelReason.labelled) bad('order-flow-cancel-panel', JSON.stringify(d.cancelReason));
     if (!d.manualOptions || d.manualOptions.join() !== ',confirmed,cancelled') bad('order-flow-manual-status-options', JSON.stringify(d.manualOptions));
   } else if (d.confirmToken !== null) {
     bad('order-flow-confirm-on-non-new-order', pg.key);
