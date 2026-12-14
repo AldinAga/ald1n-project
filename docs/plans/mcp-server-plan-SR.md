@@ -125,3 +125,26 @@ Nijedna faza ne dira mobilnu aplikaciju. API se ne mijenja osim novog limitera, 
 3. Da li se pisanje podataka u fazi 3 (uplate, provizije, status narudžbe) uopšte dozvoljava AI-ju, ili AI samo priprema, a ti potvrđuješ u adminu?
 4. Smiju li podaci kupaca (ime, adresa, telefon) da se šalju AI modelu, i da li to treba da stoji u politici privatnosti?
 5. Kolika je dnevna kapa pisanja i koji je rok tokena koji ti odgovara?
+
+## Odluke vlasnika 13.12.2026 i stvarno stanje faze 1
+Odluke zamjenjuju preporuke iznad gdje se razlikuju (ova sekcija ima prednost).
+
+1. Korisnik: samo vlasnik (SuperAdministrator). Token se izdaje samo njemu.
+2. Pristup: računar i telefon, zato `/mcp` krajnja tačka u samom Laravelu (opcija 2), ne stdio. Preporuka iz odjeljka o hostingu je time zamijenjena.
+3. Pisanje: AI smije pisati, ali tek u kasnijim fazama i uz dvostepenu potvrdu. Faza 1 je samo čitanje; arhitektura (registar alata, oznaka čitanje/pisanje, potpisana potvrda, dnevna kapa) je spremna, a nijedan alat za pisanje ne postoji.
+4. Lični podaci kupaca SMIJU ići AI dobavljaču po odluci vlasnika. To je GDPR i pravno pitanje: NIJE PRAVNO PROVJERENO. Prije produkcije treba provjeriti politiku privatnosti i ugovor s dobavljačem AI modela. Prekidač `MCP_REDACT_PII=true` odmah pseudonimizuje sve odgovore (samo "kupac #ID", brojevi narudžbi, iznosi, statusi). Tajne ne izlaze ni u jednom režimu.
+5. Defaulti koje vlasnik može promijeniti u `.env`: rok tokena 30 dana (`MCP_TOKEN_TTL_DAYS`, nije konačna odluka), dnevna kapa pisanja 200 po tokenu (`MCP_WRITE_DAILY_CAP`, potvrđeno).
+
+### Šta je izgrađeno u fazi 1
+- Autentikacija: namjenski Sanctum token, naziv `mcp:*`, sposobnost `mcp:read` (nikad `*`), samo aktivan SuperAdministrator, hash u bazi, rok iz konfiguracije. Izdavanje `php artisan mcp:token <email>` (ispisuje jednom, ne bilježi), opoziv `php artisan mcp:revoke`. Običan API token ne radi na `/mcp`, a MCP token ne radi na `/api/v1`.
+- Zaštita: prekidač `MCP_ENABLED` (default isključen, ruta tada daje 404), HTTPS u produkciji, provjera `Origin` (bez CORS-a), 60 zahtjeva u minuti po tokenu, ograničenje neuspjelih prijava po IP-u.
+- Protokol: JSON-RPC 2.0 preko Streamable HTTP, odgovor je običan JSON (bez SSE; GET daje 405). Metode `initialize`, `ping`, `tools/list`, `tools/call`. Bez novog composer paketa.
+- Alati (samo čitanje, svaki iza Gate dozvole kao web): `catalog_search`, `catalog_get`, `orders_list`, `orders_get`, `customers_list`, `inventory_list`, `stock_movements_list`, `commissions_list`, `reports_management`, `receivables_list`, `audit_events_list`. Postavke ostaju van MCP-a (kao u planu).
+- Privatnost: svaki odgovor prolazi kroz jedan redaktor sa allowlistom polja po alatu (default-deny). Nova kolona na modelu ne izlazi dok se ne doda u allowlistu. Slobodan tekst (napomene, reference, komentari) vraća samo dužinu. Bankovni računi, dokazi o uplati, IP adrese, hashevi i tokeni ne mogu ući u allowlistu (konstruktor baca izuzetak). Nabavne cijene se ne vraćaju.
+- Revizija: svaki poziv upisuje `mcp.tool_call` u `audit_logs` sa `source=mcp` u `metadata_json`, nazivom alata i argumentima (tajna polja zamijenjena, tekst skraćen). Ako se revizija ne upiše, podaci se ne vraćaju.
+- Kasnije faze pisanja: alat dobija oznaku pisanja, token mora imati `mcp:write`, `MCP_WRITE_ENABLED=true`, prvi poziv vraća pregled posljedica i potpisanu potvrdu (važi 5 minuta, vezana za token i tačne argumente), drugi poziv sa potvrdom izvršava uz dnevnu kapu. Alati za pisanje primaju ID-eve, ne imena.
+
+### Nije potvrđeno u fazi 1
+- Pravna ocjena slanja ličnih podataka AI dobavljaču.
+- Da li se Claude desktop i mobilna aplikacija povezuju sa tokenom u zaglavlju na živom hostu (provjera na produkciji nakon instalacije).
+- Podrazumijevani upravljački izvještaj može sadržati više polja nego što alat propušta; alat vraća samo navedene zbirne brojke.

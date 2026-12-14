@@ -23,6 +23,7 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -31,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: static function (): void {
+            // MCP server (/mcp): bez web i api grupa (bez sesije, cookie-ja i CSRF-a); autentikacija je Bearer MCP token.
+            Route::group([], __DIR__.'/../routes/mcp.php');
+        },
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
