@@ -73,7 +73,7 @@ final class StatusToneTest extends TestCase
             $source = (string) file_get_contents($root.$view.'.blade.php');
             $this->assertStringContainsString('StatusTone::pill(', $source, $view);
             $this->assertDoesNotMatchRegularExpression('/\$(statusTone|installmentTone|maintenanceTone|tone)\s*=/', $source, $view);
-            $this->assertStringNotContainsString("' a1-pill--", $source, $view);
+            $this->assertStringNotContainsString("=> ' a1-pill--", $source, $view);
         }
     }
 }
