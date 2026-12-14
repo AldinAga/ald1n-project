@@ -1005,19 +1005,6 @@
 
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}">
 (() => {
-    // Otkazivanje: native <dialog> daje fokus-zamku i Esc; fokus se vraća na dugme koje ga je otvorilo.
-    const cancelDialog = document.querySelector('dialog[data-order-cancel]');
-    if (cancelDialog && typeof cancelDialog.showModal === 'function') {
-        const opener = document.querySelector('[data-order-cancel-open]');
-        const openCancel = () => { if (!cancelDialog.open) cancelDialog.showModal(); };
-        opener?.addEventListener('click', openCancel);
-        cancelDialog.addEventListener('click', (event) => {
-            if (event.target instanceof Element && event.target.closest('[data-order-cancel-close]')) cancelDialog.close();
-        });
-        cancelDialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); });
-        if (cancelDialog.hasAttribute('data-open-on-load')) openCancel();
-    }
-
     // Kartica "Isporuka": način isporuke bira korak. Kurir = "Pošiljka je poslata", ostalo = samo "Potvrdi isporuku".
     const methodSwitch = document.querySelector('[data-delivery-method-switch]');
     if (methodSwitch) {
@@ -1058,5 +1045,18 @@
         courierSelect?.addEventListener('change', sync);
         sync();
     });
+
+    // Otkazivanje: native <dialog> daje fokus-zamku i Esc; fokus se vraća na dugme koje ga je otvorilo.
+    const cancelDialog = document.querySelector('dialog[data-order-cancel]');
+    if (cancelDialog && typeof cancelDialog.showModal === 'function') {
+        const opener = document.querySelector('[data-order-cancel-open]');
+        const openCancel = () => { if (!cancelDialog.open) cancelDialog.showModal(); };
+        opener?.addEventListener('click', openCancel);
+        cancelDialog.addEventListener('click', (event) => {
+            if (event.target instanceof Element && event.target.closest('[data-order-cancel-close]')) cancelDialog.close();
+        });
+        cancelDialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); });
+        if (cancelDialog.hasAttribute('data-open-on-load')) openCancel();
+    }
 })();
 </script>@endsection

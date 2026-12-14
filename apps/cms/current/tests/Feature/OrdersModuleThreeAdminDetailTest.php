@@ -57,7 +57,7 @@ final class OrdersModuleThreeAdminDetailTest extends TestCase
         // Otkazivanje: jedno dugme otvara dijalog sa obaveznim razlogom; sam dijalog je potvrda (bez confirm()).
         self::assertMatchesRegularExpression('~<dialog class="a1-dialog" id="order-cancel" data-order-cancel [^>]*aria-labelledby="order-cancel-title"[^>]*>.*?<form method="post" action="[^"]+/admin/orders/'.$order->id.'/cancel".*?name="reason"[^>]*required.*?</dialog>~s', $root);
         self::assertStringContainsString('data-order-cancel-open aria-haspopup="dialog" aria-controls="order-cancel">Otkaži porudžbinu</button>', $root);
-        self::assertSame(1, substr_count($root, 'data-order-cancel-open'));
+        self::assertSame(1, substr_count($root, 'data-order-cancel-open aria-haspopup'));
         self::assertStringNotContainsString('<details class="a1-acc" data-order-cancel', $root);
         self::assertDoesNotMatchRegularExpression('~<dialog[^>]*id="order-cancel".*?data-confirm-message=.*?</dialog>~s', $root);
         self::assertStringContainsString('Porudžbina čeka potvrdu', $root);
