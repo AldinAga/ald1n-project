@@ -15,7 +15,7 @@
     $mainImage = $displayImages->first();
     $galleryCount = $displayImages->count();
 @endphp
-<div><a class="a1-btn a1-btn--quiet a1-btn--sm" href="{{ route('catalog.index') }}"><x-icon name="chevron-left" size="18" :shell="true" /> Nazad na artikle</a></div>
+<div><a class="a1-btn a1-btn--quiet a1-btn--sm" href="{{ route('catalog.index', (array) session(\App\Http\Controllers\CatalogController::lastQuerySessionKey(auth()->user()), [])) }}"><x-icon name="chevron-left" size="18" :shell="true" /> Nazad na artikle</a></div>
 <div class="a1-cat-layout {{ filled($product->description) ? 'a1-cat-layout--desc' : '' }}">
     <section class="a1-card a1-cat-gallery" data-product-gallery aria-label="Galerija proizvoda {{ $product->name }}">
         @if($mainImage)
