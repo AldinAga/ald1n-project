@@ -219,9 +219,9 @@ export function evaluateGates(tokens, knownGaps = KNOWN_GAPS) {
         addOnGlass(`status.${s}.strong on status.${s}.bg over every glass surface`, parseColor(val('status', s, 'strong')), 4.5, bg);
       }
     }
-    // WCAG 1.4.11: the outline of a form control against the fill it borders (field) and the card it sits on (solid).
+    // WCAG 1.4.11: the outline of a form control against the fill it borders (field), the card (solid) or the bare page it sits on.
     const control = parseColor(val('border', 'control'));
-    for (const s of ['field', 'solid']) {
+    for (const s of ['field', 'solid', 'page']) {
       add(`border.control on surface.${s}`, control, parseColor(val('surface', s)), 3, `surface.${s}`);
     }
     // The ring is drawn at the edge of an element, over the page and its glows.

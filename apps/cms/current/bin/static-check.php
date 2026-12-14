@@ -985,7 +985,7 @@ $check('v2.1.4 model se validira čuva i koristi u nazivu', str_contains($v214Mo
 $check('v2.1.4 forma ima model proizvoda posle linije', strpos($v214Form, 'data-line-select') < strpos($v214Form, 'data-product-model'));
 $check('v2.1.4 trajno brisanje ima SKU potvrdu i izbor brisanja slika', str_contains($v214Controller, 'hash_equals((string) $product->sku') && str_contains($v214Form, 'name="delete_images"') && str_contains($v214Deletion, "deleteDirectory"));
 $check('v2.1.4 poslovna istorija blokira destruktivno brisanje', str_contains($v214Deletion, "'Porudžbine' => 'order_items'") && str_contains($v214Deletion, "\$blockers['Promene lagera']"));
-$check('v2.1.4 semantički sistem tastera pokriva sve uloge', str_contains($v214Css, '.a1-btn--sm{min-height:var(--a1-size-touch-target)') && str_contains($v214Css, '.a1-btn--primary{') && str_contains($v214Css, '.a1-btn--quiet{') && str_contains($v214Css, '.a1-btn--danger{'));
+$check('v2.1.4 semantički sistem tastera pokriva sve uloge', str_contains($v214Css, '.a1-btn--sm{min-height:var(--a1-btn-h-sm)') && str_contains($v214Css, '.a1-btn--primary{') && str_contains($v214Css, '.a1-btn--quiet{') && str_contains($v214Css, '.a1-btn--danger{'));
 $check('v2.1.4 route i stable doctor postoje', str_contains($v214Routes, "name('products.purge')") && str_contains($v214Release, "'cms_v214'") && is_file($root.'/app/Console/Commands/CmsV214DoctorCommand.php'));
 $check('v2.1.4 smoke i contract test postoje', is_file($root.'/bin/cms-v2.1.4-smoke.php') && is_file($root.'/tests/Unit/CmsV214ContractTest.php'));
 

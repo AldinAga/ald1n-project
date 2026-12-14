@@ -208,7 +208,7 @@ test('button height scale (DES-05) and control border contrast (DES-15, WCAG 1.4
   for (const [n, v] of [['sm', 36], ['md', 44], ['lg', 48]]) assert.match(css, new RegExp(`--a1-btn-h-${n}: ${v}px;`));
   const { results } = evaluateGates(t);
   const rows = results.filter((r) => r.label.startsWith('border.control on'));
-  assert.equal(rows.length, 4, 'two surfaces in two modes');
+  assert.equal(rows.length, 6, 'three surfaces in two modes');
   assert.ok(rows.every((r) => r.min === 3 && r.ratio >= 3));
   const weak = clone(t);
   weak.color.light.border.control.$value = '#c0c6cc';

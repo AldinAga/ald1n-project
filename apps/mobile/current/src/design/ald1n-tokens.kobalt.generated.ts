@@ -221,7 +221,7 @@ export const kobaltLight = {
     ring: "#121b24",
   },
   border: {
-    control: "#858f9b",
+    control: "#7d8793",
     normal: "rgba(24, 40, 58, 0.11)",
     strong: "rgba(24, 40, 58, 0.22)",
   },

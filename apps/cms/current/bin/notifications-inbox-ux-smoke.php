@@ -66,10 +66,10 @@ $rules = [
         && !str_contains($blade, '<style'),
     'Touch-size CTA (44px target) on the shared a1 button' =>
         str_contains($tokens, '--a1-size-touch-target: 44px;')
-        && str_contains($admin, '.a1-btn--sm{min-height:var(--a1-size-touch-target)')
+        && str_contains($admin, '@media (pointer:coarse){.a1-btn--sm{min-height:var(--a1-btn-h-md)}')
         && str_contains($blade, 'a1-btn a1-btn--sm'),
     'Focus-visible keyboard treatment on a1-ops' =>
-        str_contains($admin, '.a1-ops :focus-visible{outline:'),
+        str_contains($admin, '.a1-body :focus-visible,.a1-app :focus-visible{outline:'),
     'Mobile single-column layout from a1 item grid and cards' =>
         str_contains($admin, '.a1-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto')
         && str_contains($blade, 'a1-item__main') && str_contains($blade, 'a1-item__end'),

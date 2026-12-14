@@ -1,5 +1,5 @@
 {
-  "$description": "Kobalt: one palette for the storefront, the admin CMS and the Android app. Source of truth for the values is apps/cms/current/public/assets/css/ald1n-public-storefront.css and ald1n-public-gallery.css (tokens only, no component rules). Format: DTCG ($value/$type), keys sorted. Colours are CSS strings exactly as the storefront writes them. Dimensions are plain numbers; the unit comes from $type (dimension = px, duration = ms) or from the com.ald1n.unit extension. Shadow layers use numbers in px plus an inset flag. Parity with the storefront CSS is checked token by token for colours, shadows, gradient, radius, blur, motion, focus, size and typography; the space scale is derived and not covered. Status mapping from storefront names: ok=ok, off=off, info=alert, danger=error, warning=draft; dot=the storefront dot colour (ok, off) or the border colour (alert, error, draft); warning.strong=draft-strong.",
+  "$description": "Kobalt: one palette for the storefront, the admin CMS and the Android app. Source of truth for the values is apps/cms/current/public/assets/css/ald1n-public-storefront.css and ald1n-public-gallery.css (tokens only, no component rules). Format: DTCG ($value/$type), keys sorted. Colours are CSS strings exactly as the storefront writes them. Dimensions are plain numbers; the unit comes from $type (dimension = px, duration = ms) or from the com.ald1n.unit extension. Shadow layers use numbers in px plus an inset flag. Parity with the storefront CSS is checked token by token for colours, shadows, gradient, radius, blur, motion, focus, size and typography; the space scale, the btn height scale and the border.control colour are derived and not covered. Status mapping from storefront names: ok=ok, off=off, info=alert, danger=error, warning=draft; dot=the storefront dot colour (ok, off) or the border colour (alert, error, draft); warning.strong=draft-strong.",
   "blur": {
     "$description": "Backdrop filter. standard = --glass-fx (blur(24px) saturate(185%)), strong = --glass-fx-strong (blur(30px) saturate(210%)).",
     "standard": {
@@ -135,7 +135,7 @@
         "ring": { "$value": "#121b24" }
       },
       "border": {
-        "control": { "$extensions": { "com.ald1n.source": "derived" }, "$value": "#858f9b" },
+        "control": { "$extensions": { "com.ald1n.source": "derived" }, "$value": "#7d8793" },
         "normal": { "$value": "rgba(24,40,58,.11)" },
         "strong": { "$value": "rgba(24,40,58,.22)" }
       },

@@ -59,6 +59,7 @@ Poredi se svaki token iz ovih grupa, u oba režima gde postoje:
 Ne poredimo, i to je izričito navedeno:
 
 - Skala razmaka `space` je izvedena. Prodavnica nema tokene za razmake, samo ručno upisane padinge i gapove, pa je skala naša odluka označena kao `derived`. Preslikali smo 4, 8, 12, 16, 20, 24, 28, 40, 48, 72 i 80. Van mreže od 4 su ostali 6, 10, 14, 18, 22, 26, 30 i 34.
+- Isto su izvedeni i označeni `derived`: skala visina dugmadi `btn.h` (sm 36, md 44, lg 48; na dodirnim uređajima admin CSS drži `sm` na 44) i boja `border.control` (obrub polja formi, najmanje 3:1 prema polju, kartici i stranici u obje teme; provjerava je kontrastni gate u generatoru).
 - Easing `basic` je CSS ključna reč `ease`, čiju vrednost definiše CSS specifikacija. Proveravamo samo da je prodavnica koristi kod prelaza od 180 ms.
 - Fluidne `clamp()` veličine naslova nisu tokeni.
 
