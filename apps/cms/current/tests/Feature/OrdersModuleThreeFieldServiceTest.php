@@ -248,7 +248,7 @@ final class OrdersModuleThreeFieldServiceTest extends TestCase
             self::assertSame(1, substr_count($html, 'a1-btn a1-btn--primary'));
             self::assertSame(0, preg_match('/class="(?:[^"]*\s)?(?:'.self::OLD_CLASSES.')(?:\s[^"]*)?"/', $html), 'Old classes must be gone.');
             self::assertStringContainsString($number, $html);
-            self::assertStringContainsString('class="a1-pill">Nacrt</span>', $html);
+            self::assertStringContainsString('class="a1-pill a1-pill--off">Nacrt</span>', $html);
             self::assertStringContainsString('data-label="Vrednost">2.100,00 RSD', $html);
             self::assertStringContainsString('aria-label="Otvori zahtev '.$number.'"', $html);
             // The add-line script hooks and the line template keep working.
