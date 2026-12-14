@@ -39,15 +39,15 @@ final class UserRetirementService
     /**
      * @return array<string,int|string>
      */
-    public function retire(User $target, User $actor): array
+    public function retire(User $target, User $actor, ?string $reason = null): array
     {
         abort_unless($actor->status === 'active' && $actor->retired_at === null && $actor->hasRole('superadmin'), 403);
         abort_if((int) $actor->getKey() === (int) $target->getKey(), 422, 'Ne možete obrisati sopstveni nalog.');
 
         // Povlačenje i zakazivanje anonimizacije ličnih podataka su jedna celina: bez reda zahteva
         // nalog bi ostao povučen, a ime i e-pošta bi ostali u bazi.
-        return DB::transaction(function () use ($target, $actor): array {
-            $result = $this->execute($target, $actor, false);
+        return DB::transaction(function () use ($target, $actor, $reason): array {
+            $result = $this->execute($target, $actor, false, $reason);
             app(UserDeletionService::class)->scheduleAdminAnonymization($target, $actor);
 
             return $result + ['anonymization_after_days' => UserDeletionService::graceDays()];
@@ -96,9 +96,9 @@ final class UserRetirementService
     /**
      * @return array<string,int|string>
      */
-    private function execute(User $target, ?User $actor, bool $accountDeletion): array
+    private function execute(User $target, ?User $actor, bool $accountDeletion, ?string $reason = null): array
     {
-        return DB::transaction(function () use ($target, $actor, $accountDeletion): array {
+        return DB::transaction(function () use ($target, $actor, $accountDeletion, $reason): array {
             $recipient = null;
             if ($actor !== null) {
                 $recipient = User::query()
@@ -235,6 +235,7 @@ final class UserRetirementService
                     'mode' => $accountDeletion ? 'account_deletion_retirement' : 'non_destructive_retirement',
                     'transferred_orders' => $orders,
                     'recipient_user_id' => $recipient?->getKey(),
+                    'reason' => $reason,
                     'preserved_commissions' => $impact['commissions'],
                     'preserved_warranties' => $impact['warranties'],
                     'preserved_conversations' => $impact['conversations'],

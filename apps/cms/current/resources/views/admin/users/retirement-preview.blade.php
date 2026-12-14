@@ -1,16 +1,23 @@
 @extends('layouts.app')
-@section('title', 'Bezbedno uklanjanje korisnika — pregled posledica')
+@section('title', 'Povuci nalog — pregled posledica')
 @section('content')
 @include('admin.partials.g5-styles')
+@php
+    $graceDays = \App\Services\UserDeletionService::graceDays();
+    $anonymizeOn = now()->addDays($graceDays)->format('d.m.Y.');
+@endphp
 <div class="a1-ops a1-g5 a1-g5-narrow" data-user-retirement-preview>
     <section class="a1-card">
-        <h1 class="a1-title">Bezbedno uklanjanje naloga</h1>
+        <h1 class="a1-title">Povuci nalog</h1>
         <p class="a1-text">
             <strong>{{ $target->displayName() }}</strong> · {{ $target->username }}.
-            Nalog će biti trajno deaktiviran i uklonjen iz operativnog spiska korisnika.
-            Korisnički zapis i poslovna istorija <strong>ne brišu se fizički</strong>.
-            Ime, e-pošta, telefon i adresa se anonimizuju posle {{ \App\Services\UserDeletionService::graceDays() }} dana,
-            a narudžbe, provizije, uplate i evidencija izmena ostaju.
+            Povlačenje je <strong>trenutno i nepovratno</strong>: nalog se odmah blokira i uklanja iz operativnog spiska korisnika.
+            Korisnički zapis i poslovna istorija se ne brišu fizički.
+        </p>
+        <p class="a1-text" data-retirement-anonymization>
+            <strong>Anonimizacija nakon {{ $graceDays }} dana</strong> (oko {{ $anonymizeOn }}):
+            ime, e-pošta, telefon i adresa se tada anonimizuju.
+            Narudžbine, provizije, uplate i evidencija izmena ostaju.
         </p>
 
         <h2 class="a1-h3">Istorija koja ostaje nepromenjena</h2>
@@ -40,18 +47,21 @@
         <form class="a1-form" method="post" action="{{ route('admin.users.retirement.store', $target) }}">
             @csrf
             <div class="a1-field">
-                <label class="a1-label" for="retirement-confirmation">
-                    Potvrda: upiši tačno <strong>OBRISI</strong>
-                </label>
-                <input class="a1-input" id="retirement-confirmation" name="confirmation" required pattern="OBRISI"
-                    autocomplete="off" spellcheck="false" maxlength="6" aria-required="true"
-                    @error('confirmation') aria-invalid="true" aria-describedby="retirement-confirmation-error" @enderror>
-                @error('confirmation')<p class="a1-error" id="retirement-confirmation-error" role="alert">{{ $message }}</p>@enderror
+                <label class="a1-label" for="retirement-reason">Razlog povlačenja (upisuje se u evidenciju izmena)</label>
+                <textarea class="a1-input" id="retirement-reason" name="reason" required minlength="5" maxlength="500" rows="3"
+                    aria-required="true"
+                    @error('reason') aria-invalid="true" aria-describedby="retirement-reason-error" @enderror>{{ old('reason') }}</textarea>
+                @error('reason')<p class="a1-error" id="retirement-reason-error" role="alert">{{ $message }}</p>@enderror
+            </div>
+            <div class="a1-field">
+                <label class="a1-label" for="retirement-password">Vaša lozinka (potvrda identiteta)</label>
+                <input class="a1-input" id="retirement-password" name="current_password" type="password" required
+                    autocomplete="current-password" maxlength="255" aria-required="true"
+                    @error('current_password') aria-invalid="true" aria-describedby="retirement-password-error" @enderror>
+                @error('current_password')<p class="a1-error" id="retirement-password-error" role="alert">{{ $message }}</p>@enderror
             </div>
             <div class="a1-g5-actions">
-                <button class="a1-btn a1-btn--danger a1-g5-wrapbtn" type="submit">
-                    Deaktiviraj nalog, prenesi zaduženja i sačuvaj istoriju
-                </button>
+                <button class="a1-btn a1-btn--danger a1-g5-wrapbtn" type="submit">Povuci nalog</button>
                 <a class="a1-link" href="{{ route('admin.users.index') }}">Nazad na korisnike</a>
             </div>
         </form>
