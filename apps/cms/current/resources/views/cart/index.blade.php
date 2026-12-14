@@ -4,7 +4,7 @@
 <div class="a1-ops" data-user-cart-ready="1">
     <nav aria-label="Putanja">
         <ol class="a1-crumbs">
-            <li><a href="{{ route('catalog.index') }}">Nazad na katalog</a></li>
+            <li><a href="{{ route('catalog.index', (array) session(\App\Http\Controllers\CatalogController::lastQuerySessionKey(auth()->user()), [])) }}">Nazad na katalog</a></li>
             <li aria-current="page">Korpa</li>
         </ol>
     </nav>
@@ -25,7 +25,7 @@
             <span class="a1-empty__icon"><x-icon name="cart" :size="28" :shell="true" /></span>
             <h2 class="a1-h2" id="cart-empty-title">Korpa je prazna</h2>
             <p>Dodaj artikal iz kataloga. Ako je na lageru više komada, količinu možeš izabrati odmah ili promeniti ovde.</p>
-            <a class="a1-btn a1-btn--primary" href="{{ route('catalog.index') }}">Otvori katalog</a>
+            <a class="a1-btn a1-btn--primary" href="{{ route('catalog.index', (array) session(\App\Http\Controllers\CatalogController::lastQuerySessionKey(auth()->user()), [])) }}">Otvori katalog</a>
         </section>
     @else
         @if($hasStockIssue)

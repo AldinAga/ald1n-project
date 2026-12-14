@@ -51,6 +51,9 @@ final class CatalogController extends Controller
             }
         }
 
+        // UX F1 (SUB-05): remember filters, sort and page so the back links return to the same view.
+        $request->session()->put(self::lastQuerySessionKey($user), self::sanitizeBackQuery($request->query()));
+
         $products = $catalog->paginate(
             $user,
             $request->query(),
@@ -89,6 +92,37 @@ final class CatalogController extends Controller
         ]);
     }
 
+    public static function lastQuerySessionKey(?object $user): string
+    {
+        return 'catalog.last_query.'.(int) $user?->getAuthIdentifier();
+    }
+
+    /**
+     * Keeps only plain string values (one nesting level) so the stored query can only ever
+     * become query parameters of the internal catalog route, never a URL.
+     *
+     * @param  array<array-key, mixed>  $query
+     * @return array<string, string|array<array-key, string>>
+     */
+    public static function sanitizeBackQuery(array $query): array
+    {
+        $clean = [];
+        foreach ($query as $key => $value) {
+            if (!is_string($key) || strlen($key) > 40) {
+                continue;
+            }
+            if (is_string($value) && strlen($value) <= 200) {
+                $clean[$key] = $value;
+            } elseif (is_array($value) && count($value) <= 50) {
+                $items = array_filter($value, static fn ($v): bool => is_string($v) && strlen($v) <= 200);
+                if ($items !== []) {
+                    $clean[$key] = $items;
+                }
+            }
+        }
+
+        return $clean;
+    }
     public function quickSearch(Request $request, CatalogQueryService $catalog): JsonResponse
     {
         $data = $request->validate([

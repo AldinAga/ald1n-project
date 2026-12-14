@@ -179,6 +179,35 @@ final class CatalogDetailPageTest extends TestCase
         $response->assertNotFound();
     }
 
+    public function test_back_links_keep_catalog_filters_sort_and_page(): void
+    {
+        $user = $this->superadmin();
+        $product = $this->product($user, 'back-link-product');
+
+        $this->actingAs($user)->get('/catalog?q=dell&sort=name&page=2&evil[]=x')->assertOk();
+
+        $expected = e(route('catalog.index', ['q' => 'dell', 'sort' => 'name', 'page' => '2', 'evil' => ['x']]));
+        $this->get('/catalog/'.$product->slug)->assertOk()->assertSee('href="'.$expected.'"', false);
+        // The cart page is not available to every role, so its link is checked in the template.
+        self::assertStringContainsString('lastQuerySessionKey', (string) file_get_contents(resource_path('views/cart/index.blade.php')));
+    }
+
+    public function test_back_query_keeps_only_plain_strings_and_never_builds_a_url(): void
+    {
+        $clean = \App\Http\Controllers\CatalogController::sanitizeBackQuery([
+            'q' => 'dell',
+            'next' => 'https://evil.example/',
+            'obj' => [['nested' => 'x']],
+            'long' => str_repeat('a', 201),
+            5 => 'numeric-key',
+        ]);
+
+        // Values are plain strings that can only become query parameters of the internal route.
+        self::assertSame(['q' => 'dell', 'next' => 'https://evil.example/'], $clean);
+        $url = route('catalog.index', $clean);
+        self::assertStringStartsWith(url('/catalog'), $url);
+        self::assertSame(parse_url(url('/'), PHP_URL_HOST), parse_url($url, PHP_URL_HOST));
+    }
     private function superadmin(): User
     {
         return User::query()->create([
