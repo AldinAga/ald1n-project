@@ -815,7 +815,7 @@ jobs:
           test "$(grep -cF "['config/mcp.php','new','A','M']," "$mut/Payload.php")" = 1
           sed -i "/\['config\/mcp.php','new','A','M'\],/d" "$mut/Payload.php"
           if cmp -s "$s/b1174/Payload.php" "$mut/Payload.php"; then echo "mutation did not change the file"; exit 2; fi
-          refuse STEP_DROPPED_FROM_THE_STEPS 'PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS\|PACKAGE_DIGESTS_NOT_ONE_PER_STEP\|PACKAGE_B1174_STEP_NOT_ALLOWED_'
+          refuse STEP_DROPPED_FROM_THE_STEPS 'PACKAGE_PR391_FILE_SET_DIFFERS_FROM_THE_STEPS\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS\|PACKAGE_DIGESTS_NOT_ONE_PER_STEP\|PACKAGE_B1174_STEP_NOT_ALLOWED_'
           # 4. The pinned B1167 layer: a changed coordinator constant and a changed pin of one of its five deletes. The pinned B1173 layer: the changed pin of the chain report.
           mkmut
           test "$(grep -c 'public const B1167B_TREE_FILES=8691;' "$mut/B1174InstallCoordinator.php")" = 1
