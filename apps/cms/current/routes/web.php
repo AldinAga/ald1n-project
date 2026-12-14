@@ -580,6 +580,7 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
         });
 
         Route::middleware('permission:payments.manage')->group(function (): void {
+            Route::get('/payments/pending', \App\Http\Controllers\Admin\PendingPaymentsController::class)->name('payments.pending');
             Route::post('/orders/{order}/payments', [AdminPaymentController::class, 'store'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.payments.store');
             Route::post('/orders/{order}/payments/{payment}/verify', [AdminPaymentController::class, 'verify'])->whereNumber('order')->whereNumber('payment')->name('orders.payments.verify');
             Route::post('/orders/{order}/payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->whereNumber('order')->whereNumber('payment')->name('orders.payments.reject');
