@@ -370,13 +370,16 @@ async function main() {
     });
     await check('correlated-filter-brand-line-executes', async () => {
       await open(adminPage, '/catalog');
-      await adminPage.locator('[data-catalog-filter-open]').click();
+      // At 1440 px the filters are a permanent sidebar (no opener) and apply on their own: each selection reloads the page with the new query.
+      assert(await adminPage.locator('[data-catalog-filter-drawer]').isVisible());
+      assert.equal(await adminPage.locator('[data-catalog-filter-open]').isVisible(), false);
       const brand = adminPage.locator('[data-filter-brand]');
       const line = adminPage.locator('[data-filter-line]');
       const value = await brand.locator('option').nth(1).getAttribute('value');
-      await brand.selectOption(value);
+      await Promise.all([adminPage.waitForURL(url => new URL(url).searchParams.get('brand_id') === value), brand.selectOption(value)]);
+      assert.equal(await adminPage.locator('[data-filter-brand]').inputValue(), value);
       assert.equal(await line.locator('option:disabled').count(), 1);
-      await brand.selectOption('');
+      await Promise.all([adminPage.waitForURL(url => new URL(url).searchParams.get('brand_id') === ''), brand.selectOption('')]);
       assert.equal(await line.locator('option:disabled').count(), 0);
     });
     await check('dictionary-sorting-ui-executes', async () => {

@@ -93,7 +93,10 @@
     </div>
 </header>
 
-<form method="get" action="{{ route('catalog.index') }}" class="a1-filters a1-cat-filters" role="search" aria-label="Pretraga i filteri kataloga" data-correlated-spec-filter-form data-catalog-filter-form>
+{{-- A3: two columns from 1280 px (results left, always-visible filter sidebar right). Cards carry their own forms, so the filter controls live in the <aside> below and bind to this form through the form="" attribute. --}}
+<div class="a1-cat-body" data-catalog-body data-correlated-spec-filter-form>
+<div class="a1-cat-main">
+<form method="get" action="{{ route('catalog.index') }}" id="catalog-filter-form" class="a1-filters a1-cat-filters" role="search" aria-label="Pretraga i filteri kataloga" data-catalog-filter-form>
     <div @class(['a1-cat-bar', 'a1-cat-bar--lean' => ! $canManageCatalog])>
         <div class="a1-field a1-cat-search">
             <label class="a1-label" for="catalog-workspace-search">Pretraga kataloga <kbd class="a1-cat-kbd" aria-hidden="true">/</kbd></label>
@@ -142,11 +145,11 @@
             </select>
         </label>
 
-        <button class="a1-btn" type="button" data-catalog-filter-open aria-expanded="false" aria-controls="catalog-filter-drawer">
+        <button class="a1-btn a1-cat-open" type="button" data-catalog-filter-open aria-expanded="false" aria-controls="catalog-filter-drawer">
             <x-icon name="sliders" size="16" :shell="true" />Filteri
             @if($catalogActiveFilterCount > 0)<span class="a1-count">{{ $catalogActiveFilterCount }}</span>@endif
         </button>
-        <button class="a1-btn a1-btn--primary" type="submit"><x-icon name="check-circle" size="16" :shell="true" />Primeni</button>
+        <button class="a1-btn a1-btn--primary a1-cat-apply" type="submit"><x-icon name="check-circle" size="16" :shell="true" />Primeni</button>
     </div>
 
     <div class="a1-cat-summary">
@@ -169,102 +172,6 @@
         </ul>
     @endif
 
-    <div class="a1-scrim a1-cat-scrim" data-catalog-filter-backdrop hidden></div>
-    <aside class="a1-cat-drawer" id="catalog-filter-drawer" data-catalog-filter-drawer aria-hidden="true" aria-label="Napredni filteri kataloga">
-        <div class="a1-cat-drawer__head">
-            <div><span class="a1-eyebrow">Katalog</span><h2 class="a1-h2">Napredni filteri</h2></div>
-            <button class="a1-btn a1-btn--quiet a1-btn--icon a1-btn--sm" type="button" data-catalog-filter-close aria-label="Zatvori filtere"><x-icon name="x" size="18" :shell="true" /></button>
-        </div>
-        <div class="a1-cat-drawer__body">
-            <div class="a1-cat-drawer__grid">
-                @if($canManageCatalog)
-                    <label class="a1-field">
-                        <span class="a1-label">Vlasništvo</span>
-                        <select class="a1-select" name="ownership">
-                            <option value="">Svi artikli</option>
-                            <option value="mine" @selected(request('ownership') === 'mine')>Moji artikli</option>
-                            @if($isSuperAdministrator)<option value="unassigned" @selected(request('ownership') === 'unassigned')>Bez vlasnika</option>@endif
-                        </select>
-                    </label>
-                @endif
-
-                @if($canManageCatalog)
-                    <label class="a1-field">
-                        <span class="a1-label">Kvalitet podataka</span>
-                        <select class="a1-select" name="quality">
-                            <option value="">Svi artikli</option>
-                            <option value="missing_image" @selected(request('quality') === 'missing_image')>Bez fotografije</option>
-                            <option value="missing_price" @selected(request('quality') === 'missing_price')>Bez pozitivne cene</option>
-                            <option value="missing_model" @selected(request('quality') === 'missing_model')>Bez modela proizvoda</option>
-                            <option value="incomplete" @selected(request('quality') === 'incomplete')>Nepotpuni podaci</option>
-                            @if($isSuperAdministrator)<option value="unassigned" @selected(request('quality') === 'unassigned')>Bez vlasnika</option>@endif
-                        </select>
-                    </label>
-                @endif
-
-                <label class="a1-field">
-                    <span class="a1-label">Tip</span>
-                    <select class="a1-select" name="product_type_id" data-filter-product-type>
-                        <option value="">Svi tipovi</option>
-                        @foreach($types as $type)<option value="{{ $type->id }}" @selected((int) request('product_type_id') === $type->id)>{{ $type->name }}</option>@endforeach
-                    </select>
-                </label>
-
-                <label class="a1-field">
-                    <span class="a1-label">Brend</span>
-                    <select class="a1-select" name="brand_id" data-filter-brand>
-                        <option value="">Svi brendovi</option>
-                        @foreach($brands as $brand)<option value="{{ $brand->id }}" @selected((int) request('brand_id') === $brand->id)>{{ $brand->name }}</option>@endforeach
-                    </select>
-                </label>
-
-                <label class="a1-field">
-                    <span class="a1-label">Linija</span>
-                    <select class="a1-select" name="product_line_id" data-filter-line>
-                        <option value="">Sve linije</option>
-                        @foreach($lines as $line)<option value="{{ $line->id }}" data-brand-id="{{ $line->brand_id }}" @selected((int) request('product_line_id') === $line->id)>{{ $line->name }}</option>@endforeach
-                    </select>
-                </label>
-
-                <label class="a1-field">
-                    <span class="a1-label">Kategorija</span>
-                    <select class="a1-select" name="category_id">
-                        <option value="">Sve kategorije</option>
-                        @foreach($categories as $category)<option value="{{ $category->id }}" @selected((int) request('category_id') === $category->id)>{{ $category->name }}</option>@endforeach
-                    </select>
-                </label>
-
-                <label class="a1-field">
-                    <span class="a1-label">Lager</span>
-                    <select class="a1-select" name="stock">
-                        <option value="">Sva stanja</option>
-                        <option value="available" @selected(request('stock') === 'available')>Na stanju</option>
-                        <option value="low" @selected(request('stock') === 'low')>Nizak lager</option>
-                        <option value="out" @selected(request('stock') === 'out')>Bez lagera</option>
-                    </select>
-                </label>
-
-                @include('partials.correlated-specification-filters', ['filterFields' => $filterFields])
-
-                <label class="a1-field">
-                    <span class="a1-label">Sortiranje</span>
-                    <select class="a1-select" name="sort">
-                        <option value="newest">Najnovije</option>
-                        <option value="updated" @selected(request('sort') === 'updated')>Poslednja izmena</option>
-                        <option value="name" @selected(request('sort') === 'name')>Naziv</option>
-                        @if($canViewPrices)
-                            <option value="price_asc" @selected(request('sort') === 'price_asc')>Cena rastuće</option>
-                            <option value="price_desc" @selected(request('sort') === 'price_desc')>Cena opadajuće</option>
-                        @endif
-                    </select>
-                </label>
-            </div>
-        </div>
-        <div class="a1-cat-drawer__foot">
-            <a class="a1-btn" href="{{ route('catalog.index') }}">Resetuj</a>
-            <button class="a1-btn a1-btn--primary" type="submit">Primeni filtere</button>
-        </div>
-    </aside>
 </form>
 
 @if($canManageCatalog)
@@ -285,7 +192,7 @@
         $canManageThisImages = (bool) $product->getAttribute('can_manage_images');
         $displayStatus = $product->deleted_at ? 'archived' : $product->status;
         $statusLabel = ['active'=>'Aktivan','draft'=>'Nacrt','inactive'=>'Neaktivan','archived'=>'Arhiviran'][$displayStatus] ?? $displayStatus;
-        $statusPill = ['active' => 'a1-pill--ok', 'draft' => 'a1-pill--warning', 'inactive' => '', 'archived' => ''][$displayStatus] ?? '';
+        $statusPill = \App\Support\StatusTone::pill($displayStatus);
     @endphp
     <article class="a1-card a1-card--flush a1-cat-card" data-catalog-card data-build16-catalog-card="1">
         @if($canManageCatalog && $canManageThis)
@@ -369,6 +276,103 @@
 </div>
 
 <div class="a1-pager-wrap">{{ $products->links('partials.ol-pager') }}</div>
+</div>
+
+<div class="a1-scrim a1-cat-scrim" data-catalog-filter-backdrop hidden></div>
+<aside class="a1-cat-drawer" id="catalog-filter-drawer" data-catalog-filter-drawer aria-label="Filteri kataloga">
+    <div class="a1-cat-drawer__head">
+        <div><span class="a1-eyebrow">Katalog</span><h2 class="a1-h2" id="catalog-filter-title">Filteri</h2></div>
+        <button class="a1-btn a1-btn--quiet a1-btn--icon a1-btn--sm a1-cat-drawer__close" type="button" data-catalog-filter-close aria-label="Zatvori filtere"><x-icon name="x" size="18" :shell="true" /></button>
+    </div>
+    <div class="a1-cat-drawer__body">
+        <div class="a1-cat-drawer__grid">
+            <label class="a1-field">
+                <span class="a1-label">Brend</span>
+                <select class="a1-select" name="brand_id" form="catalog-filter-form" data-filter-brand>
+                    <option value="">Svi brendovi</option>
+                    @foreach($brands as $brand)<option value="{{ $brand->id }}" @selected((int) request('brand_id') === $brand->id)>{{ $brand->name }}</option>@endforeach
+                </select>
+            </label>
+
+            <label class="a1-field">
+                <span class="a1-label">Tip</span>
+                <select class="a1-select" name="product_type_id" form="catalog-filter-form" data-filter-product-type>
+                    <option value="">Svi tipovi</option>
+                    @foreach($types as $type)<option value="{{ $type->id }}" @selected((int) request('product_type_id') === $type->id)>{{ $type->name }}</option>@endforeach
+                </select>
+            </label>
+
+            <label class="a1-field">
+                <span class="a1-label">Linija</span>
+                <select class="a1-select" name="product_line_id" form="catalog-filter-form" data-filter-line>
+                    <option value="">Sve linije</option>
+                    @foreach($lines as $line)<option value="{{ $line->id }}" data-brand-id="{{ $line->brand_id }}" @selected((int) request('product_line_id') === $line->id)>{{ $line->name }}</option>@endforeach
+                </select>
+            </label>
+
+            <label class="a1-field">
+                <span class="a1-label">Kategorija</span>
+                <select class="a1-select" name="category_id" form="catalog-filter-form">
+                    <option value="">Sve kategorije</option>
+                    @foreach($categories as $category)<option value="{{ $category->id }}" @selected((int) request('category_id') === $category->id)>{{ $category->name }}</option>@endforeach
+                </select>
+            </label>
+
+            <label class="a1-field">
+                <span class="a1-label">Lager</span>
+                <select class="a1-select" name="stock" form="catalog-filter-form">
+                    <option value="">Sva stanja</option>
+                    <option value="available" @selected(request('stock') === 'available')>Na stanju</option>
+                    <option value="low" @selected(request('stock') === 'low')>Nizak lager</option>
+                    <option value="out" @selected(request('stock') === 'out')>Bez lagera</option>
+                </select>
+            </label>
+
+            <label class="a1-field">
+                <span class="a1-label">Sortiranje</span>
+                <select class="a1-select" name="sort" form="catalog-filter-form">
+                    <option value="newest">Najnovije</option>
+                    <option value="updated" @selected(request('sort') === 'updated')>Poslednja izmena</option>
+                    <option value="name" @selected(request('sort') === 'name')>Naziv</option>
+                    @if($canViewPrices)
+                        <option value="price_asc" @selected(request('sort') === 'price_asc')>Cena rastuće</option>
+                        <option value="price_desc" @selected(request('sort') === 'price_desc')>Cena opadajuće</option>
+                    @endif
+                </select>
+            </label>
+
+            @if($canManageCatalog)
+                <label class="a1-field">
+                    <span class="a1-label">Vlasništvo</span>
+                    <select class="a1-select" name="ownership" form="catalog-filter-form">
+                        <option value="">Svi artikli</option>
+                        <option value="mine" @selected(request('ownership') === 'mine')>Moji artikli</option>
+                        @if($isSuperAdministrator)<option value="unassigned" @selected(request('ownership') === 'unassigned')>Bez vlasnika</option>@endif
+                    </select>
+                </label>
+
+                <label class="a1-field">
+                    <span class="a1-label">Kvalitet podataka</span>
+                    <select class="a1-select" name="quality" form="catalog-filter-form">
+                        <option value="">Svi artikli</option>
+                        <option value="missing_image" @selected(request('quality') === 'missing_image')>Bez fotografije</option>
+                        <option value="missing_price" @selected(request('quality') === 'missing_price')>Bez pozitivne cene</option>
+                        <option value="missing_model" @selected(request('quality') === 'missing_model')>Bez modela proizvoda</option>
+                        <option value="incomplete" @selected(request('quality') === 'incomplete')>Nepotpuni podaci</option>
+                        @if($isSuperAdministrator)<option value="unassigned" @selected(request('quality') === 'unassigned')>Bez vlasnika</option>@endif
+                    </select>
+                </label>
+            @endif
+
+            @include('partials.correlated-specification-filters', ['filterFields' => $filterFields, 'formId' => 'catalog-filter-form'])
+        </div>
+    </div>
+    <div class="a1-cat-drawer__foot">
+        <a class="a1-btn" href="{{ route('catalog.index') }}">Resetuj</a>
+        <button class="a1-btn a1-btn--primary a1-cat-apply" type="submit" form="catalog-filter-form">Primeni filtere</button>
+    </div>
+</aside>
+</div>
 </div>
 @endsection
 
@@ -504,15 +508,37 @@
 @include('partials.correlated-specification-filter-script')
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}">
 (() => {
+    const body = document.querySelector('[data-catalog-body]');
     const form = document.querySelector('[data-catalog-filter-form]');
-    const drawer = form?.querySelector('[data-catalog-filter-drawer]');
-    const backdrop = form?.querySelector('[data-catalog-filter-backdrop]');
+    const drawer = body?.querySelector('[data-catalog-filter-drawer]');
+    const backdrop = body?.querySelector('[data-catalog-filter-backdrop]');
     const opener = form?.querySelector('[data-catalog-filter-open]');
-    const closers = Array.from(form?.querySelectorAll('[data-catalog-filter-close]') || []);
+    const closers = Array.from(body?.querySelectorAll('[data-catalog-filter-close]') || []);
     const perPage = form?.querySelector('[data-catalog-per-page]');
+    if (!body || !form || !drawer || !backdrop) return;
+
+    // From 1280 px the filters are a permanent sidebar and apply on their own; below that they stay in the slide-in drawer.
+    const wide = window.matchMedia('(min-width:1280px)');
+    const isOpen = () => drawer.classList.contains('is-open');
+
+    const syncMode = () => {
+        body.classList.toggle('is-autoapply', wide.matches);
+        if (wide.matches) {
+            drawer.classList.remove('is-open');
+            backdrop.hidden = true;
+            document.body.classList.remove('catalog-filter-drawer-open');
+            opener?.setAttribute('aria-expanded', 'false');
+            ['aria-hidden', 'aria-modal', 'aria-labelledby', 'role'].forEach((name) => drawer.removeAttribute(name));
+            return;
+        }
+        drawer.setAttribute('role', 'dialog');
+        drawer.setAttribute('aria-modal', 'true');
+        drawer.setAttribute('aria-labelledby', 'catalog-filter-title');
+        drawer.setAttribute('aria-hidden', isOpen() ? 'false' : 'true');
+    };
 
     const openDrawer = () => {
-        if (!drawer || !backdrop || !opener) return;
+        if (wide.matches || !opener) return;
         backdrop.hidden = false;
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
@@ -522,25 +548,33 @@
     };
 
     const closeDrawer = () => {
-        if (!drawer || !backdrop || !opener) return;
+        if (!isOpen()) return;
         drawer.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
-        opener.setAttribute('aria-expanded', 'false');
+        opener?.setAttribute('aria-expanded', 'false');
         backdrop.hidden = true;
         document.body.classList.remove('catalog-filter-drawer-open');
-        opener.focus();
+        opener?.focus();
     };
 
     opener?.addEventListener('click', openDrawer);
-    backdrop?.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
     closers.forEach((button) => button.addEventListener('click', closeDrawer));
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && drawer?.classList.contains('is-open')) closeDrawer();
+        if (!isOpen()) return;
+        if (event.key === 'Escape') { closeDrawer(); return; }
+        if (event.key !== 'Tab') return;
+        const items = Array.from(drawer.querySelectorAll('a[href], button, input, select')).filter((el) => !el.disabled && el.getClientRects().length > 0);
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
+    wide.addEventListener('change', syncMode);
+    syncMode();
 
     perPage?.addEventListener('change', () => {
-        if (!form) return;
-
         const params = new URLSearchParams();
         const data = new FormData(form);
         data.forEach((value, key) => {
@@ -553,6 +587,57 @@
         target.search = params.toString();
         window.location.assign(target.toString());
     });
+
+    // Auto-apply (wide screens only). Controls outside the form belong to it through form="catalog-filter-form", so form.elements and FormData see them.
+    // Selects apply at once; text and number fields wait for a pause in typing. A request only goes out when the query really changed.
+    const focusKey = 'a1-catalog-filter-focus';
+    const serialize = () => new URLSearchParams(new FormData(form)).toString();
+    let sent = serialize();
+    let timer = 0;
+
+    const apply = () => {
+        window.clearTimeout(timer);
+        if (!wide.matches) return;
+        const now = serialize();
+        if (now === sent) return;
+        sent = now;
+        try {
+            const active = document.activeElement;
+            if (active instanceof HTMLElement && active.name) sessionStorage.setItem(focusKey, active.name);
+        } catch (error) { /* storage can be blocked; losing focus restore is harmless */ }
+        form.requestSubmit();
+    };
+    const schedule = (delay) => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(apply, delay);
+    };
+    const isTyped = (el) => el instanceof HTMLInputElement && ['search', 'text', 'number'].includes(el.type);
+
+    body.addEventListener('input', (event) => {
+        const el = event.target;
+        if (!wide.matches || event.isComposing || !isTyped(el) || el.form !== form) return;
+        schedule(600);
+    });
+    body.addEventListener('change', (event) => {
+        const el = event.target;
+        if (!wide.matches || !(el instanceof HTMLElement) || el.form !== form || el === perPage) return;
+        schedule(el instanceof HTMLInputElement && el.type === 'number' ? 500 : 0);
+    });
+    window.addEventListener('pageshow', () => { sent = serialize(); });
+
+    try {
+        const saved = sessionStorage.getItem(focusKey);
+        if (saved) {
+            sessionStorage.removeItem(focusKey);
+            if (wide.matches) {
+                const el = Array.from(body.querySelectorAll('[name]')).find((node) => node.name === saved && !node.disabled && node.form === form);
+                if (el instanceof HTMLElement && el.getClientRects().length > 0) {
+                    el.focus({ preventScroll: true });
+                    if (isTyped(el) && el.type !== 'number') el.setSelectionRange(el.value.length, el.value.length);
+                }
+            }
+        }
+    } catch (error) { /* see above */ }
 })();
 </script>
 @if($canManageCatalog)
