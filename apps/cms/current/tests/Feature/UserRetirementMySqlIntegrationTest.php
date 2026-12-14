@@ -478,15 +478,18 @@ final class UserRetirementMySqlIntegrationTest extends TestCase
         $this->actingAs($admin)->get($preview)->assertForbidden();
         $this->actingAs($root)->get($preview)
             ->assertOk()
-            ->assertSeeText('Bezbedno uklanjanje naloga')
-            ->assertSeeText('OBRISI');
-        $this->actingAs($root)->post($submit, ['confirmation' => 'obrisi'])
-            ->assertSessionHasErrors('confirmation');
+            ->assertSeeText('Povuci nalog')
+            ->assertSeeText('trenutno i nepovratno');
+        $this->actingAs($root)->post($submit, ['reason' => 'Odlazak iz firme', 'current_password' => 'pogresna'])
+            ->assertSessionHasErrors('current_password');
         $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'active']);
 
-        $this->actingAs($root)->post($submit, ['confirmation' => 'OBRISI'])
+        $this->actingAs($root)->post($submit, ['reason' => 'Odlazak iz firme', 'current_password' => 'Secret123!'])
             ->assertRedirect(route('admin.users.index'));
         $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'blocked']);
+        $meta = json_decode((string) DB::table('audit_logs')->where('action', 'user.retired')
+            ->where('auditable_id', $target->id)->value('metadata_json'), true);
+        $this->assertSame('Odlazak iz firme', $meta['reason'] ?? null);
         $this->actingAs($root)->get(route('admin.users.index'))
             ->assertOk()
             ->assertDontSee($target->username);

@@ -543,7 +543,7 @@ async function retirementUserCardLayoutSmoke(page, mode, width) {
   check(!!head && !!identity && !!badges && !!action && !!danger && !!edit, 'RETIREMENT_IDENTITY_AND_DANGER_ZONE_PRESENT', label);
   if (!head || !identity || !badges || !action || !danger || !edit) return;
   const previewUrl = new URL(state.href, baseUrl);
-  check(state.label === 'Ukloni korisnika' && previewUrl.origin === baseUrl
+  check(state.label === 'Povuci nalog' && previewUrl.origin === baseUrl
     && /^\/admin\/users\/[0-9]+\/retirement$/.test(previewUrl.pathname),
     'RETIREMENT_ACTION_IS_SAFE_PREVIEW_LINK', label);
   check(state.actionCount === 1 && state.headerActions === 0 && state.actionOutsideForm,
@@ -576,12 +576,12 @@ async function retirementPreviewSmoke(page, persona, mode, width) {
   if (persona !== 'superadmin') {
     const response = await page.goto(baseUrl + url, { waitUntil: 'domcontentloaded', timeout: 25000 });
     check(response && response.status() === 403, 'RETIREMENT_NON_SUPERADMIN_FORBIDDEN', label);
-    check(await page.locator('input[name="confirmation"]').count() === 0,
+    check(await page.locator('textarea[name="reason"]').count() === 0,
       'RETIREMENT_NON_SUPERADMIN_NO_FORM', label);
     return;
   }
   await navigate(page, url, 'RETIREMENT_SUPERADMIN_PREVIEW');
-  check(await page.getByRole('heading', { name: 'Bezbedno uklanjanje naloga' }).count() === 1,
+  check(await page.getByRole('heading', { name: 'Povuci nalog', level: 1 }).count() === 1,
     'RETIREMENT_PREVIEW_HEADING', label);
   check(await page.getByRole('heading', { name: 'Istorija koja ostaje nepromenjena' }).count() === 1,
     'RETIREMENT_PRESERVED_HISTORY', label);
@@ -590,19 +590,23 @@ async function retirementPreviewSmoke(page, persona, mode, width) {
   check((await page.locator('p[role="status"]').innerText()).includes('121 stranih ključeva')
     && (await page.locator('p[role="status"]').innerText()).includes('7 istorijskih kolona'),
     'RETIREMENT_EXACT_SCHEMA_PREVIEW', label);
-  const confirm = page.locator('input[name="confirmation"]');
+  const reason = page.locator('textarea[name="reason"]');
+  const password = page.locator('input[name="current_password"]');
   const form = page.locator('form[action$="/retirement"]');
-  check(await form.count() === 1 && await confirm.count() === 1,
+  check(await form.count() === 1 && await reason.count() === 1 && await password.count() === 1,
     'RETIREMENT_ONE_CONFIRMATION_FORM', label);
-  check(await confirm.getAttribute('required') !== null
-    && await confirm.getAttribute('pattern') === 'OBRISI',
-    'RETIREMENT_EXACT_CONFIRMATION_CONTRACT', label);
-  await confirm.fill('obrisi');
-  check(!(await confirm.evaluate(el => el.checkValidity())),
-    'RETIREMENT_LOWERCASE_REJECTED', label);
-  await confirm.fill('OBRISI');
-  check(await confirm.evaluate(el => el.checkValidity()),
-    'RETIREMENT_EXACT_PHRASE_ACCEPTED_NO_SUBMIT', label);
+  check(await reason.getAttribute('required') !== null
+    && await password.getAttribute('required') !== null
+    && await password.getAttribute('type') === 'password',
+    'RETIREMENT_REASON_AND_PASSWORD_CONTRACT', label);
+  await reason.fill('abc');
+  check(!(await reason.evaluate(el => el.checkValidity())),
+    'RETIREMENT_SHORT_REASON_REJECTED', label);
+  await reason.fill('Odlazak iz firme');
+  await password.fill('x');
+  check(await reason.evaluate(el => el.checkValidity()) && await password.evaluate(el => el.checkValidity()),
+    'RETIREMENT_REASON_AND_PASSWORD_ACCEPTED_NO_SUBMIT', label);
+  await password.fill('');
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,
