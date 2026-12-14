@@ -419,6 +419,8 @@
 @endcanany
 @endauth
 
+@include('layouts.partials.confirm-dialog')
+
 <main class="a1-frame" id="main-content" tabindex="-1" data-a1-page>
     <div class="page-shell">
         @if(session('status') || (isset($errors) && $errors->any()))
@@ -1232,13 +1234,7 @@ const loadProductSearch = async (term) => {
         });
     });
 
-    // One confirm handler: data-confirm-message on a submit button (wins) or on the form; cancel blocks the submit.
-    document.addEventListener('submit', (event) => {
-        if (event.defaultPrevented || !(event.target instanceof HTMLFormElement)) return;
-        const holder = event.submitter?.hasAttribute('data-confirm-message') ? event.submitter : event.target;
-        const message = holder.getAttribute('data-confirm-message');
-        if (message !== null && !confirm(message || 'Potvrdi akciju?')) event.preventDefault();
-    }, true);
+    // data-confirm-message is handled in public/assets/js/ux-runtime.js (shared dialog: layouts/partials/confirm-dialog).
 </script>
 <script nonce="{{ request()->attributes->get('_csp_nonce') }}" data-global-two-decimal-display-contract>
 (() => {

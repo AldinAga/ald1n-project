@@ -373,6 +373,7 @@ a.a1-page:hover{border-color:var(--a1-accent-link);background-color:var(--a1-gla
 .a1-dialog__head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--a1-space-12);padding:var(--a1-space-20) var(--a1-space-24) 0}
 .a1-dialog__body{display:grid;gap:var(--a1-space-12);padding:var(--a1-space-12) var(--a1-space-24) var(--a1-space-20);color:var(--a1-text-secondary)}
 .a1-dialog__body p{margin:0}
+.a1-confirm__msg{white-space:pre-line;overflow-wrap:anywhere}
 .a1-dialog__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--a1-space-8);padding:var(--a1-space-16) var(--a1-space-24) var(--a1-space-20);border-top:var(--a1x-border-width) solid var(--a1-border-normal)}
 
 /* ---------- Charts ---------- */

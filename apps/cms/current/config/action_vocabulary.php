@@ -12,6 +12,7 @@ return [
         'reset' => 'Resetuj',
         'save' => 'Sačuvaj',
         'cancel' => 'Odustani',
+        'confirm' => 'Potvrdi',
         'back' => 'Nazad',
         'edit' => 'Uredi',
         'close' => 'Zatvori',
