@@ -25,8 +25,14 @@ final class AuditLogController extends Controller
     {
         $source = in_array($request->query('source'), ['legacy', 'security'], true) ? (string) $request->query('source') : 'current';
         $query = $this->query($request, $source);
+        $logs = $query->paginate(40)->withQueryString();
+        // Isti prikaz detalja kao u API-ju.
+        $details = $source === 'security'
+            ? $logs->getCollection()->mapWithKeys(fn (SecurityEvent $event): array => [$event->getKey() => $this->securityEvents->presentDetail($event)])->all()
+            : [];
         return view('admin.audit.index', [
-            'logs' => $query->paginate(40)->withQueryString(),
+            'logs' => $logs,
+            'securityDetails' => $details,
             'source' => $source,
             'users' => User::query()->orderBy('first_name')->orderBy('last_name')->get(['id', 'username', 'first_name', 'last_name']),
             'securityReady' => Schema::hasTable('security_events'),
@@ -41,7 +47,7 @@ final class AuditLogController extends Controller
         fputcsv($handle, ['Izvor', 'Datum', 'Nivo', 'Akcija/događaj', 'Korisnik', 'Predmet/ruta', 'IP', 'Request ID', 'Detalji'], ';', '"', '');
         foreach ($rows as $row) {
             if ($source === 'security') {
-                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->severity, $row->event_type, $row->user?->displayName() ?? 'Gost/Sistem', $row->route_name, $row->ip_address, $row->request_id, json_encode($row->context_json, JSON_UNESCAPED_UNICODE)]), ';', '"', '');
+                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->severity, $row->event_type, $row->user?->displayName() ?? 'Gost/Sistem', $row->route_name, $row->ip_address, $row->request_id, json_encode($this->securityEvents->presentDetail($row)['context'], JSON_UNESCAPED_UNICODE)]), ';', '"', '');
             } elseif ($source === 'legacy') {
                 fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), 'info', $row->action, $row->user?->displayName() ?? 'Sistem', ($row->entity_type ?: 'Sistem').' #'.($row->entity_id ?: ''), '', '', json_encode(['before' => $row->old_values, 'after' => $row->new_values], JSON_UNESCAPED_UNICODE)]), ';', '"', '');
             } else {
