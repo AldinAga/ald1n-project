@@ -19,11 +19,13 @@ use Throwable;
 
 final class SystemHealthController extends Controller
 {
-    public function index(SystemHealthService $health): View
+    public function index(Request $request, SystemHealthService $health): View
     {
         $report = $health->inspect();
         return view('admin.settings.system-health', [
             'report' => $report,
+            // SA-03: status board only for SuperAdministrator (Administrator keeps the plain health page).
+            'board' => $request->user()?->hasRole('superadmin') ? $health->statusBoard($report) : null,
             'snapshots' => Schema::hasTable('system_health_snapshots')
                 ? SystemHealthSnapshot::query()->with('checker')->latest('checked_at')->limit(12)->get()
                 : collect(),
