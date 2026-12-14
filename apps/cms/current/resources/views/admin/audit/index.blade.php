@@ -84,7 +84,7 @@
                 <details class="a1-acc">
                     <summary>Detalji</summary>
                     <div class="a1-acc__body">
-                        <pre class="a1-g5-pre">{{ json_encode($source === 'security' ? ['request_id' => $log->request_id, 'ip' => $log->ip_address, 'context' => $log->context_json] : ($source === 'legacy' ? ['before' => $log->old_values, 'after' => $log->new_values] : ['request_id' => $log->request_id, 'before' => $log->before_json, 'after' => $log->after_json, 'metadata' => $log->metadata_json]), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                        <pre class="a1-g5-pre">{{ json_encode($source === 'security' ? ['request_id' => $log->request_id, 'ip' => $log->ip_address, 'context' => $securityDetails[$log->getKey()]['context'] ?? []] : ($source === 'legacy' ? ['before' => $log->old_values, 'after' => $log->new_values] : ['request_id' => $log->request_id, 'before' => $log->before_json, 'after' => $log->after_json, 'metadata' => $log->metadata_json]), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
                     </div>
                 </details>
             </article>
