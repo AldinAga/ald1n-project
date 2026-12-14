@@ -1,15 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Nabavka rezervnih delova')
 @section('content')
-@php
-    $tone = static fn (string $status): string => match ($status) {
-        'submitted' => ' a1-pill--warning',
-        'ordered' => ' a1-pill--info',
-        'received' => ' a1-pill--ok',
-        'cancelled' => ' a1-pill--danger',
-        default => '',
-    };
-@endphp
 <div class="a1-ops">
     <nav aria-label="Putanja">
         <ol class="a1-crumbs">
@@ -88,7 +79,7 @@
                     <tr role="row">
                         <td class="a1-table__primary" role="cell" data-label="Broj"><strong class="a1-table__id">{{ $purchase->request_number }}</strong></td>
                         <td role="cell" data-label="Dobavljač">{{ $purchase->supplier?->name ?? 'Nije određen' }}<span class="a1-table__sub">{{ $purchase->created_at?->format('d.m.Y H:i') }}</span></td>
-                        <td role="cell" data-label="Status"><span class="a1-pill{{ $tone($purchase->status) }}">{{ $statuses[$purchase->status] ?? $purchase->status }}</span></td>
+                        <td role="cell" data-label="Status"><span class="a1-pill {{ \App\Support\StatusTone::pill($purchase->status) }}">{{ $statuses[$purchase->status] ?? $purchase->status }}</span></td>
                         <td class="a1-table__num" role="cell" data-label="Stavke">{{ $purchase->items->count() }}</td>
                         <td class="a1-table__num" role="cell" data-label="Vrednost">{{ number_format((float)$purchase->total_cost_rsd,2,',','.') }} RSD</td>
                         <td role="cell" data-label="Očekivano">{{ $purchase->expected_at?->format('d.m.Y') ?? '—' }}</td>

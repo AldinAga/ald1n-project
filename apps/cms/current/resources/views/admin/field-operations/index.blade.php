@@ -5,13 +5,6 @@
     <link rel="stylesheet" href="{{ asset('assets/css/ald1n-admin-catalog.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-admin-catalog.css')) ?: config('app.version') }}">
 @endPushOnce
 @php
-    // Work-order status as the modifier of an a1-pill (dot plus the existing Serbian label).
-    $tone = static fn (string $status): string => match ($status) {
-        'completed' => 'ok',
-        'cancelled' => 'danger',
-        'en_route', 'on_site' => 'info',
-        default => 'warning',
-    };
     $unscheduledView = ($filters['unscheduled'] ?? null) === '1';
 @endphp
 <div class="a1-ops">
@@ -84,7 +77,7 @@
                         <td role="cell" data-label="Reklamacija">{{ $workOrder->action?->case?->case_number ?? '—' }}</td>
                         <td role="cell" data-label="Kupac">{{ $workOrder->customer_name_snapshot ?: 'Kupac' }}</td>
                         <td role="cell" data-label="Adresa">{{ $workOrder->service_address_snapshot ?: 'Adresa nije uneta' }}</td>
-                        <td role="cell" data-label="Status"><span class="a1-pill a1-pill--{{ $tone($workOrder->status) }}">{{ $statuses[$workOrder->status] ?? $workOrder->status }}</span></td>
+                        <td role="cell" data-label="Status"><span class="a1-pill {{ \App\Support\StatusTone::pill($workOrder->status) }}">{{ $statuses[$workOrder->status] ?? $workOrder->status }}</span></td>
                         <td class="a1-table__actions" role="cell"><a class="a1-btn a1-btn--sm" href="{{ route('admin.field-operations.show',$workOrder) }}" aria-label="Otvori radni nalog {{ $workOrder->work_order_number }}">Otvori</a></td>
                     </tr>
                 @endforeach
@@ -124,7 +117,7 @@
                         <strong class="a1-ow-event__id">{{ $workOrder->work_order_number }}</strong>
                         <span class="a1-ow-event__meta">{{ $workOrder->team?->name ?? 'Bez ekipe' }}</span>
                         <span class="a1-ow-event__meta">{{ $workOrder->customer_name_snapshot ?: 'Kupac' }}</span>
-                        <span class="a1-pill a1-pill--{{ $tone($workOrder->status) }}">{{ $statuses[$workOrder->status] ?? $workOrder->status }}</span>
+                        <span class="a1-pill {{ \App\Support\StatusTone::pill($workOrder->status) }}">{{ $statuses[$workOrder->status] ?? $workOrder->status }}</span>
                     </a>
                     @empty
                     <p class="a1-ow-day__empty">Nema termina</p>
