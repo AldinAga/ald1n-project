@@ -113,21 +113,7 @@ final class ProductAdminService
             unset($data['category_ids'], $data['specs'], $data['spec_details'], $data['spec_lists'], $data['spec_capacities'], $data['spec_structured'], $data['images'], $data['regenerate_sku'], $data['regenerate_name']);
 
             $locked->update($this->withoutMissingIdentifierColumns($data));
-            $stockAfter = (int) $locked->stock_quantity;
-            if ($stockAfter !== $stockBefore) {
-                StockMovement::query()->create([
-                    'event_key' => 'product-edit:'.(string) Str::uuid(),
-                    'product_id' => $locked->id,
-                    'user_id' => $user->id,
-                    'movement_type' => 'manual_adjustment',
-                    'source' => 'product_edit',
-                    'quantity_change' => $stockAfter - $stockBefore,
-                    'quantity_before' => $stockBefore,
-                    'quantity_after' => $stockAfter,
-                    'note' => 'Korekcija lagera kroz izmenu artikla.',
-                    'metadata_json' => ['tracked' => true],
-                ]);
-            }
+            $this->recordEditStockMovement($locked, $stockBefore, (int) $locked->stock_quantity, $user);
             $locked->categories()->sync($categories);
             $this->syncSpecifications($locked, $specs, $specDetails, $specStructured);
             $this->images->upload($locked, $files);
@@ -135,6 +121,55 @@ final class ProductAdminService
             $this->audit->log('product.updated', 'Izmenjen artikal '.$locked->sku, $locked, $before, $this->snapshot($locked), ['completeness' => $completeness]);
             return $locked;
         }, 3);
+    }
+
+    /**
+     * Brza izmena cene i/ili lagera iz kataloga: ista tabela, isti audit i isto kretanje lagera kao forma artikla.
+     *
+     * @param array{price_amount?: string|int|float|null, price_currency?: string|null, stock_quantity?: int|null} $changes
+     */
+    public function updatePriceStock(Product $product, array $changes, User $user, int $expectedVersion): Product
+    {
+        return DB::transaction(function () use ($product, $changes, $user, $expectedVersion): Product {
+            /** @var Product $locked */
+            $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+            if ((int) $locked->updated_at?->getTimestamp() !== $expectedVersion) {
+                throw new \Symfony\Component\HttpKernel\Exception\HttpException(409, 'Artikal je izmenjen u drugom tabu ili na drugom uređaju. Osveži stranicu.');
+            }
+            $before = $this->snapshot($locked);
+            $stockBefore = (int) $locked->stock_quantity;
+
+            $data = ['updated_by' => $user->id, 'locally_modified_at' => now()];
+            if (($changes['price_amount'] ?? null) !== null) {
+                $data['price_amount'] = $changes['price_amount'];
+                $data['price_currency'] = $changes['price_currency'] ?? $locked->price_currency;
+            }
+            if (($changes['stock_quantity'] ?? null) !== null) {
+                $data['stock_quantity'] = (int) $changes['stock_quantity'];
+            }
+            $locked->update($this->withoutMissingIdentifierColumns($data));
+            $this->recordEditStockMovement($locked, $stockBefore, (int) $locked->stock_quantity, $user);
+            $locked->refresh();
+            $this->audit->log('product.updated', 'Izmenjen artikal '.$locked->sku, $locked, $before, $this->snapshot($locked), ['source' => 'catalog_inline']);
+            return $locked;
+        }, 3);
+    }
+
+    private function recordEditStockMovement(Product $product, int $stockBefore, int $stockAfter, User $user): void
+    {
+        if ($stockAfter === $stockBefore) return;
+        StockMovement::query()->create([
+            'event_key' => 'product-edit:'.(string) Str::uuid(),
+            'product_id' => $product->id,
+            'user_id' => $user->id,
+            'movement_type' => 'manual_adjustment',
+            'source' => 'product_edit',
+            'quantity_change' => $stockAfter - $stockBefore,
+            'quantity_before' => $stockBefore,
+            'quantity_after' => $stockAfter,
+            'note' => 'Korekcija lagera kroz izmenu artikla.',
+            'metadata_json' => ['tracked' => true],
+        ]);
     }
 
     /** @param array<string,mixed> $options */
