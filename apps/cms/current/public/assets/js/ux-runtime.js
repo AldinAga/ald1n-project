@@ -230,17 +230,21 @@
 
         const abort = new AbortController();
         const { signal } = abort;
-        let accepted = false;
-        ok.addEventListener('click', () => { accepted = true; dialog.close(); }, { signal });
-        cancel.addEventListener('click', () => dialog.close(), { signal });
-        // Backdrop click: the dialog box has no padding, so a click whose target is the dialog itself hit the backdrop.
-        dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }, { signal });
-        // Esc fires the native cancel/close pair; both end here.
-        dialog.addEventListener('close', () => {
+        // The answer is settled synchronously in finish(); the async close event never carries it, so a late close
+        // from this session cannot leak into the next one.
+        const finish = (accepted) => {
+            if (signal.aborted) return;
             abort.abort();
+            if (dialog.open) dialog.close();
             if (opener?.isConnected) opener.focus({ preventScroll: true });
             resolve(accepted);
-        }, { signal });
+        };
+        ok.addEventListener('click', () => finish(true), { signal });
+        cancel.addEventListener('click', () => finish(false), { signal });
+        // Backdrop click: the dialog box has no padding, so a click whose target is the dialog itself hit the backdrop.
+        dialog.addEventListener('click', (event) => { if (event.target === dialog) finish(false); }, { signal });
+        // Esc.
+        dialog.addEventListener('cancel', (event) => { event.preventDefault(); finish(false); }, { signal });
 
         dialog.showModal();
         (danger ? cancel : ok).focus();
@@ -259,7 +263,9 @@
             if (!window.confirm(text)) event.preventDefault();
             return;
         }
+        // The question event must not reach other submit listeners (they act on the confirmed re-submit only).
         event.preventDefault();
+        event.stopImmediatePropagation();
         if (dialog.open) return;
         const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
         const danger = holder.getAttribute('data-confirm-tone') === 'danger'

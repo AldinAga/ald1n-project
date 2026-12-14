@@ -78,6 +78,9 @@ final class ThemeBootstrapConfirmContractTest extends TestCase
         self::assertMatchesRegularExpression("/typeof dialog\\.showModal !== 'function'\\) \\{\\s*if \\(!window\\.confirm\\(text\\)\\) event\\.preventDefault\\(\\);/", $runtime);
         self::assertStringContainsString('form.requestSubmit(submitter)', $runtime);
         self::assertStringContainsString('confirmedForms.delete(form)', $runtime);
+        // The intercepted (question) submit must not reach other listeners; the answer is settled synchronously, not on `close`.
+        self::assertStringContainsString('event.stopImmediatePropagation()', $runtime);
+        self::assertStringNotContainsString("addEventListener('close'", $runtime);
     }
 
     public function test_confirm_dialog_partial_is_included_once_and_is_an_accessible_nonce_free_alertdialog(): void
