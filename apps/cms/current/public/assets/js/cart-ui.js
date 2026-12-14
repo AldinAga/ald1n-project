@@ -48,4 +48,81 @@
             clampQuantity(input, input.value);
         }
     });
+
+    // Progressive enhancement: without JS the form is a plain POST with a redirect.
+    const showFeedback = (form, text, isError) => {
+        const node = form.closest('[data-cart-add-control]')?.querySelector('[data-cart-feedback]');
+        if (!node) return;
+        window.clearTimeout(Number(node.dataset.timer || 0));
+        node.textContent = text;
+        node.classList.toggle('is-error', isError);
+        node.hidden = false;
+        if (!isError) {
+            node.dataset.timer = String(window.setTimeout(() => { node.hidden = true; }, 4000));
+        }
+    };
+
+    const updateHeaderCount = (count) => {
+        const link = document.querySelector('[data-cart-header-link]');
+        if (!link) return;
+        link.setAttribute('aria-label', 'Korpa · ' + count + ' komada');
+        let badge = link.querySelector('.a1-count');
+        if (count <= 0) {
+            badge?.remove();
+            return;
+        }
+        if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'a1-count a1-count--float';
+            badge.setAttribute('aria-hidden', 'true');
+            link.appendChild(badge);
+        }
+        badge.textContent = String(Math.min(99, count));
+    };
+
+    document.addEventListener('submit', async (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-cart-add-form')) return;
+        if (event.defaultPrevented || typeof window.fetch !== 'function') return;
+        event.preventDefault();
+
+        const button = event.submitter instanceof HTMLButtonElement
+            ? event.submitter
+            : form.querySelector('button[type="submit"]');
+        // Only this button is busy; aria-busy keeps focus (a disabled button would drop it).
+        if (!button || button.getAttribute('aria-busy') === 'true') return;
+        const original = button.innerHTML;
+        button.setAttribute('aria-busy', 'true');
+
+        try {
+            const response = await window.fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            const payload = await response.json().catch(() => null);
+
+            if (response.ok && payload && payload.ok === true) {
+                updateHeaderCount(Number(payload.cart_count) || 0);
+                showFeedback(form, payload.message || 'Dodato u korpu.', false);
+                button.removeAttribute('aria-busy');
+                button.textContent = 'Dodato';
+                window.setTimeout(() => { button.innerHTML = original; }, 2000);
+                return;
+            }
+
+            const message = payload?.errors?.quantity?.[0] || payload?.message;
+            if (message && [403, 404, 422, 429].includes(response.status)) {
+                showFeedback(form, message, true);
+                button.removeAttribute('aria-busy');
+                return;
+            }
+        } catch (error) {
+            // Network failure: fall through to the regular POST.
+        }
+
+        button.removeAttribute('aria-busy');
+        form.submit();
+    });
 })();

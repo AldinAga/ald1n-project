@@ -245,6 +245,8 @@ html.a1-cat-lb-open{scrollbar-gutter:stable}
 .a1-cart__stepper .a1-input{min-height:var(--a1-size-touch-target);width:76px;text-align:center;-moz-appearance:textfield;appearance:textfield}
 .a1-cart__stepper .a1-input::-webkit-outer-spin-button,.a1-cart__stepper .a1-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .a1-cart__stock{color:var(--a1-text-tertiary);font-size:var(--a1-typography-font-size-sm-plus)}
+.a1-cart__msg{order:2;margin:0;color:var(--a1-text-secondary);font-size:var(--a1-typography-font-size-sm-plus)}
+.a1-cart__msg.is-error{color:var(--a1-status-danger-text)}
 .a1-cart .a1-btn,.a1-cart__single{width:100%}
 .a1-cart__form .a1-cart__stepper .a1-btn{width:auto}
 .a1-cat-card__actions{display:grid;gap:var(--a1-space-8)}

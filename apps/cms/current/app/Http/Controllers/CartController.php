@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Services\CatalogAccessService;
 use App\Services\OrderCartService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -88,7 +89,7 @@ final class CartController extends Controller
         Product $product,
         CatalogAccessService $access,
         OrderCartService $cart,
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $product = $this->availableProduct($request, $product, $access);
         $data = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:1000'],
@@ -116,12 +117,22 @@ final class CartController extends Controller
         $next = min($stock, max($existing, $requested));
         $cart->set($request, (int) $product->id, $next);
 
-        return back()->with(
-            'status',
-            $existing > 0
-                ? 'Artikal je već bio u korpi. Količina je '.$next.'.'
-                : 'Artikal je dodat u korpu.',
-        );
+        $message = $existing > 0
+            ? 'Artikal je već bio u korpi. Količina je '.$next.'.'
+            : 'Artikal je dodat u korpu.';
+
+        // Progresivno poboljšanje: fetch šalje Accept: application/json, običan POST dobija redirect.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'added' => $existing <= 0,
+                'quantity' => $next,
+                'cart_count' => $cart->count($request),
+            ]);
+        }
+
+        return back()->with('status', $message);
     }
 
     public function update(

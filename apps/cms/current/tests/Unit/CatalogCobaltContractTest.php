@@ -107,9 +107,25 @@ final class CatalogCobaltContractTest extends TestCase
             'data-cart-add-control', 'data-cart-quantity-toggle', 'data-cart-quantity-form', 'data-cart-quantity-minus',
             'data-cart-quantity-plus', 'data-cart-quantity-input', "route('cart.items.store', \$product)", '@csrf',
             'name="quantity"', "@can('orders.create')",
+            'data-cart-feedback', 'role="status"',
         ] as $hook) {
             self::assertStringContainsString($hook, $view, $hook);
         }
+
+        // Both add forms (quantity form and single-item form) opt in to the fetch enhancement; no inline handlers.
+        self::assertSame(2, substr_count($view, 'data-cart-add-form'));
+        self::assertSame(0, preg_match('/\son[a-z]+="/', $view), 'inline handler in the cart control');
+    }
+
+    public function test_cart_script_enhances_progressively_without_a_page_wide_busy_guard(): void
+    {
+        $js = (string) file_get_contents(self::root().'/public/assets/js/cart-ui.js');
+
+        foreach (['data-cart-add-form', 'data-cart-header-link', "Accept: 'application/json'", 'form.submit()', 'aria-busy'] as $needle) {
+            self::assertStringContainsString($needle, $js, $needle);
+        }
+        // Busy state lives on the pressed button only: never on body/document/main.
+        self::assertSame(0, preg_match('/(?:document\.body|documentElement|querySelector\([\'"](?:body|main)[\'"]\))[^;]{0,60}aria-busy/', $js));
     }
 
     public function test_module_stylesheet_uses_tokens_only(): void

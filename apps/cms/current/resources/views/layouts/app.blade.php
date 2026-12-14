@@ -108,7 +108,7 @@
             <span class="a1-header__theme-ico" data-theme-ico="dark"><x-icon name="moon" :size="20" :shell="true" /></span>
         </button>
         @can('orders.create')
-        <a class="a1-btn a1-btn--icon a1-btn--sm a1-header__quick" href="{{ route('cart.index') }}" aria-label="Korpa · {{ $headerCartCount }} komada" title="Korpa">
+        <a class="a1-btn a1-btn--icon a1-btn--sm a1-header__quick" href="{{ route('cart.index') }}" aria-label="Korpa · {{ $headerCartCount }} komada" title="Korpa" data-cart-header-link>
             <x-icon name="cart" :size="20" :shell="true" />
             @if($headerCartCount > 0)<span class="a1-count a1-count--float" aria-hidden="true">{{ min(99, $headerCartCount) }}</span>@endif
         </a>
