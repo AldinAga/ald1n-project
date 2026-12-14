@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Http\Controllers\Api\V1\RestoreCredentialController;
+use App\Services\RestoreCredentialRegistrationOptions;
 use CBOR\ByteStringObject;
 use CBOR\MapObject;
 use CBOR\NegativeIntegerObject;
 use CBOR\TextStringObject;
 use CBOR\UnsignedIntegerObject;
+use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Passkeys\Support\WebAuthn;
 use OpenSSLAsymmetricKey;
 use ParagonIE\ConstantTime\Base64UrlSafe;
+use ReflectionMethod;
+use ReflectionNamedType;
 use Tests\TestCase;
 use Throwable;
 use Webauthn\AuthenticatorSelectionCriteria;
@@ -69,6 +74,36 @@ final class RestoreCredentialWebAuthnCeremonyTest extends TestCase
         self::assertSame(1, $updated->counter);
     }
 
+    public function test_registration_options_ask_for_discouraged_user_verification(): void
+    {
+        $selection = (new RestoreCredentialRegistrationOptions())->authenticatorSelection();
+
+        self::assertSame(AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_DISCOURAGED, $selection->userVerification);
+        self::assertSame(AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_REQUIRED, $selection->residentKey);
+
+        // Guards the wiring: the controller must take the Restore Credential generator, not the library default.
+        $type = (new ReflectionMethod(RestoreCredentialController::class, 'registrationOptions'))->getParameters()[1]->getType();
+        self::assertInstanceOf(ReflectionNamedType::class, $type);
+        self::assertSame(RestoreCredentialRegistrationOptions::class, $type->getName());
+    }
+
+    public function test_registration_without_user_verification_is_rejected_when_it_is_required(): void
+    {
+        // The library default, which is what production issued before the fix.
+        $required = (new GenerateRegistrationOptions())->authenticatorSelection();
+
+        $this->assertRejected(fn () => $this->register($required), 'User authentication required.');
+    }
+
+    public function test_sign_in_options_still_ask_for_discouraged_user_verification(): void
+    {
+        config()->set('restore_credentials.enabled', true);
+
+        $options = app(RestoreCredentialController::class)->authenticationOptions()->getData(true)['data']['options'];
+
+        self::assertSame('discouraged', $options['userVerification']);
+    }
+
     public function test_sign_in_rejects_a_tampered_signature(): void
     {
         $record = $this->register();
@@ -99,9 +134,9 @@ final class RestoreCredentialWebAuthnCeremonyTest extends TestCase
         $this->assertRejected(fn () => WebAuthn::fromJson(json_encode($payload, JSON_THROW_ON_ERROR), PublicKeyCredential::class), 'base64');
     }
 
-    private function register(): CredentialRecord
+    private function register(?AuthenticatorSelectionCriteria $selection = null): CredentialRecord
     {
-        $options = $this->registrationOptions();
+        $options = $this->registrationOptions($selection);
         // RestoreCredentialController caches the options as JSON between the two requests.
         $options = WebAuthn::fromJson(WebAuthn::toJson($options), PublicKeyCredentialCreationOptions::class);
         $credential = WebAuthn::fromJson(json_encode($this->registrationPayload($options), JSON_THROW_ON_ERROR), PublicKeyCredential::class);
@@ -159,16 +194,15 @@ final class RestoreCredentialWebAuthnCeremonyTest extends TestCase
         );
     }
 
-    private function registrationOptions(): PublicKeyCredentialCreationOptions
+    private function registrationOptions(?AuthenticatorSelectionCriteria $selection = null): PublicKeyCredentialCreationOptions
     {
         return PublicKeyCredentialCreationOptions::create(
             rp: PublicKeyCredentialRpEntity::create('Ald1n', self::RP_ID),
             user: PublicKeyCredentialUserEntity::create('restore-user', random_bytes(32), 'Restore User'),
             challenge: random_bytes(32),
             pubKeyCredParams: [PublicKeyCredentialParameters::createPk(-7)],
-            authenticatorSelection: AuthenticatorSelectionCriteria::create(
-                userVerification: AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_DISCOURAGED,
-            ),
+            // The selection RestoreCredentialController::registrationOptions() really issues, not a copy of it.
+            authenticatorSelection: $selection ?? (new RestoreCredentialRegistrationOptions())->authenticatorSelection(),
             attestation: PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
         );
     }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ApiAccessService;
 use App\Services\ApiTokenIssuerService;
+use App\Services\RestoreCredentialRegistrationOptions;
 use App\Services\SecurityEventLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Passkey;
@@ -29,7 +29,7 @@ use Webauthn\PublicKeyCredentialRequestOptions;
 
 final class RestoreCredentialController extends Controller
 {
-    public function registrationOptions(Request $request, GenerateRegistrationOptions $generate): JsonResponse
+    public function registrationOptions(Request $request, RestoreCredentialRegistrationOptions $generate): JsonResponse
     {
         $this->assertAvailable();
         $user = $request->user();
