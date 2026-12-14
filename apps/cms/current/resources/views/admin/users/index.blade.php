@@ -32,6 +32,9 @@
         <ul class="a1-tabs">
             <li><a class="a1-tabs__link" href="{{ route('admin.users.index') }}" aria-current="page">Korisnici</a></li>
             <li><a class="a1-tabs__link" href="{{ route('admin.user-groups.index') }}">Grupe pristupa</a></li>
+            @if(auth()->user()->hasRole('superadmin'))
+                <li><a class="a1-tabs__link" href="{{ route('admin.users.retired') }}">Povučeni nalozi</a></li>
+            @endif
         </ul>
     </nav>
 

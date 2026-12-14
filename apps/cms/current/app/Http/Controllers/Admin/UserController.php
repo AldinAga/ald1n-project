@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminUserRequest;
+use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserGroup;
@@ -15,6 +16,7 @@ use App\Services\UserGroupAdminService;
 use App\Services\UserRetirementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -51,6 +53,41 @@ final class UserController extends Controller
             'assignableGroupIds' => $groups
                 ->filter(static fn (UserGroup $group): bool => $groupService->canManage($request->user(), $group))
                 ->modelKeys(),
+        ]);
+    }
+
+    /**
+     * Pregled povučenih naloga (samo SuperAdministrator). Bez ličnih podataka: ime i e-pošta se anonimizuju
+     * po isteku roka, pa se ne prikazuju. Poništavanje povlačenja nije ponuđeno: povlačenje prenosi zaduženja,
+     * opoziva pristupe i zakazuje anonimizaciju bez linka za poništavanje (odluka vlasnika).
+     */
+    public function retired(Request $request): View
+    {
+        abort_unless($request->user()->hasRole('superadmin'), 403);
+
+        $users = User::query()->whereNotNull('retired_at')->with('role')->orderByDesc('retired_at')->orderByDesc('id')
+            ->paginate(30)->withQueryString();
+        $ids = $users->getCollection()->map(static fn (User $u): int => (int) $u->getKey())->all();
+
+        $requests = [];
+        if ($ids !== [] && UserDeletionService::available()) {
+            foreach (DB::table('account_deletion_requests')->whereIn('user_id', $ids)->orderBy('id')->get() as $row) {
+                $requests[(int) $row->user_id] = $row; // the newest row per user wins
+            }
+        }
+        $reasons = [];
+        if ($ids !== []) {
+            foreach (AuditLog::query()->where('action', 'user.retired')
+                ->where('auditable_type', (new User())->getMorphClass())->whereIn('auditable_id', $ids)
+                ->orderBy('id')->get(['auditable_id', 'metadata_json']) as $log) {
+                $reasons[(int) $log->auditable_id] = trim((string) ($log->metadata_json['reason'] ?? ''));
+            }
+        }
+
+        return view('admin.users.retired', [
+            'users' => $users,
+            'requests' => $requests,
+            'reasons' => $reasons,
         ]);
     }
 

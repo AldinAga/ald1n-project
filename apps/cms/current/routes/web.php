@@ -596,6 +596,7 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
 
         Route::middleware('permission:system.manage_users')->group(function (): void {
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+            Route::get('/users/retired', [AdminUserController::class, 'retired'])->name('users.retired');
             Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
             Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
             Route::get('/users/{user}/retirement', [AdminUserController::class, 'retirementPreview'])->whereNumber('user')->name('users.retirement.preview');
