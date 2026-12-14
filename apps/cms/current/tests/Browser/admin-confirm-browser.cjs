@@ -48,13 +48,6 @@ const rows = [];
 
 const cases = [
   {
-    key: 'order-cancel', category: 'Porudžbina: otkazivanje',
-    url: `/admin/orders/${ids.order}`,
-    async open(page) { await page.locator('details[data-order-cancel] > summary').click(); await page.locator('#od-cancel-reason').fill('Test razlog otkazivanja'); },
-    button: 'details[data-order-cancel] button[data-confirm-message]', message: /^Otkazati porudžbinu APC-/,
-    post: { path: /\/admin\/orders\/\d+\/cancel$/, has: ['reason=Test'] },
-  },
-  {
     key: 'order-archive', category: 'Porudžbina: arhiviranje',
     url: `/admin/orders/${ids.order_cancelled}`,
     async open(page) { await page.locator('details[data-order-archive-workspace] > summary').click(); await page.locator('#od-archive-reason').fill('Test razlog arhiviranja'); },
@@ -225,12 +218,72 @@ async function runCase(ctx, c) {
   console.log(`${problems.length ? 'FAIL' : 'ok  '} ${browserName} ${c.key}`);
 }
 
+// Otkazivanje porudžbine je native <dialog> (ne confirm()): fokus, aria, Esc, obavezan razlog, tačno jedan POST.
+async function runOrderCancelDialog(ctx) {
+  const problems = [];
+  const bad = (m) => problems.push(m);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  const posts = [];
+  let confirms = 0;
+  page.on('dialog', (d) => { if (d.type() === 'confirm') confirms++; d.dismiss().catch(() => {}); });
+  await page.route(`${baseUrl}/**`, (route) => {
+    if (route.request().method() === 'POST') {
+      posts.push({ url: route.request().url(), body: route.request().postData() || '' });
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title><p>intercepted</p>' });
+    }
+    return route.continue();
+  });
+  try {
+    const resp = await page.goto(baseUrl + `/admin/orders/${ids.order}`, { waitUntil: 'load', timeout: 30000 });
+    if (!resp || resp.status() !== 200) throw new Error(`GET order HTTP ${resp && resp.status()}`);
+    const opener = page.locator('[data-order-cancel-open]');
+    const dialog = page.locator('dialog#order-cancel');
+    if ((await opener.count()) !== 1) throw new Error(`expected one opener, found ${await opener.count()}`);
+    if (await dialog.evaluate((d) => d.open)) bad('dialog is open before the click');
+    await opener.click();
+    if (!(await dialog.evaluate((d) => d.open && d.matches(':modal')))) bad('dialog is not modal after the click');
+    if (!(await dialog.evaluate((d) => !!d.getAttribute('aria-labelledby') && !!document.getElementById(d.getAttribute('aria-labelledby'))))) bad('dialog lacks an accessible name');
+    if (!(await dialog.evaluate((d) => d.contains(document.activeElement)))) bad('focus did not move into the dialog');
+    // Esc closes and hands focus back to the opener.
+    await page.keyboard.press('Escape');
+    if (await dialog.evaluate((d) => d.open)) bad('Esc did not close the dialog');
+    if (!(await opener.evaluate((b) => b === document.activeElement))) bad('focus did not return to the opener');
+    // Reason is required: an empty submit sends nothing.
+    await opener.click();
+    await dialog.locator('button[type="submit"]').click();
+    if (posts.length !== 0) bad('empty reason produced a POST');
+    if (!(await dialog.evaluate((d) => d.open))) bad('dialog closed on an empty reason');
+    await dialog.locator('[data-order-cancel-close]').first().click();
+    if (await dialog.evaluate((d) => d.open)) bad('close button did not close the dialog');
+    // Reason entered: exactly one POST and no confirm().
+    await opener.click();
+    await page.locator('#od-cancel-reason').fill('Test razlog otkazivanja');
+    const [req] = await Promise.all([page.waitForRequest((r) => r.method() === 'POST'), dialog.locator('button[type="submit"]').click()]);
+    const body = req.postData() || '';
+    if (!/\/admin\/orders\/\d+\/cancel$/.test(new URL(req.url()).pathname)) bad(`POST went to ${new URL(req.url()).pathname}`);
+    if (!body.includes('reason=Test')) bad('POST body lacks the reason');
+    if (!body.includes('_token=')) bad('CSRF token missing from the body');
+    if (confirms !== 0) bad(`unexpected confirm() dialogs: ${confirms}`);
+    for (let i = 0; i < 40 && posts.length === 0; i++) await new Promise((r) => setTimeout(r, 50));
+    if (posts.length !== 1) bad(`expected exactly 1 POST, got ${posts.length}`);
+  } catch (e) {
+    bad('ERROR ' + e.message.split('\n')[0]);
+  } finally {
+    await page.close().catch(() => {});
+  }
+  rows.push({ key: 'order-cancel-dialog', category: 'Porudžbina: otkazivanje (dijalog)', ok: problems.length === 0, problems });
+  for (const p of problems) { failures.push(`order-cancel-dialog: ${p}`); console.error(`FAIL ${browserName} order-cancel-dialog: ${p}`); }
+  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${browserName} order-cancel-dialog`);
+}
+
 (async () => {
   const started = Date.now();
   const browser = await playwright[browserName].launch();
   try {
     const ctx = await newContext(browser, await login(browser));
     for (const c of cases) await runCase(ctx, c);
+    await runOrderCancelDialog(ctx);
     await ctx.close();
   } catch (e) {
     failures.push('FATAL ' + e.message.split('\n')[0]);
@@ -238,6 +291,6 @@ async function runCase(ctx, c) {
   }
   await browser.close();
   fs.writeFileSync(path.join(artifactDir, `admin-confirm-${browserName}.json`), JSON.stringify({ browser: browserName, rows, failures }, null, 1));
-  console.log(`ADMIN_CONFIRM ${browserName}: cases=${rows.length}/${cases.length} failures=${failures.length} seconds=${Math.round((Date.now() - started) / 1000)}`);
-  process.exit(failures.length || rows.length !== cases.length ? 1 : 0);
+  console.log(`ADMIN_CONFIRM ${browserName}: cases=${rows.length}/${cases.length + 1}failures=${failures.length} seconds=${Math.round((Date.now() - started) / 1000)}`);
+  process.exit(failures.length || rows.length !== cases.length + 1 ? 1 : 0);
 })().catch((e) => { console.error('FATAL ' + e.stack); process.exit(1); });
