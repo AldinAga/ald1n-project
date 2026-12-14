@@ -783,7 +783,7 @@ async function ordersFlowChecks(page, pg, width, base) {
       paymentForm: root ? !!root.querySelector('form[data-payment-record-form]') : false,
       pillTone: (root && root.querySelector('.a1-od-facts .a1-pill')) ? root.querySelector('.a1-od-facts .a1-pill').className : '',
       rowStatusForms: q('tbody form').length,
-      confirmLinks: q('a[aria-label^="Potvrdi porudžbinu"]').map((a) => a.getAttribute('href') || ''),
+      confirmForms: q('tbody form').filter((f) => f.querySelector('button[aria-label^="Potvrdi porudžbinu"]')).map((f) => ({ action: f.getAttribute('action') || '', token: (f.querySelector('input[name=order_version_token]') || {}).value || '', confirm: (f.querySelector('button[type=submit]') || document.createElement('i')).getAttribute('data-confirm-message') || '' })),
       primary: q('.a1-btn--primary').filter((e) => e.getClientRects().length > 0).map((e) => (e.textContent || '').trim()),
       confirmToken: confirmForm ? (confirmForm.querySelector('input[name=order_version_token]') || {}).value || '' : null,
       confirmNote: root ? !!root.querySelector('textarea[name=note][form="order-confirm-form"]') : false,
@@ -794,9 +794,10 @@ async function ordersFlowChecks(page, pg, width, base) {
   }, ORDERS_SCOPE);
   if (d.removed.length) bad('order-flow-removed-step-visible', d.removed.join(', '));
   if (isList) {
-    if (d.rowStatusForms) bad('order-flow-list-inline-form', 'forms in tbody: ' + d.rowStatusForms);
-    const wrong = d.confirmLinks.filter((h) => !h.endsWith('#order-confirm'));
-    if (wrong.length) bad('order-flow-list-confirm-not-a-link-to-detail', wrong.slice(0, 2).join(' | '));
+    // Only "Potvrdi" forms may sit in rows (ADM-02); each needs the confirm route, a 64-character token and a confirmation dialog.
+    if (d.rowStatusForms !== d.confirmForms.length) bad('order-flow-list-inline-form', 'forms in tbody: ' + d.rowStatusForms + ', confirm forms: ' + d.confirmForms.length);
+    const wrong = d.confirmForms.filter((f) => !/\/admin\/orders\/\d+\/confirm$/.test(f.action) || f.token.length !== 64 || !f.confirm);
+    if (wrong.length) bad('order-flow-list-confirm-form-incomplete', JSON.stringify(wrong.slice(0, 2)));
     return out;
   }
   // One "Isporuka" card (owner decision 7): courier = "Pošiljka je poslata" first, pickup / own transport = only "Potvrdi isporuku".

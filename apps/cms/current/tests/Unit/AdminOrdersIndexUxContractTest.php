@@ -42,7 +42,9 @@ final class AdminOrdersIndexUxContractTest extends TestCase
         }
         self::assertStringContainsString('<form class="a1-filters a1-ol-filters" method="get"', $blade);
         self::assertStringContainsString('role="search" aria-label="Filtriranje porudžbina"', $blade);
-        self::assertSame(1, substr_count($blade, '<form'), 'filters are the only form on the page');
+        // Filters are the only form in the index view; the row-action partial adds exactly one more (the confirm POST, ADM-02).
+        self::assertSame(1, substr_count(self::read('resources/views/admin/orders/index.blade.php'), '<form'), 'filters are the only form in the index view');
+        self::assertSame(1, substr_count(self::read('resources/views/admin/orders/partials/row-action.blade.php'), '<form'), 'row action has only the confirm form');
     }
 
     public function test_table_is_semantic_with_unique_labelled_cells_in_dom_order(): void
@@ -77,11 +79,11 @@ final class AdminOrdersIndexUxContractTest extends TestCase
         foreach (['$order->subtotal_rsd', '$order->expected_shipping_at', '$order->payment_status'] as $needle) {
             self::assertStringContainsString($needle, $blade);
         }
-        foreach (["route('admin.orders.show', \$order)", '#order-confirm', '#order-workspace-logistics-actions', 'a1-ol-actions', "\$order->source_system === 'laravel'"] as $needle) {
+        foreach (["route('admin.orders.show', \$order)", "route('admin.orders.confirm', \$order)", 'name="order_version_token"', 'data-confirm-message', '#order-workspace-logistics-actions', 'a1-ol-actions', "\$order->source_system === 'laravel'"] as $needle) {
             self::assertStringContainsString($needle, $blade);
         }
-        // "Potvrdi" opens the confirm panel on the detail page; list rows carry no inline status forms.
-        foreach (['@csrf', "@method('PATCH')", "route('admin.orders.accept'", 'value="processing"'] as $needle) {
+        // "Potvrdi" is a one-step POST with the freshness token (ADM-02); no PATCH status forms in list rows.
+        foreach (["@method('PATCH')", "route('admin.orders.accept'", 'value="processing"'] as $needle) {
             self::assertStringNotContainsString($needle, $blade);
         }
         $form = strpos($blade, '<form');

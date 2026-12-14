@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Throwable;
 
 final class OrderController extends Controller
@@ -241,7 +242,15 @@ final class OrderController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
             'order_version_token' => ['required', 'string', 'size:64'],
         ]);
-        $updated = $workflow->confirm($order, $request->user(), $data['note'] ?? null, (string) $data['order_version_token']);
+        try {
+            $updated = $workflow->confirm($order, $request->user(), $data['note'] ?? null, (string) $data['order_version_token']);
+        } catch (ConflictHttpException $exception) {
+            // Iz liste nema stranice za osvježavanje: vrati na listu uz poruku; sa detalja ostaje 409 kao i prije.
+            if ($request->boolean('from_list')) {
+                return back()->withErrors(['order_version_token' => 'Porudžbina '.$order->order_number.' je izmijenjena nakon učitavanja liste. Otvori detalj i potvrdi ponovo.']);
+            }
+            throw $exception;
+        }
 
         return back()->with('status', $this->statusChangedMessage($updated));
     }
