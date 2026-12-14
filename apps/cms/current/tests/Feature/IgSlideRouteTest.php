@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\{Product, ProductImage, Role, User};
+use App\Models\{Product, ProductImage, ProductSpecValue, Role, SpecificationField, User};
 use App\Services\IgSlides\{IgSlideCache, IgSlideRenderer};
 use App\Services\SettingsService;
 use Database\Seeders\CoreAccessSeeder;
@@ -276,6 +276,43 @@ final class IgSlideRouteTest extends TestCase
         $this->assertSame(3, $advertised);
     }
 
+    public function test_feed_count_equals_the_route_count_with_and_without_specifications(): void
+    {
+        $token = 'feed-test-token-0123456789abcdef0123456789abcdef';
+        config()->set('services.ad_feed.trazimnudim_token_sha256', hash('sha256', $token));
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->product('nospec', 2);
+        $withSpec = $this->product('spec', 2);
+        $this->specification($withSpec, 'Intel Core i5-1235U');
+
+        $items = collect($this->withToken($token)->getJson('/feed/trazimnudim.json')->assertOk()->json('artikli'))->keyBy('sku');
+        $this->assertCount(3, $items['IG-NOSPEC']['ig_slajdovi']); // title + 2 photos
+        $this->assertCount(4, $items['IG-SPEC']['ig_slajdovi']);   // title + specifications + 2 photos
+        foreach (['IG-NOSPEC' => 3, 'IG-SPEC' => 4] as $sku => $count) {
+            for ($n = 1; $n <= $count; $n++) {
+                $this->get("/ig/$sku/$n.jpg")->assertOk();
+            }
+            $this->get('/ig/'.$sku.'/'.($count + 1).'.jpg')->assertNotFound();
+        }
+        $this->artisan('ig:slides', ['sku' => 'IG-SPEC'])->expectsOutputToContain('IG_SLIDES_SLIDES=4')->assertExitCode(0);
+    }
+
+    public function test_slides_cached_with_design_version_1_are_drawn_again_under_a_new_file(): void
+    {
+        $this->assertSame('2', (string) config('ig_slides.design_version'));
+        $this->product('ver', 1);
+        config()->set('ig_slides.design_version', '1');
+        $this->get('/ig/IG-VER/1.jpg')->assertOk();
+        $old = glob($this->cacheDir.'/IG-VER/1-*.jpg');
+        $this->assertCount(1, $old);
+
+        config()->set('ig_slides.design_version', '2');
+        $this->get('/ig/IG-VER/1.jpg')->assertOk();
+        $files = glob($this->cacheDir.'/IG-VER/1-*.jpg');
+        $this->assertCount(2, $files); // the v1 file is only removed once it is older than 10 minutes
+        $this->assertCount(1, array_diff($files, $old));
+    }
+
     public function test_command_warms_one_product_prints_timings_and_cleans_stale_files(): void
     {
         $this->product('cmd', 1);
@@ -381,6 +418,14 @@ final class IgSlideRouteTest extends TestCase
         }
 
         return $product;
+    }
+
+    private function specification(Product $product, string $text): void
+    {
+        $field = SpecificationField::query()->firstOrCreate(['slug' => 'procesor'], [
+            'name' => 'Procesor', 'data_type' => 'text', 'filter_type' => 'none', 'status' => 'active',
+        ]);
+        ProductSpecValue::query()->create(['product_id' => $product->id, 'field_id' => $field->id, 'value_text' => $text]);
     }
 
     private function jpeg(int $w, int $h): string

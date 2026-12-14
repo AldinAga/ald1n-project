@@ -29,8 +29,8 @@ final class IgSlideRendererTest extends TestCase
         $product = $this->product(7, [[300, 200]]);
         $renderer = new IgSlideRenderer();
 
-        $this->assertSame(2, $renderer->slideCount($product));
-        foreach ([1, 2] as $n) {
+        $this->assertSame(3, $renderer->slideCount($product)); // title + specifications + 1 photo
+        foreach ([1, 2, 3] as $n) {
             $bytes = $renderer->render($product, $n);
             $info = getimagesizefromstring($bytes);
             $this->assertSame("\xFF\xD8", substr($bytes, 0, 2));
@@ -134,10 +134,69 @@ final class IgSlideRendererTest extends TestCase
         $renderer = new IgSlideRenderer();
 
         $this->assertCount(2, $renderer->usableImages($product));
-        $this->assertSame(3, $renderer->slideCount($product)); // title + 2 photos, not title + 3
-        $this->assertNotSame('', $renderer->render($product, 3));
+        $this->assertSame(4, $renderer->slideCount($product)); // title + specifications + 2 photos, not 3
+        $this->assertNotSame('', $renderer->render($product, 4));
+        $this->expectException(IgSlideUnavailable::class);
+        $renderer->render($product, 5);
+    }
+
+    public function test_slide_two_is_the_specification_table_and_not_a_photo(): void
+    {
+        $product = $this->product(20, [[300, 200]]);
+        $renderer = new IgSlideRenderer();
+
+        $this->assertSame(3, $renderer->slideCount($product));
+        $specs = imagecreatefromstring($renderer->render($product, 2));
+        $photo = imagecreatefromstring($renderer->render($product, 3));
+        // Right of the table rows (x 1050, row 1) a specification slide is plain dark background,
+        // a photo slide is the bright product shot fitted into 4:5.
+        $this->assertLessThan(60, imagecolorsforindex($specs, imagecolorat($specs, 1050, 480))['red']);
+        $this->assertGreaterThan(200, imagecolorsforindex($photo, imagecolorat($photo, 1050, 480))['red']);
+        // Inside the first row there is the translucent row card, brighter than the plain background.
+        $this->assertGreaterThan(imagecolorsforindex($specs, imagecolorat($specs, 1050, 480))['red'], imagecolorsforindex($specs, imagecolorat($specs, 1000, 480))['red']);
+    }
+
+    public function test_slide_two_is_skipped_when_the_product_has_no_specification(): void
+    {
+        $product = $this->product(21, [[300, 200], [200, 300]]);
+        $product->setRelation('specificationValues', collect([
+            // text-less values never reach a slide: this one has only a number
+            (new ProductSpecValue())->forceFill(['product_id' => 0, 'field_id' => 9, 'value_text' => null, 'value_number' => 5])
+                ->setRelation('field', (new SpecificationField())->forceFill(['id' => 9, 'name' => 'Broj', 'slug' => 'broj', 'sort_order' => 9])),
+        ]));
+        $renderer = new IgSlideRenderer();
+
+        $this->assertSame(3, $renderer->slideCount($product)); // title + 2 photos
+        $second = imagecreatefromstring($renderer->render($product, 2));
+        $this->assertGreaterThan(200, imagecolorsforindex($second, imagecolorat($second, 1050, 480))['red']); // a photo slide
         $this->expectException(IgSlideUnavailable::class);
         $renderer->render($product, 4);
+    }
+
+    public function test_specification_table_is_capped_and_poster_has_no_specification_slide(): void
+    {
+        $product = $this->product(22, [[100, 80]]);
+        $many = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $many[] = $this->spec($i, 'Polje '.$i, 'Vrijednost '.$i);
+        }
+        $product->setRelation('specificationValues', collect($many));
+        $renderer = new IgSlideRenderer();
+        $this->assertSame(3, $renderer->slideCount($product));
+        $this->assertNotSame('', $renderer->render($product, 2)); // 12 specifications still draw (8 rows)
+
+        config()->set('ig_slides.poster_skus', ['SKU-22']);
+        $this->assertSame(1, $renderer->slideCount($product)); // a poster is its photos only
+    }
+
+    public function test_design_version_is_2_so_slides_cached_by_v1_are_rebuilt(): void
+    {
+        $this->assertSame('2', (string) config('ig_slides.design_version'));
+        $product = $this->product(23, [[100, 80]]);
+        $renderer = new IgSlideRenderer();
+        $v2 = $renderer->fingerprint($product);
+        config()->set('ig_slides.design_version', '1');
+        $this->assertNotSame($v2, $renderer->fingerprint($product));
     }
 
     public function test_usable_photos_are_looked_up_once_per_product_instance(): void
@@ -230,6 +289,7 @@ final class IgSlideRendererTest extends TestCase
         Storage::disk('public')->put('products/13/rot.jpg', $this->withOrientation($bytes, 6));
         $product->setRelation('images', collect([$this->image(13, 1, 'products/13/rot.jpg')]));
 
+        $product->setRelation('specificationValues', collect()); // no specification slide: slide 2 is the photo
         $slide = imagecreatefromstring((new IgSlideRenderer())->render($product, 2));
         $top = imagecolorsforindex($slide, imagecolorat($slide, 540, 300));
         $bottom = imagecolorsforindex($slide, imagecolorat($slide, 540, 1050));
@@ -278,12 +338,25 @@ final class IgSlideRendererTest extends TestCase
         $this->assertSame('PUNJAČ', $label('Punjači za laptopove', null, 'punjaci-za-laptopove'));
         $this->assertSame('KOMPONENTA', $label('RAM memorija', null));
         $this->assertSame('KOMPONENTA', $label('SSD diskovi', null));
+        $this->assertSame('PERIFERIJA', $label('Monitori', null, 'monitori'));
+        $this->assertSame('PERIFERIJA', $label('Tastature', null, 'tastature'));
+        $this->assertSame('PERIFERIJA', $label('Miševi', null, 'misevi'));
+        $this->assertSame('PERIFERIJA', $label('Gaming Mouse', null, 'mouse'));
+        $this->assertSame('PERIFERIJA', $label('Periferije', null, 'periferije'));
+        $this->assertSame('KOMPONENTA', $label('RAM memorija', null, 'ram'));
+        $this->assertSame('KOMPONENTA', $label('Grafička kartica', null, 'graficka-kartica'));
         $this->assertSame('GAMING', $label('Laptop', 'Legion 5'));
         $this->assertSame('WORKSTATION', $label('Desktop računar', 'Precision 3660'));
         $this->assertSame('OFFICE', $label('Laptop', 'ThinkPad T14'));
         $this->assertNull($label('Laptop', 'Neka nepoznata serija'));
         $this->assertNull($label('Program', null));
         $this->assertNull($label(null, null));
+        // No type at all: the product name decides; a typed product is never judged by its name.
+        $typeless = (new Product())->forceFill(['name' => 'Dell P2422H monitor 24"']);
+        $this->assertSame('PERIFERIJA', IgDeviceType::label($typeless));
+        $typed = (new Product())->forceFill(['name' => 'Laptop sa mišem i monitorom']);
+        $typed->setRelation('type', (new ProductType())->forceFill(['name' => 'Laptop', 'slug' => 'laptop']));
+        $this->assertNull(IgDeviceType::label($typed));
     }
 
     // ---------------------------------------------------------------- helpers
