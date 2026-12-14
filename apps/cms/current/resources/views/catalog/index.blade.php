@@ -329,10 +329,14 @@
                 @else
                     <span class="a1-muted">Cena nije dostupna</span>
                 @endif
-                @if(!$canManageThis)<a class="a1-btn a1-btn--sm" href="{{ route('catalog.show', ['slug' => $product->slug]) }}">Detalji</a>@endif
             </div>
-            @if(!$canManageCatalog)
-                @include('partials.cart-add-control', ['product' => $product, 'compact' => true])
+            @if(!$canManageThis)
+                <div class="a1-cat-card__actions">
+                    @if(!$canManageCatalog)
+                        @include('partials.cart-add-control', ['product' => $product, 'compact' => true])
+                    @endif
+                    <a class="a1-btn a1-btn--sm" href="{{ route('catalog.show', ['slug' => $product->slug]) }}">Detalji</a>
+                </div>
             @endif
             @if($canManageThis)
                 <div class="a1-cat-actions" data-catalog-management-actions>

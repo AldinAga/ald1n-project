@@ -143,6 +143,29 @@ final class CatalogCobaltContractTest extends TestCase
         self::assertMatchesRegularExpression('/\.a1-cat-card__image img\{[^}]*max-height:100%[^}]*object-fit:contain/', $css);
     }
 
+    public function test_catalog_card_image_grid_has_a_definite_track_so_tall_photos_are_not_cropped(): void
+    {
+        $css = (string) file_get_contents(self::root().'/public/assets/css/ald1n-admin-catalog.css');
+
+        self::assertMatchesRegularExpression('/\.a1-cat-card__image\{[^}]*grid-template-rows:minmax\(0,1fr\)[^}]*grid-template-columns:minmax\(0,1fr\)/', $css);
+        self::assertMatchesRegularExpression('/\.a1-cat-card__image img\{[^}]*min-height:0/', $css);
+    }
+
+    public function test_catalog_card_has_one_action_slot_with_full_width_buttons_and_a_disabled_out_of_stock_button(): void
+    {
+        $css = (string) file_get_contents(self::root().'/public/assets/css/ald1n-admin-catalog.css');
+        $index = self::view('catalog/index');
+        $cart = self::view('partials/cart-add-control');
+
+        // One slot for readers (inside the actions block) and one for catalog managers; the old duplicate in the price row is gone.
+        self::assertSame(2, substr_count($index, 'Detalji</a>'));        self::assertStringContainsString('a1-cat-card__actions', $index);
+        self::assertStringContainsString('Nema na lageru</button>', $cart);
+        self::assertStringContainsString('class="a1-cart__single"', $cart);
+        self::assertMatchesRegularExpression('/\.a1-cart \.a1-btn,\.a1-cart__single\{width:100%\}/', $css);
+        self::assertMatchesRegularExpression('/\.a1-cat-card__body\{display:flex;flex-direction:column/', $css);
+        self::assertMatchesRegularExpression('/\.a1-cart__stepper \.a1-input\{min-height:var\(--a1-size-touch-target\)/', $css);
+    }
+
     /** A glass card (backdrop-filter) traps position:fixed descendants; the lightbox must be mounted on <body> when it opens. */
     public function test_lightbox_is_mounted_on_body_when_it_opens(): void
     {

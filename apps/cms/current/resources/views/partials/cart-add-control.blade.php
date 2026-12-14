@@ -57,7 +57,7 @@
                     <small class="a1-cart__stock">Dostupno: {{ $cartStock }}</small>
                 </form>
             @else
-                <form method="post" action="{{ route('cart.items.store', $product) }}" data-ux-allow-multiple-submit>
+                <form method="post" action="{{ route('cart.items.store', $product) }}" class="a1-cart__single" data-ux-allow-multiple-submit>
                     @csrf
                     <input type="hidden" name="quantity" value="1">
                     <button class="a1-btn a1-btn--primary {{ $cartButtonSize }}" type="submit">
@@ -67,7 +67,9 @@
                 </form>
             @endif
         </div>
-    @elseif(!$cartCompact)
+    @elseif($cartCompact)
+        <button class="a1-btn a1-btn--sm" type="button" disabled>Nema na lageru</button>
+    @else
         <div class="a1-alert a1-alert--warning" role="status"><x-icon name="alert" size="20" :shell="true" /><p class="a1-text">Artikal trenutno nije na lageru.</p></div>
     @endif
 @endcan
