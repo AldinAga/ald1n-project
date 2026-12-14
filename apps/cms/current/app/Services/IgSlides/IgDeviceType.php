@@ -8,7 +8,7 @@ use App\Models\Product;
 use Illuminate\Support\Str;
 
 /**
- * Badge on the title slide. PUNJAČ and KOMPONENTA come from the product type,
+ * Badge on the title slide. PUNJAČ, PERIFERIJA (monitor, keyboard, mouse) and KOMPONENTA come from the product type,
  * GAMING / WORKSTATION / OFFICE from the series name (config/ig_slides.php).
  * Anything unknown returns null and the slide has no badge.
  *
@@ -20,8 +20,10 @@ final class IgDeviceType
     {
         $cfg = (array) config('ig_slides.device');
         $type = self::norm(($product->type?->slug ?? '').' '.($product->type?->name ?? ''));
-        foreach (['PUNJAČ', 'KOMPONENTA'] as $label) {
-            if (self::matches($type, (array) ($cfg['type_keywords'][$label] ?? []))) {
+        // shortcut: a product without any type is judged by its name (type-less monitors/keyboards), a typed one never is.
+        $subject = $type !== '' ? $type : self::norm((string) $product->name);
+        foreach (['PUNJAČ', 'PERIFERIJA', 'KOMPONENTA'] as $label) {
+            if (self::matches($subject,(array) ($cfg['type_keywords'][$label] ?? []))) {
                 return $label;
             }
         }

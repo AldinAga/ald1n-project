@@ -15,8 +15,9 @@ use Throwable;
  * Draws Instagram carousel slides (1080x1350 JPEG) from a Product.
  *
  * Slide 1 is the title slide (brand, series/model, badge, photo card, specs,
- * price). Slides 2..N show one whole photo fitted into 4:5 over a blurred copy
- * of itself. Photos come only through PublicProductImageFiles::original(), so
+ * price). Slide 2 is the specification table, left out when the product has no
+ * specification (the photos then follow slide 1 directly). The remaining slides
+ * show one whole photo fitted into 4:5 over a blurred copy of itself. Photos come only through PublicProductImageFiles::original(), so
  * no path or URL from a request ever reaches the file system. Slides do not
  * depend on the public storefront switch.
  *
@@ -94,10 +95,29 @@ final class IgSlideRenderer
 
     public function slideCount(Product $product): int
     {
-        $photos = count($this->usableImages($product));
-        $max = min(self::MAX_SLIDES, max(1, (int) config('ig_slides.max_slides')));
+        return min(self::MAX_SLIDES, max(1, (int) config('ig_slides.max_slides')), count($this->plan($product)));
+    }
 
-        return min($max, $this->isPoster($product) ? $photos : 1 + $photos);
+    /**
+     * What each slide shows, in order: title, specifications (only when the product has any; posters have
+     * neither), then one slide per photo. The route and the feed both count through slideCount().
+     *
+     * @return list<array{kind: 'title'|'specs'|'photo', photo: int}>
+     */
+    private function plan(Product $product): array
+    {
+        $plan = [];
+        if (!$this->isPoster($product)) {
+            $plan[] = ['kind' => 'title', 'photo' => 0];
+            if ($this->specRows($product) !== []) {
+                $plan[] = ['kind' => 'specs', 'photo' => 0];
+            }
+        }
+        foreach (array_keys($this->usableImages($product)) as $i) {
+            $plan[] = ['kind' => 'photo', 'photo' => $i];
+        }
+
+        return $plan;
     }
 
     /**
@@ -123,6 +143,7 @@ final class IgSlideRenderer
             IgDeviceType::label($product),
             $this->isPoster($product),
             $this->specs($product),
+            $this->specRows($product),
             $photos,
             array_diff_key((array) config('ig_slides'), array_flip(self::FINGERPRINT_IGNORED_CONFIG)),
             [is_file((string) ($fonts['regular'] ?? '')) && is_file((string) ($fonts['bold'] ?? '')), is_file((string) config('ig_slides.logo'))],
@@ -218,16 +239,23 @@ final class IgSlideRenderer
     private function draw(Product $product, int $n, SlideCanvas $canvas): string
     {
         $photos = $this->usableImages($product);
-        $title = $n === 1 && !$this->isPoster($product);
-        $item = $photos[$this->isPoster($product) ? $n - 1 : max(0, $n - 2)];
+        $step = $this->plan($product)[$n - 1];
+        $c = (array) config('ig_slides.colors');
+        if ($step['kind'] === 'specs') {
+            $canvas->gradient($c['bg_top'], $c['bg_bottom']);
+            $this->specsSlide($product, $canvas);
+
+            return $canvas->jpeg((int) config('ig_slides.jpeg_quality'));
+        }
+        // The title card shows the first photo; photo slides show their own.
+        $item = $photos[$step['photo']];
         $photo = $canvas->loadImage(
             $item['path'],
             ProductImageDerivativeService::exifOrientation($item['path']),
             (int) (config('ig_slides.rotations')[$item['image']->id] ?? 0),
         );
-        $c = (array) config('ig_slides.colors');
         $canvas->gradient($c['bg_top'], $c['bg_bottom']);
-        if ($title) {
+        if ($step['kind'] === 'title') {
             $this->titleSlide($product, $canvas, $photo);
         } else {
             $canvas->blurBackground($photo, 0.45);
@@ -244,24 +272,7 @@ final class IgSlideRenderer
         $m = self::MARGIN;
         $inner = $canvas->width() - 2 * $m;
 
-        // Header: logo (or a text mark) on the left, device badge on the right.
-        $logo = (string) config('ig_slides.logo');
-        if ($logo !== '' && is_file($logo)) {
-            try {
-                $canvas->drawContain($canvas->loadImage($logo, 1), $m, 52, 140, 104);
-            } catch (Throwable) {
-                $this->textMark($canvas);
-            }
-        } else {
-            $this->textMark($canvas);
-        }
-        $badge = IgDeviceType::label($product);
-        if ($badge !== null) {
-            $bw = $canvas->measure($badge, 28, true) + 56;
-            $x = $canvas->width() - $m - $bw;
-            $canvas->roundRect($x, 78, $bw, 56, 28, $c['accent_deep'], 0.22);
-            $canvas->text($badge, $x + 28, 116, 28, true, $c['accent']);
-        }
+        $this->header($product, $canvas);
 
         // Eyebrow (brand / series) and gradient title (model or name, at most two lines).
         $eyebrow = mb_strtoupper(trim(($product->brand?->name ?? '').' '.($product->line?->name ?? '')));
@@ -287,7 +298,67 @@ final class IgSlideRenderer
             $canvas->text($this->fit($canvas, $spec, $pillW - 48, 26, false), $x + 24, $y + 44, 26, false, $c['text_secondary']);
         }
 
-        // Price and stock marker.
+        $this->priceRow($product, $canvas);
+    }
+
+    /** Slide 2: the product's specifications as a two-column table (field name, value). */
+    private function specsSlide(Product $product, SlideCanvas $canvas): void
+    {
+        $product->loadMissing(['brand', 'line', 'type']);
+        $c = (array) config('ig_slides.colors');
+        $m = self::MARGIN;
+        $inner = $canvas->width() - 2 * $m;
+
+        $this->header($product, $canvas);
+        $eyebrow = mb_strtoupper(trim(($product->brand?->name ?? '').' '.($product->line?->name ?? '')));
+        if ($eyebrow !== '') {
+            $canvas->text($this->fit($canvas, $eyebrow, $inner, 32, true), $m, 250, 32, true, $c['accent']);
+        }
+        $canvas->text($this->fit($canvas, trim((string) ($product->model_name ?: $product->name)), $inner, 56, true), $m, 330, 56, true, $c['text']);
+        $canvas->text('Specifikacije', $m, 410, 30, false, $c['text_secondary']);
+
+        $rowH = 80;
+        $labelW = 300;
+        foreach ($this->specRows($product) as $i => [, , $name, $value]) {
+            $y = 440 + $i * ($rowH + 8);
+            $canvas->roundRect($m, $y, $inner, $rowH, 28, 'ffffff', 0.09);
+            $canvas->text($this->fit($canvas, $name, $labelW - 24, 26, false), $m + 32, $y + 52, 26, false, $c['text_secondary']);
+            $canvas->text($this->fit($canvas, $value, $inner - $labelW - 56, 30, true), $m + $labelW + 24, $y + 52, 30, true, $c['text']);
+        }
+
+        $this->priceRow($product, $canvas);
+    }
+
+    /** Header: logo (or a text mark) on the left, device badge on the right. */
+    private function header(Product $product, SlideCanvas $canvas): void
+    {
+        $c = (array) config('ig_slides.colors');
+        $m = self::MARGIN;
+        $logo = (string) config('ig_slides.logo');
+        if ($logo !== '' && is_file($logo)) {
+            try {
+                $canvas->drawContain($canvas->loadImage($logo, 1), $m, 52, 140, 104);
+            } catch (Throwable) {
+                $this->textMark($canvas);
+            }
+        } else {
+            $this->textMark($canvas);
+        }
+        $badge = IgDeviceType::label($product);
+        if ($badge !== null) {
+            $bw = $canvas->measure($badge, 28, true) + 56;
+            $x = $canvas->width() - $m - $bw;
+            $canvas->roundRect($x, 78, $bw, 56, 28, $c['accent_deep'], 0.22);
+            $canvas->text($badge, $x + 28, 116, 28, true, $c['accent']);
+        }
+    }
+
+    /** Price and stock marker at the bottom of the title and specification slides. */
+    private function priceRow(Product $product, SlideCanvas $canvas): void
+    {
+        $c = (array) config('ig_slides.colors');
+        $m = self::MARGIN;
+        $inner = $canvas->width() - 2 * $m;
         $price = $this->price($product);
         $canvas->text($this->fit($canvas, $price, $inner - 240, 76, true), $m, 1288, 76, true, $c['text']);
         $stock = 'Na lageru';
@@ -344,22 +415,36 @@ final class IgSlideRenderer
     /** @return list<string> */
     private function specs(Product $product): array
     {
+        return array_slice(array_column($this->specRows($product, false), 3), 0, (int) config('ig_slides.specs.count'));
+    }
+
+    /**
+     * Specification rows in catalog order, same filter as the public catalog (PublicShopController::show):
+     * value_text only, so a field that has just a number never reaches a slide. Repeated values are dropped.
+     * Capped for the slide-2 table; $capped = false returns them all (the title pills take their own four).
+     *
+     * @return list<array{int, int, string, string}> sort order, field id, field name, text
+     */
+    private function specRows(Product $product, bool $capped = true): array
+    {
         $product->loadMissing('specificationValues.field');
         $cfg = (array) config('ig_slides.specs');
         $rows = [];
         foreach ($product->specificationValues as $value) {
             $field = $value->field;
-            // Same filter as the public catalog (PublicShopController::show): value_text only, so a field
-            // that has just a number never reaches a slide.
             $text = trim((string) $value->value_text);
             if ($field === null || $text === '' || mb_strlen($text) > (int) $cfg['max_length'] || in_array($field->slug, (array) $cfg['skip_slugs'], true)) {
                 continue;
             }
-            $rows[] = [(int) $field->sort_order, (int) $field->id, $text];
+            $rows[] = [(int) $field->sort_order, (int) $field->id, trim((string) $field->name), $text];
         }
         usort($rows, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        $seen = [];
+        $rows = array_values(array_filter($rows, static function (array $r) use (&$seen): bool {
+            return !($seen[$r[3]] ?? false) && ($seen[$r[3]] = true);
+        }));
 
-        return array_slice(array_values(array_unique(array_column($rows, 2))), 0, (int) $cfg['count']);
+        return $capped ? array_slice($rows, 0, min(8, max(1, (int) ($cfg['table_rows'] ?? 8)))) : $rows;
     }
 
     private function price(Product $product): string

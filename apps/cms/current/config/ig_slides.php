@@ -14,7 +14,7 @@ return [
     'jpeg_quality' => 88,
     'max_slides' => 10,
     // Part of the cache fingerprint: bump it whenever the layout or tokens change.
-    'design_version' => '1',
+    'design_version' => '2',
     // 'auto' = Imagick when the extension is loaded, otherwise GD; 'gd' / 'imagick' force one.
     'driver' => env('IG_SLIDES_DRIVER', 'auto'),
     // Disk cache of drawn slides: {cache_dir}/{sku}/{n}-{fingerprint}.jpg (never under public/).
@@ -66,12 +66,16 @@ return [
         'max_length' => 60,
         // specification_fields.slug values never shown on a slide.
         'skip_slugs' => [],
+        // Slide 2 (specification table): most rows drawn. No specification at all = slide 2 is skipped.
+        'table_rows' => 8,
     ],
 
     // Device badge. Matching is on ASCII lower-case words (prefix match). Unknown = no badge.
     'device' => [
         'type_keywords' => [
             'PUNJAČ' => ['punjac', 'charger'],
+            // shortcut: keywords on type slug + name only, real product_types values not confirmed from the repo (nepotvrđeno); extend here once the host list is known.
+            'PERIFERIJA' => ['monitor', 'tastatur', 'keyboard', 'mis', 'mouse', 'periferij', 'peripheral'],
             'KOMPONENTA' => ['ram', 'ssd', 'hdd', 'gpu', 'cpu', 'graficka', 'maticna', 'procesor', 'napajanj', 'kuciste', 'hladnjak', 'memorij', 'disk'],
         ],
         'line_keywords' => [

@@ -6,7 +6,7 @@ Autor: Ald1n <https://ald1n.com>. Stanje: plan, kod nije pisan. Grana `feat/ig-s
 - Ispravke po bezbjednosnom pregledu i pregledu koda (isti dan): memorija i ograničenje piksela (16 MP, isto u listi slajdova, ruti i feedu), `Cache-Control: public, max-age=0, must-revalidate` uz ETag/304, upozorenja u logu kad keš ne može da se piše, 503 (bez keširanja) kad server ne može da nacrta slajd, jednokratno traženje fotografija po artiklu, otisak keša koji prati rotacije, listu poster-artikala, značku tipa i podešavanja crtanja, `--clean` samo unutar `storage/app` (bez simboličkih linkova, uz brisanje zaostalih privremenih fajlova), ista tamna navlaka u GD i Imagick putu, očuvana providnost PNG-a. Slajdovi i dalje rade kad je prodavnica ugašena (odluka vlasnika). CI se prati; Imagick put nije pokretan.
 - Koraci 1 i 2 gotovi (izviđanje, `IgSlideRenderer`). Koraci 3 i 4 napisani u grani `feat/ig-slides`: ruta `/ig/{sku}/{n}.jpg`, limiter `ig-slides`, keš na disku sa bravom, komanda `ig:slides`, polje `ig_slajdovi` u feedu i testovi (`IgSlideRouteTest`). Slajdovi rade uvijek, bez obzira na prekidač prodavnice.
 - Nije mjereno: vrijeme crtanja na hostu (`php artisan ig:slides {sku} --force` ispisuje ms po slajdu), Imagick put, Cloudflare i Meta preuzimači.
-- Otvoreno: monitor/tastatura/miš u KOMPONENTI i da li se prva fotografija ponavlja kao slajd 2.
+- Odluke vlasnika (13.12.2026, v2): monitor, tastatura i miš imaju poseban tip i značku PERIFERIJA (ključne riječi u `config/ig_slides.php`, shortcut: stvarne vrijednosti `product_types` nisu potvrđene iz repoa); slajd 2 je tabela SPECIFIKACIJE (do 8 redova), a za artikal bez ijedne specifikacije se preskače, pa fotografije slijede odmah iza slajda 1. Verzija dizajna je 2, pa se stari keš (v1) crta ponovo. Broj slajdova u ruti i u `ig_slajdovi` dolazi iz iste funkcije (`slideCount`).
 
 ## Cilj
 Kad skripta za objavu traži slike za artikal, CMS sam pravi gotove JPEG slajdove 1080x1350 i daje ih na javnoj adresi. Nema skidanja, prerade na računaru ni otpremanja. Novi artikal u CMS-u je odmah spreman za objavu.
@@ -17,7 +17,7 @@ Kad skripta za objavu traži slike za artikal, CMS sam pravi gotove JPEG slajdov
 
 ## Adrese
 - `GET https://cms.ald1n.com/ig/{sku}/{n}.jpg` vraća slajd `n` (1 do 10), `image/jpeg`.
-- Slajd 1: naslovni dizajn (isti kao sada). Slajdovi 2 do 10: cela fotografija uklopljena u 4:5 sa zamućenom pozadinom iste slike. Ako je artikal na listi poster-artikala, slajd 1 je gotov poster uklopljen u 4:5.
+- Slajd 1: naslovni dizajn. Slajd 2: specifikacije (preskače se kad ih nema). Ostali slajdovi do 10: cela fotografija uklopljena u 4:5 sa zamućenom pozadinom iste slike. Ako je artikal na listi poster-artikala, slajd 1 je gotov poster uklopljen u 4:5.
 - Feed (`/feed/trazimnudim.json`) dobija polje `ig_slajdovi` sa gotovim adresama, pa lokalna skripta samo čita listu i ne mora da zna ništa o slikama.
 
 ## Pravila i bezbednost
@@ -32,7 +32,7 @@ Kad skripta za objavu traži slike za artikal, CMS sam pravi gotove JPEG slajdov
 - Font: Segoe UI se ne sme kopirati na server. Koristi se otvoreni font (Inter, SIL OFL) u `resources/fonts/` sa fajlom licence. Izgled slova će se malo razlikovati od dosadašnjih primera.
 - Logotipi brendova su unapred rasterizovani PNG (Simple Icons, CC0) u `resources/ig/logos/`. AP znak je `assets/brand/ap-logo-emblem.png`.
 - EXIF orijentacija se primenjuje automatski. Ručna rotacija i lista poster-artikala idu u konfiguraciju (`config/ig_slides.php`) dok se ne odluči da li dobijaju polje u bazi.
-- Tip uređaja (OFFICE, GAMING, WORKSTATION, KOMPONENTA, PUNJAČ) dolazi iz `product_type`. Pre kodiranja se proveravaju stvarne vrednosti i pravi tabela preslikavanja.
+- Tip uređaja (OFFICE, GAMING, WORKSTATION, KOMPONENTA, PUNJAČ, PERIFERIJA) dolazi iz `product_type`. Pre kodiranja se proveravaju stvarne vrednosti i pravi tabela preslikavanja.
 
 ## Koraci
 1. **Izviđanje (oko 1 sat):** model proizvoda, tipovi, gde stoje fotografije, kako izgledaju postojeći feed i testovi. Rezultat je tabela polja i spisak vrednosti tipova.
