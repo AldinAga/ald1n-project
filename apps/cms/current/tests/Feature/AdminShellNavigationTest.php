@@ -63,6 +63,25 @@ final class AdminShellNavigationTest extends TestCase
         self::assertStringContainsString('action="'.route('logout').'"', $html);
     }
 
+    public function test_subagent_gets_a_direct_catalog_link_and_privileged_roles_keep_the_articles_dropdown(): void
+    {
+        $catalog = route('catalog.index');
+
+        // Group 1 is the standard SubAgent group (catalog.view, no product management).
+        $subagent = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-user', 1), '/'));
+        self::assertMatchesRegularExpression('~<a class="a1-nav__link" href="'.preg_quote($catalog, '~').'">Katalog</a>~', $subagent);
+        self::assertStringNotContainsString('>Artikli</summary>', $subagent);
+        self::assertStringNotContainsString('href="'.route('admin.products.create').'"', $subagent);
+
+        $onCatalog = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-current', 1), '/catalog'));
+        self::assertMatchesRegularExpression('~<a class="a1-nav__link a1-nav__link--active" href="'.preg_quote($catalog, '~').'" aria-current="page">Katalog</a>~', $onCatalog);
+
+        $super = $this->nav($this->page($this->userWithRole('superadmin', 'shell-nav-catalog-super'), '/'));
+        self::assertStringContainsString('>Artikli</summary>', $super);
+        self::assertStringContainsString('>Katalog artikala</a>', $super);
+        self::assertStringNotContainsString('>Katalog</a>', $super);
+    }
+
     public function test_section_pages_mark_the_group_active_and_the_exact_item_current(): void
     {
         $html = $this->page($this->userWithRole('superadmin', 'shell-nav-section'), '/admin/users');
@@ -115,9 +134,10 @@ final class AdminShellNavigationTest extends TestCase
         self::assertSame(1, substr_count($nav, 'aria-current="page"'));
     }
 
-    private function userWithRole(string $slug, string $username): User
+    private function userWithRole(string $slug, string $username, ?int $groupId = null): User
     {
         return User::query()->create([
+            'user_group_id' => $groupId,
             'role_id' => Role::query()->where('slug', $slug)->valueOrFail('id'),
             'username' => $username,
             'email' => $username.'@example.test',
