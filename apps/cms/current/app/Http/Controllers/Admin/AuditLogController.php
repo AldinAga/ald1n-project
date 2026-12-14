@@ -44,14 +44,14 @@ final class AuditLogController extends Controller
         $source = in_array($request->query('source'), ['legacy', 'security'], true) ? (string) $request->query('source') : 'current';
         $rows = $this->query($request, $source)->limit(10000)->get();
         $handle = fopen('php://temp', 'w+');
-        fputcsv($handle, ['Izvor', 'Datum', 'Nivo', 'Akcija/događaj', 'Korisnik', 'Predmet/ruta', 'IP', 'Request ID', 'Detalji'], ';', '"', '');
+        fputcsv($handle, ['Izvor', 'Datum', 'Nivo', 'Akcija/događaj', 'Korisnik', 'Predmet/ruta', 'IP', 'Request ID', 'Detalji', 'Kanal'], ';', '"', '');
         foreach ($rows as $row) {
             if ($source === 'security') {
-                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->severity, $row->event_type, $row->user?->displayName() ?? 'Gost/Sistem', $row->route_name, $row->ip_address, $row->request_id, json_encode($this->securityEvents->presentDetail($row)['context'], JSON_UNESCAPED_UNICODE)]), ';', '"', '');
+                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->severity, $row->event_type, $row->user?->displayName() ?? 'Gost/Sistem', $row->route_name, $row->ip_address, $row->request_id, json_encode($this->securityEvents->presentDetail($row)['context'], JSON_UNESCAPED_UNICODE), '']), ';', '"', '');
             } elseif ($source === 'legacy') {
-                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), 'info', $row->action, $row->user?->displayName() ?? 'Sistem', ($row->entity_type ?: 'Sistem').' #'.($row->entity_id ?: ''), '', '', json_encode(['before' => $row->old_values, 'after' => $row->new_values], JSON_UNESCAPED_UNICODE)]), ';', '"', '');
+                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), 'info', $row->action, $row->user?->displayName() ?? 'Sistem', ($row->entity_type ?: 'Sistem').' #'.($row->entity_id ?: ''), '', '', json_encode(['before' => $row->old_values, 'after' => $row->new_values], JSON_UNESCAPED_UNICODE), '']), ';', '"', '');
             } else {
-                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->level, $row->action, $row->user?->displayName() ?? 'Sistem', $row->subject, $row->ip_address, $row->request_id, json_encode(['before' => $row->before_json, 'after' => $row->after_json, 'metadata' => $row->metadata_json], JSON_UNESCAPED_UNICODE)]), ';', '"', '');
+                fputcsv($handle, \App\Support\CsvSafe::row([$source, $row->created_at?->format('Y-m-d H:i:s'), $row->level, $row->action, $row->user?->displayName() ?? 'Sistem', $row->subject, $row->ip_address, $row->request_id, json_encode(['before' => $row->before_json, 'after' => $row->after_json, 'metadata' => $row->metadata_json], JSON_UNESCAPED_UNICODE), $row->channelLabel()]), ';', '"', '');
             }
         }
         rewind($handle);
@@ -78,6 +78,9 @@ final class AuditLogController extends Controller
                 $builder->where('action', 'like', $term)->orWhere('subject', 'like', $term);
             });
             if ($request->filled('level')) $query->where('level', $request->string('level'));
+            $channel = (string) $request->query('channel');
+            if ($channel === 'unknown') $query->whereNull('channel');
+            elseif (array_key_exists($channel, AuditLog::CHANNELS)) $query->where('channel', $channel);
         }
         if ($request->integer('user_id') > 0) $query->where('user_id', $request->integer('user_id'));
         if ($request->filled('date_from')) $query->where('created_at', '>=', $request->date('date_from')?->startOfDay());
