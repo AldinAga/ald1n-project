@@ -209,7 +209,10 @@ final class CatalogCobaltContractTest extends TestCase
             self::assertStringContainsString($needle, $view, $needle);
         }
         // The filter script must stay on the page nonce (no inline script without it).
-        self::assertSame(substr_count($view, '<script'), substr_count($view, '<script nonce="{{ request()->attributes->get(\'_csp_nonce\') }}">'));
+        $nonce = '<script nonce="{{ request()->attributes->get(\'_csp_nonce\') }}"';
+        self::assertSame(substr_count($view, '<script'), substr_count($view, $nonce));
+        // D6b: the only script that is not inline is the external inline-edit file, still under the nonce.
+        self::assertSame(1, substr_count($view, $nonce.' src="'));
     }
 
     /** A tall product photo must never stretch the 4:3 image box and cover the title/SKU rows of the card below it. */
