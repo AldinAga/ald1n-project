@@ -5,9 +5,7 @@
 @php
     $status = $warranty->effectiveStatus();
     $statusLabels = ['active' => 'Aktivna', 'expired' => 'Istekla', 'void' => 'Poništena'];
-    $statusTone = ['active' => ' a1-pill--ok', 'expired' => ' a1-pill--warning', 'void' => ' a1-pill--off'];
     $maintenanceLabels = ['due' => 'Dospelo', 'scheduled' => 'Zakazano', 'completed' => 'Završeno', 'cancelled' => 'Otkazano'];
-    $maintenanceTone = ['due' => ' a1-pill--warning', 'scheduled' => ' a1-pill--info', 'completed' => ' a1-pill--ok', 'cancelled' => ' a1-pill--off'];
 @endphp
 <div class="a1-ops a1-g5" data-warranty-admin-show>
     <header class="a1-pagehead">
@@ -30,7 +28,7 @@
                         <h2 class="a1-os-heading" id="warranty-data-title">Podaci garancije</h2>
                         <p class="a1-os-lead">Snapshot kupca i proizvoda ostaje nepromenjen u odnosu na trenutak izdavanja.</p>
                     </div>
-                    <span class="a1-pill{{ $statusTone[$status] ?? '' }}">{{ $statusLabels[$status] }}</span>
+                    <span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statusLabels[$status] }}</span>
                 </div>
                 <dl class="a1-dl">
                     <div class="a1-dl__row"><dt>Kupac</dt><dd>{{ $warranty->customer_name_snapshot }}</dd></div>
@@ -80,7 +78,7 @@
                         <div class="a1-os-block">
                             <div class="a1-os-pills">
                                 <strong>{{ $record->due_at?->format('d.m.Y') }}</strong>
-                                <span class="a1-pill{{ $maintenanceTone[$record->status] ?? '' }}">{{ $maintenanceLabels[$record->status] ?? $record->status }}</span>
+                                <span class="a1-pill {{ \App\Support\StatusTone::pill($record->status) }}">{{ $maintenanceLabels[$record->status] ?? $record->status }}</span>
                             </div>
                             <p class="a1-os-text">{{ $record->result ?: $record->notes ?: 'Nema dodatne napomene.' }}</p>
                             @if($record->service_reference)<span class="a1-os-sub">Referenca: {{ $record->service_reference }}</span>@endif

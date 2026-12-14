@@ -4,7 +4,6 @@
 @include('admin.partials.g5-styles')
 @php
     $statusLabels = ['active' => 'Aktivna', 'expired' => 'Istekla', 'void' => 'Poništena'];
-    $statusTone = ['active' => ' a1-pill--ok', 'expired' => ' a1-pill--warning', 'void' => ' a1-pill--off'];
 @endphp
 <div class="a1-ops a1-g5" data-warranties-customer>
     <header class="a1-pagehead">
@@ -54,7 +53,7 @@
                             <span class="a1-os-sub">{{ $warranty->warranty_number }}</span>
                             <h2 class="a1-os-heading">{{ $warranty->product_name_snapshot }}</h2>
                         </div>
-                        <span class="a1-pill{{ $statusTone[$status] ?? '' }}">{{ $statusLabels[$status] }}</span>
+                        <span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statusLabels[$status] }}</span>
                     </div>
 
                     <dl class="a1-dl">

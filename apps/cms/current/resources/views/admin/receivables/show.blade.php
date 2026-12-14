@@ -6,8 +6,6 @@
     $days = $order?->payment_due_at && $order->payment_due_at->copy()->startOfDay()->lt(today()) ? $order->payment_due_at->copy()->startOfDay()->diffInDays(today()) : 0;
     $canManagePayments = request()->user()?->can('payments.manage') ?? false;
     $money = static fn ($v): string => number_format((float) $v, 2, ',', '.');
-    $statusTone = ['contacted' => ' a1-pill--info', 'promised' => ' a1-pill--info', 'installment_plan' => ' a1-pill--info', 'escalated' => ' a1-pill--danger', 'disputed' => ' a1-pill--warning', 'closed' => ' a1-pill--ok'];
-    $installmentTone = ['pending' => ' a1-pill--warning', 'overdue' => ' a1-pill--danger', 'paid' => ' a1-pill--ok'];
     $paymentMethodLabels = ['bank_transfer'=>'Uplata na račun','cash'=>'Gotovina','card'=>'Kartica','cash_on_delivery'=>'Pouzećem','cod'=>'Pouzećem','other'=>'Drugo'];
     $verifiedPayments = $order->payments->filter(fn($payment)=>$payment->entry_type==='payment' && $payment->status==='verified')->sortByDesc(fn($payment)=>$payment->paid_at?->timestamp ?? $payment->id);
     $oldRows = old('installments', $case->installments->map(fn($i)=>['due_at'=>$i->due_at?->format('Y-m-d'),'amount_rsd'=>$i->amount_rsd,'note'=>$i->note])->all());
@@ -21,7 +19,7 @@
             <p class="a1-lead">{{ $order?->order_number }} · {{ $order?->shipping_full_name ?: $order?->user?->displayName() ?: 'Kupac' }}</p>
         </div>
         <div class="a1-pagehead__actions">
-            <span class="a1-pill{{ $statusTone[$case->status] ?? '' }}">{{ $statusLabels[$case->status] ?? $case->status }}</span>
+            <span class="a1-pill {{ \App\Support\StatusTone::pill($case->status) }}">{{ $statusLabels[$case->status] ?? $case->status }}</span>
             @if($canManagePayments && $remaining > 0)
             <a class="a1-btn a1-btn--primary" href="#evidentiraj-uplatu">Evidentiraj uplatu</a>
             @endif
@@ -95,7 +93,7 @@
                             <td data-label="Dospeće">{{ $installment->due_at?->format('d.m.Y') }}</td>
                             <td class="a1-table__num" data-label="Iznos">{{ $money($installment->amount_rsd) }} RSD</td>
                             <td class="a1-table__num" data-label="Raspoređeno">{{ $money($installment->paid_amount_rsd) }} RSD</td>
-                            <td data-label="Status"><span class="a1-pill{{ $installmentTone[$installment->status] ?? '' }}">{{ ['pending'=>'Čeka','overdue'=>'Kasni','paid'=>'Plaćena'][$installment->status] ?? $installment->status }}</span></td>
+                            <td data-label="Status"><span class="a1-pill {{ \App\Support\StatusTone::pill($installment->status) }}">{{ ['pending'=>'Čeka','overdue'=>'Kasni','paid'=>'Plaćena'][$installment->status] ?? $installment->status }}</span></td>
                             <td data-label="Napomena">{{ $installment->note ?: '—' }}</td>
                         </tr>
                         @endforeach
