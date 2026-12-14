@@ -197,6 +197,7 @@
                 <small data-exchange-rate-source>{{ $exchangeRateSource }}</small>
             </div>
             @endif
+            @php $systemRoutes = ['admin.settings.smtp.*','admin.settings.modules.*','admin.settings.automation.*','admin.settings.system-health.*','admin.settings.couriers.*','admin.settings.public-storefront.*']; @endphp
             <nav class="a1-header__nav" aria-label="Glavna navigacija">
                 <ul class="a1-nav">
                     <li>{{ $navLink(route('dashboard'), 'Početna', request()->routeIs('dashboard', 'portal.messages.*')) }}</li>
@@ -224,14 +225,15 @@
                     <li>{{ $navLink(route('catalog.index'), 'Katalog', request()->routeIs('catalog.*')) }}</li>
                     @endcanany
 
-                    @canany(['orders.view_own','orders.manage','after_sales.view_own','after_sales.manage','field_operations.view','service_parts.view','service_parts.procurement','warranties.view_own','warranties.manage'])
+                    @canany(['orders.view_own','orders.manage','payments.manage','after_sales.view_own','after_sales.manage','field_operations.view','service_parts.view','service_parts.procurement','warranties.view_own','warranties.manage'])
                     <li>
                         <details class="a1-nav-dd">
-                            <summary class="a1-nav__link{{ request()->routeIs('orders.*','cart.*','admin.orders.*','after-sales.*','admin.after-sales.*','admin.field-operations.*','admin.field-service-teams.*','admin.service-parts.*','admin.service-part-*','warranties.*','admin.warranties.*') ? ' a1-nav__link--active' : '' }}">Porudžbine</summary>
+                            <summary class="a1-nav__link{{ request()->routeIs('orders.*','cart.*','admin.orders.*','admin.payments.*','after-sales.*','admin.after-sales.*','admin.field-operations.*','admin.field-service-teams.*','admin.service-parts.*','admin.service-part-*','warranties.*','admin.warranties.*') ? ' a1-nav__link--active' : '' }}">Porudžbine</summary>
                             <div class="a1-nav-dd__panel">
                                 @can('orders.create'){{ $navItem(route('cart.index'), 'Korpa', '', $headerCartCount) }}@endcan
                                 @can('orders.view_own'){{ $navItem(route('orders.index'), 'Moje porudžbine') }}@endcan
                                 @can('orders.manage'){{ $navItem(route('admin.orders.index'), 'Sve porudžbine') }}@endcan
+                                @can('payments.manage'){{ $navItem(route('admin.payments.pending'), 'Uplate na čekanju') }}@endcan
                                 @if($moduleVisibility->enabled('after_sales'))
                                     @can('after_sales.view_own'){{ $navItem(route('after-sales.index'), 'Moje reklamacije i servisi') }}@endcan
                                     @can('after_sales.manage'){{ $navItem(route('admin.after-sales.index'), 'Reklamacije i servisi') }}@endcan
@@ -309,7 +311,7 @@
                     @canany(['system.manage_settings','catalog.manage_taxonomy','warranties.manage','field_operations.manage','service_parts.procurement','system.manage_users'])
                     <li>
                         <details class="a1-nav-dd">
-                            <summary class="a1-nav__link{{ request()->routeIs('admin.settings.*','admin.dictionary.*','admin.warranties.index','admin.field-service-teams.*','admin.service-part-suppliers.*','admin.user-groups.*') ? ' a1-nav__link--active' : '' }}">Podešavanja</summary>
+                            <summary class="a1-nav__link{{ (request()->routeIs('admin.settings.*') && ! request()->routeIs($systemRoutes)) || request()->routeIs('admin.dictionary.*','admin.warranties.index','admin.field-service-teams.*','admin.service-part-suppliers.*') ? ' a1-nav__link--active' : '' }}">Podešavanja</summary>
                             <div class="a1-nav-dd__panel a1-nav-dd__panel--cols">
                                 <div class="a1-nav-dd__group" role="group" aria-labelledby="a1ddSetCenter">
                                 <span class="a1-nav-dd__label" id="a1ddSetCenter">Centar</span>
@@ -321,8 +323,6 @@
                                 <span class="a1-nav-dd__label" id="a1ddSetBiz">Poslovanje</span>
                                 {{ $navItem(route('admin.settings.exchange.index'), 'EUR/RSD kurs') }}
                                 {{ $navItem(route('admin.settings.bank-accounts.index'), 'Žiro računi') }}
-                                @if($headerUser?->hasRole('superadmin')){{ $navItem(route('admin.settings.couriers.index'), 'Kurirske službe') }}@endif
-                                @if($headerUser?->hasRole('superadmin')){{ $navItem(route('admin.settings.public-storefront.index'), 'Javna prodavnica', 'data-nav-public-storefront') }}@endif
                                 </div>
                                 @endcan
 
@@ -344,32 +344,49 @@
 
                                 @can('system.manage_settings')
                                 <div class="a1-nav-dd__group" role="group" aria-labelledby="a1ddSetComm">
-                                <span class="a1-nav-dd__label" id="a1ddSetComm">Komunikacija i izgled</span>
+                                <span class="a1-nav-dd__label" id="a1ddSetComm">Izgled i poruke</span>
                                 {{ $navItem(route('admin.settings.documents.index'), 'PDF i fakturisanje') }}
-                                @if(request()->user()?->hasRole('superadmin')){{ $navItem(route('admin.settings.modules.index'), 'Moduli') }}@endif
                                 {{ $navItem(route('admin.settings.order-emails.index'), 'E-mail obaveštenja') }}
-                                @if($headerUser?->hasRole('superadmin')){{ $navItem(route('admin.settings.smtp.index'), 'E-mail (SMTP)', 'data-nav-smtp-settings') }}@endif
-                                @if($moduleVisibility->enabled('automation'))
-                                    @can('automation.manage'){{ $navItem(route('admin.settings.automation.index'), 'Automatizacija') }}@endcan
-                                @endif
                                 {{ $navItem(route('admin.settings.appearance'), 'Izgled sajta i prijave') }}
                                 {{ $navItem(route('admin.settings.turnstile.index'), 'Cloudflare Turnstile') }}
-                                @if($moduleVisibility->enabled('system_health'))
-                                    @can('system.health'){{ $navItem(route('admin.settings.system-health.index'), 'System Health') }}@endcan
-                                @endif
-                                </div>
-                                @endcan
-
-                                @can('system.manage_users')
-                                <div class="a1-nav-dd__group" role="group" aria-labelledby="a1ddSetAccess">
-                                <span class="a1-nav-dd__label" id="a1ddSetAccess">Pristup</span>
-                                {{ $navItem(route('admin.user-groups.index'), 'Grupe pristupa') }}
                                 </div>
                                 @endcan
                             </div>
                         </details>
                     </li>
                     @endcanany
+
+                    {{-- System: SuperAdmin tools, kept apart from the everyday Podešavanja menu. Each item keeps its own gate. --}}
+                    @php
+                        $sysIsSuper = (bool) $headerUser?->hasRole('superadmin');
+                        $sysHealth = $moduleVisibility->enabled('system_health') && $headerUser?->can('system.health');
+                        $sysAutomation = $moduleVisibility->enabled('automation') && $headerUser?->can('automation.manage');
+                    @endphp
+                    @if($sysIsSuper || $sysHealth || $sysAutomation)
+                    <li>
+                        <details class="a1-nav-dd">
+                            <summary class="a1-nav__link{{ request()->routeIs($systemRoutes) ? ' a1-nav__link--active' : '' }}">Sistem</summary>
+                            <div class="a1-nav-dd__panel a1-nav-dd__panel--cols">
+                                @if($sysHealth || $sysAutomation)
+                                <div class="a1-nav-dd__group" role="group" aria-labelledby="a1ddSysState">
+                                <span class="a1-nav-dd__label" id="a1ddSysState">Stanje i automatizacija</span>
+                                @if($sysHealth){{ $navItem(route('admin.settings.system-health.index'), 'System Health i backup') }}@endif
+                                @if($sysAutomation){{ $navItem(route('admin.settings.automation.index'), 'Automatizacija') }}@endif
+                                </div>
+                                @endif
+                                @if($sysIsSuper)
+                                <div class="a1-nav-dd__group" role="group" aria-labelledby="a1ddSysConfig">
+                                <span class="a1-nav-dd__label" id="a1ddSysConfig">Konfiguracija</span>
+                                {{ $navItem(route('admin.settings.smtp.index'), 'E-mail (SMTP)', 'data-nav-smtp-settings') }}
+                                {{ $navItem(route('admin.settings.modules.index'), 'Moduli') }}
+                                {{ $navItem(route('admin.settings.couriers.index'), 'Kurirske službe') }}
+                                {{ $navItem(route('admin.settings.public-storefront.index'), 'Javna prodavnica', 'data-nav-public-storefront') }}
+                                </div>
+                                @endif
+                            </div>
+                        </details>
+                    </li>
+                    @endif
                 </ul>
             </nav>
 
