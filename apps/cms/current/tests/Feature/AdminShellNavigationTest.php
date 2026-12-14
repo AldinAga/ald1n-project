@@ -63,6 +63,26 @@ final class AdminShellNavigationTest extends TestCase
         self::assertStringContainsString('action="'.route('logout').'"', $html);
     }
 
+    public function test_subagent_gets_a_direct_catalog_link_and_privileged_roles_keep_the_articles_dropdown(): void
+    {
+        $catalog = route('catalog.index');
+
+        $subagent = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-user'), '/'));
+        self::assertMatchesRegularExpression('~<a class="a1-nav__link" href="'.preg_quote($catalog, '~').'">Katalog</a>~', $subagent);
+        self::assertStringNotContainsString('>Artikli</summary>', $subagent);
+        self::assertStringNotContainsString('href="'.route('admin.products.create').'"', $subagent);
+
+        $onCatalog = $this->nav($this->page($this->userWithRole('user', 'shell-nav-catalog-current'), '/catalog'));
+        self::assertMatchesRegularExpression('~<a class="a1-nav__link a1-nav__link--active" href="'.preg_quote($catalog, '~').'" aria-current="page">Katalog</a>~', $onCatalog);
+
+        foreach (['admin', 'superadmin'] as $slug) {
+            $nav = $this->nav($this->page($this->userWithRole($slug, 'shell-nav-catalog-'.$slug), '/'));
+            self::assertStringContainsString('>Artikli</summary>', $nav, $slug);
+            self::assertStringContainsString('>Katalog artikala</a>', $nav, $slug);
+            self::assertStringNotContainsString('>Katalog</a>', $nav, $slug);
+        }
+    }
+
     public function test_section_pages_mark_the_group_active_and_the_exact_item_current(): void
     {
         $html = $this->page($this->userWithRole('superadmin', 'shell-nav-section'), '/admin/users');

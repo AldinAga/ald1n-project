@@ -201,7 +201,8 @@
                 <ul class="a1-nav">
                     <li>{{ $navLink(route('dashboard'), 'Početna', request()->routeIs('dashboard', 'portal.messages.*')) }}</li>
 
-                    @canany(['catalog.view','catalog.manage_products','catalog.manage_taxonomy'])
+                    {{-- Catalog view only (SubAgent): a direct link, one click instead of a one-item dropdown. --}}
+                    @canany(['catalog.manage_products','catalog.manage_taxonomy'])
                     <li>
                         <details class="a1-nav-dd">
                             <summary class="a1-nav__link{{ request()->routeIs('catalog.*','admin.products.*','admin.dictionary.*') ? ' a1-nav__link--active' : '' }}">Artikli</summary>
@@ -219,6 +220,8 @@
                             </div>
                         </details>
                     </li>
+                    @elsecan('catalog.view')
+                    <li>{{ $navLink(route('catalog.index'), 'Katalog', request()->routeIs('catalog.*')) }}</li>
                     @endcanany
 
                     @canany(['orders.view_own','orders.manage','after_sales.view_own','after_sales.manage','field_operations.view','service_parts.view','service_parts.procurement','warranties.view_own','warranties.manage'])
