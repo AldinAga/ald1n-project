@@ -25,7 +25,7 @@
         <div class="a1-pagehead__text">
             <span class="a1-eyebrow">Pristup i ovlašćenja</span>
             <h1 class="a1-title">Povučeni nalozi</h1>
-            <p class="a1-lead">Nalozi koji su povučeni i čekaju anonimizaciju ili su već anonimizovani. Ime i e-pošta se ne prikazuju jer se brišu po isteku roka. Povlačenje se ne može poništiti.</p>
+            <p class="a1-lead">Nalozi koji su povučeni i čekaju anonimizaciju ili su već anonimizovani. Ime i e-pošta se ne prikazuju jer se brišu po isteku roka. Povlačenje se može poništiti dok anonimizacija nije izvršena.</p>
         </div>
     </header>
 
@@ -70,6 +70,28 @@
                         <dd>{{ $reason !== '' ? $reason : 'Nije evidentiran' }}</dd>
                     @endif
                 </dl>
+                @if($state !== 'completed')
+                    @php $mine = (int) old('restore_user') === (int) $user->id; @endphp
+                    <details class="a1-g5-actions" @if($mine) open @endif>
+                        <summary class="a1-link">Vrati nalog</summary>
+                        <form class="a1-form" method="post" action="{{ route('admin.users.restore', $user) }}">
+                            @csrf
+                            <input type="hidden" name="restore_user" value="{{ $user->id }}">
+                            <p class="a1-muted">Poništava povlačenje i otkazuje anonimizaciju. Prenete porudžbine ostaju kod SuperAdministratora koji je nalog povukao, a pristupi i uređaji se ne vraćaju.</p>
+                            <div class="a1-field">
+                                <label class="a1-label" for="restore-reason-{{ $user->id }}">Razlog vraćanja (upisuje se u evidenciju izmena)</label>
+                                <textarea class="a1-input" id="restore-reason-{{ $user->id }}" name="reason" required minlength="5" maxlength="500" rows="2" aria-required="true">{{ $mine ? old('reason') : '' }}</textarea>
+                                @if($mine) @error('reason')<p class="a1-error" role="alert">{{ $message }}</p>@enderror @endif
+                            </div>
+                            <div class="a1-field">
+                                <label class="a1-label" for="restore-password-{{ $user->id }}">Vaša lozinka (potvrda identiteta)</label>
+                                <input class="a1-input" id="restore-password-{{ $user->id }}" name="current_password" type="password" required autocomplete="current-password" maxlength="255" aria-required="true">
+                                @if($mine) @error('current_password')<p class="a1-error" role="alert">{{ $message }}</p>@enderror @endif
+                            </div>
+                            <button class="a1-btn a1-g5-wrapbtn" type="submit">Vrati nalog</button>
+                        </form>
+                    </details>
+                @endif
             </article>
         @empty
             <div class="a1-card"><p class="a1-muted">Nema povučenih naloga.</p></div>

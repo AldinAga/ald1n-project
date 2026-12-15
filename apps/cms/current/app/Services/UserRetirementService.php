@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -71,6 +72,55 @@ final class UserRetirementService
             app(UserDeletionService::class)->scheduleAdminAnonymization($target, $actor);
 
             return $result + ['anonymization_after_days' => UserDeletionService::graceDays()];
+        }, 5);
+    }
+
+    /**
+     * Undo a retirement while its anonymization has not run yet. Restores the status the account had before
+     * retirement (read from the user.retired audit record; blocked when unknown) and cancels the pending
+     * anonymization request. Orders and work already handed to the retiring SuperAdministrator stay there;
+     * revoked sessions, tokens, devices and one-use credentials are not recreated.
+     *
+     * @return array<string,int|string>
+     */
+    public function restore(User $target, User $actor, string $reason): array
+    {
+        abort_unless($actor->status === 'active' && $actor->retired_at === null && $actor->hasRole('superadmin'), 403);
+
+        return DB::transaction(function () use ($target, $actor, $reason): array {
+            // Same lock order as UserDeletionService::complete(): request row first, then the user.
+            $request = UserDeletionService::available()
+                ? DB::table('account_deletion_requests')->where('user_id', (int) $target->getKey())->orderByDesc('id')->lockForUpdate()->first()
+                : null;
+            $locked = User::query()->lockForUpdate()->findOrFail((int) $target->getKey());
+            abort_if($locked->retired_at === null, 422, 'Nalog nije povučen.');
+            abort_if($request !== null && $request->status === 'completed', 422, 'Nalog je već anonimizovan i ne može se vratiti.');
+
+            $log = AuditLog::query()->where('action', 'user.retired')
+                ->where('auditable_type', $locked->getMorphClass())->where('auditable_id', $locked->getKey())
+                ->orderByDesc('id')->first(['before_json']);
+            $before = (string) ($log?->before_json['status'] ?? '');
+            $status = in_array($before, ['active', 'pending'], true) ? $before : 'blocked';
+
+            $locked->forceFill(['status' => $status, 'retired_at' => null])->save();
+            $cancelled = 0;
+            if ($request !== null && in_array($request->status, ['pending', 'waiting_obligations'], true)) {
+                $cancelled = DB::table('account_deletion_requests')->where('id', $request->id)->update([
+                    'status' => 'cancelled', 'cancel_token_hash' => null, 'confirm_token_hash' => null, 'updated_at' => now(),
+                ]);
+            }
+
+            $this->audit->log(
+                'user.retirement_reverted',
+                'Korisnik',
+                $locked,
+                ['status' => 'blocked', 'retired' => true],
+                ['status' => $status, 'retired' => false],
+                ['reason' => $reason, 'anonymization_cancelled' => $cancelled > 0],
+                user: $actor,
+            );
+
+            return ['status' => $status, 'anonymization_cancelled' => (int) ($cancelled > 0)];
         }, 5);
     }
 

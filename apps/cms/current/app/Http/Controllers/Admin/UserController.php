@@ -56,8 +56,8 @@ final class UserController extends Controller
 
     /**
      * Pregled povučenih naloga (samo SuperAdministrator). Bez ličnih podataka: ime i e-pošta se anonimizuju
-     * po isteku roka, pa se ne prikazuju. Poništavanje povlačenja nije ponuđeno: povlačenje prenosi zaduženja,
-     * opoziva pristupe i zakazuje anonimizaciju bez linka za poništavanje (odluka vlasnika).
+     * po isteku roka, pa se ne prikazuju. SuperAdministrator može poništiti povlačenje dok anonimizacija nije
+     * izvršena (restore); nalog bez linka za poništavanje se vraća samo ovdje.
      */
     public function retired(Request $request): View
     {
@@ -130,6 +130,28 @@ final class UserController extends Controller
         $days = UserDeletionService::graceDays();
 
         return redirect()->route('admin.users.index')
-            ->with('status', 'Nalog je povučen. Povlačenje je trenutno i nepovratno; zaduženja su prenesena na vas. Anonimizacija nakon '.$days.' dana ('.now()->addDays($days)->format('d.m.Y.').').');
+            ->with('status', 'Nalog je povučen i zaduženja su prenesena na vas. Do anonimizacije nakon '.$days.' dana ('.now()->addDays($days)->format('d.m.Y.').') povlačenje možete poništiti na stranici Povučeni nalozi.');
+    }
+
+    public function restore(Request $request, User $user, UserRetirementService $retirement): RedirectResponse
+    {
+        $actor = $request->user();
+        // Non-SuperAdministrators get 403 before any validation or password attempt is counted.
+        abort_unless($actor->hasRole('superadmin'), 403);
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'current_password' => ['required', 'string', 'max:255'],
+        ], [
+            'reason.required' => 'Upišite razlog vraćanja naloga.',
+            'reason.min' => 'Razlog mora imati najmanje 5 znakova.',
+            'reason.max' => 'Razlog može imati najviše 500 znakova.',
+            'current_password.required' => 'Unesite vašu lozinku da potvrdite vraćanje.',
+        ]);
+        $retirement->confirmActorPassword($actor, $validated['current_password']);
+        $result = $retirement->restore($user, $actor, trim($validated['reason']));
+
+        return redirect()->route('admin.users.retired')->with('status', $result['status'] === 'blocked'
+            ? 'Povlačenje je poništeno, ali nalog ostaje blokiran jer prethodno stanje nije evidentirano. Odblokirajte ga u listi korisnika.'
+            : 'Povlačenje je poništeno i anonimizacija je otkazana. Prenete porudžbine ostaju kod SuperAdministratora koji je nalog povukao; pristupi i uređaji se ne vraćaju.');
     }
 }
