@@ -600,7 +600,9 @@ async function retirementPreviewSmoke(page, persona, mode, width) {
     && await password.getAttribute('type') === 'password',
     'RETIREMENT_REASON_AND_PASSWORD_CONTRACT', label);
   await reason.fill('abc');
-  check(!(await reason.evaluate(el => el.checkValidity())),
+  // validity.valid, not checkValidity(): the latter fires "invalid", and the page handler (ux-runtime) then
+  // focuses this textarea on a later frame, stealing focus from the password fill below.
+  check(!(await reason.evaluate(el => el.validity.valid)),
     'RETIREMENT_SHORT_REASON_REJECTED', label);
   await reason.fill('Odlazak iz firme');
   await password.fill('x');
