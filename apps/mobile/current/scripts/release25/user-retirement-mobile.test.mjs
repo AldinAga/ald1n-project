@@ -30,6 +30,6 @@ test('retirement requires server impact, active superadmin, target check and lit
 
 test('retirement uses authenticated canonical API and no direct model DELETE', () => {
   assert.match(api, /admin\/users\/\$\{userId\}\/retirement/);
-  assert.match(api, /method: 'POST', body: \{ confirmation \}/);
+  assert.match(api, /method: 'POST', body: \{ confirmation: 'OBRISI', reason: input\.reason, current_password: input\.current_password \}/);
   assert.doesNotMatch(api, /method: 'DELETE'/);
 });

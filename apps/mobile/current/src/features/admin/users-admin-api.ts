@@ -148,9 +148,10 @@ export type UserRetirementResult = {
 export const apiAdminUsers = {
   retirementPreview: (userId: number) =>
     apiRequest<UserRetirementPreview>(`admin/users/${userId}/retirement`),
-  retire: (userId: number, confirmation: 'OBRISI') =>
+  // confirmation stays until the CMS change that requires reason and password is live everywhere.
+  retire: (userId: number, input: { reason: string; current_password: string }) =>
     apiRequest<UserRetirementResult>(`admin/users/${userId}/retirement`, {
-      method: 'POST', body: { confirmation },
+      method: 'POST', body: { confirmation: 'OBRISI', reason: input.reason, current_password: input.current_password },
     }),
   list: (params: AdminUserListParams = {}) =>
     apiRequest<AdminUserListResponse> (`admin/users${queryString(params)}`),
