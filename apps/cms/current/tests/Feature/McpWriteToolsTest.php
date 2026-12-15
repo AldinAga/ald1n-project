@@ -267,7 +267,7 @@ final class McpWriteToolsTest extends TestCase
         // Svoj artikal: pregled prolazi.
         $own = Product::query()->create([
             'sku' => 'MCP-OWN-1', 'name' => 'Moj artikal', 'slug' => 'moj-artikal', 'price_amount' => 100, 'price_currency' => 'RSD',
-            'stock_quantity' => 1, 'low_stock_threshold' => 1, 'status' => 'inactive', 'created_by' => $admin->id,
+            'description' => 'Opis.', 'stock_quantity' => 1, 'low_stock_threshold' => 1, 'status' => 'inactive', 'created_by' => $admin->id,
         ]);
         $preview = $call(['product_id' => $own->id, 'version' => $this->version($own), 'price_amount' => 250]);
         self::assertFalse($preview['isError']);
