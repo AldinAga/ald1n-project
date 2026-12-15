@@ -1,6 +1,6 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-12-15 (state after the B1175 install)
+Updated: 2026-12-15 (state after the B1177 install)
 
 Author: Ald1n (https://ald1n.com)
 
@@ -13,6 +13,7 @@ Author: Ald1n (https://ald1n.com)
 
 ## Production (cms.ald1n.com)
 
+- B1177 is installed on the host (2026-12-15): `B1177_FINAL=PASS_INSTALLED_B1177`, report 1149 (PR 436 to 439, 33 modified files, tree 8748, routes 609 to 610, no new migration). Open: mobile PR 440 (dictionary) waits for two lab checks, then OTA. The public ordering title stays Proizvodi (the storefront file is outside the package). Withdrawal reversal is done (PR 438).
 - B1175 is installed on the host (2026-12-15): `B1175_FINAL=PASS_INSTALLED`, report 1147. The first attempt (report 1146) ended in HOLD because a cached configuration existed on the host; it was removed with `config:clear` and the installer was rerun. Payload source `3f908ccf`, 75 files (11 new, 64 modified), host tree 8745 files, routes 606 to 609 (`admin.products.inline-update`, `admin.payments.pending`, `admin.users.retired`), migrations 80 to 81 (`2026_12_14_000001_add_channel_to_audit_logs`, nullable `audit_logs.channel`). The database backup was verified before the migration. Reports 1146 and 1147 are not archived in the repo yet (they wait for a copy from the owner); reports 1141 to 1145 are.
 - B1172 (Instagram slides) and B1173 (account deletion, passkey `discouraged`, Instagram v2) were installed earlier. B1174 (MCP, report 1145) was installed on 2026-12-14.
 - MCP: the owner turned it on (`MCP_ENABLED`), System Health shows "MCP: Uključen" and the Claude Code server `ald1n-cms` is Connected. Phase 1 is read-only. Owner decisions: customer personal data may go to the AI provider (not checked legally), write cap 200 per day, token lifetime 30 days. Phase 2 (writing) is not started.
