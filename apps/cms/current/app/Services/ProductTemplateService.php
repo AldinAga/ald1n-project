@@ -148,8 +148,8 @@ final class ProductTemplateService
     {
         return match ($core) {
             'brand' => 'Brend',
-            'line' => 'Linija proizvoda',
-            'model' => 'Model proizvoda',
+            'line' => 'Linija artikla',
+            'model' => 'Model artikla',
             'categories' => 'Kategorija',
             'description' => 'Opis',
             'price' => 'Cena',

@@ -6,7 +6,7 @@
 <div class="a1-ops">
 <header class="a1-pagehead">
     <div class="a1-pagehead__text">
-        <span class="a1-eyebrow">Tip proizvoda</span>
+        <span class="a1-eyebrow">Tip artikla</span>
         <h1 class="a1-title">Podešavanje tipa: {{ $item->name }}</h1>
 {{-- legacy-v2.1.3-smoke: <h1>Specifikacije: {{ $item->name }}</h1> --}}
         <p class="a1-lead">Na jednom mestu odredi koja polja pripadaju ovom tipu, šta je obavezno i kojim redosledom se prikazuju. Napredne veze između opcija uređuju se odvojeno u Biblioteci specifikacija.</p>
@@ -33,7 +33,7 @@
     <div class="a1-pc-fieldhead">
         <div class="a1-card__title">
             <span class="a1-eyebrow">Radni prostor tipa</span>
-            <h2 class="a1-h2" id="pt-work">Od tipa proizvoda do forme artikla</h2>
+            <h2 class="a1-h2" id="pt-work">Od tipa artikla do forme artikla</h2>
             <p class="a1-text">Radi redom: proveri osnovna pravila, izaberi polja, po potrebi otvori napredne veze i na kraju proveri pregled forme.</p>
         </div>
         <a class="a1-btn a1-btn--sm" href="{{ route('admin.dictionary.index','specification-fields') }}">

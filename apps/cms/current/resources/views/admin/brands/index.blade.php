@@ -14,11 +14,11 @@
     <div class="a1-pagehead__text">
         <span class="a1-eyebrow">Kataloški šifarnici</span>
         <h1 class="a1-title">Brendovi</h1>
-        <p class="a1-lead">Jedan globalni brend može biti povezan sa više tipova proizvoda. Upravljaj zvaničnim podacima, tipovima i do deset kuriranih linija po tipu bez dupliranja brendova.</p>
+        <p class="a1-lead">Jedan globalni brend može biti povezan sa više tipova artikala. Upravljaj zvaničnim podacima, tipovima i do deset kuriranih linija po tipu bez dupliranja brendova.</p>
     </div>
     <div class="a1-pagehead__actions">
         <a class="a1-btn a1-btn--primary" href="{{ route('admin.brand-manager.index', ['create' => 1]) }}">+ Dodaj brend</a>
-        <a class="a1-btn" href="{{ route('admin.dictionary.index','product-types') }}">Tipovi proizvoda</a>
+        <a class="a1-btn" href="{{ route('admin.dictionary.index','product-types') }}">Tipovi artikala</a>
     </div>
 </header>
 
@@ -41,7 +41,7 @@
                 <input class="a1-input" type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Naziv, opis ili website">
             </label>
             <label class="a1-field">
-                <span class="a1-label">Tip / kategorija proizvoda</span>
+                <span class="a1-label">Tip / kategorija artikla</span>
                 <select class="a1-select" name="product_type_id">
                     <option value="">Svi</option>
                     @foreach($product_types as $type)

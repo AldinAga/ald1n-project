@@ -252,21 +252,21 @@ final class BrandManagerService
         if ($name === '' || $typeIds === []) {
             $errors = [];
             if ($name === '') $errors['name'] = 'Naziv brenda je obavezan.';
-            if ($typeIds === []) $errors['product_type_ids'] = 'Izaberi najmanje jedan tip proizvoda.';
+            if ($typeIds === []) $errors['product_type_ids'] = 'Izaberi najmanje jedan tip artikla.';
             throw ValidationException::withMessages($errors);
         }
 
         $existingTypes = DB::table('product_types')->whereIn('id', $typeIds)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         sort($existingTypes);
         if ($existingTypes !== $typeIds) {
-            throw ValidationException::withMessages(['product_type_ids' => 'Izabran je nepostojeći tip proizvoda.']);
+            throw ValidationException::withMessages(['product_type_ids' => 'Izabran je nepostojeći tip artikla.']);
         }
 
         $lineMap = [];
         foreach ((array) ($data['line_names_by_type'] ?? []) as $rawTypeId => $rawNames) {
             $typeId = (int) $rawTypeId;
             if ($typeId <= 0 || !in_array($typeId, $typeIds, true)) {
-                throw ValidationException::withMessages(['line_names_by_type' => 'Linije mogu biti zadate samo za izabrane tipove proizvoda.']);
+                throw ValidationException::withMessages(['line_names_by_type' => 'Linije mogu biti zadate samo za izabrane tipove artikala.']);
             }
             $names = [];
             $normalizedSeen = [];
@@ -279,7 +279,7 @@ final class BrandManagerService
                 $names[] = $lineName;
             }
             if (count($names) > 10) {
-                throw ValidationException::withMessages(['line_names_by_type.'.$typeId => 'Najviše deset kuriranih linija može biti uneto po tipu proizvoda.']);
+                throw ValidationException::withMessages(['line_names_by_type.'.$typeId => 'Najviše deset kuriranih linija može biti uneto po tipu artikla.']);
             }
             $lineMap[$typeId] = $names;
         }

@@ -336,7 +336,7 @@
 
                 @if(auth()->user()?->hasRole('superadmin') && (int) auth()->id() !== (int) $user->id && $roleSlug !== 'superadmin' && $status !== 'blocked')
                     <div class="a1-os-danger" data-user-danger-zone>
-                        <div class="a1-g5-danger-text"><strong>Povlačenje naloga</strong><span class="a1-muted">Povlačenje je trenutno i nepovratno; anonimizacija nakon {{ \App\Services\UserDeletionService::graceDays() }} dana. Najpre pregled posledica.</span></div>
+                        <div class="a1-g5-danger-text"><strong>Povlačenje naloga</strong><span class="a1-muted">Povlačenje je odmah na snazi, a nalog se može vratiti do anonimizacije nakon {{ \App\Services\UserDeletionService::graceDays() }} dana. Najpre pregled posledica.</span></div>
                         <a class="a1-btn a1-btn--danger a1-btn--sm" href="{{ route('admin.users.retirement.preview', $user) }}">Povuci nalog</a>
                     </div>
                 @endif

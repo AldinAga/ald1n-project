@@ -220,8 +220,8 @@ final class CatalogDictionaryManagerService
             'fields' => $fields,
             'required_core_options' => [
                 ['value' => 'brand', 'label' => 'Brend'],
-                ['value' => 'line', 'label' => 'Linija proizvoda'],
-                ['value' => 'model', 'label' => 'Model proizvoda'],
+                ['value' => 'line', 'label' => 'Linija artikla'],
+                ['value' => 'model', 'label' => 'Model artikla'],
                 ['value' => 'description', 'label' => 'Opis'],
                 ['value' => 'price', 'label' => 'Cena'],
             ],
@@ -454,7 +454,7 @@ final class CatalogDictionaryManagerService
         $assignedLookup = array_fill_keys($assigned, true);
         foreach ($ids as $fieldId) {
             if (!isset($assignedLookup[$fieldId])) {
-                throw ValidationException::withMessages(['ids' => 'Raspored može sadržati samo specifikacije dodeljene ovom tipu proizvoda.']);
+                throw ValidationException::withMessages(['ids' => 'Raspored može sadržati samo specifikacije dodeljene ovom tipu artikla.']);
             }
         }
 

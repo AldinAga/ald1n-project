@@ -67,9 +67,9 @@
                     <label class="a1-field">
                         <span class="a1-label">Obuhvat</span>
                         <select class="a1-select" name="scope_type" data-warranty-scope>
-                            <option value="global">Svi proizvodi</option>
+                            <option value="global">Svi artikli</option>
                             <option value="category">Kategorija</option>
-                            <option value="product">Pojedinačni proizvod</option>
+                            <option value="product">Pojedinačni artikal</option>
                         </select>
                     </label>
                     <label class="a1-field">
@@ -89,9 +89,9 @@
                     </div>
                     <div data-warranty-product hidden>
                         <label class="a1-field">
-                            <span class="a1-label">Proizvod</span>
+                            <span class="a1-label">Artikal</span>
                             <select class="a1-select" name="product_id">
-                                <option value="">Izaberi proizvod</option>
+                                <option value="">Izaberi artikal</option>
                                 @foreach($products as $product)
                                     <option value="{{ $product->id }}">{{ $product->sku }} · {{ $product->name }}</option>
                                 @endforeach
@@ -158,7 +158,7 @@
                     <button class="a1-btn" type="submit">Primeni</button>
                 </div>
             </form>
-            <p class="a1-os-note">Specifično pravilo proizvoda ima prednost nad pravilom kategorije, a pravilo kategorije nad globalnim.</p>
+            <p class="a1-os-note">Specifično pravilo artikla ima prednost nad pravilom kategorije, a pravilo kategorije nad globalnim.</p>
         </section>
     </div>
 
@@ -175,7 +175,7 @@
                 </div>
 
                 <dl class="a1-dl a1-g5-meta">
-                    <div class="a1-dl__row"><dt>Obuhvat</dt><dd>{{ $rule->scope_type === 'product' ? ($rule->product?->name ?? 'Obrisan proizvod') : ($rule->scope_type === 'category' ? ($rule->category?->name ?? 'Obrisana kategorija') : 'Svi proizvodi') }}</dd></div>
+                    <div class="a1-dl__row"><dt>Obuhvat</dt><dd>{{ $rule->scope_type === 'product' ? ($rule->product?->name ?? 'Obrisan artikal') : ($rule->scope_type === 'category' ? ($rule->category?->name ?? 'Obrisana kategorija') : 'Svi artikli') }}</dd></div>
                     <div class="a1-dl__row"><dt>Trajanje</dt><dd>{{ $rule->duration_months ? $rule->duration_months.' mes.' : '' }}{{ $rule->duration_months && $rule->duration_days ? ' + ' : '' }}{{ $rule->duration_days ? $rule->duration_days.' dana' : '' }}</dd></div>
                     <div class="a1-dl__row"><dt>Održavanje</dt><dd>{{ $rule->maintenance_interval_months ? $rule->maintenance_interval_months.' mes.' : 'Nije obavezno' }}</dd></div>
                 </dl>
@@ -194,9 +194,9 @@
                                 <label class="a1-field">
                                     <span class="a1-label">Obuhvat</span>
                                     <select class="a1-select" name="scope_type">
-                                        <option value="global" @selected($rule->scope_type === 'global')>Svi proizvodi</option>
+                                        <option value="global" @selected($rule->scope_type === 'global')>Svi artikli</option>
                                         <option value="category" @selected($rule->scope_type === 'category')>Kategorija</option>
-                                        <option value="product" @selected($rule->scope_type === 'product')>Proizvod</option>
+                                        <option value="product" @selected($rule->scope_type === 'product')>Artikal</option>
                                     </select>
                                 </label>
                                 <label class="a1-field">
@@ -209,9 +209,9 @@
                                     </select>
                                 </label>
                                 <label class="a1-field">
-                                    <span class="a1-label">Proizvod</span>
+                                    <span class="a1-label">Artikal</span>
                                     <select class="a1-select" name="product_id">
-                                        <option value="">Bez proizvoda</option>
+                                        <option value="">Bez artikla</option>
                                         @foreach($products as $product)
                                             <option value="{{ $product->id }}" @selected($rule->product_id === $product->id)>{{ $product->sku }} · {{ $product->name }}</option>
                                         @endforeach
@@ -263,7 +263,7 @@
             <div class="a1-tablewrap" role="region" aria-label="Garantni listovi" tabindex="0">
                 <table class="a1-table a1-table--cards">
                     <thead>
-                        <tr><th scope="col">Broj</th><th scope="col">Porudžbina</th><th scope="col">Kupac</th><th scope="col">Proizvod</th><th scope="col">Važi do</th><th scope="col">Status</th><th scope="col"><span class="a1-sr">Radnje</span></th></tr>
+                        <tr><th scope="col">Broj</th><th scope="col">Porudžbina</th><th scope="col">Kupac</th><th scope="col">Artikal</th><th scope="col">Važi do</th><th scope="col">Status</th><th scope="col"><span class="a1-sr">Radnje</span></th></tr>
                     </thead>
                     <tbody>
                         @foreach($warranties as $warranty)
@@ -272,7 +272,7 @@
                                 <td class="a1-table__primary a1-table__id" data-label="Broj">{{ $warranty->warranty_number }}</td>
                                 <td data-label="Porudžbina">{{ $warranty->order?->order_number }}</td>
                                 <td data-label="Kupac">{{ $warranty->customer_name_snapshot }}</td>
-                                <td data-label="Proizvod">{{ $warranty->product_name_snapshot }}<span class="a1-table__sub">{{ $warranty->product_sku_snapshot }}</span></td>
+                                <td data-label="Artikal">{{ $warranty->product_name_snapshot }}<span class="a1-table__sub">{{ $warranty->product_sku_snapshot }}</span></td>
                                 <td data-label="Važi do">{{ $warranty->expires_at?->format('d.m.Y') }}@if($warranty->next_maintenance_at)<span class="a1-table__sub">Sledeći servis: {{ $warranty->next_maintenance_at->format('d.m.Y') }}</span>@endif</td>
                                 <td data-label="Status"><span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statusLabels[$status] }}</span></td>
                                 <td class="a1-table__actions"><a class="a1-btn a1-btn--sm" href="{{ route('admin.warranties.show', $warranty) }}" aria-label="Otvori garantni list {{ $warranty->warranty_number }}">Otvori</a></td>

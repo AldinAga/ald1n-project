@@ -222,7 +222,7 @@ final class DataQualityService
             $missingModel = (int) (clone $query)->count();
             $missingModelSamples = (clone $query)->select(['id', 'sku', 'name'])->orderBy('id')->limit($limit)->get();
         }
-        $issues[] = $this->issue('active_products_without_model', 'Aktivni artikli bez modela proizvoda', 'info', $missingModel, 'Model poboljšava naziv, pretragu i identifikaciju artikla.', false, $this->rows($missingModelSamples), 'missing_model');
+        $issues[] = $this->issue('active_products_without_model', 'Aktivni artikli bez modela artikla', 'info', $missingModel, 'Model poboljšava naziv, pretragu i identifikaciju artikla.', false, $this->rows($missingModelSamples), 'missing_model');
 
         $incomplete = 0;
         $incompleteSamples = collect();
@@ -312,7 +312,7 @@ final class DataQualityService
         $samples = (clone $query)->select([
             'products.id', 'products.sku', 'products.name', 'product_spec_values.field_id',
         ])->orderBy('products.id')->limit($limit)->get();
-        $issues[] = $this->issue('orphan_product_specifications', 'Zastarele ili nepovezane specifikacije artikala', 'critical', $count, 'Vrednost specifikacije mora pripadati aktivnom polju izabranog tipa proizvoda.', true, $this->rows($samples));
+        $issues[] = $this->issue('orphan_product_specifications', 'Zastarele ili nepovezane specifikacije artikala', 'critical', $count, 'Vrednost specifikacije mora pripadati aktivnom polju izabranog tipa artikla.', true, $this->rows($samples));
 
 
         $storageCounts = $this->storage->integrityCounts();

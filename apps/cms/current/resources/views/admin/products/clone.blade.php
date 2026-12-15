@@ -28,19 +28,19 @@
     <h2 class="a1-h3" id="cl-copy">Šta se kopira</h2>
     <div class="a1-pc-grid">
 @foreach([
-'copy_basic'=>'Tip, brend i linija proizvoda',
+'copy_basic'=>'Tip, brend i linija artikla',
 'copy_specifications'=>'Specifikacije i tačni modeli',
 'copy_price'=>'Cena, valuta i provizija',
 'copy_description'=>'Opis artikla',
 'copy_notes'=>'Napomene',
-'copy_images'=>'Slike proizvoda',
-'copy_warranty_rules'=>'Posebna garancijska pravila proizvoda',
+'copy_images'=>'Slike artikla',
+'copy_warranty_rules'=>'Posebna garancijska pravila artikla',
 ] as $name=>$label)<label class="a1-check"><input type="hidden" name="{{ $name }}" value="0"><input class="a1-check__input" type="checkbox" name="{{ $name }}" value="1" @checked(old($name,in_array($name,['copy_basic','copy_specifications','copy_price','copy_description'],true)))><span class="a1-check__box" aria-hidden="true"></span><span>{{ $label }}</span></label>@endforeach
     </div>
 </section>
 <section class="a1-card" aria-labelledby="cl-rules">
     <h2 class="a1-h3" id="cl-rules">Bezbednosna pravila kloniranja</h2>
-    <ul class="a1-keylist"><li>Novi artikal uvek dobija novi SKU.</li><li>Lager novog artikla je uvek 0.</li><li>Status novog artikla je uvek Nacrt.</li><li>Rezervacije, serijski brojevi, prodaja i istorija se ne kopiraju.</li><li>Kategorija se automatski dodeljuje prema tipu proizvoda.</li></ul>
+    <ul class="a1-keylist"><li>Novi artikal uvek dobija novi SKU.</li><li>Lager novog artikla je uvek 0.</li><li>Status novog artikla je uvek Nacrt.</li><li>Rezervacije, serijski brojevi, prodaja i istorija se ne kopiraju.</li><li>Kategorija se automatski dodeljuje prema tipu artikla.</li></ul>
 </section>
 </div>
 <aside class="a1-card" aria-labelledby="cl-source">

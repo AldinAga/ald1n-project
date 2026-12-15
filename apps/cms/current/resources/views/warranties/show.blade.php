@@ -29,7 +29,7 @@
                 </div>
                 <dl class="a1-dl">
                     <div class="a1-dl__row"><dt>Porudžbina</dt><dd>{{ $warranty->order?->order_number }}</dd></div>
-                    <div class="a1-dl__row"><dt>Proizvod</dt><dd>{{ $warranty->product_name_snapshot }}</dd></div>
+                    <div class="a1-dl__row"><dt>Artikal</dt><dd>{{ $warranty->product_name_snapshot }}</dd></div>
                     <div class="a1-dl__row"><dt>SKU</dt><dd>{{ $warranty->product_sku_snapshot ?: '—' }}</dd></div>
                     <div class="a1-dl__row"><dt>Količina</dt><dd>{{ $warranty->quantity }}</dd></div>
                     <div class="a1-dl__row"><dt>Serijski brojevi</dt><dd>{{ ($warranty->serial_numbers_json ?? []) !== [] ? implode(', ', $warranty->serial_numbers_json) : 'Nisu evidentirani' }}</dd></div>
