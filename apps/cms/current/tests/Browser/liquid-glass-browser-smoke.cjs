@@ -604,8 +604,20 @@ async function retirementPreviewSmoke(page, persona, mode, width) {
     'RETIREMENT_SHORT_REASON_REJECTED', label);
   await reason.fill('Odlazak iz firme');
   await password.fill('x');
-  check(await reason.evaluate(el => el.checkValidity()) && await password.evaluate(el => el.checkValidity()),
-    'RETIREMENT_REASON_AND_PASSWORD_ACCEPTED_NO_SUBMIT', label);
+  const accepted = await page.evaluate(() => {
+    const r = document.querySelector('textarea[name="reason"]');
+    const p = document.querySelector('input[name="current_password"]');
+    return {
+      ok: !!r && !!p && r.checkValidity() && p.checkValidity(),
+      state: JSON.stringify({
+        path: location.pathname, ready: document.readyState,
+        reasonLen: r ? r.value.length : -1, passwordLen: p ? p.value.length : -1,
+        reasonValidity: r ? r.validity.valid : null, passwordValidity: p ? p.validity.valid : null,
+      }),
+    };
+  });
+  if (!check(accepted.ok, 'RETIREMENT_REASON_AND_PASSWORD_ACCEPTED_NO_SUBMIT', label + ' ' + accepted.state))
+    await snapshot(page, 'retirement-accepted-failure-' + persona + '-' + mode + '-' + width);
   await password.fill('');
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
