@@ -319,18 +319,18 @@ final class McpServerTest extends TestCase
         self::assertTrue($first->json('result.structuredContent.requires_confirmation'));
         self::assertSame(['will_change' => 7], $first->json('result.structuredContent.preview'));
         self::assertSame(0, $fake->executed);
-        $confirmation = $first->json('result.structuredContent.confirmation');
+        $confirmation = $first->json('result.structuredContent.confirm_token');
 
         // Potvrda je vezana za tačne argumente.
-        self::assertTrue($this->callTool($writeToken, 'fake_write', ['value' => 8, 'confirmation' => $confirmation])->json('result.isError'));
+        self::assertTrue($this->callTool($writeToken, 'fake_write', ['value' => 8, 'confirm_token' => $confirmation])->json('result.isError'));
         self::assertSame(0, $fake->executed);
-        $ok = $this->callTool($writeToken, 'fake_write', ['value' => 7, 'confirmation' => $confirmation])->assertOk();
+        $ok = $this->callTool($writeToken, 'fake_write', ['value' => 7, 'confirm_token' => $confirmation])->assertOk();
         self::assertFalse($ok->json('result.isError'));
         self::assertSame(1, $fake->executed);
 
         $row = AuditLog::query()->where('action', 'mcp.tool_call')->latest('id')->firstOrFail();
         self::assertTrue($row->metadata_json['write']);
-        self::assertSame('[REDACTED]', $row->metadata_json['arguments']['confirmation']);
+        self::assertSame('[REDACTED]', $row->metadata_json['arguments']['confirm_token']);
     }
 
     public function test_daily_write_cap_and_confirmation_expiry(): void

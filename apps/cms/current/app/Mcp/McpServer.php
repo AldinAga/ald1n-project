@@ -79,7 +79,8 @@ final class McpServer
             'protocolVersion' => $version,
             'capabilities' => ['tools' => ['listChanged' => false]],
             'serverInfo' => ['name' => (string) config('mcp.server_name'), 'version' => (string) config('mcp.server_version')],
-            'instructions' => 'Faza 1: samo čitanje. Svi alati vraćaju najviše '.(int) config('mcp.max_page_size').' redova po stranici (argumenti page i limit).',
+            'instructions' => 'Alati za čitanje vraćaju najviše '.(int) config('mcp.max_page_size').' redova po stranici (argumenti page i limit). '
+                .'Alati za pisanje (cijena i zaliha, status artikla) rade u dva koraka: prvi poziv vraća pregled i confirm_token bez izmjene, drugi poziv sa istim argumentima i confirm_token izvršava. Dnevna kapa je '.(int) config('mcp.write_daily_cap', 200).' izmjena.',
         ];
     }
 
@@ -114,7 +115,7 @@ final class McpServer
         if (!is_array($args) || (array_is_list($args) && $args !== [])) {
             return $this->error($id, self::INVALID_PARAMS, 'Argumenti moraju biti objekat.');
         }
-        $unknown = array_diff(array_keys($args), array_keys($tool->properties()), $tool->isWrite() ? ['confirmation'] : []);
+        $unknown = array_diff(array_keys($args), array_keys($tool->properties()), $tool->isWrite() ? ['confirm_token'] : []);
         if ($unknown !== []) {
             return $this->error($id, self::INVALID_PARAMS, 'Nepoznat argument: '.(string) reset($unknown).'.');
         }
@@ -175,22 +176,26 @@ final class McpServer
         if (!in_array('mcp:write', (array) $ctx->token->abilities, true)) {
             throw new ToolException('Token nema sposobnost mcp:write.');
         }
-        $confirmation = $args['confirmation'] ?? null;
+        $confirmation = $args['confirm_token'] ?? null;
         if (!is_string($confirmation) || $confirmation === '') {
             return [
                 'requires_confirmation' => true,
                 'preview' => $tool->preview($args, $ctx),
-                'confirmation' => $this->writeGuard->issueConfirmation((int) $ctx->token->id, $tool->name(), $args),
+                'confirm_token' => $this->writeGuard->issueConfirmation((int) $ctx->token->id, $tool->name(), $args),
                 'expires_in_seconds' => (int) config('mcp.confirmation_ttl_seconds', 300),
+                'note' => 'Ništa nije izmijenjeno. Za izvršenje ponovite poziv sa istim argumentima i ovim confirm_token.',
             ];
         }
         if (!$this->writeGuard->verifyConfirmation($confirmation, (int) $ctx->token->id, $tool->name(), $args)) {
             throw new ToolException('Potvrda nije ispravna ili je istekla.');
         }
-        if (!$this->writeGuard->consume((int) $ctx->token->id)) {
+        if (!$this->writeGuard->redeem($confirmation)) {
+            throw new ToolException('Potvrda je već iskorištena.');
+        }
+        if (!$this->writeGuard->consume((int) $ctx->user->id)) {
             throw new ToolException('Dnevna kapa pisanja je potrošena; pokušajte sutra.');
         }
-        unset($args['confirmation']);
+        unset($args['confirm_token']);
 
         return $tool->run($args, $ctx);
     }
@@ -200,7 +205,7 @@ final class McpServer
     {
         $clean = [];
         foreach ($args as $key => $value) {
-            if (is_string($key) && ($key === 'confirmation' || FieldSpec::isSecretKey($key))) {
+            if (is_string($key) && ($key === 'confirm_token' || FieldSpec::isSecretKey($key))) {
                 $clean[$key] = '[REDACTED]';
             } elseif (is_string($value)) {
                 $clean[$key] = mb_substr($value, 0, 200);

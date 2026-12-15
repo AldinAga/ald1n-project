@@ -19,7 +19,7 @@ final class McpTokenService
     public const ABILITY_READ = 'mcp:read';
     public const ABILITY_WRITE = 'mcp:write';
 
-    public function issue(User $user, string $label = 'claude', ?int $ttlDays = null): NewAccessToken
+    public function issue(User $user, string $label = 'claude', ?int $ttlDays = null, bool $write = false): NewAccessToken
     {
         if (!$user->hasRole('superadmin') || $user->status !== 'active' || $user->retired_at !== null) {
             throw new InvalidArgumentException('MCP token se izdaje samo aktivnom SuperAdministratoru.');
@@ -27,8 +27,10 @@ final class McpTokenService
         $label = preg_replace('/[^a-z0-9._-]+/i', '-', $label) ?: 'claude';
         $days = max(1, $ttlDays ?? (int) config('mcp.token_ttl_days', 30));
 
-        // Faza 1: samo čitanje. mcp:write se dodaje tek kad postoji alat za pisanje i vlasnik to odobri.
-        return $user->createToken(self::NAME_PREFIX.mb_substr($label, 0, 40).'-'.now()->format('Ymd'), [self::ABILITY_READ], now()->addDays($days));
+        // Podrazumijevano samo čitanje; mcp:write se dodaje izričito (mcp:token --write) i radi tek uz MCP_WRITE_ENABLED=true.
+        $abilities = $write ? [self::ABILITY_READ, self::ABILITY_WRITE] : [self::ABILITY_READ];
+
+        return $user->createToken(self::NAME_PREFIX.mb_substr($label, 0, 40).'-'.now()->format('Ymd'), $abilities, now()->addDays($days));
     }
 
     /** @return int broj opozvanih tokena */

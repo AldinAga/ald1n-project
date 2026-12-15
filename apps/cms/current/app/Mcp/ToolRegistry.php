@@ -12,12 +12,14 @@ use App\Mcp\Tools\CustomersListTool;
 use App\Mcp\Tools\InventoryListTool;
 use App\Mcp\Tools\OrdersGetTool;
 use App\Mcp\Tools\OrdersListTool;
+use App\Mcp\Tools\ProductSetStatusTool;
+use App\Mcp\Tools\ProductUpdatePriceStockTool;
 use App\Mcp\Tools\ReceivablesListTool;
 use App\Mcp\Tools\ReportsManagementTool;
 use App\Mcp\Tools\StockMovementsListTool;
 use Illuminate\Container\Attributes\Singleton;
 
-/** Registar alata. Faza 1 registruje samo alate za čitanje; kasnije faze dodaju alate za pisanje kroz register(). */
+/** Registar alata: alati za čitanje (faza 1) i alati za pisanje artikala (faza 2). */
 #[Singleton]
 final class ToolRegistry
 {
@@ -30,6 +32,8 @@ final class ToolRegistry
             new CatalogSearchTool(), new CatalogGetTool(), new OrdersListTool(), new OrdersGetTool(),
             new CustomersListTool(), new InventoryListTool(), new StockMovementsListTool(),
             new CommissionsListTool(), new ReportsManagementTool(), new ReceivablesListTool(), new AuditEventsListTool(),
+            // Pisanje (faza 2): vidljivo tek kad je mcp.write_enabled, uvijek kroz dvostepenu potvrdu.
+            new ProductUpdatePriceStockTool(), new ProductSetStatusTool(),
         ] as $tool) {
             $this->register($tool);
         }
