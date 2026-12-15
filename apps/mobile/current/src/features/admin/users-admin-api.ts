@@ -137,6 +137,7 @@ export type UserRetirementPreview = {
   data: UserRetirementImpact;
   target_user_id: number;
   mode: 'non_destructive_retirement';
+  personal_data_erased_after_days?: number;
 };
 
 export type UserRetirementResult = {

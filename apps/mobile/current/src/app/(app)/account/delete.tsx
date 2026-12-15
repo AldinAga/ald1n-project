@@ -15,6 +15,9 @@ import { apiErrorMessage as apiMessage } from '@/lib/api/error-message';
 import { api } from '@/lib/api/endpoints';
 import { useThemedStyles } from '@/theme/app-theme';
 
+// Server (account_deletion.grace_days) ne vraća rok pre zahteva; posle zahteva poruka odgovora nosi tačan broj.
+const DELETION_GRACE_DAYS = 30;
+
 export default function AccountDeleteScreen() {
   const styles = useThemedStyles(createStyles);
   const feedback = useAppFeedback();
@@ -72,7 +75,7 @@ export default function AccountDeleteScreen() {
       <Card style={styles.card}>
         <View style={styles.notice}>
           <Text style={styles.noticeText}>
-            Nalog se odmah blokira i odjavljuje sa svih uređaja. Konačno brisanje sledi posle 14 dana. U tom roku zahtev poništavaš linkom iz e-pošte koju ćemo ti poslati.
+            Nalog se odmah blokira i odjavljuje sa svih uređaja. Konačno brisanje sledi posle {DELETION_GRACE_DAYS} dana. U tom roku zahtev poništavaš linkom iz e-pošte koju ćemo ti poslati.
           </Text>
         </View>
         <Text style={styles.body}>

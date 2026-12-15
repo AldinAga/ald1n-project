@@ -7,6 +7,12 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Povlačenje naloga: 403 znači da nije SuperAdministrator, 422 prikazuje poruku validacije sa servera. */
+export function retirementErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && error.status === 403) return 'Samo SuperAdministrator može povući nalog.';
+  return apiErrorMessage(error, fallback);
+}
+
 /** Kao apiErrorMessage, uz srpski tekst za 403 (CRM/narudžbina van dosega) i 422 za datum isporuke u budućnosti. */
 export function friendlyApiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
