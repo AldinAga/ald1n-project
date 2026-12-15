@@ -30,8 +30,8 @@ import { useAppTheme } from '@/theme/app-theme';
 // MOBILE_V1_0_ADMIN_CATALOG_DICTIONARIES_BATCH22
 const RESOURCE_LABELS: Record<AdminDictionaryResource, string> = {
   categories: 'Kategorije',
-  'product-lines': 'Linije proizvoda',
-  'product-types': 'Tipovi proizvoda',
+  'product-lines': 'Linije artikala',
+  'product-types': 'Tipovi artikala',
   'specification-fields': 'Specifikaciona polja',
 };
 

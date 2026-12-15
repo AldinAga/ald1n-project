@@ -153,7 +153,7 @@ export default function AdminCatalogBulkScreen() {
         {applyLine ? <SelectSheet label="Linija" value={lineId} options={[{ value: '', label: 'Bez linije' }, ...visibleLines.map((item) => ({ value: String(item.id), label: item.name }))]} onChange={setLineId} /> : null}
 
         <FlagButton label="Promeni tip" active={applyType} onPress={() => { setApplyType(!applyType); setPreview(null); }} />
-        {applyType ? <SelectSheet label="Tip proizvoda" value={typeId} options={[{ value: '', label: 'Bez tipa' }, ...options.types.map((item) => ({ value: String(item.id), label: item.name }))]} onChange={setTypeId} /> : null}
+        {applyType ? <SelectSheet label="Tip artikla" value={typeId} options={[{ value: '', label: 'Bez tipa' }, ...options.types.map((item) => ({ value: String(item.id), label: item.name }))]} onChange={setTypeId} /> : null}
 
         <SelectSheet label="Promena cene" value={priceAction ?? ''} options={[
           { value: '', label: 'Bez promene cene' },

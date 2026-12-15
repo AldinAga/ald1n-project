@@ -47,8 +47,8 @@ export default function ProductDetailScreen() {
     void refetchProduct();
   }, [allowed, refetchProduct, slug]));
 
-  if (!allowed) return <UnavailableState title="Proizvod nije dostupan" />;
-  if (query.isLoading) return <LoadingState label="Učitavanje proizvoda…" />;
+  if (!allowed) return <UnavailableState title="Artikal nije dostupan" />;
+  if (query.isLoading) return <LoadingState label="Učitavanje artikla…" />;
   if (query.isError || !product) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   }
@@ -250,7 +250,7 @@ export default function ProductDetailScreen() {
               <Text style={styles.sectionEyebrow}>KUPOVINA</Text>
               <Text style={styles.sectionTitle}>Količina</Text>
               <Text style={styles.buyCopy}>
-                {stock > 0 ? `Maksimalno ${stock} kom.` : 'Proizvod trenutno nije raspoloživ.'}
+                {stock > 0 ? `Maksimalno ${stock} kom.` : 'Artikal trenutno nije raspoloživ.'}
               </Text>
             </View>
             <View style={styles.stepper}>

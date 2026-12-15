@@ -85,7 +85,7 @@ export default function CartScreen() {
           </View>
           <Text style={styles.emptyTitle}>Korpa je prazna</Text>
           <Text style={styles.emptyCopy}>
-            Otvori katalog, izaberi proizvod i dodaj željenu količinu.
+            Otvori katalog, izaberi artikal i dodaj željenu količinu.
           </Text>
           <Button variant="secondary" onPress={() => router.replace('/catalog')}>
             Otvori katalog
@@ -212,7 +212,7 @@ export default function CartScreen() {
             Nastavi na porudžbinu
           </Button>
           <Button variant="ghost" onPress={() => router.push('/catalog')}>
-            Dodaj još proizvoda
+            Dodaj još artikala
           </Button>
         </>
       )}

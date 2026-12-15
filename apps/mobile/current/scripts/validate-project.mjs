@@ -2734,8 +2734,8 @@ assert(
 assert(
   dictionariesAdminHubV10.includes("router.push('/admin/catalog/dictionaries' as Href)")
     && dictionariesAdminHubV10.includes("adminMatch('Kategorije')")
-    && dictionariesAdminHubV10.includes("adminMatch('Linije proizvoda')")
-    && dictionariesAdminHubV10.includes("adminMatch('Tipovi proizvoda')")
+    && dictionariesAdminHubV10.includes("adminMatch('Linije artikala')")
+    && dictionariesAdminHubV10.includes("adminMatch('Tipovi artikala')")
     && dictionariesAdminHubV10.includes("adminMatch('Specifikaciona polja')"),
   'v1.0 Admin Hub postavlja Šifarnike u Katalog i lager i pretraga nalazi ugnježdene opcije.',
 );
@@ -3214,8 +3214,8 @@ assert(
 assert(
   advancedReportsUiBatch173.includes('advanced.products.top')
     && advancedReportsUiBatch173.includes('advanced.products.bottom')
-    && advancedReportsUiBatch173.includes('Najprofitabilniji proizvodi')
-    && advancedReportsUiBatch173.includes('Najslabiji proizvodi'),
+    && advancedReportsUiBatch173.includes('Najprofitabilniji artikli')
+    && advancedReportsUiBatch173.includes('Najslabiji artikli'),
   'Batch173 Reports UI prikazuje server-ranked top/bottom product profitability bez lokalnog sortiranja ili preračunavanja.',
 );
 assert(

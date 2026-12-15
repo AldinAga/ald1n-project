@@ -57,9 +57,9 @@ const WARRANTY_RULES_WORKSPACE_OPTIONS: Array<{ value: WarrantyRulesWorkspace; l
 ];
 
 const SCOPE_OPTIONS = [
-  { value: 'global', label: 'Svi proizvodi' },
+  { value: 'global', label: 'Svi artikli' },
   { value: 'category', label: 'Kategorija' },
-  { value: 'product', label: 'Pojedinačni proizvod' },
+  { value: 'product', label: 'Pojedinačni artikal' },
 ] as const;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -215,7 +215,7 @@ export default function AdminWarrantyRulesScreen() {
       input.product_id = null;
     } else if (scope === 'product') {
       if (!productId) {
-        throw new Error('Izaberi proizvod za ovo pravilo.');
+        throw new Error('Izaberi artikal za ovo pravilo.');
       }
 
       input.product_id = productId;
@@ -334,7 +334,7 @@ export default function AdminWarrantyRulesScreen() {
 
       <Text style={styles.copy}>
         Pravila se primenjuju na buduće garantne listove po prioritetu:
-        proizvod, kategorija, pa globalno pravilo.
+        artikal, kategorija, pa globalno pravilo.
       </Text>
 
       <Card style={styles.workspaceCard}>
@@ -422,7 +422,7 @@ export default function AdminWarrantyRulesScreen() {
         {scope === 'product' ? (
           <View style={styles.lookupWrap}>
             <AsyncLookup<ProductOption>
-              label="Proizvod"
+              label="Artikal"
               query={productQuery}
               onQueryChange={(value) => {
                 setProductQuery(value);
@@ -433,10 +433,10 @@ export default function AdminWarrantyRulesScreen() {
                 setProductId(option.product.id);
                 setProductQuery(`${option.product.sku} · ${option.product.name}`);
               }}
-              placeholder="SKU ili naziv proizvoda"
+              placeholder="SKU ili naziv artikla"
             />
             {productId ? (
-              <Text style={styles.selected}>Izabran proizvod ID {productId}</Text>
+              <Text style={styles.selected}>Izabran artikal ID {productId}</Text>
             ) : null}
           </View>
         ) : null}
@@ -514,10 +514,10 @@ export default function AdminWarrantyRulesScreen() {
                 <Text style={styles.ruleTitle}>{rule.name}</Text>
                 <Text style={styles.ruleMeta}>
                   {rule.scope_type === 'product'
-                    ? rule.product_name ?? 'Obrisan proizvod'
+                    ? rule.product_name ?? 'Obrisan artikal'
                     : rule.scope_type === 'category'
                       ? rule.category_name ?? 'Obrisana kategorija'
-                      : 'Svi proizvodi'}
+                      : 'Svi artikli'}
                   {' · Prioritet '}{rule.priority}
                 </Text>
               </View>

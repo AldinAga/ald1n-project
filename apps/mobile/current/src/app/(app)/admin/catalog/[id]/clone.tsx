@@ -63,7 +63,7 @@ export default function AdminCatalogCloneScreen() {
 
   const previewMutation = useMutation({
     mutationFn: async () => {
-      if (!product?.product_type_id) throw new Error('Artikal nema tip proizvoda potreban za pregled naziva.');
+      if (!product?.product_type_id) throw new Error('Artikal nema tip artikla potreban za pregled naziva.');
       return apiCatalogAdvanced.namePreview({
         product_type_id: product.product_type_id,
         brand_id: product.brand_id ?? undefined,

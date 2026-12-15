@@ -214,7 +214,7 @@ export default function AdminBrandsScreen() {
       return;
     }
     if (selectedTypes.length === 0) {
-      feedback.notify({ tone: 'warning', title: 'Izaberi tip', message: 'Brend mora pripadati najmanje jednom tipu proizvoda.' });
+      feedback.notify({ tone: 'warning', title: 'Izaberi tip', message: 'Brend mora pripadati najmanje jednom tipu artikla.' });
       return;
     }
     if (!Number.isInteger(order) || order < 0 || order > 1000000) {
@@ -256,7 +256,7 @@ export default function AdminBrandsScreen() {
 
       <PageHeader title="Brendovi" eyebrow="Admin · Katalog" name={bootstrap?.user.name} />
       <Text style={styles.copy}>
-        Globalni Brand Manager za sve tipove proizvoda. Jedan brend može pripadati više tipova, a linije ostaju vezane samo za relevantne tipove.
+        Globalni Brand Manager za sve tipove artikala. Jedan brend može pripadati više tipova, a linije ostaju vezane samo za relevantne tipove.
       </Text>
 
       <Card style={styles.filtersCard}>

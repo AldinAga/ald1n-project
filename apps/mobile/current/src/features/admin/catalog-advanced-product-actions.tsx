@@ -38,7 +38,7 @@ export function CatalogAdvancedProductActions({
     <Card style={{ gap: spacing.md }}>
       <Text style={{ ...typography.h3, color: theme.ink }}>Napredne akcije artikla</Text>
       <Text style={{ ...typography.body, color: theme.muted }}>
-        Kloniranje koristi novi SKU, status Nacrt i lager 0. Regenerisanje naziva koristi canonical šablon tipa proizvoda.
+        Kloniranje koristi novi SKU, status Nacrt i lager 0. Regenerisanje naziva koristi canonical šablon tipa artikla.
       </Text>
       <Button variant="secondary" onPress={() => router.push({ pathname: '/admin/catalog/[id]/clone', params: { id: String(product.id) } } as Href)}>
         Kloniraj artikal

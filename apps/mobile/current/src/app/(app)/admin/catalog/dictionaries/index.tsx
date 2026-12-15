@@ -31,8 +31,8 @@ export default function AdminCatalogDictionariesHubScreen() {
       <View style={styles.grid}>
         <DictionaryCard title="Brendovi" copy="Globalni brendovi, povezani tipovi i do tri kurirane linije po tipu." onPress={() => open('/admin/catalog/brands')} styles={styles} />
         <DictionaryCard title="Kategorije" copy="Hijerarhija kategorija, status i redosled." onPress={() => open('/admin/catalog/dictionaries/categories')} styles={styles} />
-        <DictionaryCard title="Linije proizvoda" copy="Linije vezane za brend, status i redosled." onPress={() => open('/admin/catalog/dictionaries/product-lines')} styles={styles} />
-        <DictionaryCard title="Tipovi proizvoda" copy="Automatske kategorije, kompletnost, šablon naziva i dodeljene specifikacije." onPress={() => open('/admin/catalog/dictionaries/product-types')} styles={styles} />
+        <DictionaryCard title="Linije artikala" copy="Linije vezane za brend, status i redosled." onPress={() => open('/admin/catalog/dictionaries/product-lines')} styles={styles} />
+        <DictionaryCard title="Tipovi artikala" copy="Automatske kategorije, kompletnost, šablon naziva i dodeljene specifikacije." onPress={() => open('/admin/catalog/dictionaries/product-types')} styles={styles} />
         <DictionaryCard title="Specifikaciona polja" copy="Tipovi podataka, filteri, opcije, zavisnosti, redosled i bezbedan purge." onPress={() => open('/admin/catalog/dictionaries/specification-fields')} styles={styles} />
       </View>
     </Screen>
