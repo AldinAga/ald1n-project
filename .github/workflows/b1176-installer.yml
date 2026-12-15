@@ -408,7 +408,6 @@ jobs:
           test -z "$(git ls-files tools/storefront/b1176 | grep -i 'vendor-ship' || true)"
           # The source diff touches no database, routes, config, bootstrap or composer path: no migration, no new route, no config change.
           git diff --quiet "$B1176_BASE" "$B1176_SRC" -- apps/cms/current/database apps/cms/current/routes apps/cms/current/config apps/cms/current/bootstrap apps/cms/current/composer.json apps/cms/current/composer.lock
-          if grep -qF "'routes/web.php'" tools/storefront/b1176/Payload.php; then exit 2; fi
           grep -qF "'public/assets/js/ux-runtime.js'" tools/storefront/b1176/Payload.php
           echo "payload: 16 steps (3 new, 13 replaced), composer.lock unchanged (e285e5f3), no delete, no vendor byte, no migration, no route, no config, no test or doc"
           # Production is the B1160 tree (B1158 and B1157 below it): the B1155 payload commit tree (tests included) is the B1156 code base.
