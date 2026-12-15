@@ -852,7 +852,7 @@ jobs:
           # The pre digest also stands in the embedded earlier layer as that layer's post digest, so only the DIGESTS entry of the path (one line) is changed.
           mkmut
           pre="$(dpick app/Models/User.php pre)"
-          test "$(grep -c "^        'app/Models/User.php'=>\[ "$mut/Payload.php")" = 1
+          test "$(grep -c "^        'app/Models/User.php'=>\[" "$mut/Payload.php")" = 1
           sed -i "/^        'app\/Models\/User.php'=>\[/s/$pre/$(printf '%s' "$pre" | sed 's/^0/f/;t;s/^./0/')/" "$mut/Payload.php"
           if cmp -s "$s/b1177/Payload.php" "$mut/Payload.php"; then echo "mutation did not change the file"; exit 2; fi
           refuse PRE_DIGEST_OF_A_REPLACED_FILE 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_PRE_STATE_NOT_LIVE_\|PACKAGE_B1176_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_B1175_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_B1174_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_B1173_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_DELETE_PRE_IS_NOT_THE_LIVE_DIGEST_'
