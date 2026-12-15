@@ -209,7 +209,10 @@ final class CatalogCobaltContractTest extends TestCase
             self::assertStringContainsString($needle, $view, $needle);
         }
         // The filter script must stay on the page nonce (no inline script without it).
-        self::assertSame(substr_count($view, '<script'), substr_count($view, '<script nonce="{{ request()->attributes->get(\'_csp_nonce\') }}">'));
+        $nonce = '<script nonce="{{ request()->attributes->get(\'_csp_nonce\') }}"';
+        self::assertSame(substr_count($view, '<script'), substr_count($view, $nonce));
+        // D6b: the only script that is not inline is the external inline-edit file, still under the nonce.
+        self::assertSame(1, substr_count($view, $nonce.' src="'));
     }
 
     /** A tall product photo must never stretch the 4:3 image box and cover the title/SKU rows of the card below it. */
@@ -287,5 +290,46 @@ final class CatalogCobaltContractTest extends TestCase
         self::assertMatchesRegularExpression('/addEventListener\(\'wheel\', \(event\) => \{[^}]*if \(!event\.ctrlKey && !event\.metaKey\) return;\s*event\.preventDefault\(\);/s', $view);
         self::assertDoesNotMatchRegularExpression('/\.a1-cat-lb__viewport\{[^}]*touch-action:none/', $css);
         self::assertMatchesRegularExpression('/\.a1-cat-lb\{[^}]*overscroll-behavior:contain/', $css);
+    }
+
+    /** D6b: inline price/stock fields exist only in markup for users who may change them; no inline script. */
+    public function test_inline_price_and_stock_markup_is_gated_and_wired_to_the_inline_route(): void
+    {
+        $view = self::view('catalog/index');
+
+        self::assertStringContainsString("\$canAdjustStock = (bool) auth()->user()?->can('stock.adjust')", $view);
+        self::assertStringContainsString('$canInlinePrice = $canManageThis && $canViewPrices', $view);
+        self::assertStringContainsString('$canInlineStock = $canManageThis && $canAdjustStock', $view);
+        self::assertStringContainsString("@if(\$canInlinePrice || \$canInlineStock) data-inline-url=\"{{ route('admin.products.inline-update', \$product) }}\"", $view);
+        self::assertStringContainsString('data-inline-version="{{ (int) $product->updated_at?->getTimestamp() }}"', $view);
+        self::assertSame(1, substr_count($view, 'data-inline-field="price"'));
+        self::assertSame(1, substr_count($view, 'data-inline-field="stock"'));
+        // Every inline button sits behind its gate.
+        self::assertMatchesRegularExpression('/@if\(\$canInlinePrice\)\s*<span data-inline-slot="price"><button[^>]*data-inline-field="price"/', $view);
+        self::assertMatchesRegularExpression('/@if\(\$canInlineStock\)\s*<button[^>]*data-inline-field="stock"/', $view);
+        // Script is an external file under the request nonce, only for catalog managers.
+        self::assertMatchesRegularExpression('/@if\(\$canManageCatalog\)\s*@push\(\'scripts\'\)\s*<script nonce="\{\{ request\(\)->attributes->get\(\'_csp_nonce\'\) \}\}" src="\{\{ asset\(\'assets\/js\/catalog-inline-edit\.js\'\)/', $view);
+    }
+
+    public function test_inline_edit_script_sends_the_version_with_csrf_and_handles_enter_blur_and_escape(): void
+    {
+        $js = (string) file_get_contents(self::root().'/public/assets/js/catalog-inline-edit.js');
+
+        foreach (["method: 'PATCH'", 'X-CSRF-TOKEN', "Accept: 'application/json'", 'version:', 'price_amount', 'stock_quantity',
+            "event.key === 'Escape'", "addEventListener('blur'", "addEventListener('submit'", 'aria-busy', 'aria-invalid', 'role', 'status === 409', 'status === 403', 'status === 422',
+            'payload.version'] as $needle) {
+            self::assertStringContainsString($needle, $js, $needle);
+        }
+        // Busy state only on the field, never page-wide.
+        self::assertSame(0, preg_match('/(?:document\.body|documentElement|querySelector\([\'"](?:body|main)[\'"]\))[^;]{0,60}aria-busy/', $js));
+        self::assertSame(0, preg_match('/\.disabled\s*=\s*true/', $js), 'a disabled input would drop focus');
+    }
+
+    public function test_inline_edit_styles_keep_a_44px_touch_target_and_use_tokens(): void
+    {
+        $css = (string) file_get_contents(self::root().'/public/assets/css/ald1n-admin-catalog.css');
+
+        self::assertMatchesRegularExpression('/\.a1-cat-inline\{[^}]*min-height:var\(--a1-size-touch-target\)/', $css);
+        self::assertMatchesRegularExpression('/\.a1-cat-inline-form \.a1-cat-inline-input\{[^}]*min-height:var\(--a1-size-touch-target\)/', $css);
     }
 }
