@@ -539,7 +539,7 @@ final class B1175Payload
   'm22' =>
   array (
     0 => 'app/Http/Controllers/CatalogController.php',
-    1 => '$request->session()->put(self::lastQuerySessionKey($user), self::sanitizeBackQuery($request->query()));',
+    1 => 'public static function lastQuerySessionKey(?object $user): string',
   ),
   'm24' =>
   array (
