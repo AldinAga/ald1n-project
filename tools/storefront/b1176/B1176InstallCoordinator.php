@@ -1143,7 +1143,8 @@ final class B1176InstallCoordinator
         if(count($files)!==self::B1167B_TREE_FILES)throw new RuntimeException('HOST_STATE_COUNT');
         // The layers B1172 to B1175 (the last is Report1147): their new files and replaced files at their post digests. The pre digest of a replaced file is the baseline pin (the CI fixture measures its own, as for HOST_ADOPTED);
         // applied() proves every pre digest against the B1167b tree built above and adds the new paths (they must be absent).
-        foreach(['B1172_LAYER'=>B1176Payload::B1172_LAYER,'B1173_LAYER'=>B1176Payload::B1173_LAYER,'B1174_LAYER'=>B1176Payload::B1174_LAYER,'B1175_LAYER'=>B1176Payload::B1175_LAYER] as $ln=>$lay){$b72=[];foreach($lay as $p=>[$a,$z]){$isNew=$a===null;$b72[]=['path'=>$p,'kind'=>$isNew?'new':'modified','sha256'=>$z,'preSHA256'=>$isNew?null:($this->adoptedPins[$p]??$a)];}
+        $cur=[];
+        foreach(['B1172_LAYER'=>B1176Payload::B1172_LAYER,'B1173_LAYER'=>B1176Payload::B1173_LAYER,'B1174_LAYER'=>B1176Payload::B1174_LAYER,'B1175_LAYER'=>B1176Payload::B1175_LAYER] as $ln=>$lay){$b72=[];foreach($lay as $p=>[$a,$z]){$isNew=$a===null;$b72[]=['path'=>$p,'kind'=>$isNew?'new':'modified','sha256'=>$z,'preSHA256'=>$isNew?null:($cur[$p]??$this->adoptedPins[$p]??$a)];$cur[$p]=$z;}
         $files=self::applied($files,$b72,$ln);}
         if(count($files)!==self::HOST_TREE_FILES)throw new RuntimeException('HOST_STATE_COUNT');return ['files'=>$files];
     }
