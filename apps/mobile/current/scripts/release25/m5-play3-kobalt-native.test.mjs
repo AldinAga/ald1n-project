@@ -13,7 +13,7 @@ const pkg=JSON.parse(read('package.json'));
 const eas=JSON.parse(read('eas.json'));
 const appSource=read('app.config.js');
 const PROFILE='m17-sdk58-play-rc';
-const RUNTIME='1.0.0-m17-sdk58-play3';
+const RUNTIME='1.0.0-m17-sdk58-play4';
 const removeKeys=[
  'EXPO_PUBLIC_APP_ENV','EAS_BUILD_PROFILE','ALD1N_M17_SDK58_UAT','ALD1N_M17_SDK58_PROFILE',
  'ALD1N_M17_SDK58_PLAY_RC','ALD1N_M17_SDK58_PLAY_PROFILE',
@@ -42,9 +42,9 @@ test('camera, scanner and image-picker stay out of this build (parked: parked/m5
  assert.ok(!(config.android.permissions||[]).some(p=>/CAMERA|RECORD_AUDIO/.test(p)));
 });
 
-test('play3 runtime is a fresh native identity, bound to the play-rc profile only',()=>{
+test('play4 runtime is a fresh native identity, bound to the play-rc profile only',()=>{
  assert.equal(config.runtimeVersion,RUNTIME);
- assert.match(appSource,/const M17_PLAY_RUNTIME = '1\.0\.0-m17-sdk58-play3'/);
+ assert.match(appSource,/const M17_PLAY_RUNTIME = '1\.0\.0-m17-sdk58-play4'/);
  assert.ok(!/runtimeVersion:\s*['"]/.test(appSource),'no literal runtime outside the identity table');
 });
 
