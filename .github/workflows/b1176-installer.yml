@@ -830,7 +830,13 @@ jobs:
           flip PAYLOAD_DIGEST_OF_A_REPLACED_FILE "$(dpick app/Mcp/McpServer.php post)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_'
           flip PAYLOAD_DIGEST_OF_A_NEW_TEXT_FILE "$(dpick app/Mcp/Tools/ProductWriteTool.php post)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_'
           # 2. The pre digest of a replaced file flipped in Payload.php only: the live digest of the file (the layer chain) no longer equals it.
-          flip PRE_DIGEST_OF_A_REPLACED_FILE "$(dpick app/Mcp/McpServer.php pre)" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_PRE_STATE_NOT_LIVE_\|PACKAGE_B1175_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_B1174_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_B1173_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_DELETE_PRE_IS_NOT_THE_LIVE_DIGEST_'
+          # The pre digest also stands in the embedded earlier layer as that layer's post digest, so only the DIGESTS entry of the path (one line) is changed.
+          mkmut
+          pre="$(dpick app/Mcp/McpServer.php pre)"
+          test "$(grep -c "^        'app/Mcp/McpServer.php'=>\[" "$mut/Payload.php")" = 1
+          sed -i "/^        'app\/Mcp\/McpServer.php'=>\[/s/$pre/$(printf '%s' "$pre" | sed 's/^0/f/;t;s/^./0/')/" "$mut/Payload.php"
+          if cmp -s "$s/b1176/Payload.php" "$mut/Payload.php"; then echo "mutation did not change the file"; exit 2; fi
+          refuse PRE_DIGEST_OF_A_REPLACED_FILE 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_PRE_STATE_NOT_LIVE_\|PACKAGE_B1175_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_B1174_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_B1173_PRE_IS_NOT_THE_HOST_STATE_\|PACKAGE_DELETE_PRE_IS_NOT_THE_LIVE_DIGEST_'
           # 3. A step dropped from STEPS does not match the generated counts.
           mkmut
           test "$(grep -cF "['app/Mcp/Tools/ProductWriteTool.php','new','A','M']," "$mut/Payload.php")" = 1
