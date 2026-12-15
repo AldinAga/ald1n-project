@@ -34,7 +34,28 @@ runInNewContext(ts.transpileModule(read('src/lib/api/error-message.ts'), {
     throw new Error('Unexpected imported module: ' + id);
   },
 });
-const { friendlyApiErrorMessage } = module.exports;
+const { friendlyApiErrorMessage, retirementErrorMessage } = module.exports;
+
+test('account retirement: 403 names SuperAdministrator, 422 shows the server validation message', () => {
+  assert.equal(
+    retirementErrorMessage(new StubApiError(403, 'This action is unauthorized.'), 'x'),
+    'Samo SuperAdministrator može povući nalog.',
+  );
+  assert.equal(
+    retirementErrorMessage(new StubApiError(422, 'm', { confirmation: ['Potvrda mora biti OBRISI.'] }), 'x'),
+    'Potvrda mora biti OBRISI.',
+  );
+  assert.equal(retirementErrorMessage('boom', 'fallback'), 'fallback');
+  const screen = read('src/app/(app)/admin/users/[id].tsx');
+  assert.ok(screen.includes("retirementErrorMessage(error, 'Proveri stanje naloga"));
+  assert.ok(screen.includes('personal_data_erased_after_days'));
+});
+
+test('self-service deletion screen has no hard-coded 14 days', () => {
+  const screen = read('src/app/(app)/account/delete.tsx');
+  assert.ok(!screen.includes('14 dana'));
+  assert.ok(screen.includes('posle {DELETION_GRACE_DAYS} dana'));
+});
 
 test('422 on delivered_at explains the not-in-the-future rule in Serbian', () => {
   const error = new StubApiError(422, 'The given data was invalid.', {

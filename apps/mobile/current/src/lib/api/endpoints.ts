@@ -185,7 +185,7 @@ export const api = {
         method: 'PUT',
         body: input
       }),
-    // Brisanje naloga (Google Play): lozinka ili Google ID token; rok mirovanja 14 dana.
+    // Brisanje naloga (Google Play): lozinka ili Google ID token; rok mirovanja 30 dana (server podešava).
     requestDeletion: (input: { password?: string; id_token?: string }) =>
       apiRequest<{ message: string; reauthenticate: boolean; data: { status: string; grace_until: string | null } }>('account/deletion', {
         method: 'POST',

@@ -17,6 +17,7 @@ import {
 import { AdminUserForm } from '@/features/admin/users-admin-form';
 import { useAuth } from '@/features/auth/auth-provider';
 import { ApiError } from '@/lib/api/client';
+import { retirementErrorMessage } from '@/lib/api/error-message';
 import { useAppTheme } from '@/theme/app-theme';
 
 function fieldErrors(error: unknown): Record<string, string> {
@@ -89,7 +90,7 @@ export default function AdminUsersDetailScreen() {
       feedback.notify({
         tone: 'danger',
         title: 'Deaktivacija nije izvršena',
-        message: error instanceof Error ? error.message : 'Proveri stanje naloga i pokušaj ponovo.',
+        message: retirementErrorMessage(error, 'Proveri stanje naloga i pokušaj ponovo.'),
       });
       void retirementPreview.refetch();
     },
@@ -220,6 +221,9 @@ export default function AdminUsersDetailScreen() {
                     razgovori {retirementPreview.data.data.portal_assignments},
                     potraživanja {retirementPreview.data.data.receivable_cases}.
                     Provizije, garancije i istorijske dodele ostaju na originalnom korisniku.
+                  </Text>
+                  <Text style={styles.copy}>
+                    Lični podaci (ime, e-pošta, telefon, adresa) brišu se posle {retirementPreview.data.personal_data_erased_after_days ?? 30} dana.
                   </Text>
                   <Text style={styles.copy}>Za potvrdu upiši OBRISI (velikim slovima):</Text>
                   <TextInput
