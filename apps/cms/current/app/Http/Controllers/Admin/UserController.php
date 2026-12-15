@@ -17,8 +17,6 @@ use App\Services\UserRetirementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 // MOBILE_V0_8_COMPLETE_USER_MANAGEMENT_BATCH12
@@ -127,25 +125,11 @@ final class UserController extends Controller
             'current_password.required' => 'Unesite vašu lozinku da potvrdite povlačenje.',
         ]);
         $actor = $request->user();
-        $this->confirmPassword($actor, $validated['current_password']);
+        $retirement->confirmActorPassword($actor, $validated['current_password']);
         $retirement->retire($user, $actor, trim($validated['reason']));
         $days = UserDeletionService::graceDays();
 
         return redirect()->route('admin.users.index')
             ->with('status', 'Nalog je povučen. Povlačenje je trenutno i nepovratno; zaduženja su prenesena na vas. Anonimizacija nakon '.$days.' dana ('.now()->addDays($days)->format('d.m.Y.').').');
-    }
-
-    private function confirmPassword(User $actor, string $given): void
-    {
-        $key = 'user-retirement-reauth:'.$actor->getKey();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['current_password' => 'Previše neuspešnih potvrda lozinke. Pokušajte ponovo za '.max(1, (int) ceil(RateLimiter::availableIn($key) / 60)).' min.']);
-        }
-        $hash = (string) ($actor->password_hash ?? '');
-        if ($hash === '' || !password_verify($given, $hash)) {
-            RateLimiter::hit($key, 600);
-            throw ValidationException::withMessages(['current_password' => 'Lozinka nije ispravna.']);
-        }
-        RateLimiter::clear($key);
     }
 }

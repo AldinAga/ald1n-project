@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Safe first-stage user retirement. Never physically deletes a user or business record.
@@ -34,6 +36,24 @@ final class UserRetirementService
         abort_if($target->hasRole('superadmin'), 422);
 
         return $this->counts($target);
+    }
+
+    /**
+     * Password re-check for the acting SuperAdministrator, shared by the web and API retirement routes.
+     * Five failures lock the check for ten minutes.
+     */
+    public function confirmActorPassword(User $actor, string $given): void
+    {
+        $key = 'user-retirement-reauth:'.$actor->getKey();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['current_password' => 'Previše neuspešnih potvrda lozinke. Pokušajte ponovo za '.max(1, (int) ceil(RateLimiter::availableIn($key) / 60)).' min.']);
+        }
+        $hash = (string) ($actor->password_hash ?? '');
+        if ($hash === '' || !password_verify($given, $hash)) {
+            RateLimiter::hit($key, 600);
+            throw ValidationException::withMessages(['current_password' => 'Lozinka nije ispravna.']);
+        }
+        RateLimiter::clear($key);
     }
 
     /**

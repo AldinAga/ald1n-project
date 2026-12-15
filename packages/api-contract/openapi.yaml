@@ -4146,7 +4146,7 @@ paths:
         '403': { description: Samo aktivni SuperAdministrator. }
         '404': { description: Nepostojeci korisnik. }
         '409': { description: Aktivna zaduzenja su promenjena ili se idempotency kljucevi porudzbina sudaraju; transakcija ponistena. }
-        '422': { description: Nedostaje tacna potvrda OBRISI ili je nalog zasticen, blokiran ili vec povucen. }
+        '422': { description: Nedostaje razlog (5 do 500 znakova) ili lozinka SuperAdministratora, lozinka nije ispravna ili je nalog zasticen, blokiran ili vec povucen. }
         '429': { description: Previse pokusaja promene. }
         '503': { description: Nepodudaranje MySQL FK/istorijske seme; nijedna promena nije izvrsena. }
 
@@ -5506,9 +5506,11 @@ components:
     AdminUserRetirementConfirmation:
       type: object
       additionalProperties: false
-      required: [confirmation]
+      required: [reason, current_password]
       properties:
-        confirmation: { type: string, const: OBRISI }
+        reason: { type: string, minLength: 5, maxLength: 500 }
+        current_password: { type: string, maxLength: 255, description: Lozinka SuperAdministratora koji povlaci nalog. }
+        confirmation: { type: string, const: OBRISI, description: Staro polje; vise nije dovoljno za povlacenje. }
     AdminUserRetirementResult:
       type: object
       additionalProperties: false
