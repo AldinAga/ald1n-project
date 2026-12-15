@@ -33,9 +33,9 @@
             </div>
         </div>
         <div class="a1-filters__actions">
-            <button class="a1-btn a1-btn--primary" type="submit">Pretraži</button>
+            <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
             @if($query !== '')
-                <a class="a1-btn a1-btn--quiet" href="{{ route('admin.orders.archived') }}">Reset</a>
+                <a class="a1-btn a1-btn--quiet" href="{{ route('admin.orders.archived') }}">Resetuj</a>
             @endif
         </div>
     </form>

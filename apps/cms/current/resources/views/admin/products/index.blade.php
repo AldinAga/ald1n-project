@@ -32,7 +32,7 @@
         </div>
         <div class="a1-filters__actions">
             <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
-            <a class="a1-btn" href="{{ route('admin.products.index') }}">Reset</a>
+            <a class="a1-btn" href="{{ route('admin.products.index') }}">Resetuj</a>
         </div>
     </form>
     </details>
@@ -67,7 +67,7 @@
                         <td class="a1-table__num" data-label="Lager">{{ $product->stock_quantity }}</td>
                         <td data-label="Izmena">{{ optional($product->updated_at)->format('d.m.Y. H:i') }}</td>
                         <td class="a1-table__actions">
-                            <a class="a1-btn a1-btn--sm" href="{{ route('admin.products.edit',$product) }}" aria-label="Izmeni artikal {{ $product->sku }}">Izmeni</a>
+                            <a class="a1-btn a1-btn--sm" href="{{ route('admin.products.edit',$product) }}" aria-label="Uredi artikal {{ $product->sku }}">Uredi</a>
                             <a class="a1-btn a1-btn--sm" href="{{ route('admin.products.clone',$product) }}" aria-label="Kloniraj artikal {{ $product->sku }}">Kloniraj</a>
                             @can('catalog.manage_images')<a class="a1-btn a1-btn--sm" href="{{ route('admin.products.images.index',$product) }}" aria-label="Slike artikla {{ $product->sku }}">Slike</a>@endcan
                         </td>

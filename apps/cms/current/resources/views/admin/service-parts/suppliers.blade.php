@@ -40,7 +40,7 @@
             </div>
         </div>
         <div class="a1-filters__actions">
-            <button class="a1-btn" type="submit">Pretraži</button>
+            <button class="a1-btn" type="submit">Primeni</button>
         </div>
     </form>
 
@@ -74,7 +74,7 @@
                                         <div class="a1-field"><label class="a1-label" for="sps-{{ $supplier->id }}-address">Adresa</label><textarea class="a1-textarea" id="sps-{{ $supplier->id }}-address" name="address">{{ $supplier->address }}</textarea></div>
                                         <div class="a1-field"><label class="a1-label" for="sps-{{ $supplier->id }}-notes">Napomena</label><textarea class="a1-textarea" id="sps-{{ $supplier->id }}-notes" name="notes">{{ $supplier->notes }}</textarea></div>
                                         <div class="a1-field"><label class="a1-check"><input class="a1-check__input" type="checkbox" name="is_active" value="1" @checked($supplier->is_active)><span class="a1-check__box" aria-hidden="true"></span><span>Aktivan</span></label></div>
-                                        <div><button class="a1-btn a1-btn--primary" type="submit">Sačuvaj</button></div>
+                                        <div><button class="a1-btn a1-btn--sm a1-btn--primary" type="submit">Sačuvaj</button></div>
                                     </form>
                                 </div>
                             </details>

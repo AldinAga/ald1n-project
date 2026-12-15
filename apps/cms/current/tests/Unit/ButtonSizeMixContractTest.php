@@ -18,10 +18,7 @@ final class ButtonSizeMixContractTest extends TestCase
 {
     /** @var array<string,int> */
     private const EXISTING_MIXES = [
-        // Debt from the first scan (B2). Fix the view, then delete the line.
-        'admin/after-sales/show.blade.php|a1-os-actions|md+sm' => 1,
-        'admin/service-parts/index.blade.php|a1-table__actions|md+sm' => 1,
-        'admin/service-parts/suppliers.blade.php|a1-table__actions|md+sm' => 1,
+        // Empty since B5b. Fix the view, do not add a line.
     ];
 
     private function viewsRoot(): string

@@ -159,7 +159,7 @@
             @if((string) $catalogPerPage === 'all') · prikaz svih rezultata @endif
         </p>
         @if($catalogActiveFilterCount > 0)
-            <a class="a1-btn a1-btn--quiet a1-btn--sm" href="{{ route('catalog.index') }}">Resetuj filtere</a>
+            <a class="a1-btn a1-btn--quiet a1-btn--sm" href="{{ route('catalog.index') }}">Resetuj</a>
         @endif
     </div>
 
@@ -263,7 +263,7 @@
                 <div class="a1-cat-actions" data-catalog-management-actions>
                     <a class="a1-btn a1-btn--sm" href="{{ route('catalog.show', ['slug' => $product->slug]) }}">Detalji</a>
                     <div class="a1-cat-actions__row">
-                        <a class="a1-btn a1-btn--primary a1-btn--sm" href="{{ route('admin.products.edit', $product) }}">Izmeni</a>
+                        <a class="a1-btn a1-btn--primary a1-btn--sm" href="{{ route('admin.products.edit', $product) }}">Uredi</a>
                     @if($product->deleted_at === null)
                         {{-- V0_8_PRODUCT_STATUS_LIGHTWEIGHT_CONTROL_BATCH2 --}}
                         <form method="post" action="{{ route('admin.products.status', $product) }}" data-product-status-toggle>
@@ -383,7 +383,7 @@
     </div>
     <div class="a1-cat-drawer__foot">
         <a class="a1-btn" href="{{ route('catalog.index') }}">Resetuj</a>
-        <button class="a1-btn a1-btn--primary a1-cat-apply" type="submit" form="catalog-filter-form">Primeni filtere</button>
+        <button class="a1-btn a1-btn--primary a1-cat-apply" type="submit" form="catalog-filter-form">Primeni</button>
     </div>
 </aside>
 </div>

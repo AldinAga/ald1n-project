@@ -38,7 +38,7 @@
             <div class="a1-field"><label class="a1-label" for="mc-state">Dospelost</label><select class="a1-select" id="mc-state" name="state"><option value="">Sve</option>@foreach($stateLabels as $value=>$label)<option value="{{ $value }}" @selected(($filters['state'] ?? '')===$value)>{{ $label }}</option>@endforeach</select></div>
         </div>
         <div class="a1-filters__actions">
-            <button class="a1-btn a1-btn--primary" type="submit">Filtriraj</button>
+            <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
             <a class="a1-btn" href="{{ route('commissions.index') }}">Resetuj</a>
         </div>
     </form>
