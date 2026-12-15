@@ -51,6 +51,51 @@ test('account retirement: 403 names SuperAdministrator, 422 shows the server val
   assert.ok(screen.includes('personal_data_erased_after_days'));
 });
 
+test('account retirement: 422 wrong password and 429 throttle show the server message', () => {
+  assert.equal(
+    retirementErrorMessage(new StubApiError(422, 'm', { current_password: ['Lozinka nije ispravna.'] }), 'x'),
+    'Lozinka nije ispravna.',
+  );
+  assert.equal(
+    retirementErrorMessage(new StubApiError(429, 'Previše pokušaja. Pokušaj ponovo za 60 sekundi.'), 'x'),
+    'Previše pokušaja. Pokušaj ponovo za 60 sekundi.',
+  );
+});
+
+test('account retirement: retire sends confirmation, reason and password; the screen gates and clears them', () => {
+  const apiModule = { exports: {} };
+  const calls = [];
+  runInNewContext(ts.transpileModule(read('src/features/admin/users-admin-api.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, {
+    module: apiModule,
+    exports: apiModule.exports,
+    require(id) {
+      if (id === '@/lib/api/client') return { apiRequest: (url, init) => { calls.push({ url, init }); return Promise.resolve({}); } };
+      return {};
+    },
+  });
+  apiModule.exports.apiAdminUsers.retire(7, { reason: 'Odlazak iz firme', current_password: 'tajna-lozinka' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'admin/users/7/retirement');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.deepEqual({ ...calls[0].init.body }, {
+    confirmation: 'OBRISI',
+    reason: 'Odlazak iz firme',
+    current_password: 'tajna-lozinka',
+  });
+
+  const screen = read('src/app/(app)/admin/users/[id].tsx');
+  assert.ok(screen.includes('secureTextEntry'));
+  assert.ok(screen.includes('maxLength={500}'));
+  assert.ok(screen.includes('retirementReason.trim().length < 5'));
+  assert.ok(screen.includes("retirementPassword === ''"));
+  assert.ok(screen.includes("onSettled: () => setRetirementPassword('')"));
+  // the password never reaches a log or the toast
+  assert.ok(!/console\.\w+\([^)]*retirementPassword/.test(screen));
+  assert.ok(!/message:[^\n]*retirementPassword/.test(screen));
+});
+
 test('self-service deletion screen has no hard-coded 14 days', () => {
   const screen = read('src/app/(app)/account/delete.tsx');
   assert.ok(!screen.includes('14 dana'));

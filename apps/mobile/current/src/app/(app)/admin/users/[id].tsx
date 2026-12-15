@@ -51,6 +51,8 @@ export default function AdminUsersDetailScreen() {
   const [formRevision, setFormRevision] = useState(0);
   const [showRetirement, setShowRetirement] = useState(false);
   const [retirementConfirmation, setRetirementConfirmation] = useState('');
+  const [retirementReason, setRetirementReason] = useState('');
+  const [retirementPassword, setRetirementPassword] = useState('');
 
   const userQuery = useQuery({
     queryKey: adminQueryKeys.user(userId),
@@ -73,9 +75,10 @@ export default function AdminUsersDetailScreen() {
   });
 
   const retirementMutation = useMutation({
-    mutationFn: () => apiAdminUsers.retire(userId, 'OBRISI'),
+    mutationFn: (input: { reason: string; current_password: string }) => apiAdminUsers.retire(userId, input),
     onSuccess: async (result) => {
       setRetirementConfirmation('');
+      setRetirementReason('');
       setShowRetirement(false);
       await client.invalidateQueries({ queryKey: adminQueryKeys.users() });
       await client.invalidateQueries({ queryKey: adminQueryKeys.user(userId) });
@@ -86,6 +89,8 @@ export default function AdminUsersDetailScreen() {
       });
       router.replace('/admin/users' as Href);
     },
+    // Password is cleared after every attempt, success or failure.
+    onSettled: () => setRetirementPassword(''),
     onError: (error) => {
       feedback.notify({
         tone: 'danger',
@@ -189,6 +194,8 @@ export default function AdminUsersDetailScreen() {
             accessibilityLabel="Pregled bezbednog uklanjanja korisnika"
             onPress={() => {
               setRetirementConfirmation('');
+              setRetirementReason('');
+              setRetirementPassword('');
               setShowRetirement((current) => !current);
             }}
             disabled={retirementMutation.isPending}
@@ -235,10 +242,33 @@ export default function AdminUsersDetailScreen() {
                     placeholder="OBRISI"
                     accessibilityLabel="Potvrda uklanjanja korisnika"
                   />
+                  <Text style={styles.copy}>Razlog povlačenja (najmanje 5 znakova):</Text>
+                  <TextInput
+                    style={[styles.confirmInput, styles.reasonInput]}
+                    value={retirementReason}
+                    onChangeText={setRetirementReason}
+                    multiline
+                    maxLength={500}
+                    textAlignVertical="top"
+                    accessibilityLabel="Razlog povlačenja naloga"
+                  />
+                  <Text style={styles.copy}>Tvoja lozinka za potvrdu:</Text>
+                  <TextInput
+                    style={styles.confirmInput}
+                    value={retirementPassword}
+                    onChangeText={setRetirementPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="off"
+                    textContentType="none"
+                    importantForAutofill="no"
+                    accessibilityLabel="Tvoja lozinka za potvrdu povlačenja"
+                  />
                   <Pressable
                     accessibilityRole="button"
-                    disabled={retirementConfirmation !== 'OBRISI' || retirementMutation.isPending || retirementPreview.isFetching}
-                    onPress={() => retirementMutation.mutate()}
+                    disabled={retirementConfirmation !== 'OBRISI' || retirementReason.trim().length < 5 || retirementPassword === '' || retirementMutation.isPending || retirementPreview.isFetching}
+                    onPress={() => retirementMutation.mutate({ reason: retirementReason.trim(), current_password: retirementPassword })}
                   >
                     <Text style={styles.dangerAction}>
                       {retirementMutation.isPending ? 'Deaktivacija u toku…' : 'Potvrdi deaktivaciju naloga'}
@@ -275,6 +305,7 @@ function createStyles(theme: AppColors) {
     copy: { ...typography.body, color: theme.muted },
     retirement: { gap: spacing.md, paddingVertical: spacing.lg },
     dangerAction: { ...typography.label, color: theme.danger, paddingVertical: spacing.sm },
+    reasonInput: { minHeight: 96 },
     confirmInput: { ...typography.body, color: theme.ink, borderWidth: 1, borderColor: theme.line, padding: spacing.md },
   });
 }
