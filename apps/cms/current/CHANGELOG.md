@@ -1,3 +1,32 @@
+## Instalateri B1172 do B1176 (13. do 15.12.2026)
+
+- B1172: generator Instagram slajdova; B1173: brisanje naloga, popravka passkey registracije i IG slajdovi v2; B1174: MCP server, faza 1; B1175: UX paketi A-F i migracija `audit_logs.channel`; B1176: zajednički dijalog potvrde, pojačana potvrda povlačenja naloga u API-ju i alati za pisanje u MCP-u.
+
+## Povlačenje i brisanje naloga 13.12. do 15.12.2026
+
+- administrator povlači nalog odmah, a lični podaci se brišu tek nakon roka čekanja od 30 dana (`account_deletion.grace_days`); rok važi i za samouslužno brisanje i za brisanje iz administracije. Dnevna komanda `app:account-deletions-process` (04:20) završava anonimizaciju naloga kojima je rok istekao;
+- povlačenje naloga i zahtjev za anonimizaciju radi samo SuperAdministrator; tok na stranici korisnika je jasniji, a pregled povučenih naloga je dostupan SuperAdministratoru;
+- API povlačenje naloga traži razlog (5 do 500 znakova) i lozinku SuperAdministratora; mobilna aplikacija šalje oba polja i prikazuje poruke za odbijen zahtjev.
+
+## UX paketi A-F 14.12. do 15.12.2026
+
+- katalog: filteri su stalno desno uz automatsku primjenu, kartica ima jedan slot akcija bez isječenih slika, a "Nazad na artikle" čuva filtere, sortiranje i stranicu; izmjena cijene i lagera radi direktno u kartici artikla;
+- Subagent ima direktan link Katalog u meniju; dodavanje u korpu ide bez ponovnog učitavanja stranice;
+- narudžbe: potvrda narudžbe iz liste, dijalog otkazivanja sa obaveznim razlogom i red uplata na čekanju sa Potvrdi/Odbij (nova stavka menija "Uplate na čekanju");
+- lager: pretraga, paginacija i sortiranje; dashboard: kartice vode na listu sa istim uslovom, a "Fokus danas" je na vrhu;
+- SuperAdministrator: ekran Stanje sistema sa semaforom na početnoj, grupa menija Sistem i oznaka kanala (`audit_logs.channel`) u audit listi i CSV izvozu;
+- dosljednost: skala dugmadi sm/md/lg, jedan fokus-prsten, standardne riječi akcija i jedna mapa statusa (`StatusTone`); zajednički dijalog potvrde zamjenjuje `window.confirm()` i `data-confirm-message`.
+
+## MCP server 14.12. do 15.12.2026
+
+- nova adresa `/mcp`, faza 1: samo čitanje, pristup preko tokena; isključeno po defaultu (`MCP_ENABLED`);
+- faza 2: alati za pisanje (cijena i zaliha, status artikla) rade u dva koraka, prvi poziv vraća pregled i `confirm_token` bez izmjene, a drugi poziv sa istim argumentima izvršava; isključeno po defaultu (`MCP_WRITE_ENABLED`), uz dnevnu kapu izmjena.
+
+## Passkey i IG slajdovi v2 14.12.2026
+
+- registracija restore credential-a na Android uređajima traži `userVerification: discouraged`, pa registracija više ne zavisi od obavezne provjere korisnika;
+- IG slajdovi v2: novi tip artikla PERIFERIJA (monitor, tastatura, miš) i drugi slajd sa specifikacijama.
+
 ## Instagram slajdovi 12.12.2026
 
 - nova javna adresa `GET /ig/{sku}/{n}.jpg` (n od 1 do 10) vraća slajd artikla kao JPEG 1080x1350; šifra se traži u bazi, a artikal bez lagera, bez fotografije, neaktivan ili obrisan, kao i `n` veći od broja slajdova daju 404. Radi bez sesije i kolačića i ne zavisi od prekidača javne prodavnice;
