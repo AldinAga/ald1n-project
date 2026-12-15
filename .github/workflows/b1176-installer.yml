@@ -842,7 +842,7 @@ jobs:
           test "$(grep -cF "['app/Mcp/Tools/ProductWriteTool.php','new','A','M']," "$mut/Payload.php")" = 1
           sed -i "/\['app\/Mcp\/Tools\/ProductWriteTool.php','new','A','M'\],/d" "$mut/Payload.php"
           if cmp -s "$s/b1176/Payload.php" "$mut/Payload.php"; then echo "mutation did not change the file"; exit 2; fi
-          refuse STEP_DROPPED_FROM_THE_STEPS 'PACKAGE_UX_FILE_SET_DIFFERS_FROM_THE_STEPS\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS\|PACKAGE_DIGESTS_NOT_ONE_PER_STEP\|PACKAGE_B1176_STEP_NOT_ALLOWED_'
+          refuse STEP_DROPPED_FROM_THE_STEPS 'PACKAGE_RUNTIME_FILE_SET_DIFFERS_FROM_THE_STEPS\|PACKAGE_UX_FILE_SET_DIFFERS_FROM_THE_STEPS\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS\|PACKAGE_DIGESTS_NOT_ONE_PER_STEP\|PACKAGE_B1176_STEP_NOT_ALLOWED_'
           # 4. The pinned B1167 layer: a changed coordinator constant and a changed pin of one of its five deletes. The pinned B1175 layer: the changed pin of the chain report (Report1147).
           mkmut
           test "$(grep -c 'public const B1167B_TREE_FILES=8691;' "$mut/B1176InstallCoordinator.php")" = 1
@@ -877,7 +877,7 @@ jobs:
           mkmut
           VS="$B1176_BASE" refuse SOURCE_ARGUMENT_IS_NOT_THE_PINNED_SOURCE 'PACKAGE_SOURCE_ARGUMENT_DIFFERS_FROM_THE_PINNED_SOURCE'
           rm -rf "$mp" "$RUNNER_TEMP/mutant-out"
-          printf '{"mutation":"REFUSED_BY_THE_BUILD","payloadDigestReplacedFile":"PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE","payloadDigestNewFile":"PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE","preDigestReplacedFile":"PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE","stepDropped":"PACKAGE_UX_FILE_SET_DIFFERS_FROM_THE_STEPS","b1167TreeFiles":"PACKAGE_B1167_LAYER_CONSTANTS","b1175ReportPin":"PACKAGE_B1175_LAYER_CONSTANTS","b1167DeletePin":"PACKAGE_B1167_DELETE_PINS_DIFFER_FROM_ITS_PAYLOAD","b1169LayerConstant":"PACKAGE_B1169_COMMITS_DIFFER_FROM_THE_PINNED_B1169_COORDINATOR","b1169MemberBytes":"PINNED_DEPENDENCY_DRIFT_b1169_x3","b1169DirectoryMissing":"PACKAGE_ARGUMENTS","sourceArgument":"PACKAGE_SOURCE_ARGUMENT_DIFFERS_FROM_THE_PINNED_SOURCE"}\n' | tee "$RUNNER_TEMP/mutation.json"
+          printf '{"mutation":"REFUSED_BY_THE_BUILD","payloadDigestReplacedFile":"PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE","payloadDigestNewFile":"PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE","preDigestReplacedFile":"PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE","stepDropped":"PACKAGE_RUNTIME_FILE_SET_DIFFERS_FROM_THE_STEPS","b1167TreeFiles":"PACKAGE_B1167_LAYER_CONSTANTS","b1175ReportPin":"PACKAGE_B1175_LAYER_CONSTANTS","b1167DeletePin":"PACKAGE_B1167_DELETE_PINS_DIFFER_FROM_ITS_PAYLOAD","b1169LayerConstant":"PACKAGE_B1169_COMMITS_DIFFER_FROM_THE_PINNED_B1169_COORDINATOR","b1169MemberBytes":"PINNED_DEPENDENCY_DRIFT_b1169_x3","b1169DirectoryMissing":"PACKAGE_ARGUMENTS","sourceArgument":"PACKAGE_SOURCE_ARGUMENT_DIFFERS_FROM_THE_PINNED_SOURCE"}\n' | tee "$RUNNER_TEMP/mutation.json"
       - name: Real coordinator on Laravel + MariaDB 10.11.19 after real B1146 to B1169 installs and the post-B1175 host state laid down from git blobs, the B1160 and B1161 host states, shop ON - chain gate on Report1147 (Report1146 is no gate), config cache and route cache HOLDs, the 16 payload steps without a migration and the baseline pins, tampered or foreign pre state, passkey noise tolerated but any other error rolled back, interrupted install, idempotent rerun, rollbacks (exact bytes back), kills, backup window
         if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.package.outcome == 'success' }}
         run: |
