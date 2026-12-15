@@ -232,8 +232,12 @@ final class UserRetirementMySqlIntegrationTest extends TestCase
             ->assertJsonPath('data.orders', 0);
         $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['confirmation' => 'obrisi'])
             ->assertUnprocessable();
-        $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'active']);
         $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['confirmation' => 'OBRISI'])
+            ->assertUnprocessable();
+        $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['reason' => 'Odlazak iz firme', 'current_password' => 'pogresna'])
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'active']);
+        $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['reason' => 'Odlazak iz firme', 'current_password' => 'Secret123!'])
             ->assertOk()
             ->assertJsonPath('data.mode', 'non_destructive_retirement');
         $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'blocked']);

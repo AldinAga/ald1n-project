@@ -143,8 +143,19 @@ final class UserController extends Controller
     public function retire(Request $request, User $user, UserRetirementService $retirement): JsonResponse
     {
         $actor = $this->actor($request);
-        $request->validate(['confirmation' => ['required', 'in:OBRISI']]);
-        $result = $retirement->retire($user, $actor);
+        // Non-SuperAdministrators get 403 before any validation or password attempt is counted.
+        abort_unless($actor->status === 'active' && $actor->retired_at === null && $actor->hasRole('superadmin'), 403);
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'current_password' => ['required', 'string', 'max:255'],
+        ], [
+            'reason.required' => 'Upišite razlog povlačenja naloga.',
+            'reason.min' => 'Razlog mora imati najmanje 5 znakova.',
+            'reason.max' => 'Razlog može imati najviše 500 znakova.',
+            'current_password.required' => 'Unesite vašu lozinku da potvrdite povlačenje.',
+        ]);
+        $retirement->confirmActorPassword($actor, $validated['current_password']);
+        $result = $retirement->retire($user, $actor, trim($validated['reason']));
         return $this->jsonNoStore([
             'message' => 'Nalog je deaktiviran i porudžbine su prenete. Lični podaci se brišu posle '.UserDeletionService::graceDays().' dana.',
             'data' => $result,

@@ -1037,7 +1037,7 @@ final class AccountDeletionTest extends TestCase
         Sanctum::actingAs($super, ['*']);
         $this->getJson('/api/v1/admin/users/'.$byAdmin->id.'/retirement')
             ->assertOk()->assertJsonPath('personal_data_erased', true)->assertJsonPath('personal_data_erased_after_days', 30);
-        $this->postJson('/api/v1/admin/users/'.$byAdmin->id.'/retirement', ['confirmation' => 'OBRISI'])
+        $this->postJson('/api/v1/admin/users/'.$byAdmin->id.'/retirement', ['reason' => 'Odlazak iz firme', 'current_password' => self::PASSWORD])
             ->assertOk()->assertJsonPath('data.anonymization_after_days', 30);
         app(\App\Services\UserDeletionService::class)->startForVerifiedUser($bySelf);
 
@@ -1096,7 +1096,7 @@ final class AccountDeletionTest extends TestCase
         app(\App\Services\UserDeletionService::class)->startForVerifiedUser($target);
 
         Sanctum::actingAs($super, ['*']);
-        $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['confirmation' => 'OBRISI'])->assertStatus(422);
+        $this->postJson('/api/v1/admin/users/'.$target->id.'/retirement', ['reason' => 'Odlazak iz firme', 'current_password' => self::PASSWORD])->assertStatus(422);
 
         $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'blocked', 'retired_at' => null]);
         self::assertSame(1, DB::table('account_deletion_requests')->where('user_id', $target->id)->count());
