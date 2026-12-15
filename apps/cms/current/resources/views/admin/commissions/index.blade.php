@@ -282,8 +282,8 @@
         dialog.addEventListener('input', () => { dialog.dataset.dirty = '1'; });
         dialog.addEventListener('click', (event) => {
             if (event.target !== dialog) return;
-            if (dialog.dataset.dirty && !window.confirm('Odbaciti uneto u formu?')) return;
-            dialog.close();
+            if (!dialog.dataset.dirty) { dialog.close(); return; }
+            window.a1Confirm('Odbaciti uneto u formu?').then((accepted) => { if (accepted) dialog.close(); });
         });
         dialog.addEventListener('close', () => { delete dialog.dataset.dirty; dialog._opener?.focus?.(); });
     });

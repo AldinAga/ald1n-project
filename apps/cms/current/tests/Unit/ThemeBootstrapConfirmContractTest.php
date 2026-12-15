@@ -73,8 +73,23 @@ final class ThemeBootstrapConfirmContractTest extends TestCase
 
         $runtime = (string) file_get_contents(dirname(__DIR__, 2).'/public/assets/js/ux-runtime.js');
         self::assertSame(1, substr_count($runtime, "getAttribute('data-confirm-message')"), 'exactly one handler, in ux-runtime.js');
-        // The only window.confirm in the runtime is the fallback for a missing <dialog>; a cancelled dialog blocks the submit.
-        self::assertSame(1, substr_count($runtime, 'window.confirm('));
+        // The only window.confirm calls in the runtime are the two fallbacks for a missing <dialog> (submit handler and
+        // window.a1Confirm); a cancelled dialog blocks the submit.
+        self::assertSame(2, substr_count($runtime, 'window.confirm('));
+        self::assertStringContainsString('window.a1Confirm = (text, options = {})', $runtime);
+
+        // No Blade view calls window.confirm directly any more: dynamic cases go through window.a1Confirm.
+        $direct = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->views(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (! str_ends_with((string) $file, '.blade.php')) {
+                continue;
+            }
+            $code = (string) preg_replace('/\{\{--.*?--\}\}/s', '', (string) file_get_contents((string) $file));
+            if (preg_match('/(?<![A-Za-z0-9_.])(?:window\.)?confirm\s*\(/', $code) === 1) {
+                $direct[] = substr((string) $file, strlen($this->views()) + 1);
+            }
+        }
+        self::assertSame([], $direct, 'direct confirm() calls in Blade views');
         self::assertMatchesRegularExpression("/typeof dialog\\.showModal !== 'function'\\) \\{\\s*if \\(!window\\.confirm\\(text\\)\\) event\\.preventDefault\\(\\);/", $runtime);
         self::assertStringContainsString('form.requestSubmit(submitter)', $runtime);
         self::assertStringContainsString('confirmedForms.delete(form)', $runtime);

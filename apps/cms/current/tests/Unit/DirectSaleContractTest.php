@@ -39,7 +39,9 @@ final class DirectSaleContractTest extends TestCase
         self::assertStringContainsString('name="buyer_phone"', $view);
         self::assertStringContainsString('Nalog kupca nije potreban.', $view);
         self::assertStringContainsString('data-direct-sale-confirm=', $view);
-        self::assertStringNotContainsString('data-confirm-message="Evidentirati direktnu prodaju?', $view);
+        // The confirmation is the shared dialog (data-confirm-message, once); the form's own listener must not ask again.
+        self::assertSame(1, substr_count($view, 'data-confirm-message="Evidentirati direktnu prodaju?'));
+        self::assertStringNotContainsString('window.confirm(', $view);
         self::assertStringContainsString("form.addEventListener('submit'", $view);
 
         self::assertStringContainsString('ALTER TABLE `orders` MODIFY `user_id` BIGINT UNSIGNED NULL', $migration);

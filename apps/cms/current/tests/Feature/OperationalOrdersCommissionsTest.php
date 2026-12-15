@@ -187,7 +187,8 @@ final class OperationalOrdersCommissionsTest extends TestCase
         self::assertStringContainsString('dialog.showModal()', $html);
         self::assertStringContainsString("button.closest('dialog')?.close()", $html);
         self::assertStringContainsString('dialog._opener?.focus?.()', $html);
-        self::assertStringContainsString("dialog.dataset.dirty && !window.confirm(", $html);
+        self::assertStringContainsString("window.a1Confirm('Odbaciti uneto u formu?')", $html);
+        self::assertStringNotContainsString('window.confirm(', $html);
         // Izaberi sve je vidljiva kontrola van zaglavlja tabele (zaglavlje je skriveno na uskim ekranima).
         self::assertStringNotContainsString('<thead><tr><th scope="col" class="a1-table__select"><label', $html);
     }

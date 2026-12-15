@@ -228,7 +228,8 @@
         action="{{ route('admin.products.direct-sale', $product) }}"
         class="a1-form"
         data-ux-allow-multiple-submit
-        data-direct-sale-confirm="Evidentirati direktnu prodaju? Lager će biti umanjen i artikal označen kao lično dostavljen. Kod odloženog plaćanja prva rata se evidentira odmah, a ostatak prati kroz Potraživanja."
+        data-direct-sale-confirm="1"
+        data-confirm-message="Evidentirati direktnu prodaju? Lager će biti umanjen i artikal označen kao lično dostavljen. Kod odloženog plaćanja prva rata se evidentira odmah, a ostatak prati kroz Potraživanja."
     >
         @csrf
         <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', $directSaleIdempotencyKey) }}">
@@ -545,8 +546,6 @@
                 normalizeFirstDue();
                 updateSummary();
             }
-            const message = form.dataset.directSaleConfirm || 'Evidentirati direktnu prodaju?';
-            if (!window.confirm(message)) event.preventDefault();
         });
     })();
     </script>
