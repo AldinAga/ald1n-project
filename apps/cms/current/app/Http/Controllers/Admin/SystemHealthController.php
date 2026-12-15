@@ -24,8 +24,8 @@ final class SystemHealthController extends Controller
         $report = $health->inspect();
         return view('admin.settings.system-health', [
             'report' => $report,
-            // SA-03: status board only for SuperAdministrator (Administrator keeps the plain health page).
-            'board' => $request->user()?->hasRole('superadmin') ? $health->statusBoard($report) : null,
+            // The whole page is SuperAdministrator-only (system.health), so the board is always shown.
+            'board' => $health->statusBoard($report),
             'snapshots' => Schema::hasTable('system_health_snapshots')
                 ? SystemHealthSnapshot::query()->with('checker')->latest('checked_at')->limit(12)->get()
                 : collect(),

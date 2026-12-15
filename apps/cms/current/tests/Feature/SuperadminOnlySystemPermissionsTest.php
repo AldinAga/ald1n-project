@@ -47,6 +47,10 @@ final class SuperadminOnlySystemPermissionsTest extends TestCase
             'automatizacija pregled' => ['get', 'admin.settings.automation.index'],
             'automatizacija izmjena' => ['put', 'admin.settings.automation.update'],
             'automatizacija pokretanje' => ['post', 'admin.settings.automation.run'],
+            'stanje sistema pregled' => ['get', 'admin.settings.system-health.index'],
+            'stanje sistema provjera' => ['post', 'admin.settings.system-health.run'],
+            'api stanje sistema pregled' => ['getJson', 'api.v1.admin.system-health.index'],
+            'api stanje sistema provjera' => ['postJson', 'api.v1.admin.system-health.run'],
             'backup' => ['post', 'admin.settings.system-health.backup'],
             'retention' => ['post', 'admin.settings.system-health.prune'],
             'api automatizacija pregled' => ['getJson', 'api.v1.admin.system-settings.automation.index'],
@@ -71,8 +75,10 @@ final class SuperadminOnlySystemPermissionsTest extends TestCase
         $owner = $this->person('superadmin', 'owner-so');
 
         $this->actingAs($owner)->get(route('admin.settings.automation.index'))->assertOk();
+        $this->actingAs($owner)->get(route('admin.settings.system-health.index'))->assertOk();
         $this->actingAs($owner)->post(route('admin.settings.system-health.prune'))->assertRedirect();
         Sanctum::actingAs($owner, ['*']);
+        $this->getJson(route('api.v1.admin.system-health.index'))->assertOk();
         $this->getJson(route('api.v1.admin.system-settings.automation.index'))->assertOk();
         $this->postJson(route('api.v1.admin.system-health.prune'))->assertOk();
     }
@@ -88,6 +94,8 @@ final class SuperadminOnlySystemPermissionsTest extends TestCase
         self::assertNotContains('automation.manage', $sub->permissionSlugs());
         $this->actingAs($sub)->post(route('admin.settings.system-health.prune'))->assertForbidden();
         $this->actingAs($sub)->get(route('admin.settings.automation.index'))->assertForbidden();
+        $this->actingAs($sub)->get(route('admin.settings.system-health.index'))->assertForbidden();
+        self::assertNotContains('system.health', $sub->permissionSlugs());
     }
 
     public function test_permission_lists_only_expose_the_slugs_to_superadmin(): void
@@ -95,14 +103,14 @@ final class SuperadminOnlySystemPermissionsTest extends TestCase
         $admin = $this->person('admin', 'adm-list');
         $owner = $this->person('superadmin', 'owner-list');
 
-        foreach (['backups.manage', 'automation.manage'] as $slug) {
+        foreach (['backups.manage', 'automation.manage', 'system.health'] as $slug) {
             self::assertFalse($admin->hasPermission($slug));
             self::assertFalse($admin->can($slug));
             self::assertNotContains($slug, $admin->permissionSlugs());
             self::assertTrue($owner->hasPermission($slug));
             self::assertTrue($owner->can($slug));
         }
-        self::assertTrue($admin->can('system.health'), 'ostale dozvole Administratora ostaju netaknute');
+        self::assertTrue($admin->can('system.manage_settings'), 'ostale dozvole Administratora ostaju netaknute');
     }
 
     public function test_links_and_buttons_are_hidden_from_admin_and_shown_to_superadmin(): void
@@ -112,8 +120,8 @@ final class SuperadminOnlySystemPermissionsTest extends TestCase
 
         $adminHub = $this->actingAs($this->person('admin', 'adm-nav'))->get(route('admin.settings.index'))->assertOk()->getContent();
         self::assertStringNotContainsString($automation, $adminHub);
-        $adminHealth = $this->get(route('admin.settings.system-health.index'))->assertOk()->getContent();
-        self::assertStringNotContainsString($backup, $adminHealth);
+        self::assertStringNotContainsString(route('admin.settings.system-health.index'), $adminHub);
+        $this->get(route('admin.settings.system-health.index'))->assertForbidden();
 
         $ownerHub = $this->actingAs($this->person('superadmin', 'owner-nav'))->get(route('admin.settings.index'))->assertOk()->getContent();
         self::assertStringContainsString($automation, $ownerHub);

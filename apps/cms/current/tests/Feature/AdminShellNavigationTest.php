@@ -165,16 +165,12 @@ final class AdminShellNavigationTest extends TestCase
         self::assertMatchesRegularExpression('~<summary class="a1-nav__link">Sistem</summary>~', $onSettings);
     }
 
-    public function test_administrator_sees_at_most_system_health_in_sistem(): void
+    public function test_administrator_sees_no_system_tools_in_the_navigation(): void
     {
         $nav = $this->nav($this->page($this->userWithRole('admin', 'shell-nav-admin-system'), '/'));
-        $settings = $this->section($nav, 'Podešavanja');
 
-        // Podešavanja has no system tools for the Administrator; System Health stays reachable.
-        self::assertStringNotContainsString('href="'.route('admin.settings.system-health.index').'"', $settings);
-        $sistem = $this->section($nav, 'Sistem');
-        self::assertStringContainsString('href="'.route('admin.settings.system-health.index').'"', $sistem);
-        foreach (['admin.settings.automation.index', 'admin.settings.smtp.index', 'admin.settings.modules.index', 'admin.settings.couriers.index', 'admin.settings.public-storefront.index'] as $route) {
+        // Stanje sistema is SuperAdministrator-only, so the Administrator has no system tools at all.
+        foreach (['admin.settings.system-health.index', 'admin.settings.automation.index', 'admin.settings.smtp.index', 'admin.settings.modules.index', 'admin.settings.couriers.index', 'admin.settings.public-storefront.index'] as $route) {
             self::assertStringNotContainsString('href="'.route($route).'"', $nav, $route);
         }
     }

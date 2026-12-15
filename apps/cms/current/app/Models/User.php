@@ -83,7 +83,7 @@ final class User extends Authenticatable implements PasskeyUser
     }
 
     /** Dozvole koje smije imati samo SuperAdministrator (kao SMTP): Administrator i grupe ih ne dobijaju ni preko role-wide prava. */
-    public const SUPERADMIN_ONLY_ABILITIES = ['backups.manage', 'automation.manage'];
+    public const SUPERADMIN_ONLY_ABILITIES = ['backups.manage', 'automation.manage', 'system.health'];
 
     public function isSuperadminOnlyRestricted(string $ability): bool
     {
