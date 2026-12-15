@@ -114,14 +114,13 @@ final class SystemStatusBoardTest extends TestCase
         self::assertSame('Uključen', $this->item(json_decode((string) $json, true), 'mcp')['value']);
     }
 
-    public function test_only_superadmin_sees_the_board_on_the_health_page(): void
+    public function test_the_health_page_is_superadmin_only(): void
     {
         $this->actingAs($this->person('superadmin'))->get('/admin/settings/system-health')
             ->assertOk()->assertSee('data-system-status-board', false)->assertSee('Stanje sistema')
             ->assertSee(route('admin.settings.smtp.index'), false)->assertSee(route('admin.audit.index'), false);
 
-        $this->actingAs($this->person('admin'))->get('/admin/settings/system-health')
-            ->assertOk()->assertDontSee('data-system-status-board', false);
+        $this->actingAs($this->person('admin'))->get('/admin/settings/system-health')->assertForbidden();
     }
 
     public function test_only_superadmin_sees_the_dashboard_card(): void
