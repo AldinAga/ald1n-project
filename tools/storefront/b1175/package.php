@@ -513,7 +513,7 @@ foreach(DR::STEPS as $i=>[$path,$kind,$group,$s1]){
     // The pre digest of a modified step is the digest of the git blob at the B1174 payload source, and it must equal the LIVE digest by the independent chain (the B1174 payload, else the older layers, else the runtime manifest).
     // None of the five B1167b host-adopted files is a step of this payload: they are checked by the host baseline gate, never written.
     $preSha=$pre===null?null:hash('sha256',$pre);
-    if(isset(DR::HOST_ADOPTED[$path])||isset(DR::HOST_ADOPTED_NEW[$path]))throw new RuntimeException('PACKAGE_STEP_IS_A_HOST_ADOPTED_FILE_'.$n.'_'.$path);
+    if((isset(DR::HOST_ADOPTED[$path])&&!in_array($path,DR::HOST_ADOPTED_REPLACED,true))||isset(DR::HOST_ADOPTED_NEW[$path]))throw new RuntimeException('PACKAGE_STEP_IS_A_HOST_ADOPTED_FILE_'.$n.'_'.$path);
     if($kind==='new'&&($git(['cat-file','-e',$mcpBase.':'.CMS.$path],true)!==null||$earlier($path)[0]!==null))throw new RuntimeException('PACKAGE_NEW_PATH_EXISTS_'.$n);
     if($kind==='modified'){
         [$live,$liveBefore]=$earlier($path);
