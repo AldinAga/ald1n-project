@@ -1346,8 +1346,8 @@
                 clone.type = 'button';
                 clone.className = 'a1-btn a1-btn--sm';
                 clone.textContent = 'Kloniraj';
-                clone.addEventListener('click', () => {
-                    if (!window.confirm('Kloniranje otvara novi nacrt i napušta ovaj formular. Nastaviti?')) return;
+                clone.addEventListener('click', async () => {
+                    if (!await window.a1Confirm('Kloniranje otvara novi nacrt i napušta ovaj formular. Nastaviti?', { opener: clone })) return;
                     const cloneForm = document.createElement('form');
                     cloneForm.method = 'post';
                     cloneForm.action = match.clone_url;

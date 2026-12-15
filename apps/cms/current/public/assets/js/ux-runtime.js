@@ -250,6 +250,15 @@
         (danger ? cancel : ok).focus();
     });
 
+    // Public helper for confirmations that are not a plain form submit (dynamic message, dialog backdrop, JS-built form):
+    // window.a1Confirm(text, { title, danger, opener }) resolves true on confirm, false on cancel, Esc or backdrop.
+    window.a1Confirm = (text, options = {}) => {
+        const dialog = document.getElementById('a1-confirm');
+        if (!dialog || typeof dialog.showModal !== 'function') return Promise.resolve(window.confirm(text));
+        if (dialog.open) return Promise.resolve(false);
+        return askConfirm(dialog, text, options.title || null, Boolean(options.danger), options.opener || document.activeElement);
+    };
+
     const confirmedForms = new WeakSet();
     document.addEventListener('submit', (event) => {
         const form = event.target;
