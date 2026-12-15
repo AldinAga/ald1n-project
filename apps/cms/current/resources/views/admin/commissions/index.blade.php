@@ -49,7 +49,7 @@
             <div class="a1-field"><label class="a1-label" for="cm-to">Do datuma</label><input class="a1-input" id="cm-to" type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"></div>
         </div>
         <div class="a1-filters__actions">
-            <button class="a1-btn a1-btn--primary" type="submit">Filtriraj</button>
+            <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
             <a class="a1-btn" href="{{ route('admin.commissions.index') }}">Resetuj</a>
         </div>
     </form>

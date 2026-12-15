@@ -15,36 +15,7 @@ final class ActionVocabularyContractTest extends TestCase
 {
     /** @var array<string,int> key = file|label => number of buttons */
     private const EXISTING_VARIANTS = [
-        // Debt from the first scan (B5b swaps the words, then deletes these lines).
-        'admin/audit/index.blade.php|Reset' => 1,
-        'admin/brands/index.blade.php|Očisti' => 1,
-        'admin/brands/index.blade.php|Primeni filtere' => 1,
-        'admin/commissions/index.blade.php|Filtriraj' => 1,
-        'admin/customer-portal/index.blade.php|Filtriraj' => 1,
-        'admin/customer-portal/index.blade.php|Reset' => 1,
-        'admin/customer-portal/show.blade.php|Pretraži' => 1,
-        'admin/field-operations/teams.blade.php|Pretraži' => 1,
-        'admin/inventory/index.blade.php|Filtriraj' => 1,
-        'admin/inventory/index.blade.php|Reset' => 1,
-        'admin/orders/archived.blade.php|Pretraži' => 1,
-        'admin/orders/archived.blade.php|Reset' => 1,
-        'admin/orders/index.blade.php|Filtriraj' => 1,
-        'admin/orders/index.blade.php|Reset' => 2,
-        'admin/products/archived.blade.php|Pretraži' => 1,
-        'admin/products/archived.blade.php|Reset' => 1,
-        'admin/products/index.blade.php|Izmeni' => 1,
-        'admin/products/index.blade.php|Reset' => 1,
-        'admin/reports/index.blade.php|Filtriraj' => 1,
-        'admin/reports/subagent-sales.blade.php|Poništi filtere' => 1,
-        'admin/reports/subagent-sales.blade.php|Primeni filtere' => 1,
-        'admin/service-parts/suppliers.blade.php|Pretraži' => 1,
-        'admin/stock/index.blade.php|Filtriraj' => 1,
-        'admin/stock/index.blade.php|Reset' => 1,
-        'admin/users/index.blade.php|Primeni filtere' => 1,
-        'catalog/index.blade.php|Izmeni' => 1,
-        'catalog/index.blade.php|Primeni filtere' => 1,
-        'catalog/index.blade.php|Resetuj filtere' => 1,
-        'commissions/index.blade.php|Filtriraj' => 1,
+        // Empty since B5b. Fix the view, do not add a line.
     ];
 
     /** @return array{standard:array<string,string>,replace:array<string,string>} */

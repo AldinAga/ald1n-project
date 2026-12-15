@@ -127,7 +127,7 @@
                     <input class="a1-input" name="order_q" value="{{ request('order_q') }}" placeholder="npr. ORD-2026">
                 </label>
                 <div class="a1-g5-actions">
-                    <button class="a1-btn" type="submit">Pretraži</button>
+                    <button class="a1-btn" type="submit">Primeni</button>
                 </div>
             </form>
 

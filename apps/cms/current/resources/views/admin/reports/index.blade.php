@@ -105,7 +105,7 @@
             @endif
         </div>
         <div class="a1-filters__actions">
-            <button class="a1-btn a1-btn--primary" type="submit">Filtriraj</button>
+            <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
             <a class="a1-btn" href="{{ url('/admin/reports') }}">Resetuj</a>
         </div>
     </form>

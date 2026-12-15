@@ -32,7 +32,7 @@
                     </div>
                 </div>
                 <div class="a1-filters__actions">
-                    <button class="a1-btn" type="submit">Pretraži</button>
+                    <button class="a1-btn" type="submit">Primeni</button>
                     @if($q !== '')<a class="a1-btn a1-btn--quiet" href="{{ route('admin.field-service-teams.index') }}">Resetuj</a>@endif
                 </div>
             </form>

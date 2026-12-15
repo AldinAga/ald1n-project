@@ -69,8 +69,8 @@ final class OrdersModuleThreeListsTest extends TestCase
         foreach (['ol-q', 'ol-source', 'ol-status', 'ol-payment', 'ol-supplier', 'ol-from', 'ol-to'] as $id) {
             self::assertStringContainsString('<label class="a1-label" for="'.$id.'">', $page);
         }
-        self::assertStringContainsString('<button class="a1-btn a1-btn--primary" type="submit">Filtriraj</button>', $page);
-        self::assertStringContainsString('href="'.route('admin.orders.index').'">Reset</a>', $page);
+        self::assertStringContainsString('<button class="a1-btn a1-btn--primary" type="submit">Primeni</button>', $page);
+        self::assertStringContainsString('href="'.route('admin.orders.index').'">Resetuj</a>', $page);
 
         // Table: five data rows, phone card labels, right aligned money, status as dot plus text.
         self::assertStringContainsString('<table class="a1-table a1-table--cards a1-ol-table" role="table">', $page);
@@ -298,7 +298,7 @@ final class OrdersModuleThreeListsTest extends TestCase
         self::assertStringContainsString('Nema arhiviranih porudžbina koje odgovaraju pretrazi.', $page);
         self::assertStringNotContainsString('<table', $page);
         self::assertStringContainsString('Pretraga: zzz-nothing', $page);
-        self::assertStringContainsString('href="'.route('admin.orders.archived').'">Reset</a>', $page);
+        self::assertStringContainsString('href="'.route('admin.orders.archived').'">Resetuj</a>', $page);
         self::assertStringContainsString('<h1 class="a1-title">Arhivirane porudžbine</h1>', $page);
     }
 

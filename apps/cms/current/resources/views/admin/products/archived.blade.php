@@ -20,9 +20,9 @@
             <div class="a1-field"><label class="a1-label" for="ar-q">Pretraga arhive</label><input class="a1-input" id="ar-q" type="search" name="q" value="{{ $query }}" placeholder="Naziv ili SKU"></div>
         </div>
         <div class="a1-filters__actions">
-            <button class="a1-btn a1-btn--primary" type="submit">Pretraži</button>
+            <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
             @if($query !== '')
-                <a class="a1-btn" href="{{ route('admin.products.archived') }}">Reset</a>
+                <a class="a1-btn" href="{{ route('admin.products.archived') }}">Resetuj</a>
             @endif
         </div>
     </form>

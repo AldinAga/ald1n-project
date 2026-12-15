@@ -89,12 +89,12 @@
                                         <div class="a1-field"><label class="a1-label" for="sp-{{ $part->id }}-supplier">Preferirani dobavljač</label><select class="a1-select" id="sp-{{ $part->id }}-supplier" name="preferred_supplier_id"><option value="">Bez dobavljača</option>@foreach($suppliers as $supplier)<option value="{{ $supplier->id }}" @selected($part->preferred_supplier_id===$supplier->id)>{{ $supplier->name }}</option>@endforeach</select></div>
                                         <div class="a1-field"><label class="a1-label" for="sp-{{ $part->id }}-notes">Napomena</label><textarea class="a1-textarea" id="sp-{{ $part->id }}-notes" name="notes">{{ $part->notes }}</textarea></div>
                                         <div class="a1-field"><label class="a1-check"><input class="a1-check__input" type="checkbox" name="is_active" value="1" @checked($part->is_active)><span class="a1-check__box" aria-hidden="true"></span><span>Aktivan</span></label></div>
-                                        <div><button class="a1-btn" type="submit" aria-label="Sačuvaj deo {{ $part->sku }}">Sačuvaj</button></div>
+                                        <div><button class="a1-btn a1-btn--sm" type="submit" aria-label="Sačuvaj deo {{ $part->sku }}">Sačuvaj</button></div>
                                     </form>
                                     <form class="a1-form a1-ow-edit__adjust" method="post" action="{{ route('admin.service-parts.adjust',$part) }}">@csrf<input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                                         <div class="a1-field"><label class="a1-label" for="sp-{{ $part->id }}-qty">Korekcija (+/-)</label><input class="a1-input" id="sp-{{ $part->id }}-qty" type="number" name="quantity_change" step="0.001" required></div>
                                         <div class="a1-field"><label class="a1-label" for="sp-{{ $part->id }}-note">Razlog</label><textarea class="a1-textarea" id="sp-{{ $part->id }}-note" name="note" required minlength="5"></textarea></div>
-                                        <div><button class="a1-btn" type="submit" aria-label="Knjiži korekciju za deo {{ $part->sku }}">Knjiži korekciju</button></div>
+                                        <div><button class="a1-btn a1-btn--sm" type="submit" aria-label="Knjiži korekciju za deo {{ $part->sku }}">Knjiži korekciju</button></div>
                                     </form>
                                 </div>
                             </details>

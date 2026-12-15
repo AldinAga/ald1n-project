@@ -79,7 +79,7 @@
                 </label>
             </div>
             <div class="a1-g5-actions">
-                <button class="a1-btn a1-btn--primary" type="submit">Primeni filtere</button>
+                <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
                 <a class="a1-btn" href="{{ route('admin.users.index') }}">Resetuj</a>
             </div>
         </form>

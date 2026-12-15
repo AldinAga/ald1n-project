@@ -160,8 +160,8 @@
                 <input type="hidden" name="attention" value="{{ request('attention') }}">
             @endif
             <div class="a1-filters__actions">
-                <button class="a1-btn a1-btn--primary" type="submit">Filtriraj</button>
-                <a class="a1-btn a1-btn--quiet" href="{{ route('admin.orders.index') }}">Reset</a>
+                <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
+                <a class="a1-btn a1-btn--quiet" href="{{ route('admin.orders.index') }}">Resetuj</a>
             </div>
         </form>
 
@@ -181,7 +181,7 @@
                 <span class="a1-empty__icon"><x-icon name="orders" :size="28" :shell="true" /></span>
                 <p>Nema porudžbina.</p>
                 @if($chips !== [])
-                    <a class="a1-btn a1-btn--sm" href="{{ route('admin.orders.index') }}">Reset</a>
+                    <a class="a1-btn a1-btn--sm" href="{{ route('admin.orders.index') }}">Resetuj</a>
                 @endif
             </div>
         @else

@@ -141,7 +141,7 @@
                                                     <label class="a1-label" for="act-{{ $action->id }}-note">Završna napomena</label>
                                                     <textarea class="a1-textarea" id="act-{{ $action->id }}-note" name="completion_note" maxlength="5000"></textarea>
                                                 </div>
-                                                <div><button class="a1-btn" type="submit">Potvrdi izvršenje</button></div>
+                                                <div><button class="a1-btn a1-btn--sm" type="submit">Potvrdi izvršenje</button></div>
                                             </form>
                                         </div>
                                     </details>
@@ -163,7 +163,7 @@
                                                     <label class="a1-label" for="act-{{ $action->id }}-reason">Obavezan razlog <span class="a1-req" aria-hidden="true">*</span></label>
                                                     <textarea class="a1-textarea" id="act-{{ $action->id }}-reason" name="cancellation_reason" required minlength="5" maxlength="3000"></textarea>
                                                 </div>
-                                                <div><button class="a1-btn a1-btn--danger" type="submit">Potvrdi otkazivanje</button></div>
+                                                <div><button class="a1-btn a1-btn--sm a1-btn--danger" type="submit">Potvrdi otkazivanje</button></div>
                                             </form>
                                         </div>
                                     </details>

@@ -138,8 +138,8 @@
             </label>
         </div>
         <div class="a1-filters__actions">
-            <button class="a1-btn a1-btn--primary" type="submit">Filtriraj</button>
-            <a class="a1-btn" href="{{ route('admin.customer-portal.index') }}">Reset</a>
+            <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
+            <a class="a1-btn" href="{{ route('admin.customer-portal.index') }}">Resetuj</a>
         </div>
     </form>
 

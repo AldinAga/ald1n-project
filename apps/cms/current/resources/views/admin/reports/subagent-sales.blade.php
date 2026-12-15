@@ -179,7 +179,7 @@
         <div class="a1-filters__actions">
             <label class="a1-check"><input class="a1-check__input" type="checkbox" name="compare" value="1" @checked($filters['compare'])><span class="a1-check__box" aria-hidden="true"></span><span>Uporedi sa prethodnim periodom iste dužine</span></label>
                 <label class="a1-check"><input class="a1-check__input" type="checkbox" name="cost_only" value="1" @checked($filters['cost_only'])><span class="a1-check__box" aria-hidden="true"></span><span>Samo artikli sa nabavnom cenom</span></label>
-            <button class="a1-btn a1-btn--primary a1-end" type="submit">Primeni filtere</button>
+            <button class="a1-btn a1-btn--primary a1-end" type="submit">Primeni</button>
             <a class="a1-btn" href="{{ route('admin.reports.subagents') }}">Poništi</a>
         </div>
     </form>
@@ -213,7 +213,7 @@
                 <span class="a1-empty__icon"><svg class="a1-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg></span>
                 <h2 class="a1-h3">Nema prodaje za izabrane filtere</h2>
                 <p>Probaj duži period, drugi obuhvat porudžbina ili ukloni neki filter.</p>
-                <a class="a1-btn" href="{{ route('admin.reports.subagents') }}">Poništi filtere</a>
+                <a class="a1-btn" href="{{ route('admin.reports.subagents') }}">Resetuj</a>
             </div>
         @else
             @php
