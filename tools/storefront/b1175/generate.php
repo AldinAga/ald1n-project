@@ -166,7 +166,7 @@ $out.="    public const GUARDS=".$v($guards).";\n    public const NEW_MIGRATIONS
 $out.="    public const RAN=".B1174Payload::RAN_AFTER.";\n    public const RAN_AFTER=".(B1174Payload::RAN_AFTER+count($migNames)).";\n    public const ORPHANS_ALL=".$v(B1174Payload::ORPHANS_ALL).";\n    public const PRIOR_MARKERS=".$v($prior).";\n";
 $out.="    public const ROUTES=".$routes.";\n    public const ROUTES_AFTER=".$routesAfter.";\n    public const ROUTES_AFTER_IS_ESTIMATE=false;\n    public const NEW_WEB_ROUTES=".$v(NEW_ROUTES).";\n    public const NEW_API_ROUTES=0;\n";
 $out.="    public const NEW_BIN=".$v($newBin).";\n    public const VIEW_CHECKS=".$v($viewChecks).";\n    public const SOURCE_MARKERS=".$v($markers).";\n    public const PROOF_CLASSES=".$v($proof).";\n    public const PROVIDER_BINDINGS=".$v(B1174Payload::PROVIDER_BINDINGS).";\n";
-$out.="    public const ADMIN_CSS_PATHS=".$v(['/assets/css/ald1n-admin.css'=>ADMIN_CSS]).";\n    public const TIGHT_ORDER=array (\n);\n";
+$out.="    public const ADMIN_CSS_PATHS=".$v(['/assets/css/ald1n-admin.css'=>ADMIN_CSS,'/assets/css/ald1n-tokens.css'=>'public/assets/css/ald1n-tokens.css']).";\n    public const TIGHT_ORDER=array (\n);\n";
 $out.="    public const EXCLUDED_FILES=".$v($excluded).";\n";
 $out.="    public const STOREFRONT_DIGESTS=[\n";foreach($storefrontPins as $p=>$sha)$out.="        ".$v($p)."=>".$v($sha).",\n";$out.="    ];\n";
 $out.="    public const B1172_LAYER=".$v(B1174Payload::B1172_LAYER).";\n    public const B1173_LAYER=".$v(B1174Payload::B1173_LAYER).";\n    public const B1174_LAYER=".$v($b1174Layer).";\n    public const PRE_PROVENANCE=".$v($provenance).";\n";

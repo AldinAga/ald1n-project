@@ -687,6 +687,7 @@ final class B1175Payload
 );
     public const ADMIN_CSS_PATHS=array (
   '/assets/css/ald1n-admin.css' => 'public/assets/css/ald1n-admin.css',
+  '/assets/css/ald1n-tokens.css' => 'public/assets/css/ald1n-tokens.css',
 );
     public const TIGHT_ORDER=array (
 );

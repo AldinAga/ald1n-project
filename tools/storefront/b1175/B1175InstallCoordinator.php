@@ -1770,7 +1770,7 @@ final class B1175InstallCoordinator
         // The stylesheets stay served with the payload bytes (the changed ones from the group that carries them, the unchanged tokens stylesheet with its B1154 digest); a guest never renders the admin layout,
         // so the guest pages are redirects, not shell checks. A failure rolls the group back first; a 429 stays inconclusive.
         if($after>='C'){
-            foreach($this->assetFiles()+[self::TOKENS_CSS_PATH=>self::TOKENS_CSS_SHA256] as $url=>$sha){$r=$one('STYLESHEET_'.$url,$url,'GET',200,false);if($r!==null&&$r['status']===200&&!self::assetFacts($r,$sha)['ok']){$failed[]='STYLESHEET_BYTES_'.$url;$rows[]=['check'=>'STYLESHEET_BYTES_'.$url,'result'=>'FAIL']+self::assetFacts($r,$sha);}}
+            foreach($this->assetFiles() as $url=>$sha){$r=$one('STYLESHEET_'.$url,$url,'GET',200,false);if($r!==null&&$r['status']===200&&!self::assetFacts($r,$sha)['ok']){$failed[]='STYLESHEET_BYTES_'.$url;$rows[]=['check'=>'STYLESHEET_BYTES_'.$url,'result'=>'FAIL']+self::assetFacts($r,$sha);}}
         }
         if($after>='D'){
             $guest('GUEST_DASHBOARD','/');$guest('ORIGIN_PIN_'.self::SMTP_PATH,self::SMTP_PATH);
@@ -1897,8 +1897,6 @@ final class B1175InstallCoordinator
             elseif($step['kind']==='modified'){$fp=self::assetFacts($r,(string)$step['preSHA256']);$add('ADMIN_STYLESHEET '.$url,$r,'200_TEXT_CSS_SHA256_EQUALS_THE_PRE_STATE_BYTES',$fp['ok']&&$onDisk,$fp);}
             else $add('ADMIN_STYLESHEET '.$url,$r,'ABSENT_ON_DISK_AND_NOT_SERVED',!$onDisk&&!$r['transport']&&$r['status']!==200&&$r['status']<500,$f+['onDisk'=>$onDisk]);
         }
-        // The tokens stylesheet is not in this payload: its B1154 digest holds in both states.
-        $r=$this->get(self::TOKENS_CSS_PATH,[],$marker);$f=self::assetFacts($r,self::TOKENS_CSS_SHA256);$add('TOKENS_STYLESHEET '.self::TOKENS_CSS_PATH,$r,'200_TEXT_CSS_SHA256_EQUALS_THE_B1154_PAYLOAD',$f['ok'],$f);
         $product=null;$logo=null;$publicImage=null;
         if($shop['open']){
             $r=$this->get('/katalog',[],$marker);$vary=MediaWeb::varyCookie($r['vary']);
