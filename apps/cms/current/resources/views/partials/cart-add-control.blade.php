@@ -68,6 +68,8 @@
                     </button>
                 </form>
             @endif
+            {{-- Isti obrazac porudžbine kao korpa: odmah na potvrdu, bez dodavanja u korpu. --}}
+            <a class="a1-btn {{ $cartButtonSize }}" href="{{ route('orders.create', ['product' => $product->id]) }}" aria-label="Naruči odmah: {{ $product->name }}" data-order-now>Naruči odmah</a>
         </div>
     @elseif($cartCompact)
         <button class="a1-btn a1-btn--sm" type="button" disabled>Nema na lageru</button>
