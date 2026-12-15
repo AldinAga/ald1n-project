@@ -41,7 +41,7 @@
                 <legend class="a1-label">Obavezni osnovni podaci</legend>
                 <div class="a1-pc-grid">
                     @php($requiredCore=(array)old('required_core_fields',$item?->required_core_fields_json??[]))
-                    @foreach(['brand'=>'Brend','line'=>'Linija proizvoda','model'=>'Model proizvoda','description'=>'Opis','price'=>'Cena'] as $value=>$label)
+                    @foreach(['brand'=>'Brend','line'=>'Linija artikla','model'=>'Model artikla','description'=>'Opis','price'=>'Cena'] as $value=>$label)
                         <label class="a1-check"><input class="a1-check__input" type="checkbox" name="required_core_fields[]" value="{{ $value }}" @checked(in_array($value,$requiredCore,true))><span class="a1-check__box" aria-hidden="true"></span><span>{{ $label }}</span></label>
                     @endforeach
                 </div>

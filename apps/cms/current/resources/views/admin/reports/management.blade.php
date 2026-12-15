@@ -3,7 +3,7 @@
 @section('content')
 @php
     $fmt = static fn ($v, int $d = 2): string => number_format((float) $v, $d, ',', '.');
-    $groupLabels = ['brand'=>'brend','line'=>'linija','type'=>'tip artikla','product'=>'proizvod','admin'=>'odgovorno lice'];
+    $groupLabels = ['brand'=>'brend','line'=>'linija','type'=>'tip artikla','product'=>'artikal','admin'=>'odgovorno lice'];
     $deliveryTone = ['sent' => ' a1-pill--ok', 'failed' => ' a1-pill--danger', 'retry' => ' a1-pill--warning'];
     $deliveryLabels = ['sent' => 'Poslato', 'failed' => 'Nije uspelo', 'retry' => 'Ponovni pokušaj', 'pending' => 'Na čekanju'];
     $frequencyLabels = ['daily' => 'Dnevno', 'weekly' => 'Nedeljno', 'monthly' => 'Mesečno'];
@@ -39,12 +39,12 @@
             <div class="a1-field"><label class="a1-label" for="mg-from">Od</label><input class="a1-input" id="mg-from" type="date" name="date_from" value="{{ $filters['date_from'] }}"></div>
             <div class="a1-field"><label class="a1-label" for="mg-to">Do</label><input class="a1-input" id="mg-to" type="date" name="date_to" value="{{ $filters['date_to'] }}"></div>
             <div class="a1-field"><label class="a1-label" for="mg-scope">Obuhvat</label><select class="a1-select" id="mg-scope" name="scope"><option value="completed" @selected($filters['scope']==='completed')>Kompletirane porudžbine</option><option value="active" @selected($filters['scope']==='active')>Sve osim otkazanih</option><option value="all" @selected($filters['scope']==='all')>Sve porudžbine</option></select></div>
-            <div class="a1-field"><label class="a1-label" for="mg-group">Grupisanje</label><select class="a1-select" id="mg-group" name="group_by"><option value="brand" @selected($filters['group_by']==='brand')>Brend</option><option value="line" @selected($filters['group_by']==='line')>Linija</option><option value="type" @selected($filters['group_by']==='type')>Tip artikla</option><option value="product" @selected($filters['group_by']==='product')>Proizvod</option><option value="admin" @selected($filters['group_by']==='admin')>Odgovorno lice</option></select></div>
+            <div class="a1-field"><label class="a1-label" for="mg-group">Grupisanje</label><select class="a1-select" id="mg-group" name="group_by"><option value="brand" @selected($filters['group_by']==='brand')>Brend</option><option value="line" @selected($filters['group_by']==='line')>Linija</option><option value="type" @selected($filters['group_by']==='type')>Tip artikla</option><option value="product" @selected($filters['group_by']==='product')>Artikal</option><option value="admin" @selected($filters['group_by']==='admin')>Odgovorno lice</option></select></div>
             @if($suppliers->isNotEmpty())<div class="a1-field"><label class="a1-label" for="mg-supplier">Odgovorno lice</label><select class="a1-select" id="mg-supplier" name="supplier_user_id"><option value="0">Svi</option>@foreach($suppliers as $supplier)<option value="{{ $supplier->id }}" @selected((int)$filters['supplier_user_id']===(int)$supplier->id)>{{ $supplier->displayName() }}</option>@endforeach</select></div>@endif
             <div class="a1-field"><label class="a1-label" for="mg-brand">Brend</label><select class="a1-select" id="mg-brand" name="brand"><option value="">Svi</option>@foreach($dimensions['brands'] as $value)<option @selected($filters['brand']===$value)>{{ $value }}</option>@endforeach</select></div>
             <div class="a1-field"><label class="a1-label" for="mg-line">Linija</label><select class="a1-select" id="mg-line" name="line"><option value="">Sve</option>@foreach($dimensions['lines'] as $value)<option @selected($filters['line']===$value)>{{ $value }}</option>@endforeach</select></div>
             <div class="a1-field"><label class="a1-label" for="mg-type">Tip</label><select class="a1-select" id="mg-type" name="type"><option value="">Svi</option>@foreach($dimensions['types'] as $value)<option @selected($filters['type']===$value)>{{ $value }}</option>@endforeach</select></div>
-            <div class="a1-field"><label class="a1-label" for="mg-q">Proizvod / SKU</label><input class="a1-input" id="mg-q" type="search" name="q" value="{{ $filters['q'] }}" placeholder="Naziv ili SKU"></div>
+            <div class="a1-field"><label class="a1-label" for="mg-q">Artikal / SKU</label><input class="a1-input" id="mg-q" type="search" name="q" value="{{ $filters['q'] }}" placeholder="Naziv ili SKU"></div>
         </div>
         <div class="a1-filters__actions">
             <button class="a1-btn a1-btn--primary" type="submit">Primeni</button>
@@ -85,7 +85,7 @@
                 <div class="a1-dl__row"><dt>Pokriven promet</dt><dd>{{ $fmt($s['known_revenue_rsd']) }} RSD</dd></div>
                 <div class="a1-dl__row"><dt>Promet bez nabavne cene</dt><dd>{{ $fmt($s['revenue_missing_cost_rsd']) }} RSD</dd></div>
                 <div class="a1-dl__row"><dt>Stavke bez troška</dt><dd>{{ $s['missing_cost_lines'] }}</dd></div>
-                <div class="a1-dl__row"><dt>Preporuka</dt><dd>@if($s['cost_coverage_percent']<95)<span class="a1-pill a1-pill--warning a1-pill--wrap">Dopuniti nabavne cene proizvoda.</span>@else<span class="a1-pill a1-pill--ok a1-pill--wrap">Podaci su dovoljno pokriveni.</span>@endif</dd></div>
+                <div class="a1-dl__row"><dt>Preporuka</dt><dd>@if($s['cost_coverage_percent']<95)<span class="a1-pill a1-pill--warning a1-pill--wrap">Dopuniti nabavne cene artikala.</span>@else<span class="a1-pill a1-pill--ok a1-pill--wrap">Podaci su dovoljno pokriveni.</span>@endif</dd></div>
             </dl>
         </section>
     </div>

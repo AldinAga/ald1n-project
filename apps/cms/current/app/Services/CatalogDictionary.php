@@ -20,7 +20,7 @@ final class CatalogDictionary
         return [
             'categories' => ['label' => 'Kategorije', 'model' => Category::class],
             'brands' => ['label' => 'Brendovi', 'model' => Brand::class],
-            'product-lines' => ['label' => 'Linije proizvoda', 'model' => ProductLine::class],
+            'product-lines' => ['label' => 'Linije artikala', 'model' => ProductLine::class],
             'product-types' => ['label' => 'Tipovi artikala', 'model' => ProductType::class],
             'specification-fields' => ['label' => 'Specifikaciona polja', 'model' => SpecificationField::class],
         ];

@@ -82,7 +82,7 @@ final class OrderAmendmentService
         $existingByProduct = collect();
         foreach ($existingItems as $existing) {
             if ($existing->product_id === null) {
-                throw ValidationException::withMessages(['items' => 'Porudžbina sadrži istorijsku stavku bez aktivnog proizvoda. Za izmenu je potrebna SuperAdmin korekcija.']);
+                throw ValidationException::withMessages(['items' => 'Porudžbina sadrži istorijsku stavku bez aktivnog artikla. Za izmenu je potrebna SuperAdmin korekcija.']);
             }
             $productId = (int) $existing->product_id;
             if ($existingByProduct->has($productId)) {
@@ -108,7 +108,7 @@ final class OrderAmendmentService
 
         foreach ($existingByProduct as $productId => $existing) {
             if (!$products->has((int) $productId)) {
-                throw ValidationException::withMessages(['items' => 'Jedna istorijska stavka više nema proizvod u katalogu. Za izmenu je potrebna SuperAdmin korekcija.']);
+                throw ValidationException::withMessages(['items' => 'Jedna istorijska stavka više nema artikal u katalogu. Za izmenu je potrebna SuperAdmin korekcija.']);
             }
         }
 

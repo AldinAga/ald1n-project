@@ -483,7 +483,7 @@ final class UserRetirementMySqlIntegrationTest extends TestCase
         $this->actingAs($root)->get($preview)
             ->assertOk()
             ->assertSeeText('Povuci nalog')
-            ->assertSeeText('trenutno i nepovratno');
+            ->assertSeeText('odmah na snazi');
         $this->actingAs($root)->post($submit, ['reason' => 'Odlazak iz firme', 'current_password' => 'pogresna'])
             ->assertSessionHasErrors('current_password');
         $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'active']);

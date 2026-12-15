@@ -65,7 +65,7 @@ final class ProductTypeCategoryService
                 $category->forceFill([
                     'name' => trim((string) $locked->name),
                     'slug' => $this->uniqueCategorySlug((string) ($locked->slug ?: $locked->name)),
-                    'description' => 'Automatska sistemska kategorija za tip proizvoda „'.trim((string) $locked->name).'“.',
+                    'description' => 'Automatska sistemska kategorija za tip artikla „'.trim((string) $locked->name).'“.',
                     'status' => 'active',
                     'sort_order' => (int) ($locked->sort_order ?? 0),
                     'created_by' => $actorId ?? $locked->created_by,

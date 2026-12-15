@@ -240,7 +240,7 @@ return [
             'render' => ['--render' => true],
         ],
         'catalog_settings' => [
-            'label' => 'Tipovi proizvoda, kategorije i specifikacije',
+            'label' => 'Tipovi artikala, kategorije i specifikacije',
             'group' => 'Katalog',
             'command' => 'app:catalog-settings-doctor',
             'repair' => ['--repair' => true],

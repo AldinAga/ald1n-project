@@ -11,7 +11,7 @@
         <h1 class="a1-title">Povuci nalog</h1>
         <p class="a1-text">
             <strong>{{ $target->displayName() }}</strong> · {{ $target->username }}.
-            Povlačenje je <strong>trenutno i nepovratno</strong>: nalog se odmah blokira i uklanja iz operativnog spiska korisnika.
+            Povlačenje je <strong>odmah na snazi</strong>: nalog se odmah blokira i uklanja iz operativnog spiska korisnika. SuperAdministrator ga može vratiti do anonimizacije.
             Korisnički zapis i poslovna istorija se ne brišu fizički.
         </p>
         <p class="a1-text" data-retirement-anonymization>

@@ -26,7 +26,7 @@
                 <div class="a1-card__head">
                     <div class="a1-os-block">
                         <h2 class="a1-os-heading" id="warranty-data-title">Podaci garancije</h2>
-                        <p class="a1-os-lead">Snapshot kupca i proizvoda ostaje nepromenjen u odnosu na trenutak izdavanja.</p>
+                        <p class="a1-os-lead">Snapshot kupca i artikla ostaje nepromenjen u odnosu na trenutak izdavanja.</p>
                     </div>
                     <span class="a1-pill {{ \App\Support\StatusTone::pill($status) }}">{{ $statusLabels[$status] }}</span>
                 </div>
@@ -34,7 +34,7 @@
                     <div class="a1-dl__row"><dt>Kupac</dt><dd>{{ $warranty->customer_name_snapshot }}</dd></div>
                     <div class="a1-dl__row"><dt>Adresa</dt><dd>{{ $warranty->customer_address_snapshot }}, {{ $warranty->customer_postal_code_snapshot }} {{ $warranty->customer_city_snapshot }}</dd></div>
                     <div class="a1-dl__row"><dt>Telefon</dt><dd>{{ $warranty->customer_phone_snapshot ?: '—' }}</dd></div>
-                    <div class="a1-dl__row"><dt>Proizvod</dt><dd>{{ $warranty->product_name_snapshot }} ({{ $warranty->product_sku_snapshot ?: 'bez SKU' }})</dd></div>
+                    <div class="a1-dl__row"><dt>Artikal</dt><dd>{{ $warranty->product_name_snapshot }} ({{ $warranty->product_sku_snapshot ?: 'bez SKU' }})</dd></div>
                     <div class="a1-dl__row"><dt>Količina</dt><dd>{{ $warranty->quantity }}</dd></div>
                     <div class="a1-dl__row"><dt>Pravilo</dt><dd>{{ $warranty->rule?->name ?? 'Snapshot bez aktivnog pravila' }}</dd></div>
                 </dl>

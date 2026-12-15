@@ -17,7 +17,7 @@
 @endphp
 <div><a class="a1-btn a1-btn--quiet a1-btn--sm" href="{{ route('catalog.index', (array) session(\App\Http\Controllers\CatalogController::lastQuerySessionKey(auth()->user()), [])) }}"><x-icon name="chevron-left" size="18" :shell="true" /> Nazad na artikle</a></div>
 <div class="a1-cat-layout {{ filled($product->description) ? 'a1-cat-layout--desc' : '' }}">
-    <section class="a1-card a1-cat-gallery" data-product-gallery aria-label="Galerija proizvoda {{ $product->name }}">
+    <section class="a1-card a1-cat-gallery" data-product-gallery aria-label="Galerija artikla {{ $product->name }}">
         @if($mainImage)
             <div class="a1-cat-gal__stage" data-gallery-stage>
                 @if($galleryCount > 1)
@@ -45,7 +45,7 @@
             </div>
 
             @if($galleryCount > 1)
-                <div class="a1-cat-gal__thumbs" role="list" aria-label="Sve slike proizvoda">
+                <div class="a1-cat-gal__thumbs" role="list" aria-label="Sve slike artikla">
                     @foreach($displayImages as $image)
                         <button
                             class="a1-cat-gal__thumb {{ $loop->first ? 'is-active' : '' }}"
@@ -66,7 +66,7 @@
                 </div>
             @endif
 
-            <div class="a1-cat-lb" data-product-lightbox hidden role="dialog" aria-modal="true" aria-label="Uvećan prikaz proizvoda {{ $product->name }}">
+            <div class="a1-cat-lb" data-product-lightbox hidden role="dialog" aria-modal="true" aria-label="Uvećan prikaz artikla {{ $product->name }}">
                 <button class="a1-cat-lb__backdrop" type="button" data-lightbox-close tabindex="-1" aria-label="Zatvori galeriju"></button>
                 <div class="a1-cat-lb__dialog">
                     <header class="a1-cat-lb__header">
