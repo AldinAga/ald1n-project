@@ -56,7 +56,7 @@ final class ThemeBootstrapConfirmContractTest extends TestCase
     public function test_confirm_uses_a_single_attribute_and_a_single_handler(): void
     {
         $legacy = [];
-        $handlers = 0;
+        $blade = 0;
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->views(), \FilesystemIterator::SKIP_DOTS)) as $file) {
             if (! str_ends_with((string) $file, '.blade.php')) {
                 continue;
@@ -65,10 +65,42 @@ final class ThemeBootstrapConfirmContractTest extends TestCase
             if (preg_match('/data-confirm(?!-message)|data-confirm-submit|onsubmit\s*=|onclick\s*=/', $source) === 1) {
                 $legacy[] = substr((string) $file, strlen($this->views()) + 1);
             }
-            $handlers += substr_count($source, "getAttribute('data-confirm-message')");
+            $blade += substr_count($source, "getAttribute('data-confirm-message')");
         }
 
         self::assertSame([], $legacy);
-        self::assertSame(1, $handlers, 'exactly one data-confirm-message handler (layouts/app.blade.php)');
+        self::assertSame(0, $blade, 'no Blade view carries its own data-confirm-message handler (DES-17)');
+
+        $runtime = (string) file_get_contents(dirname(__DIR__, 2).'/public/assets/js/ux-runtime.js');
+        self::assertSame(1, substr_count($runtime, "getAttribute('data-confirm-message')"), 'exactly one handler, in ux-runtime.js');
+        // The only window.confirm in the runtime is the fallback for a missing <dialog>; a cancelled dialog blocks the submit.
+        self::assertSame(1, substr_count($runtime, 'window.confirm('));
+        self::assertMatchesRegularExpression("/typeof dialog\\.showModal !== 'function'\\) \\{\\s*if \\(!window\\.confirm\\(text\\)\\) event\\.preventDefault\\(\\);/", $runtime);
+        self::assertStringContainsString('form.requestSubmit(submitter)', $runtime);
+        self::assertStringContainsString('confirmedForms.delete(form)', $runtime);
+        // The intercepted (question) submit must not reach other listeners; the answer is settled synchronously, not on `close`.
+        self::assertStringContainsString('event.stopImmediatePropagation()', $runtime);
+        self::assertStringNotContainsString("addEventListener('close'", $runtime);
+    }
+
+    public function test_confirm_dialog_partial_is_included_once_and_is_an_accessible_nonce_free_alertdialog(): void
+    {
+        $partial = (string) file_get_contents($this->views().'/layouts/partials/confirm-dialog.blade.php');
+        self::assertStringContainsString('<dialog', $partial);
+        self::assertStringContainsString('role="alertdialog"', $partial);
+        self::assertStringContainsString('aria-labelledby="a1-confirm-title"', $partial);
+        self::assertStringContainsString('aria-describedby="a1-confirm-message"', $partial);
+        self::assertStringContainsString("config('action_vocabulary.standard.cancel')", $partial);
+        self::assertStringContainsString("config('action_vocabulary.standard.confirm')", $partial);
+        self::assertStringNotContainsString('<script', $partial);
+        self::assertDoesNotMatchRegularExpression('/\son[a-z]+\s*=/', $partial);
+
+        $layout = (string) file_get_contents($this->views().'/layouts/app.blade.php');
+        self::assertSame(1, substr_count($layout, "@include('layouts.partials.confirm-dialog')"));
+        self::assertStringNotContainsString('confirm(', $layout);
+
+        $vocabulary = require dirname(__DIR__, 2).'/config/action_vocabulary.php';
+        self::assertSame('Potvrdi', $vocabulary['standard']['confirm']);
+        self::assertSame('Odustani', $vocabulary['standard']['cancel']);
     }
 }

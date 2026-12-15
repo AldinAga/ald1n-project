@@ -3,9 +3,11 @@
 /*
  * Admin confirm-dialog browser test (Chromium or WebKit). Author: Ald1n <https://ald1n.com>
  *
- * Covers the ONE delegated submit handler in layouts/app.blade.php (data-confirm-message) on the destructive
- * admin buttons and on the two data-disable-on-submit forms. Per action, on a real admin page:
- *   1. Cancel: the confirm dialog shows the expected text, no POST leaves the page, the page is not reloaded
+ * Covers the ONE delegated submit handler in public/assets/js/ux-runtime.js (data-confirm-message, shared dialog
+ * layouts/partials/confirm-dialog, DES-17) on the destructive admin buttons and on the two data-disable-on-submit
+ * forms. Per action, on a real admin page:
+ *   1. Cancel (button, Esc, backdrop): the shared alertdialog shows the expected text, focus is inside and returns
+ *      to the clicked button, no native confirm() appears, no POST leaves the page, the page is not reloaded
  *      (a window marker survives), and every submit button of the form is still enabled.
  *   2. Accept (same page, same click target): exactly one POST goes out to the expected URL with the expected
  *      fields. Where the form has no disable-on-submit, a probe name/value set on the clicked button
@@ -163,9 +165,32 @@ async function runCase(ctx, c) {
   page.setDefaultTimeout(15000);
   const posts = [];
   const messages = [];
-  let decision = 'dismiss';
-  // Plain confirm() follows `decision`; any beforeunload prompt (unsaved-changes guards) must not eat the POST.
-  page.on('dialog', (d) => { (d.type() === 'confirm' ? (messages.push(d.message()), decision === 'accept' ? d.accept() : d.dismiss()) : d.accept()).catch(() => {}); });
+  let nativeConfirms = 0;
+  // DES-17: the shared <dialog id="a1-confirm"> replaced confirm(); a native confirm is a failure. A beforeunload prompt
+  // (unsaved-changes guards) must not eat the POST.
+  page.on('dialog', (d) => { if (d.type() === 'confirm') nativeConfirms++; (d.type() === 'confirm' ? d.dismiss() : d.accept()).catch(() => {}); });
+  const dlg = page.locator('dialog#a1-confirm');
+  // Click the button, wait for the shared dialog, record its text, check the a11y contract, then act: 'ok' | 'cancel' | 'esc' | 'backdrop'.
+  const ask = async (btn, action) => {
+    await btn.click();
+    await dlg.waitFor({ state: 'visible' });
+    const info = await dlg.evaluate((d) => ({
+      modal: d.matches(':modal'), role: d.getAttribute('role'),
+      named: !!document.getElementById(d.getAttribute('aria-labelledby'))?.textContent.trim(),
+      described: !!document.getElementById(d.getAttribute('aria-describedby'))?.textContent.trim(),
+      focusIn: d.contains(document.activeElement), message: document.getElementById(d.getAttribute('aria-describedby')).textContent,
+      okLabel: d.querySelector('[data-a1-confirm-ok]').textContent.trim(), cancelLabel: d.querySelector('[data-a1-confirm-cancel]').textContent.trim(),
+    }));
+    messages.push(info.message);
+    if (!info.modal || info.role !== 'alertdialog' || !info.named || !info.described) bad(`${action}: dialog is not a named modal alertdialog ${JSON.stringify(info)}`);
+    if (!info.focusIn) bad(`${action}: focus did not move into the dialog`);
+    if (info.okLabel !== 'Potvrdi' || info.cancelLabel !== 'Odustani') bad(`${action}: unexpected button labels ${info.okLabel}/${info.cancelLabel}`);
+    if (action === 'esc') await page.keyboard.press('Escape');
+    else if (action === 'backdrop') await page.mouse.click(2, 2);
+    else await dlg.locator(action === 'ok' ? '[data-a1-confirm-ok]' : '[data-a1-confirm-cancel]').click();
+    if (action !== 'ok' && (await dlg.evaluate((d) => d.open))) bad(`${action}: dialog still open`);
+    if (action !== 'ok' && !(await btn.evaluate((b) => b === document.activeElement))) bad(`${action}: focus did not return to the clicked button`);
+  };
   await page.route(`${baseUrl}/**`, (route) => {
     if (route.request().method() === 'POST') {
       posts.push({ url: route.request().url(), body: route.request().postData() || '' });
@@ -185,10 +210,11 @@ async function runCase(ctx, c) {
     if (withProbe) await btn.evaluate((b) => { b.name = 'confirm_probe'; b.value = '1'; });
     const urlBefore = page.url();
 
-    // 1. Cancel.
-    decision = 'dismiss';
-    await btn.click();
-    if (messages.length !== 1) bad(`cancel: expected 1 confirm dialog, got ${messages.length}`);
+    // 1. Cancel (button), then Esc and a backdrop click: all three leave the page untouched and hand focus back.
+    await ask(btn, 'cancel');
+    await ask(btn, 'esc');
+    await ask(btn, 'backdrop');
+    if (messages.length !== 3) bad(`cancel: expected 3 dialog openings, got ${messages.length}`);
     else if (!c.message.test(messages[0])) bad(`cancel: unexpected dialog text "${messages[0]}"`);
     if (posts.length !== 0) bad(`cancel: ${posts.length} POST(s) left the page`);
     if (page.url() !== urlBefore) bad(`cancel: URL changed to ${page.url()}`);
@@ -197,10 +223,10 @@ async function runCase(ctx, c) {
     if (afterCancel.some(Boolean)) bad(`cancel: submit buttons left disabled ${JSON.stringify(afterCancel)}`);
 
     // 2. Accept on the same page and the same button.
-    decision = 'accept';
-    const [req] = await Promise.all([page.waitForRequest((r) => r.method() === 'POST'), btn.click()]);
+    const [req] = await Promise.all([page.waitForRequest((r) => r.method() === 'POST'), ask(btn, 'ok')]);
     const body = req.postData() || '';
-    if (messages.length !== 2) bad(`accept: expected 2 confirm dialogs in total, got ${messages.length}`);
+    if (messages.length !== 4) bad(`accept: expected 4 dialog openings in total, got ${messages.length}`);
+    if (nativeConfirms !== 0) bad(`${nativeConfirms} native confirm() dialog(s) appeared`);
     if (!c.post.path.test(new URL(req.url()).pathname)) bad(`accept: POST went to ${new URL(req.url()).pathname}`);
     for (const part of c.post.has) if (!body.includes(part)) bad(`accept: body lacks "${part}" (${body.replace(/_token=[^&]*/, '_token=…').slice(0, 200)})`);
     if (withProbe && !body.includes(PROBE)) bad(`accept: clicked button name/value lost (${PROBE} missing)`);

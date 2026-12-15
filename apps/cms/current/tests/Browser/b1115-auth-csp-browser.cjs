@@ -107,10 +107,10 @@ async function main() {
     const payloads = [];
     const methods = [];
     const intercept = async route => { methods.push(route.request().method()); payloads.push(new URLSearchParams(route.request().postData())); await route.fulfill({status: 204, body: ''}); };
+    // DES-17: the shared <dialog id="a1-confirm"> replaced the native confirm(); a native prompt is a failure.
     let prompts = 0;
     const cancel = async dialog => { prompts++; await dialog.dismiss(); };
-    let accepted = 0;
-    const accept = async dialog => { accepted++; await dialog.accept(); };
+    const shared = page.locator('dialog#a1-confirm');
     await page.route(endpoint, intercept);
     page.on('dialog', cancel);
     try {
@@ -120,19 +120,21 @@ async function main() {
         await form.locator('[name="b1115-enter"]').press('Enter');
       }
       else await form.evaluate(node => node.requestSubmit());
-      assert.equal(prompts, 1); assert.equal(payloads.length, 0);
+      await shared.waitFor({state: 'visible'});
+      await shared.locator('[data-a1-confirm-cancel]').click();
+      assert.equal(prompts, 0); assert.equal(payloads.length, 0);
       assert.equal(await form.getAttribute('aria-busy'), null);
       assert.equal(await form.locator(':disabled').count(), 0);
-      page.off('dialog', cancel);
-      page.on('dialog', accept);
       if (externalButton) await externalButton.evaluate(button => button.form.requestSubmit(button));
       else await form.evaluate(node => node.requestSubmit(node.querySelector('button')));
+      await shared.waitFor({state: 'visible'});
+      await shared.locator('[data-a1-confirm-ok]').click();
       await page.waitForTimeout(150);
-      assert.equal(accepted, 1); assert.equal(payloads.length, 1); assert(payloads[0].get('_token'));
+      assert.equal(prompts, 0); assert.equal(payloads.length, 1); assert(payloads[0].get('_token'));
       assert.equal(methods[0], 'POST');
       assert.equal(payloads[0].get('_method')?.toUpperCase() || null, endpoint.endsWith('/void') ? null : 'DELETE');
       assert.equal(await form.getAttribute('aria-busy'), 'true');
-    } finally { page.off('dialog', cancel); page.off('dialog', accept); await page.unroute(endpoint, intercept); }
+    } finally { page.off('dialog', cancel); await page.unroute(endpoint, intercept); }
   }
   const script = (body, nonce = '') => '<script'+(nonce ? ' nonce="'+nonce+'"' : '')+'>'+body+'</script>';
   async function attack(ctx, uri, id, relaxed = false) {
@@ -296,12 +298,15 @@ async function main() {
       let payloads = [];
       await adminPage.route(base+'/admin/catalog/bulk', async route => { payloads.push(new URLSearchParams(route.request().postData())); await route.fulfill({status: 204, body: ''}); });
       await execute.evaluate(button => button.form.requestSubmit(button));
-      assert.equal(prompts, 1);
+      const shared = adminPage.locator('dialog#a1-confirm');
+      await shared.waitFor({state: 'visible'});
+      await shared.locator('[data-a1-confirm-cancel]').click();
+      assert.equal(prompts, 0);
       assert.equal(payloads.length, 0);
       assert.equal(await execute.evaluate(button => button.form.getAttribute('aria-busy')), null);
-      adminPage.off('dialog', cancel);
-      adminPage.once('dialog', dialog => dialog.accept());
       await execute.evaluate(button => button.form.requestSubmit(button));
+      await shared.waitFor({state: 'visible'});
+      await shared.locator('[data-a1-confirm-ok]').click();
       await adminPage.waitForTimeout(150);
       assert.equal(payloads.length, 1);
       assert.equal(payloads[0].get('mode'), 'execute');

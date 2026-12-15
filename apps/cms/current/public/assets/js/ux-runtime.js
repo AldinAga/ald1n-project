@@ -216,6 +216,73 @@
         });
     };
 
+    // DES-17: data-confirm-message (on a submit button, which wins, or on the form) opens the shared dialog
+    // layouts/partials/confirm-dialog. data-confirm-tone="danger" or an a1-btn--danger button gives the danger variant,
+    // data-confirm-title is optional. Without <dialog> support or the partial, native confirm() is the fallback.
+    const askConfirm = (dialog, text, title, danger, opener) => new Promise((resolve) => {
+        const ok = dialog.querySelector('[data-a1-confirm-ok]');
+        const cancel = dialog.querySelector('[data-a1-confirm-cancel]');
+        dialog.querySelector('[data-a1-confirm-title]').textContent = title || (danger ? dialog.dataset.titleDanger : dialog.dataset.titleDefault);
+        dialog.querySelector('[data-a1-confirm-message]').textContent = text;
+        dialog.dataset.tone = danger ? 'danger' : 'default';
+        ok.classList.toggle('a1-btn--danger', danger);
+        ok.classList.toggle('a1-btn--primary', !danger);
+
+        const abort = new AbortController();
+        const { signal } = abort;
+        // The answer is settled synchronously in finish(); the async close event never carries it, so a late close
+        // from this session cannot leak into the next one.
+        const finish = (accepted) => {
+            if (signal.aborted) return;
+            abort.abort();
+            if (dialog.open) dialog.close();
+            if (opener?.isConnected) opener.focus({ preventScroll: true });
+            resolve(accepted);
+        };
+        ok.addEventListener('click', () => finish(true), { signal });
+        cancel.addEventListener('click', () => finish(false), { signal });
+        // Backdrop click: the dialog box has no padding, so a click whose target is the dialog itself hit the backdrop.
+        dialog.addEventListener('click', (event) => { if (event.target === dialog) finish(false); }, { signal });
+        // Esc.
+        dialog.addEventListener('cancel', (event) => { event.preventDefault(); finish(false); }, { signal });
+
+        dialog.showModal();
+        (danger ? cancel : ok).focus();
+    });
+
+    const confirmedForms = new WeakSet();
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (event.defaultPrevented || !(form instanceof HTMLFormElement) || confirmedForms.has(form)) return;
+        const holder = event.submitter?.hasAttribute('data-confirm-message') ? event.submitter : form;
+        const message = holder.getAttribute('data-confirm-message');
+        if (message === null) return;
+        const text = message || 'Potvrdi akciju?';
+        const dialog = document.getElementById('a1-confirm');
+        if (!dialog || typeof dialog.showModal !== 'function') {
+            if (!window.confirm(text)) event.preventDefault();
+            return;
+        }
+        // The question event must not reach other submit listeners (they act on the confirmed re-submit only).
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (dialog.open) return;
+        const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
+        const danger = holder.getAttribute('data-confirm-tone') === 'danger'
+            || (!holder.hasAttribute('data-confirm-tone') && holder.classList.contains('a1-btn--danger'));
+        askConfirm(dialog, text, holder.getAttribute('data-confirm-title'), danger, submitter || document.activeElement).then((accepted) => {
+            if (!accepted) return;
+            // requestSubmit keeps the clicked button's name/value; the flag lets this one pass through the handler above.
+            confirmedForms.add(form);
+            try {
+                if (submitter) form.requestSubmit(submitter);
+                else form.requestSubmit();
+            } finally {
+                confirmedForms.delete(form);
+            }
+        });
+    }, true);
+
     ready(() => {
         document.documentElement.classList.add('ux-runtime-ready');
         improveAlerts();
