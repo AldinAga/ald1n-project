@@ -12,9 +12,9 @@ use InvalidArgumentException;
 /** Izdaje MCP token SuperAdministratoru. Token se ispisuje JEDNOM na ekranu i nigdje se ne bilježi. */
 final class McpTokenCommand extends Command
 {
-    protected $signature = 'mcp:token {email : E-mail SuperAdministratora} {--label=claude : Oznaka klijenta (npr. desktop, telefon)} {--days= : Rok u danima (default iz mcp.token_ttl_days)}';
+    protected $signature = 'mcp:token {email : E-mail SuperAdministratora} {--label=claude : Oznaka klijenta (npr. desktop, telefon)} {--days= : Rok u danima (default iz mcp.token_ttl_days)} {--write : Dodaje sposobnost mcp:write (pisanje artikala uz dvostepenu potvrdu)}';
 
-    protected $description = 'Izdaje MCP token (samo čitanje) SuperAdministratoru; ispisuje ga jednom.';
+    protected $description = 'Izdaje MCP token (podrazumijevano samo čitanje) SuperAdministratoru; ispisuje ga jednom.';
 
     public function handle(McpTokenService $tokens): int
     {
@@ -27,7 +27,7 @@ final class McpTokenCommand extends Command
 
         $days = $this->option('days');
         try {
-            $new = $tokens->issue($user, (string) $this->option('label'), is_numeric($days) ? (int) $days : null);
+            $new = $tokens->issue($user, (string) $this->option('label'), is_numeric($days) ? (int) $days : null, (bool) $this->option('write'));
         } catch (InvalidArgumentException $e) {
             $this->error($e->getMessage());
 

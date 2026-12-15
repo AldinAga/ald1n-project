@@ -42,7 +42,12 @@ abstract class Tool
     /** @return array<string,mixed> */
     final public function inputSchema(): array
     {
-        return ['type' => 'object', 'properties' => $this->properties() ?: new \stdClass(), 'additionalProperties' => false];
+        $properties = $this->properties();
+        if ($this->isWrite()) {
+            $properties['confirm_token'] = ['type' => 'string', 'description' => 'Izostavite u prvom pozivu (pregled bez izmjene). U drugom pozivu pošaljite vrijednost iz pregleda uz iste ostale argumente; važi 5 minuta i jednokratna je.'];
+        }
+
+        return ['type' => 'object', 'properties' => $properties ?: new \stdClass(), 'additionalProperties' => false];
     }
 
     // ----- pomoćne funkcije za argumente -----
