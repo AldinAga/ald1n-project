@@ -562,10 +562,12 @@ foreach(DR::STEPS as $i=>[$path,$kind,$group,$s1]){
     // The pre digest of a modified step is the digest of the git blob at the B1180 payload source (the B1180 post digest where the B1180 layer touched the file, else the post digest of an older layer), and it must equal the LIVE digest by the independent chain (the layer maps, else the older layers, else the runtime manifest).
     // None of the five B1167b host-adopted files is a step of this payload: they are checked by the host baseline gate, never written.
     $preSha=$pre===null?null:hash('sha256',$pre);
+    // A baseline file no layer wrote (the feed controller): its host bytes are the hand merged B1167b ones, which are not in git, so the pre digest is the host pin, never the git blob.
+    $adoptedPin=$kind==='modified'&&!isset($b1180Sha[$path])?((DR::HOST_ADOPTED+DR::HOST_ADOPTED_NEW)[$path]??null):null;if($adoptedPin!==null)$preSha=$adoptedPin;
     if((isset(DR::HOST_ADOPTED[$path])||isset(DR::HOST_ADOPTED_NEW[$path]))&&!in_array($path,DR::HOST_ADOPTED_REPLACED,true))throw new RuntimeException('PACKAGE_STEP_IS_A_HOST_ADOPTED_FILE_'.$n.'_'.$path);
     if($kind==='new'&&($git(['cat-file','-e',$mcpBase.':'.CMS.$path],true)!==null||$earlier($path)[0]!==null))throw new RuntimeException('PACKAGE_NEW_PATH_EXISTS_'.$n);
     if($kind==='modified'){
-        [$live,$liveBefore]=$earlier($path);
+        [$live,$liveBefore]=$adoptedPin!==null?[$adoptedPin,'HOST_ADOPTED_PIN']:$earlier($path);
         // PublicLegalPagesService.php: shipped as a new file by B1146 (eabe16af), whose bytes no later layer changed, so its live digest is the B1146 payload digest.
         if($live!==$preSha)throw new RuntimeException('PACKAGE_PRE_STATE_NOT_LIVE_'.$n.'_'.$path);
     }
