@@ -62,8 +62,12 @@ final class IgSlidesCommand extends Command
         $stats = ['products' => 0, 'slides' => 0, 'failed' => 0, 'removed' => 0, 'times' => []];
         $keepDirs = [];
         foreach ($products as $product) {
-            if (!$renderer->isEligible($product)) {
-                $this->line(($product->sku).': not eligible (no photo, stock or price)');
+            $reason = $renderer->ineligibleReason($product);
+            if ($reason !== null) {
+                $detail = $reason === 'no_usable_photo' && $renderer->photoRejections($product) !== []
+                    ? ' ('.implode(', ', array_map(static fn (int $id, string $why): string => '#'.$id.' '.$why, array_keys($renderer->photoRejections($product)), $renderer->photoRejections($product))).')'
+                    : '';
+                $this->line(($product->sku).': not eligible, reason '.$reason.$detail);
                 if ($sku !== null) { // an explicitly named product must be drawable
                     return self::FAILURE;
                 }

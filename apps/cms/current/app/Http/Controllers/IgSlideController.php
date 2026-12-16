@@ -44,9 +44,15 @@ final class IgSlideController extends Controller
         try {
             $product = Product::query()->where('sku', $sku)->first();
             // The database comparison ignores case; the URL must be the exact stored SKU.
-            if (!$product instanceof Product || !hash_equals((string) $product->sku, $sku)
-                || !$renderer->isEligible($product) || $slide < 1 || $slide > $renderer->slideCount($product)) {
-                return $this->notFound();
+            if (!$product instanceof Product || !hash_equals((string) $product->sku, $sku)) {
+                return $this->notFound($sku, 'unknown_sku');
+            }
+            $reason = $renderer->ineligibleReason($product);
+            if ($reason !== null) {
+                return $this->notFound($sku, $reason, $reason === 'no_usable_photo' ? $renderer->photoRejections($product) : null);
+            }
+            if ($slide < 1 || $slide > $renderer->slideCount($product)) {
+                return $this->notFound($sku, 'slide_out_of_range');
             }
             $fingerprint = $renderer->fingerprint($product);
 
@@ -64,7 +70,7 @@ final class IgSlideController extends Controller
 
             return $response;
         } catch (IgSlideUnavailable) {
-            return $this->notFound();
+            return $this->notFound($sku, 'unavailable');
         } catch (Throwable $e) {
             // The server could not draw it (no FreeType, undecodable photo, memory): 503, never cached.
             Log::error('IG slide failed.', ['sku' => $sku, 'n' => $slide, 'error' => $e->getMessage()]);
@@ -81,8 +87,17 @@ final class IgSlideController extends Controller
         $response->headers->set('Cross-Origin-Resource-Policy', 'cross-origin');
     }
 
-    private function notFound(): Response
+    /**
+     * Same 404 for every cause; the cause (and, for photos, the per-photo reason) goes only to the log.
+     * No path, URL or customer data is logged, and the SKU is cut to the route's 100 characters.
+     *
+     * @param array<int, string>|null $photos ProductImage id => no_file|type|dimensions
+     */
+    private function notFound(?string $sku = null, ?string $reason = null, ?array $photos = null): Response
     {
+        if ($sku !== null && $reason !== null) {
+            Log::info('IG slide 404', ['sku' => mb_substr($sku, 0, 100), 'reason' => $reason] + ($photos === null ? [] : ['photos' => $photos]));
+        }
         $response = new Response('Not found', 404, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store, max-age=0']);
         self::applySecurityHeaders($response);
 

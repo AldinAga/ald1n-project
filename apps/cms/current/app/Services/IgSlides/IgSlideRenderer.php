@@ -40,7 +40,7 @@ final class IgSlideRenderer
 
     private ?string $lastDriver = null;
 
-    /** @var \WeakMap<Product, array{string, list<array{image: ProductImage, path: string}>}> */
+    /** @var \WeakMap<Product, array{string, list<array{image: ProductImage, path: string}>, array<int, string>}> */
     private \WeakMap $usable;
 
     public function __construct()
@@ -62,35 +62,71 @@ final class IgSlideRenderer
      */
     public function usableImages(Product $product): array
     {
+        return $this->scanImages($product)[1];
+    }
+
+    /**
+     * Why each discarded photo cannot be used: no_file (not servable or missing), type (not jpeg/png/webp)
+     * or dimensions (empty or above max_source_pixels). Keys are the ProductImage ids.
+     *
+     * @return array<int, 'no_file'|'type'|'dimensions'>
+     */
+    public function photoRejections(Product $product): array
+    {
+        return $this->scanImages($product)[2];
+    }
+
+    /** @return array{string, list<array{image: ProductImage, path: string}>, array<int, string>} */
+    private function scanImages(Product $product): array
+    {
         $product->loadMissing('images');
         $key = $product->id.'|'.$product->updated_at?->getTimestamp().'|'.implode(',', $product->images->map(
             static fn (ProductImage $i): string => $i->id.':'.$i->storage_disk.':'.$i->file_path.':'.$i->file_hash,
         )->all());
         if (isset($this->usable[$product]) && $this->usable[$product][0] === $key) {
-            return $this->usable[$product][1];
+            return $this->usable[$product];
         }
         $maxPixels = (int) config('ig_slides.max_source_pixels');
         $out = [];
+        $rejected = [];
         foreach ($product->images as $image) {
             $path = PublicProductImageFiles::original($image, (int) $product->id);
             $info = $path === null ? false : @getimagesize($path);
-            if ($info !== false && in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
-                && $info[0] >= 1 && $info[1] >= 1 && $info[0] * $info[1] <= $maxPixels) {
+            if ($path === null || $info === false) {
+                $rejected[(int) $image->id] = $path === null ? 'no_file' : 'type';
+            } elseif (!in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+                $rejected[(int) $image->id] = 'type';
+            } elseif ($info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > $maxPixels) {
+                $rejected[(int) $image->id] = 'dimensions';
+            } else {
                 $out[] = ['image' => $image, 'path' => $path];
             }
         }
-        $this->usable[$product] = [$key, $out];
 
-        return $out;
+        return $this->usable[$product] = [$key, $out, $rejected];
     }
 
     public function isEligible(Product $product): bool
     {
-        return $product->status === 'active'
-            && $product->deleted_at === null
-            && (int) $product->stock_quantity > 0
-            && (float) $product->price_amount > 0
-            && $this->usableImages($product) !== [];
+        return $this->ineligibleReason($product) === null;
+    }
+
+    /**
+     * The one source of truth for "can this product have slides": null when it can, otherwise the first
+     * failing rule: status, deleted, stock, price or no_usable_photo (see photoRejections for the photos).
+     *
+     * @return 'status'|'deleted'|'stock'|'price'|'no_usable_photo'|null
+     */
+    public function ineligibleReason(Product $product): ?string
+    {
+        return match (true) {
+            $product->status !== 'active' => 'status',
+            $product->deleted_at !== null => 'deleted',
+            (int) $product->stock_quantity <= 0 => 'stock',
+            (float) $product->price_amount <= 0 => 'price',
+            $this->usableImages($product) === [] => 'no_usable_photo',
+            default => null,
+        };
     }
 
     public function slideCount(Product $product): int
