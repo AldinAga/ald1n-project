@@ -1,18 +1,19 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-12-15 (state after the B1177 install)
+Updated: 2026-12-16 (state after the B1178 install)
 
 Author: Ald1n (https://ald1n.com)
 
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`, HEAD `32ec745b` (PR 424, the B1175 installer) when this file was updated. The 2026-12-12 version was written at `fe3fcc79` (PR 375).
+- Branch: `main`, HEAD `1eaf6aa0` (PR 449, the B1178 installer) when this file was updated. The 2026-12-12 version was written at `fe3fcc79` (PR 375).
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
 ## Production (cms.ald1n.com)
 
+- B1178 is installed on the host (2026-12-16 08:09): `B1178_FINAL=PASS_INSTALLED_B1178_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1150 (vendor overlay from PR 447, 1302 files: 15 new, 1287 modified, none deleted; tree 8763, routes 610 unchanged, no migrations, 81 ran and 0 pending; no composer run). The installer does not log in, so the owner checks authenticated pages. The next report number is 1151.
 - B1177 is installed on the host (2026-12-15): `B1177_FINAL=PASS_INSTALLED_B1177`, report 1149 (PR 436 to 439, 33 modified files, tree 8748, routes 609 to 610, no new migration). Open: mobile PR 440 (dictionary) waits for two lab checks, then OTA. The public ordering title stays Proizvodi (the storefront file is outside the package). Withdrawal reversal is done (PR 438).
 - B1175 is installed on the host (2026-12-15): `B1175_FINAL=PASS_INSTALLED`, report 1147. The first attempt (report 1146) ended in HOLD because a cached configuration existed on the host; it was removed with `config:clear` and the installer was rerun. Payload source `3f908ccf`, 75 files (11 new, 64 modified), host tree 8745 files, routes 606 to 609 (`admin.products.inline-update`, `admin.payments.pending`, `admin.users.retired`), migrations 80 to 81 (`2026_12_14_000001_add_channel_to_audit_logs`, nullable `audit_logs.channel`). The database backup was verified before the migration. Reports 1146 and 1147 are not archived in the repo yet (they wait for a copy from the owner); reports 1141 to 1145 are.
 - B1172 (Instagram slides) and B1173 (account deletion, passkey `discouraged`, Instagram v2) were installed earlier. B1174 (MCP, report 1145) was installed on 2026-12-14.
@@ -20,7 +21,7 @@ Author: Ald1n (https://ald1n.com)
 - Before B1175 (historical): B1169 is installed on the host: `INSTALLED_PASS`. Report 1138 (`docs/operations/1138-B1169-INSTALLER-20261211-111839.md`, SHA-256 `BD307F2990967D8B388A82204BA00D8CA26E7004C0B157BFE3775884107F2AE6`). Host tree: 8694 files, 602 routes, 80 migrations.
 - The first B1169 attempt (report 1137, 2026-12-11 08:14) rolled back to the B1168 state. The log held one new passkey line, `User authentication required` (Webauthn), unrelated to the installer. That message appears almost every day since 2026-11-26. Open: investigate the passkey flow in the application.
 - Chain under it: B1168 (report 1136), B1166 (report 1135), B1165 (report 1134), B1164 (reports 1132, 1133), B1163 (report 1131), B1161 (report 1128). B1162 rolled itself back (reports 1129, 1130) and is not rerun.
-- (State as of the B1169 report, not re-checked after B1175.) PR 374 is merged into `main` but NOT on the host. It adds the trazimnudim partner feed: `GET /feed/trazimnudim.json`, Bearer token, the token hash is read from `AD_FEED_TRAZIMNUDIM_TOKEN_SHA256`. The feed stays off until that hash is set. The B1170 installer is in preparation. The owner sets the hash over SSH. The token goes to the colleague only through a secure channel.
+- (State as of the B1169 report, not re-checked since.) PR 374 is merged into `main` but NOT on the host. It adds the trazimnudim partner feed: `GET /feed/trazimnudim.json`, Bearer token, the token hash is read from `AD_FEED_TRAZIMNUDIM_TOKEN_SHA256`. The feed stays off until that hash is set. The B1170 installer is in preparation. The owner sets the hash over SSH. The token goes to the colleague only through a secure channel.
 - B1167 (host deletion): design in `tools/storefront/b1167/DESIGN-SR.md` (PR 345, FE-05 addendum PR 349). Owner decisions of 2026-12-11:
   - Exception only for `ReleaseIntegrityCommand.php` and the 4 FE-05 files (with a private copy), plus empty folders.
   - `apps/cms/current/MANIFEST-SHA256.txt` (SHA-256 `115afe66a1363167521cdb5e18f8bae6de58a855d59a5a9d35a4a8d95f0ddd8b`) is NOT touched, only recorded.
@@ -76,7 +77,7 @@ Author: Ald1n (https://ald1n.com)
 
 ## Remaining plan
 
-Open after B1175 (2026-12-15):
+Open after B1178 (2026-12-16):
 
 - Owner decisions: reversing an account withdrawal; vocabulary "Otkaži/Storniraj" and "Artikal/Proizvod"; SUB-06 "Naruči odmah"; limiting the whole System Health page to SuperAdministrator.
 - OTA for the account deletion screens in the app.
@@ -85,7 +86,7 @@ Open after B1175 (2026-12-15):
 - Move Headroom to `D:`.
 - PR 389 (old passkey document) is outdated because the fix was installed in B1173; close or drop it.
 - Archive reports 1146 and 1147 once the owner supplies the copy.
-- Not verified after B1175: Administrator and SubAgent views, mobile layout, inline edit of price and stock, light theme.
+- Not verified after B1178 (the installer does not log in): Administrator and SubAgent views, mobile layout, inline edit of price and stock, light theme.
 
 Older list (written 2026-12-12, partly done; items 9 to 11 and the UX packages below are now installed):
 
