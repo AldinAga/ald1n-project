@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\AdFeedService;
+use App\Services\AdFeedTokenService;
 use App\Services\PublicStorefrontStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,19 +18,22 @@ use Illuminate\Http\Request;
  */
 final class AdFeedController extends Controller
 {
-    public function trazimnudim(Request $request, AdFeedService $feed): JsonResponse
+    public function trazimnudim(Request $request, AdFeedService $feed, AdFeedTokenService $tokens): JsonResponse
     {
-        $expected = strtolower(trim((string) config('services.ad_feed.trazimnudim_token_sha256', '')));
-        abort_unless(preg_match('/^[a-f0-9]{64}$/', $expected) === 1, 404);
+        // Fingerprint saved on the Integrations screen first, env fingerprint as the reserve; a revoked token never falls back to env.
+        $resolved = $tokens->resolve();
+        abort_if($resolved['source'] === 'none', 404);
         abort_unless(app(PublicStorefrontStateService::class)->isOpen(), 404);
 
         $token = (string) $request->bearerToken();
-        if ($token === '' || strlen($token) > 256 || !hash_equals($expected, hash('sha256', $token))) {
+        if ($resolved['hash'] === null || $token === '' || strlen($token) > 256 || !hash_equals($resolved['hash'], hash('sha256', $token))) {
             return response()->json(['error' => 'unauthorized'], 401, [
                 'WWW-Authenticate' => 'Bearer',
                 'Cache-Control' => 'no-store',
             ]);
         }
+
+        $tokens->touchLastCall();
 
         try {
             $payload = $feed->build();

@@ -373,6 +373,12 @@ final class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by('admin-write|'.$actor);
         });
 
+        // Issuing an MCP or feed token: tight per-actor cap on top of admin-write (the password check has its own lockout).
+        RateLimiter::for('integrations-issue', static function (Request $request): Limit {
+            $actor = $request->user()?->getAuthIdentifier() ?? $request->ip();
+            return Limit::perHour(10)->by('integrations-issue|'.$actor);
+        });
+
         RateLimiter::for('backup', static function (Request $request): Limit {
             $actor = $request->user()?->getAuthIdentifier() ?? $request->ip();
             return Limit::perHour(2)->by('backup|'.$actor);

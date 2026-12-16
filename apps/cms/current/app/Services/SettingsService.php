@@ -179,6 +179,9 @@ final class SettingsService
         'smtp_last_test_result' => '',
         'smtp_last_test_by' => '',
         'smtp_last_test_fingerprint' => '',
+        // Partner feed token: SHA-256 fingerprint only (or "revoked"); empty = use the env fingerprint. See AdFeedTokenService.
+        'ad_feed_trazimnudim_token_sha256' => '',
+        'ad_feed_trazimnudim_token_set_at' => '',
     ];
 
     /**
