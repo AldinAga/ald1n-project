@@ -124,7 +124,7 @@ export default function CheckoutScreen() {
     return (
       <UnavailableState
         title="Korpa je prazna"
-        message="Dodaj proizvod u korpu pre kreiranja porudžbine."
+        message="Dodaj artikal u korpu pre kreiranja porudžbine."
       />
     );
   }

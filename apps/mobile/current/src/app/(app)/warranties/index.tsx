@@ -115,14 +115,14 @@ export default function WarrantiesListScreen() {
               name={bootstrap?.user.name}
             />
             <Text style={styles.copy}>
-              Garantni listovi, rokovi i planirano preventivno održavanje za tvoje isporučene proizvode.
+              Garantni listovi, rokovi i planirano preventivno održavanje za tvoje isporučene artikle.
             </Text>
           </View>
         )}
         ListEmptyComponent={(
           <EmptyState
             title="Još nema garantnih listova"
-            message="Garancije se automatski formiraju nakon završene isporuke kada proizvod ima odgovarajuće pravilo garancije."
+            message="Garancije se automatski formiraju nakon završene isporuke kada artikal ima odgovarajuće pravilo garancije."
           />
         )}
       />

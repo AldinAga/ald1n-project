@@ -142,7 +142,7 @@ export default function AdminIndexScreen() {  const styles = useThemedStyles(cre
       {((can('catalog.manage_products') && (adminMatch('Artikli') || adminMatch('Dodaj artikal') || adminMatch('Masovne izmene') || (isSuperAdmin && adminMatch('Nabavne cene')))) ||
         (can('catalog.audit') && adminMatch('Kvalitet podataka')) ||
         (moduleEnabled('inventory') && (can('stock.view') || can('stock.adjust') || can('inventory.receive') || can('inventory.count') || can('inventory.export')) && adminMatch('Lager')) ||
-        (can('catalog.manage_taxonomy') && (adminMatch('Šifarnici') || adminMatch('Brendovi') || adminMatch('Kategorije') || adminMatch('Linije proizvoda') || adminMatch('Tipovi proizvoda') || adminMatch('Specifikaciona polja')))) ? (
+        (can('catalog.manage_taxonomy') && (adminMatch('Šifarnici') || adminMatch('Brendovi') || adminMatch('Kategorije') || adminMatch('Linije artikala') || adminMatch('Tipovi artikala') || adminMatch('Specifikaciona polja')))) ? (
         <Card style={styles.adminGroupCard}>
           <Text style={styles.sectionTitle}>Katalog i lager</Text>
           <View style={styles.quickActions}>
@@ -152,7 +152,7 @@ export default function AdminIndexScreen() {  const styles = useThemedStyles(cre
             {can('catalog.manage_products') && adminMatch('Masovne izmene') ? <OperatorRow variant="soft" title="Masovne izmene" glyph="admin" onPress={() => router.push('/admin/catalog/bulk' as Href)} divider /> : null}
             {can('catalog.audit') && adminMatch('Kvalitet podataka') ? <OperatorRow variant="soft" title="Kvalitet podataka" glyph="info" onPress={() => router.push('/admin/catalog/data-quality' as Href)} divider /> : null}
             {moduleEnabled('inventory') && (can('stock.view') || can('stock.adjust') || can('inventory.receive') || can('inventory.count') || can('inventory.export')) && adminMatch('Lager') ? <OperatorRow variant="soft" title="Lager" glyph="box" onPress={() => router.push('/admin/inventory')} divider /> : null}
-            {can('catalog.manage_taxonomy') && (adminMatch('Šifarnici') || adminMatch('Brendovi') || adminMatch('Kategorije') || adminMatch('Linije proizvoda') || adminMatch('Tipovi proizvoda') || adminMatch('Specifikaciona polja')) ? <OperatorRow variant="soft" title="Šifarnici" glyph="catalog" onPress={() => router.push('/admin/catalog/dictionaries' as Href)} divider /> : null}
+            {can('catalog.manage_taxonomy') && (adminMatch('Šifarnici') || adminMatch('Brendovi') || adminMatch('Kategorije') || adminMatch('Linije artikala') || adminMatch('Tipovi artikala') || adminMatch('Specifikaciona polja')) ? <OperatorRow variant="soft" title="Šifarnici" glyph="catalog" onPress={() => router.push('/admin/catalog/dictionaries' as Href)} divider /> : null}
           </View>
         </Card>
       ) : null}

@@ -104,7 +104,7 @@ export default function AdminProductTypeDictionaryDetailScreen() {
   const saveMutation = useMutation({
     mutationFn: (input: AdminDictionaryInput) => apiAdminDictionaries.update('product-types', productTypeId, input),
     onSuccess: async (response) => {
-      feedback.notify({ tone: 'success', title: 'Tip proizvoda je sačuvan', message: response.message });
+      feedback.notify({ tone: 'success', title: 'Tip artikla je sačuvan', message: response.message });
       setHydratedId(null);
       await invalidate();
     },
@@ -122,8 +122,8 @@ export default function AdminProductTypeDictionaryDetailScreen() {
   });
 
   if (!allowed) return <UnavailableState title="Podešavanje tipa nije dostupno" />;
-  if (!validId) return <UnavailableState title="Nepoznat tip proizvoda" />;
-  if (query.isLoading) return <LoadingState label="Učitavanje tipa proizvoda…" />;
+  if (!validId) return <UnavailableState title="Nepoznat tip artikla" />;
+  if (query.isLoading) return <LoadingState label="Učitavanje tipa artikla…" />;
   if (query.isError || !data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   // MOBILE_V1_0_BATCH22_V4_TYPESCRIPT_STRICT_DATA_NARROWING
   const loadedData = data;
@@ -204,8 +204,8 @@ export default function AdminProductTypeDictionaryDetailScreen() {
 
   return (
     <Screen contentStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Button variant="ghost" onPress={() => router.push('/admin/catalog/dictionaries/product-types' as Href)}>‹ Tipovi proizvoda</Button>
-      <PageHeader title={data.product_type.name} eyebrow="Admin · Šifarnici · Tip proizvoda" name={bootstrap?.user.name} />
+      <Button variant="ghost" onPress={() => router.push('/admin/catalog/dictionaries/product-types' as Href)}>‹ Tipovi artikala</Button>
+      <PageHeader title={data.product_type.name} eyebrow="Admin · Šifarnici · Tip artikla" name={bootstrap?.user.name} />
 
       <Card style={styles.card}>
         <Text style={styles.sectionTitle}>Osnovna podešavanja</Text>
@@ -265,7 +265,7 @@ export default function AdminProductTypeDictionaryDetailScreen() {
         </Card>
       ) : null}
 
-      <Button loading={saveMutation.isPending} onPress={save}>Sačuvaj tip proizvoda</Button>
+      <Button loading={saveMutation.isPending} onPress={save}>Sačuvaj tip artikla</Button>
     </Screen>
   );
 }

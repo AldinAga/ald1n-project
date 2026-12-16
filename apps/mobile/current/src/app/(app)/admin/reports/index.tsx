@@ -50,7 +50,7 @@ const GROUP_OPTIONS: Array<{ value: AdminReportGroupBy; label: string }> = [
   { value: 'brand', label: 'Brend' },
   { value: 'line', label: 'Linija' },
   { value: 'type', label: 'Tip artikla' },
-  { value: 'product', label: 'Proizvod' },
+  { value: 'product', label: 'Artikal' },
   { value: 'admin', label: 'Odgovorno lice' },
 ];
 
@@ -470,7 +470,7 @@ export default function AdminReportsIndexScreen() {
           placeholder="Opcioni filter"
         />
         <TextField
-          label="Proizvod / SKU"
+          label="Artikal / SKU"
           value={draftQ}
           onChangeText={setDraftQ}
           placeholder="Naziv ili SKU"
@@ -1271,7 +1271,7 @@ function AdvancedProfitabilitySection({
         </Card>
       )) : <Card muted><Text style={styles.muted}>Nema podataka po prodajnom kanalu.</Text></Card>}
 
-      <Text style={styles.sectionTitle}>Najprofitabilniji proizvodi</Text>
+      <Text style={styles.sectionTitle}>Najprofitabilniji artikli</Text>
       {advanced.products.top.length ? advanced.products.top.map((product) => (
         <Card key={`top-${product.key}`} style={styles.compactCard}>
           <Text style={styles.cardTitle}>{product.label}</Text>
@@ -1280,9 +1280,9 @@ function AdvancedProfitabilitySection({
           <DetailRow label="Doprinos posle provizije" value={formatMoney(product.contribution_after_commission_rsd, 'RSD')} styles={styles} />
           <DetailRow label="Bruto marža" value={`${product.gross_margin_percent.toFixed(1)}%`} styles={styles} />
         </Card>
-      )) : <Card muted><Text style={styles.muted}>Nema rangiranih proizvoda.</Text></Card>}
+      )) : <Card muted><Text style={styles.muted}>Nema rangiranih artikala.</Text></Card>}
 
-      <Text style={styles.sectionTitle}>Najslabiji proizvodi</Text>
+      <Text style={styles.sectionTitle}>Najslabiji artikli</Text>
       {advanced.products.bottom.length ? advanced.products.bottom.map((product) => (
         <Card key={`bottom-${product.key}`} style={styles.compactCard}>
           <Text style={styles.cardTitle}>{product.label}</Text>
@@ -1291,7 +1291,7 @@ function AdvancedProfitabilitySection({
           <DetailRow label="Doprinos posle provizije" value={formatMoney(product.contribution_after_commission_rsd, 'RSD')} styles={styles} />
           <DetailRow label="Bruto marža" value={`${product.gross_margin_percent.toFixed(1)}%`} styles={styles} />
         </Card>
-      )) : <Card muted><Text style={styles.muted}>Nema rangiranih proizvoda.</Text></Card>}
+      )) : <Card muted><Text style={styles.muted}>Nema rangiranih artikala.</Text></Card>}
 
       <Card style={styles.detailCard}>
         <Text style={styles.muted}>{advanced.products.allocation_note}</Text>

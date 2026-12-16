@@ -256,7 +256,7 @@ export default function CatalogScreen() {
         )}
         ListEmptyComponent={(
           <EmptyState
-            title="Nema proizvoda"
+            title="Nema artikala"
             message="Promeni pretragu ili filtere kataloga."
           />
         )}
