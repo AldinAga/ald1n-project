@@ -10,6 +10,7 @@ use App\Mcp\Tools\CatalogSearchTool;
 use App\Mcp\Tools\CommissionsListTool;
 use App\Mcp\Tools\CustomersListTool;
 use App\Mcp\Tools\InventoryListTool;
+use App\Mcp\Tools\OrderSetStatusTool;
 use App\Mcp\Tools\OrdersGetTool;
 use App\Mcp\Tools\OrdersListTool;
 use App\Mcp\Tools\ProductSetStatusTool;
@@ -34,6 +35,8 @@ final class ToolRegistry
             new CommissionsListTool(), new ReportsManagementTool(), new ReceivablesListTool(), new AuditEventsListTool(),
             // Pisanje (faza 2): vidljivo tek kad je mcp.write_enabled, uvijek kroz dvostepenu potvrdu.
             new ProductUpdatePriceStockTool(), new ProductSetStatusTool(),
+            // Pisanje (faza 3): status narudžbe, samo SuperAdministrator, ista kapa i potvrda.
+            new OrderSetStatusTool(),
         ] as $tool) {
             $this->register($tool);
         }

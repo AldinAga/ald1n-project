@@ -8,6 +8,7 @@ use App\Mcp\FieldSpec;
 use App\Mcp\Redactor;
 use App\Mcp\Tool;
 use App\Mcp\ToolContext;
+use App\Mcp\ToolException;
 use Illuminate\Support\Facades\DB;
 
 final class OrdersListTool extends Tool
@@ -46,7 +47,13 @@ final class OrdersListTool extends Tool
             'customer_id' => ['type' => 'integer', 'minimum' => 1],
             'date_from' => ['type' => 'string', 'description' => 'GGGG-MM-DD, datum kreiranja od.'],
             'date_to' => ['type' => 'string', 'description' => 'GGGG-MM-DD, datum kreiranja do.'],
-        ] + $this->pagingProperties();
+        ] + array_replace_recursive($this->pagingProperties(), ['limit' => ['maximum' => self::pageCap()]]);
+    }
+
+    /** Narudžbe nose lične podatke, pa je stranica manja od opšte granice (najviše 25). */
+    private static function pageCap(): int
+    {
+        return min(25, (int) config('mcp.max_page_size', 50));
     }
 
     public static function orderSpec(): FieldSpec
@@ -83,6 +90,9 @@ final class OrdersListTool extends Tool
     public function run(array $args, ToolContext $ctx): array
     {
         $paging = $this->paging($args);
+        if ($paging['limit'] > self::pageCap()) {
+            throw new ToolException('Argument "limit" mora biti cijeli broj između 1 i '.self::pageCap().'.');
+        }
         $query = DB::table('orders')->select(self::COLUMNS)->whereNull('purged_at')->orderByDesc('id');
 
         if (($n = $this->stringArg($args, 'order_number', 50)) !== null) {

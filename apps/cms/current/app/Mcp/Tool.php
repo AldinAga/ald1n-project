@@ -50,6 +50,18 @@ abstract class Tool
         return ['type' => 'object', 'properties' => $properties ?: new \stdClass(), 'additionalProperties' => false];
     }
 
+    /** Servisne greške (409 zastarjeli version, 404, 422, validacija) postaju jasna poruka umjesto interne greške. */
+    protected function guarded(\Closure $action): mixed
+    {
+        try {
+            return $action();
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw new ToolException((string) collect($e->errors())->flatten()->first());
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw new ToolException('Greška '.$e->getStatusCode().': '.($e->getMessage() !== '' ? $e->getMessage() : 'zahtjev odbijen.'));
+        }
+    }
+
     // ----- pomoćne funkcije za argumente -----
 
     /** @param array<string,mixed> $args */
