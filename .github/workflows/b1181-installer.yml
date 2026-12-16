@@ -924,7 +924,7 @@ jobs:
           mkmut
           test "$(grep -c 'public const B1180_TREE_FILES=8770;' "$mut/B1181InstallCoordinator.php")" = 1
           sed -i 's/public const B1180_TREE_FILES=8770;/public const B1180_TREE_FILES=8769;/' "$mut/B1181InstallCoordinator.php"
-          refuse B1180_TREE_FILES_CHANGED 'PACKAGE_B1180_LAYER_CONSTANTS'
+          refuse B1180_TREE_FILES_CHANGED 'PACKAGE_B1180_LAYER_CONSTANTS\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS'
           mkmut
           d=5a2ca216f7082505d22e4edd29a3fe35f87ec416f9496abd9e06f4c3c26c5bad
           test "$(grep -c "$d" "$mut/B1181InstallCoordinator.php")" = 1
