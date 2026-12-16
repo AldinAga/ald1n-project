@@ -381,12 +381,12 @@ final class B1179Payload
     public const PROOF_CLASSES=array (
   0 => 'App\\Console\\Commands\\AdsSyncCommand',
   1 => 'App\\Http\\Middleware\\RejectMcpTokenOutsideMcp',
-  2 => 'App\\Services\\AdSync\\AdPublisher',
-  3 => 'App\\Services\\AdSync\\AdSyncService',
-  4 => 'App\\Services\\AdSync\\FakeAdPublisher',
-  5 => 'App\\Services\\AdFeedService',
-  6 => 'App\\Services\\IgSlides\\IgSlideRenderer',
-  7 => 'App\\Console\\Commands\\IgSlidesCommand',
+  2 => 'App\\Services\\AdSync\\AdSyncService',
+  3 => 'App\\Services\\AdSync\\FakeAdPublisher',
+  4 => 'App\\Services\\AdFeedService',
+  5 => 'App\\Services\\IgSlides\\IgSlideRenderer',
+  6 => 'App\\Console\\Commands\\IgSlidesCommand',
+  7 => 'App\\Http\\Middleware\\AuthenticateMcpToken',
 );
     public const PROVIDER_BINDINGS=array (
   0 => 'App\\Services\\CommissionCalculator',

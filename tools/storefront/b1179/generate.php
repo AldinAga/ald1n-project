@@ -120,7 +120,8 @@ if($markers===[])throw new RuntimeException('GENERATE_NO_SOURCE_MARKER');
 $prior=[];$seen=[];
 foreach([B1178Payload::SOURCE_MARKERS,B1178Payload::PRIOR_MARKERS] as $list)foreach($list as [$p,$needle]){$a=$tryBlob($base,$p);$b=$tryBlob($src,$p);if(count($prior)<40&&$a!==null&&$b!==null&&str_contains($a,$needle)&&str_contains($b,$needle)&&!isset($seen[$p."\0".$needle])){$seen[$p."\0".$needle]=true;$prior['m'.sprintf('%02d',count($prior)+1)]=[$p,$needle];}}
 if($prior===[])throw new RuntimeException('GENERATE_PRIOR_MARKER_COUNT');
-$newClasses=[];foreach($steps as [$p,$k])if($k==='new'&&str_starts_with($p,'app/')&&str_ends_with($p,'.php'))$newClasses[]='App\\'.str_replace('/','\\',substr($p,4,-4));
+// The web class proof uses class_exists (the pinned B1153 probe): an interface or a trait (AdPublisher is an interface) is never loadable that way, so it is no proof class.
+$newClasses=[];foreach($steps as [$p,$k])if($k==='new'&&str_starts_with($p,'app/')&&str_ends_with($p,'.php')&&preg_match('~^(?:(?:final|abstract|readonly) )*(?:class|enum) \w+~m',$blob($src,$p))===1)$newClasses[]='App\\'.str_replace('/','\\',substr($p,4,-4));
 $proofMod=array_values(array_filter(array_column(array_filter($steps,static fn($s)=>$s[1]==='modified'),0),static fn($p)=>str_starts_with($p,'app/')&&str_ends_with($p,'.php')&&!str_ends_with($p,'.blade.php')&&!str_starts_with($p,'app/Http/Controllers/')));
 usort($proofMod,static fn($x,$y)=>[preg_match('~^app/(Models|Services|Support)/~',$x)?0:1,$x]<=>[preg_match('~^app/(Models|Services|Support)/~',$y)?0:1,$y]);
 $proof=array_slice(array_merge($newClasses,array_map(static fn($p)=>'App\\'.str_replace('/','\\',substr($p,4,-4)),$proofMod)),0,8);
