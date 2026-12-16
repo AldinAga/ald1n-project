@@ -7,7 +7,7 @@ Author: Ald1n (https://ald1n.com)
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`, HEAD `1eaf6aa0` (PR 449, the B1178 installer) when this file was updated. The 2026-12-12 version was written at `fe3fcc79` (PR 375).
+- Branch: `main`. This file was last reconciled against `main` at `240a7f1d` (after the B1179 install, report 1151). Check the current HEAD with `git` before relying on it.
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
@@ -16,25 +16,22 @@ Author: Ald1n (https://ald1n.com)
 - B1179 is installed on the host (2026-12-16 12:48): `B1179_FINAL=PASS_INSTALLED_B1179_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1151 (`docs/operations/1151-B1179-INSTALLER-20261216-124801.md`; PR 452, 453, 455 and 456; 16 files: 6 new, 10 modified; tree 8769, routes 610 unchanged, 81 migrations and none new; no vendor, no composer run). Contents: MCP hardening on the host; the ad feed has the new fields `serija`, `model` and `tip_artikla`; the Instagram slide route returns 404 with a reason and `ig:slides` prints that reason; the `ads:sync` scaffold is installed but switched off. Rollback: `bash /home/icaffeco/ald1n-project/incoming/b1179-installer.sh --rollback`. B1144 to B1179 are never rerun. The next report number is 1152. The installer does not log in, so the owner checks authenticated pages.
 - B1178 is installed on the host (2026-12-16 08:09): `B1178_FINAL=PASS_INSTALLED_B1178_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1150 (vendor overlay from PR 447, 1302 files: 15 new, 1287 modified, none deleted; tree 8763, routes 610 unchanged, no migrations, 81 ran and 0 pending; no composer run). The installer does not log in, so the owner checks authenticated pages. The next report number is 1151.
 - B1177 is installed on the host (2026-12-15): `B1177_FINAL=PASS_INSTALLED_B1177`, report 1149 (PR 436 to 439, 33 modified files, tree 8748, routes 609 to 610, no new migration). Open: mobile PR 440 (dictionary) waits for two lab checks, then OTA. The public ordering title stays Proizvodi (the storefront file is outside the package). Withdrawal reversal is done (PR 438).
-- B1175 is installed on the host (2026-12-15): `B1175_FINAL=PASS_INSTALLED`, report 1147. The first attempt (report 1146) ended in HOLD because a cached configuration existed on the host; it was removed with `config:clear` and the installer was rerun. Payload source `3f908ccf`, 75 files (11 new, 64 modified), host tree 8745 files, routes 606 to 609 (`admin.products.inline-update`, `admin.payments.pending`, `admin.users.retired`), migrations 80 to 81 (`2026_12_14_000001_add_channel_to_audit_logs`, nullable `audit_logs.channel`). The database backup was verified before the migration. Reports 1146 and 1147 are not archived in the repo yet (they wait for a copy from the owner); reports 1141 to 1145 are.
+- B1175 is installed on the host (2026-12-15): `B1175_FINAL=PASS_INSTALLED`, report 1147. The first attempt (report 1146) ended in HOLD because a cached configuration existed on the host; it was removed with `config:clear` and the installer was rerun. Payload source `3f908ccf`, 75 files (11 new, 64 modified), host tree 8745 files, routes 606 to 609 (`admin.products.inline-update`, `admin.payments.pending`, `admin.users.retired`), migrations 80 to 81 (`2026_12_14_000001_add_channel_to_audit_logs`, nullable `audit_logs.channel`). The database backup was verified before the migration. Reports 1146 and 1147 are archived in `docs/operations/`, like reports 1141 to 1145.
 - B1172 (Instagram slides) and B1173 (account deletion, passkey `discouraged`, Instagram v2) were installed earlier. B1174 (MCP, report 1145) was installed on 2026-12-14.
-- MCP: the owner turned it on (`MCP_ENABLED`), System Health shows "MCP: Uključen" and the Claude Code server `ald1n-cms` is Connected. Phase 1 is read-only. Owner decisions: customer personal data may go to the AI provider (not checked legally), write cap 200 per day, token lifetime 30 days. Phase 2 (writing) is not started.
+- MCP: the owner turned it on (`MCP_ENABLED`), System Health shows "MCP: Uključen" and the Claude Code server `ald1n-cms` is Connected. Phase 1 is read-only. Owner decisions: customer personal data may go to the AI provider (not checked legally), write cap 200 per day, token lifetime 30 days. Phase 2 (writing) is not started in this file's last verified state; since then the owner has issued a write token (2026-12-16). Writing takes two steps (prepare, then confirm), with the cap of 200 writes per day. The old read-only token must be revoked; that revocation is NOT confirmed.
 - Before B1175 (historical): B1169 is installed on the host: `INSTALLED_PASS`. Report 1138 (`docs/operations/1138-B1169-INSTALLER-20261211-111839.md`, SHA-256 `BD307F2990967D8B388A82204BA00D8CA26E7004C0B157BFE3775884107F2AE6`). Host tree: 8694 files, 602 routes, 80 migrations.
 - The first B1169 attempt (report 1137, 2026-12-11 08:14) rolled back to the B1168 state. The log held one new passkey line, `User authentication required` (Webauthn), unrelated to the installer. That message appears almost every day since 2026-11-26. Open: investigate the passkey flow in the application.
 - Chain under it: B1168 (report 1136), B1166 (report 1135), B1165 (report 1134), B1164 (reports 1132, 1133), B1163 (report 1131), B1161 (report 1128). B1162 rolled itself back (reports 1129, 1130) and is not rerun.
-- (State as of the B1169 report, not re-checked since.) PR 374 is merged into `main` but NOT on the host. It adds the trazimnudim partner feed: `GET /feed/trazimnudim.json`, Bearer token, the token hash is read from `AD_FEED_TRAZIMNUDIM_TOKEN_SHA256`. The feed stays off until that hash is set. The B1170 installer is in preparation. The owner sets the hash over SSH. The token goes to the colleague only through a secure channel.
-- B1167 (host deletion): design in `tools/storefront/b1167/DESIGN-SR.md` (PR 345, FE-05 addendum PR 349). Owner decisions of 2026-12-11:
-  - Exception only for `ReleaseIntegrityCommand.php` and the 4 FE-05 files (with a private copy), plus empty folders.
-  - `apps/cms/current/MANIFEST-SHA256.txt` (SHA-256 `115afe66a1363167521cdb5e18f8bae6de58a855d59a5a9d35a4a8d95f0ddd8b`) is NOT touched, only recorded.
-  - The other 23 orphans stay.
-  - It is a standalone package after B1169.
-  - `runtime-directories.json` is not changed.
-  - Order: first a PR that removes the 4 FE-05 files from `main`, then the installer.
-  - Draft PR 376 holds `PREP-STATUS-SR.md`.
+- trazimnudim partner feed (PR 374): `GET /feed/trazimnudim.json`, Bearer token, the token hash is read from `AD_FEED_TRAZIMNUDIM_TOKEN_SHA256`. The older "NOT on host" line is out of date. `AdFeedController.php` and `AdFeedService.php` are in the host manifests of report 1143 (B1172, before its install) and of report 1151 (B1179, which replaces `AdFeedService.php`), and the owner reported on 2026-12-16 that the endpoint exists on the host. Not confirmed from the repo: whether the hash is set and whether the colleague has a token.
+- B1167 (host deletion): design in `tools/storefront/b1167/DESIGN-SR.md` (PR 345, FE-05 addendum PR 349). Outcome:
+  - Report 1139 (2026-12-12 15:55): `B1167_FINAL=HOLD`, preflight blocked, no mutation (`CANDIDATE_LOCAL_SHA256_MISMATCH`, `ROUTE_COUNT_NOT_THE_B1169_COUNT`).
+  - Report 1140 (2026-12-12 17:51): `B1167_FINAL=PASS_INSTALLED_B1167_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`. Deleted on the host: `app/Console/Commands/ReleaseIntegrityCommand.php`, `public/assets/js/ald1n-liquid-glass-r3.js` and the three files in `public/assets/js/vendor/liquid-glass-web/` (`LICENSE`, `geometry.js`, `liquid-glass.js`), plus two empty folders. No new or modified files, no migration, routes 603 to 603, tree 8691 files. Rollback: `bash /home/icaffeco/ald1n-project/incoming/b1167-installer.sh --rollback`.
+  - Owner decisions of 2026-12-11 that stayed in force: `MANIFEST-SHA256.txt` is not touched, the other orphans stay, `runtime-directories.json` is not changed. The installer does not log in, so the owner checks the authenticated pages.
+  - Draft PR 376 held `PREP-STATUS-SR.md`; check its state in GitHub.
 - The legacy database `icaffeco_cms` was dumped and dropped on 2026-12-01. The legacy code was removed in PR 297.
 - `mobile-build.ald1n.com` is retired. Native builds run on the owner's PC with `eas-cli@27.11.0`.
 - Visitor IPs: the host log shows the real visitor addresses, so `trustProxies` is not needed today. Check again if Cloudflare proxying is turned on for `cms.ald1n.com`.
-- cPanel Cron Jobs: the owner confirmed that cPanel works as it should. `schedule:run` was not explicitly confirmed: NOT CONFIRMED.
+- Scheduler: `schedule:run` is active, confirmed on 2026-12-16 12:53 from the host user's process list. The cron runs `cd ~/ald1n-project/apps/cms/current && php artisan schedule:run` every minute, and `app:order-email-dispatch` was running. `crontab -l` was not printed.
 
 ## Mobile
 
@@ -78,7 +75,7 @@ Author: Ald1n (https://ald1n.com)
 
 ## Remaining plan
 
-Open after B1179 (2026-12-16; the list below was written after B1178 and still applies):
+Open (state after B1179, 2026-12-16):
 
 - Owner decisions: reversing an account withdrawal; vocabulary "Otkaži/Storniraj" and "Artikal/Proizvod"; SUB-06 "Naruči odmah"; limiting the whole System Health page to SuperAdministrator.
 - OTA for the account deletion screens in the app.
@@ -86,17 +83,17 @@ Open after B1179 (2026-12-16; the list below was written after B1178 and still a
 - Cloudflare permission for `meta-externalagent` on `/ig/`.
 - Move Headroom to `D:`.
 - PR 389 (old passkey document) is outdated because the fix was installed in B1173; close or drop it.
-- Archive reports 1146 and 1147 once the owner supplies the copy.
+- Revoke the old read-only MCP token (not confirmed).
 - Not verified after B1178 (the installer does not log in): Administrator and SubAgent views, mobile layout, inline edit of price and stock, light theme.
 
 Older list (written 2026-12-12, partly done; items 9 to 11 and the UX packages below are now installed):
 
 1. Check the OTA (PR 369) on a device: force-close and reopen the app.
-2. B1170 installer (PR 374 feed): finish preparation, then the owner's step. The owner sets `AD_FEED_TRAZIMNUDIM_TOKEN_SHA256` over SSH. The token goes to the colleague only through a secure channel.
-3. B1167: PR that removes the 4 FE-05 files from `main`, then the standalone installer. Draft PR 376 holds the prep status.
+2. trazimnudim feed (PR 374): the code is on the host (see Production). Open: the owner sets `AD_FEED_TRAZIMNUDIM_TOKEN_SHA256` over SSH if not done; the token goes to the colleague only through a secure channel.
+3. B1167: done (report 1140, PASS).
 4. trazimnudim.com: send the technical brief to the colleague and wait for his API and format.
 5. Investigate the passkey line `User authentication required` (Webauthn) in the application.
-6. Confirm that `schedule:run` is set in cPanel Cron Jobs (NOT CONFIRMED).
+6. `schedule:run` in cPanel Cron Jobs: confirmed active on 2026-12-16.
 7. Offsite copy of backup 227.
 
 Housekeeping:
@@ -113,7 +110,7 @@ Planned (nothing deployed):
    Steps: F0 route list and response review, F1 read-only (10 tools, local stdio), F2 write products and stock with two-step confirm, F3 orders and payments (SuperAdministrator only), F4 optional `/mcp` endpoint in Laravel.
    Open: who uses it, stdio vs `/mcp`, whether AI may write payments, customer data sent to the AI provider, daily write cap.
 
-11. Account deletion in the Android app (owner request 2026-12-13). Recon found that self-service deletion (API, public page, app screen, 14-day grace, anonymisation) and admin retirement already exist on `main`. Gaps: admin retirement does not anonymise personal data, final deletion needs `schedule:run` (NOT CONFIRMED), Play Console link and the store build are not verified. Plan: `docs/plans/account-deletion-plan-SR.md`.
+11. Account deletion in the Android app (owner request 2026-12-13). Recon found that self-service deletion (API, public page, app screen, 14-day grace, anonymisation) and admin retirement already exist on `main`. Gaps: admin retirement does not anonymise personal data, final deletion needs `schedule:run` (active since the 2026-12-16 check), Play Console link and the store build are not verified. Plan: `docs/plans/account-deletion-plan-SR.md`.
    Steps: 1 confirm cron, table, Play link and store build, 2 owner decisions, 3 CMS admin anonymisation + tests + installer, 4 app admin screen + error messages as OTA (no native build), 5 update data-safety doc.
    Open: anonymise vs deactivate on admin delete, grace period (14 or 30 days), who may delete whom, cron status, languages beyond Serbian.
 
