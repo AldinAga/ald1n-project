@@ -33,6 +33,7 @@ final class IgFeedConsistencyTest extends TestCase
         config()->set('ig_slides.cache_dir', $this->cacheDir);
         config()->set('ig_slides.driver', 'gd');
         config()->set('app.url', 'https://cms.example.test');
+        config()->set('public_storefront.enabled', true);
         app(SettingsService::class)->putMany(['public_storefront_open' => '1', 'eur_rsd_rate' => '117.78'], null);
     }
 
