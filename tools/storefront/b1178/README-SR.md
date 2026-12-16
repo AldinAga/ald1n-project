@@ -8,7 +8,7 @@ Generator popunjava ovaj dokument na osnovu `README-SR.tpl.md`.
 
 Paket nastavlja lanac poslije B1177 (izvještaj 1149, stablo 8748 fajlova, 610 ruta, 81 migracija) i na produkciju donosi `composer.lock` iz PR 447 (izvor `origin/main` fdaef22f, `fdaef22f989307474836c2285930b93b22a28805`) zajedno sa bajtovima `vendor/` koje je CI dobio komandom `composer install --no-dev --optimize-autoloader` nad tim lockom: Laravel framework v13.47.0, guzzle 7.18.0, psr7 2.13.8, promises 2.6.2, commonmark 2.10.12, carbon 3.15.2, phpdotenv v5.8.1, symfony/http-foundation i mime v8.2.1, result-type v1.2.0, phpoption 1.10.0 i novi paket symfony/polyfill-time v1.42.0. Pint je razvojni paket i ne ide.
 
-Fajlova je 1302: `composer.lock` i 1301 fajlova iz `vendor/`, od toga 15 novih. Spisak je `tools/storefront/b1178/vendor-ship.tsv` (putanja, digest prije, digest poslije), SHA-256 spiska je `2158d2336f056cb32ad5ec27506cc9bb897541141a29b7cbab617f096906912d`. Paketi:
+Fajlova je 1302: `composer.lock` i 1301 fajlova iz `vendor/`, od toga 15 novih. Spisak je `tools/storefront/b1178/vendor-ship.tsv` (putanja, digest prije, digest poslije), SHA-256 spiska je `f9b21c799f53814c1afd149f76732f22b25d95050bdad652e89aed4e63bfae54`. Paketi:
 
 - `graham-campbell/result-type` (5 fajlova)
 - `guzzlehttp/guzzle` (16 fajlova)

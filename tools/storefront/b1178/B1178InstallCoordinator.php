@@ -154,7 +154,7 @@ final class B1178InstallCoordinator
      * The vendor allowlist of B1178: the twelve packages of PR 447 (eleven updated, polyfill-time new) and the composer metadata files below. A step may name nothing else under vendor/; composer.lock is the only non-vendor step and sits directly before the metadata.
      * VENDOR_SHIP_SHA256 is the SHA-256 of vendor-ship.tsv (path, pre, post per vendor step, sorted by path): the reviewed list of every shipped vendor file with its pre and post digest. CI derives it from composer install runs, never the host.
      */
-    public const VENDOR_SHIP_SHA256='2158d2336f056cb32ad5ec27506cc9bb897541141a29b7cbab617f096906912d';
+    public const VENDOR_SHIP_SHA256='f9b21c799f53814c1afd149f76732f22b25d95050bdad652e89aed4e63bfae54';
     public const VENDOR_SHIP_FILES=1301;
     public const VENDOR_SHIP_NEW=15;
     public const VENDOR_SHIP_LOCK=['e285e5f316e2e3c49a24584d512d22edd07eb53a896b39fc95865fcc6b8b7a68','687b582195a3b28b16cc8826a0a1c5fa931b0d4d10f2a42bcf51506599f540eb'];
