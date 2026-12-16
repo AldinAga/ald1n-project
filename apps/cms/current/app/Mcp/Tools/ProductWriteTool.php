@@ -10,9 +10,6 @@ use App\Mcp\ToolContext;
 use App\Mcp\ToolException;
 use App\Models\Product;
 use App\Services\CatalogAccessService;
-use Closure;
-use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Osnova alata za pisanje artikala. Pravo izmjene je isto kao u webu: catalog.manage_products,
@@ -49,18 +46,6 @@ abstract class ProductWriteTool extends Tool
         }
 
         return $product;
-    }
-
-    /** Servisne greške (409 zastarjeli version, 404, 422, validacija) postaju jasna poruka umjesto interne greške. */
-    protected function guarded(Closure $action): mixed
-    {
-        try {
-            return $action();
-        } catch (ValidationException $e) {
-            throw new ToolException((string) collect($e->errors())->flatten()->first());
-        } catch (HttpException $e) {
-            throw new ToolException('Greška '.$e->getStatusCode().': '.($e->getMessage() !== '' ? $e->getMessage() : 'zahtjev odbijen.'));
-        }
     }
 
     /** @return array<string,mixed> */
