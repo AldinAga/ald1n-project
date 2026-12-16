@@ -6,6 +6,7 @@ namespace App\Mcp;
 
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\SecurityEventLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -27,6 +28,7 @@ final class McpServer
         private readonly ToolRegistry $registry,
         private readonly WriteGuard $writeGuard,
         private readonly AuditLogger $audit,
+        private readonly SecurityEventLogger $security,
     ) {
     }
 
@@ -57,7 +59,7 @@ final class McpServer
             return match ($method) {
                 'initialize' => $this->result($id, $this->initialize($params)),
                 'ping' => $this->result($id, new \stdClass()),
-                'tools/list' => $this->result($id, ['tools' => $this->listTools($user)]),
+                'tools/list' => $this->result($id, ['tools' => $this->listTools($token)]),
                 'tools/call' => $this->callTool($id, $params, $user, $token, $request),
                 default => $this->error($id, self::METHOD_NOT_FOUND, 'Metoda nije podržana.'),
             };
@@ -85,11 +87,12 @@ final class McpServer
     }
 
     /** @return list<array<string,mixed>> */
-    private function listTools(User $user): array
+    private function listTools(PersonalAccessToken $token): array
     {
         $out = [];
+        $canWrite = config('mcp.write_enabled') && in_array(McpTokenService::ABILITY_WRITE, (array) $token->abilities, true);
         foreach ($this->registry->all() as $tool) {
-            if ($tool->isWrite() && !config('mcp.write_enabled')) {
+            if ($tool->isWrite() && !$canWrite) {
                 continue;
             }
             $out[] = [
@@ -128,9 +131,12 @@ final class McpServer
 
         try {
             if (!Gate::forUser($user)->allows($tool->permission())) {
+                if ($tool->isWrite()) {
+                    $this->logWriteDenied($request, $tool, $ctx, 'permission');
+                }
                 throw new ToolException('Nemate potrebnu dozvolu ('.$tool->permission().').');
             }
-            $payload = $tool->isWrite() ? $this->runWrite($tool, $args, $ctx) : $tool->run($args, $ctx);
+            $payload = $tool->isWrite() ? $this->runWrite($tool, $args, $ctx, $request) : $tool->run($args, $ctx);
         } catch (ToolException $e) {
             $isError = true;
             $outcome = 'refused';
@@ -168,12 +174,14 @@ final class McpServer
     }
 
     /** @param array<string,mixed> $args @return array<string,mixed> */
-    private function runWrite(Tool $tool, array $args, ToolContext $ctx): array
+    private function runWrite(Tool $tool, array $args, ToolContext $ctx, Request $request): array
     {
         if (!config('mcp.write_enabled')) {
+            $this->logWriteDenied($request, $tool, $ctx, 'write_disabled');
             throw new ToolException('Pisanje preko MCP-a je isključeno.');
         }
-        if (!in_array('mcp:write', (array) $ctx->token->abilities, true)) {
+        if (!in_array(McpTokenService::ABILITY_WRITE, (array) $ctx->token->abilities, true)) {
+            $this->logWriteDenied($request, $tool, $ctx, 'missing_ability');
             throw new ToolException('Token nema sposobnost mcp:write.');
         }
         $confirmation = $args['confirm_token'] ?? null;
@@ -187,17 +195,31 @@ final class McpServer
             ];
         }
         if (!$this->writeGuard->verifyConfirmation($confirmation, (int) $ctx->token->id, $tool->name(), $args)) {
+            $this->logWriteDenied($request, $tool, $ctx, 'confirmation_invalid');
             throw new ToolException('Potvrda nije ispravna ili je istekla.');
         }
         if (!$this->writeGuard->redeem($confirmation)) {
+            $this->logWriteDenied($request, $tool, $ctx, 'confirmation_reused');
             throw new ToolException('Potvrda je već iskorištena.');
         }
         if (!$this->writeGuard->consume((int) $ctx->user->id)) {
+            $this->logWriteDenied($request, $tool, $ctx, 'daily_cap');
             throw new ToolException('Dnevna kapa pisanja je potrošena; pokušajte sutra.');
         }
         unset($args['confirm_token']);
 
         return $tool->run($args, $ctx);
+    }
+
+    /** Odbijeno pisanje ide u sigurnosni dnevnik: alat, razlog i ID zapisa tokena, nikad sam token ni argumenti. */
+    private function logWriteDenied(Request $request, Tool $tool, ToolContext $ctx, string $reason): void
+    {
+        $this->security->log('mcp.write_denied', 'warning', $request, [
+            'tool' => $tool->name(),
+            'reason' => $reason,
+            'key_id' => $ctx->token->id,
+            'user_id' => $ctx->user->id,
+        ]);
     }
 
     /** @param array<string,mixed> $args @return array<string,mixed> */

@@ -26,6 +26,9 @@ return [
     // Rok tokena u danima (default 30; vlasnik može promijeniti).
     'token_ttl_days' => max(1, (int) env('MCP_TOKEN_TTL_DAYS', 30)),
 
+    // Gornja granica roka tokena u danima (mcp:token --days; duzi rok se odbija).
+    'token_max_days' => max(1, (int) env('MCP_TOKEN_MAX_DAYS', 90)),
+
     // Ograničenje zahtjeva po tokenu u minuti, i po IP-u za neuspjele prijave.
     'rate_limit_per_minute' => max(1, (int) env('MCP_RATE_LIMIT_PER_MINUTE', 60)),
     'auth_failures_per_minute' => max(1, (int) env('MCP_AUTH_FAILURES_PER_MINUTE', 20)),
