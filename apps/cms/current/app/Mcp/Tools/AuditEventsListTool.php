@@ -38,9 +38,10 @@ final class AuditEventsListTool extends Tool
 
     public function spec(): FieldSpec
     {
+        // "subject" može sadržavati ime, e-mail ili broj telefona: uz mcp.redact_pii=true izlazi samo dužina.
         return new FieldSpec(safe: [
-            'id', 'user_id', 'action', 'level', 'request_id', 'auditable_type', 'auditable_id', 'subject', 'source', 'tool', 'created_at',
-        ]);
+            'id', 'user_id', 'action', 'level', 'request_id', 'auditable_type', 'auditable_id', 'subject_length', 'source', 'tool', 'created_at',
+        ], pii: ['subject']);
     }
 
     public function run(array $args, ToolContext $ctx): array
@@ -70,6 +71,7 @@ final class AuditEventsListTool extends Tool
                 $meta = is_array($meta) ? $meta : [];
                 $row['source'] = is_string($meta['source'] ?? null) ? $meta['source'] : null;
                 $row['tool'] = is_string($meta['tool'] ?? null) ? $meta['tool'] : null;
+                $row['subject_length'] = is_string($row['subject'] ?? null) ? mb_strlen($row['subject']) : null;
                 unset($row['metadata_json']);
 
                 return $row;

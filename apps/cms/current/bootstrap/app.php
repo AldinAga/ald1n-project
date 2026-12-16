@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureRuntimeDirectories;
 use App\Http\Middleware\EnsureTrackedPortalSession;
 use App\Http\Middleware\PinAppUrlOrigin;
+use App\Http\Middleware\RejectMcpTokenOutsideMcp;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\PublicNoScriptCsp;
 use App\Http\Middleware\SecurityHeaders;
@@ -47,6 +48,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // audited storefront-only no-script policy narrows it afterwards.
         $middleware->append(PublicNoScriptCsp::class);
         $middleware->append(SecurityHeaders::class);
+
+        // MCP tokens are accepted on /mcp only, never on the API group.
+        $middleware->api(prepend: [RejectMcpTokenOutsideMcp::class]);
 
         // Leading or trailing spaces can be part of an SMTP password.
         $middleware->trimStrings(except: ['smtp_password']);
