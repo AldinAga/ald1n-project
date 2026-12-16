@@ -233,7 +233,7 @@ final class ProductBulkService
         $summary = [];
         if (!empty($data['apply_status'])) $summary[] = 'Status: '.(string) $data['status'];
         if (!empty($data['apply_brand'])) $summary[] = 'Promena brenda';
-        if (!empty($data['apply_line'])) $summary[] = 'Promena linije proizvoda';
+        if (!empty($data['apply_line'])) $summary[] = 'Promena linije artikala';
         if (!empty($data['apply_type'])) $summary[] = 'Promena tipa i normalizacija specifikacija';
         if (!empty($data['price_action'])) $summary[] = 'Cena: '.(string) $data['price_action'].' '.(string) ($data['price_value'] ?? 0);
         if (!empty($data['specification_action'])) $summary[] = 'Specifikacija: '.(string) $data['specification_action'];

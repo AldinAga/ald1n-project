@@ -321,14 +321,14 @@ final class AfterSalesActionService
         $effectItems = $action->items->filter(static fn ($item): bool => in_array($item->stock_effect, ['increase', 'decrease'], true));
         if ($effectItems->isEmpty()) return;
         if ($effectItems->contains(static fn ($item): bool => $item->product_id === null)) {
-            throw ValidationException::withMessages(['items' => 'Automatska promena lagera nije moguća jer jedna stavka nema lokalno povezan proizvod. Izaberite eksternu obradu lagera.']);
+            throw ValidationException::withMessages(['items' => 'Automatska promena lagera nije moguća jer jedna stavka nema lokalno povezan artikal. Izaberite eksternu obradu lagera.']);
         }
 
         $productIds = $effectItems->pluck('product_id')->map(static fn (mixed $id): int => (int) $id)->unique()->sort()->values();
         /** @var Collection<int,Product> $products */
         $products = Product::query()->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         if ($products->count() !== $productIds->count()) {
-            throw ValidationException::withMessages(['items' => 'Jedan od lokalnih proizvoda više nije dostupan za promenu lagera.']);
+            throw ValidationException::withMessages(['items' => 'Jedan od lokalnih artikala više nije dostupan za promenu lagera.']);
         }
 
         $required = $effectItems->where('stock_effect', 'decrease')

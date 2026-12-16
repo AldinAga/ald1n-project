@@ -10,7 +10,7 @@
     $catalogQualityLabels = [
         'missing_image' => 'Bez fotografije',
         'missing_price' => 'Bez pozitivne cene',
-        'missing_model' => 'Bez modela proizvoda',
+        'missing_model' => 'Bez modela artikla',
         'incomplete' => 'Nepotpuni podaci',
         'unassigned' => 'Bez vlasnika',
     ];
@@ -371,7 +371,7 @@
                         <option value="">Svi artikli</option>
                         <option value="missing_image" @selected(request('quality') === 'missing_image')>Bez fotografije</option>
                         <option value="missing_price" @selected(request('quality') === 'missing_price')>Bez pozitivne cene</option>
-                        <option value="missing_model" @selected(request('quality') === 'missing_model')>Bez modela proizvoda</option>
+                        <option value="missing_model" @selected(request('quality') === 'missing_model')>Bez modela artikla</option>
                         <option value="incomplete" @selected(request('quality') === 'incomplete')>Nepotpuni podaci</option>
                         @if($isSuperAdministrator)<option value="unassigned" @selected(request('quality') === 'unassigned')>Bez vlasnika</option>@endif
                     </select>

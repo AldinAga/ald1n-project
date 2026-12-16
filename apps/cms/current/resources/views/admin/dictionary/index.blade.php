@@ -26,10 +26,10 @@
         <div class="a1-card__title">
             <span class="a1-eyebrow">Biblioteka specifikacija</span>
             <h2 class="a1-h2" id="sl-title">Definicije polja, opcije i napredne veze</h2>
-            <p class="a1-text">Ovde određuješ šta jedno specifikaciono polje znači. U konkretnom Tipu proizvoda zatim biraš da li se to polje koristi, da li je obavezno i gde se prikazuje.</p>
+            <p class="a1-text">Ovde određuješ šta jedno specifikaciono polje znači. U konkretnom Tipu artikla zatim biraš da li se to polje koristi, da li je obavezno i gde se prikazuje.</p>
         </div>
         <a class="a1-btn a1-btn--primary a1-btn--sm" href="{{ route('admin.dictionary.index','product-types') }}">
-            <x-icon name="sliders" size="16" /> Idi na tipove proizvoda
+            <x-icon name="sliders" size="16" /> Idi na tipove artikala
         </a>
     </div>
 
@@ -37,7 +37,7 @@
         <span><strong>1. Definiši polje</strong><small>Naziv, tip podatka i jedinica.</small></span>
         <span><strong>2. Dodaj opcije</strong><small>Samo kada je polje izbor.</small></span>
         <span><strong>3. Poveži zavisnost</strong><small>Samo za napredne dropdown veze.</small></span>
-        <span><strong>4. Dodeli tipu</strong><small>U Tipu proizvoda uključi gde se koristi.</small></span>
+        <span><strong>4. Dodeli tipu</strong><small>U Tipu artikla uključi gde se koristi.</small></span>
     </div>
 
     <div class="a1-pc-tools">
@@ -55,7 +55,7 @@
 </section>
 @endif
 <section class="a1-card" aria-labelledby="dc-create">
-    <h2 class="a1-h2" id="dc-create">{{ $resource === 'product-types' ? 'Dodaj novi tip proizvoda' : 'Dodaj novu stavku' }}</h2>
+    <h2 class="a1-h2" id="dc-create">{{ $resource === 'product-types' ? 'Dodaj novi tip artikla' : 'Dodaj novu stavku' }}</h2>
     <form class="a1-form" data-dictionary-form method="post" action="{{ route('admin.dictionary.store',$resource) }}">
         @csrf
         @include('admin.dictionary.fields',['item'=>null,'productTypeCompact'=>$resource==='product-types'])
@@ -74,7 +74,7 @@
                 <p class="a1-text"><strong>Kategorija:</strong> {{ $item->category?->name ?? 'Nije povezana' }}</p>
                 <div class="a1-cluster">
                     <a class="a1-btn a1-btn--primary a1-btn--sm" href="{{ route('admin.dictionary.product-type',$item) }}"><x-icon name="sliders" size="16" /> Podesi tip{{-- legacy-v2.1.3-smoke: <x-icon name="sliders" size="16" /> Otvori specifikacije --}}</a>
-                    @if($item->status==='active')<button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Deaktivirati tip proizvoda {{ $item->name }}?">Deaktiviraj</button>@endif
+                    @if($item->status==='active')<button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Deaktivirati tip artikla {{ $item->name }}?">Deaktiviraj</button>@endif
                 </div>
                 <form id="deactivate-{{ $resource }}-{{ $item->id }}" method="post" action="{{ route('admin.dictionary.destroy',[$resource,$item->id]) }}">@csrf @method('DELETE')</form>
             </article>

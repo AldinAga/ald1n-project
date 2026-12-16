@@ -10,7 +10,7 @@
 <p>Datum porudžbine: {{ $order->created_at?->format('d.m.Y H:i') }}</p>
 <p>Uplaćeno: {{ number_format((float)($order->paid_total_rsd ?? 0),2,',','.') }} RSD</p>
 <p>Status plaćanja: {{ $order->payment_state ?? 'unpaid' }}</p>
-<h2>Proizvodi</h2>
+<h2>Artikli</h2>
 @foreach($order->items as $item)
 <div class="shop-cart-item"><div><strong>{{ $item->product_name }}</strong>
 <p class="sku">{{ $item->product_sku }}</p></div><span>{{ $item->quantity }} × {{ number_format((float)$item->unit_price_rsd,2,',','.') }} RSD</span>

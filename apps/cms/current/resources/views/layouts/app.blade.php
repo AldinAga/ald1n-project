@@ -214,7 +214,7 @@
                                     <span class="a1-nav-dd__label">Šifarnici</span>
                                     {{ $navItem(route('admin.dictionary.index','categories'), 'Kategorije') }}
                                     {{ $navItem(route('admin.dictionary.index','brands'), 'Brendovi') }}
-                                    {{ $navItem(route('admin.dictionary.index','product-lines'), 'Linije proizvoda') }}
+                                    {{ $navItem(route('admin.dictionary.index','product-lines'), 'Linije artikala') }}
                                     {{ $navItem(route('admin.dictionary.index','product-types'), 'Tipovi artikala') }}
                                     {{ $navItem(route('admin.dictionary.index','specification-fields'), 'Polja specifikacija') }}
                                 @endcan
