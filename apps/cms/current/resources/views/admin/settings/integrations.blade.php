@@ -49,7 +49,7 @@
                         <form method="post" action="{{ route('admin.settings.integrations.mcp.revoke', $row->id) }}">
                             @csrf
                             @method('delete')
-                            <button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm-message="Opozvati MCP token „{{ \Illuminate\Support\Str::after($row->name, \App\Mcp\McpTokenService::NAME_PREFIX) }}“? Klijent koji ga koristi odmah gubi pristup." data-confirm-tone="danger">Opozovi</button>
+                            <button class="a1-btn a1-btn--danger a1-btn--sm" type="submit" data-confirm-message="Opozvati MCP token „{{ \Illuminate\Support\Str::after($row->name, \App\Mcp\McpTokenService::NAME_PREFIX) }}“? Klijent koji ga koristi odmah gubi pristup.">Opozovi</button>
                         </form>
                     </td>
                 </tr>
@@ -118,7 +118,7 @@
         <form method="post" action="{{ route('admin.settings.integrations.feed.revoke') }}" class="a1-form">
             @csrf
             @method('delete')
-            <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Opozvati token feeda? Feed odmah odgovara 401 svima dok se ne generiše novi token." data-confirm-tone="danger">Opozovi</button></div>
+            <div><button class="a1-btn a1-btn--danger" type="submit" data-confirm-message="Opozvati token feeda? Feed odmah odgovara 401 svima dok se ne generiše novi token.">Opozovi</button></div>
         </form>
         @endif
     </section>
