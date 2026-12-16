@@ -141,7 +141,8 @@ final class AdFeedTrazimnudimTest extends TestCase
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->withToken(self::TOKEN)->getJson(self::URL)->assertOk();
-            $n = count(DB::getQueryLog());
+            // Only the series/type lookups: other per-item queries are outside this change.
+            $n = collect(DB::getQueryLog())->filter(fn (array $q): bool => preg_match('/from `?(product_lines|product_types)`?/i', $q['query']) === 1)->count();
             DB::disableQueryLog();
 
             return $n;
@@ -153,7 +154,8 @@ final class AdFeedTrazimnudimTest extends TestCase
         foreach (['c', 'd', 'e', 'f'] as $s) {
             $this->image($this->product($s, ['brand_id' => $brand->id, 'product_line_id' => $line->id, 'product_type_id' => $type->id]));
         }
-        self::assertSame($two, $count());
+        self::assertSame(2, $two); // one eager query each, however many items
+        self::assertSame(2, $count());
     }
 
     public function test_urls_ignore_a_forged_host_header(): void

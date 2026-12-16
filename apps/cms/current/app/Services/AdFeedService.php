@@ -35,7 +35,7 @@ final class AdFeedService
             ->with([
                 'brand:id,name',
                 'line:id,name',
-                'type:id,name',
+                'type:id,name,slug',
                 'images:id,product_id,storage_disk,file_path,file_hash,is_primary,sort_order',
                 'categories:id,name,status',
                 'specificationValues.field',
