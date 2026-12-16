@@ -30,10 +30,12 @@ final class AdFeedService
     {
         $max = max(1, (int) config('services.ad_feed.max_items', self::MAX_ITEMS));
         $products = $this->catalog->available()
-            ->addSelect('updated_at')
+            ->addSelect('updated_at', 'product_line_id')
             ->where('stock_quantity', '>', 0)
             ->with([
                 'brand:id,name',
+                'line:id,name',
+                'type:id,name,slug',
                 'images:id,product_id,storage_disk,file_path,file_hash,is_primary,sort_order',
                 'categories:id,name,status',
                 'specificationValues.field',
@@ -87,6 +89,9 @@ final class AdFeedService
             'sku' => (string) $product->sku,
             'naziv' => (string) $product->name,
             'brend' => (string) ($product->brand?->name ?? ''),
+            'serija' => $product->line !== null ? (string) $product->line->name : null,
+            'model' => $this->nullIfBlank($product->model_name),
+            'tip_artikla' => $product->type !== null ? (string) $product->type->name : null,
             'kategorija' => $category !== null ? (string) $category->name : null,
             'stanje' => $specs['Stanje uredjaja'] ?? null,
             'cena' => round((float) $product->price_amount, 2),
@@ -118,6 +123,13 @@ final class AdFeedService
         }
 
         return $urls;
+    }
+
+    private function nullIfBlank(mixed $value): ?string
+    {
+        $text = trim((string) ($value ?? ''));
+
+        return $text === '' ? null : $text;
     }
 
     /** Absolute URL from the configured origin only, never from request headers. */

@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\{Product,ProductImage,Role,User};
+use App\Models\{Brand,Product,ProductImage,ProductLine,ProductType,Role,User};
 use App\Services\SettingsService;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
-use Illuminate\Support\Facades\{Hash,Storage};
+use Illuminate\Support\Facades\{DB,Hash,Storage};
 use Tests\TestCase;
 
 /**
@@ -106,9 +106,56 @@ final class AdFeedTrazimnudimTest extends TestCase
 
         // Only the documented keys leave the CMS: no ids, costs, commissions or creator.
         self::assertSame(
-            ['azurirano','brend','cena','cena_rsd','ig_slajdovi','kategorija','kolicina','na_lageru','naziv','opis','sku','slike','slike_webp','specifikacije','stanje','url','valuta'],
+            ['azurirano','brend','cena','cena_rsd','ig_slajdovi','kategorija','kolicina','model','na_lageru','naziv','opis','serija','sku','slike','slike_webp','specifikacije','stanje','tip_artikla','url','valuta'],
             collect(array_keys($item))->sort()->values()->all()
         );
+    }
+
+    public function test_series_model_and_type_are_exposed_and_null_when_missing(): void
+    {
+        $brand = Brand::query()->create(['name' => 'Dell', 'slug' => 'adf-dell']);
+        $line = ProductLine::query()->create(['brand_id' => $brand->id, 'name' => 'Latitude', 'slug' => 'adf-latitude']);
+        $type = ProductType::query()->create(['name' => 'Laptop', 'slug' => 'adf-laptop']);
+        $full = $this->product('full', [
+            'brand_id' => $brand->id, 'product_line_id' => $line->id,
+            'product_type_id' => $type->id, 'model_name' => '5490',
+        ]);
+        $this->image($full);
+        $this->image($this->product('bare', ['model_name' => '  ']));
+
+        $items = collect($this->withToken(self::TOKEN)->getJson(self::URL)->assertOk()->json('artikli'))->keyBy('sku');
+        self::assertSame('Latitude', $items['ADF-FULL']['serija']);
+        self::assertSame('5490', $items['ADF-FULL']['model']);
+        self::assertSame('Laptop', $items['ADF-FULL']['tip_artikla']);
+        self::assertNull($items['ADF-BARE']['serija']);
+        self::assertNull($items['ADF-BARE']['model']);
+        self::assertNull($items['ADF-BARE']['tip_artikla']);
+    }
+
+    public function test_query_count_does_not_grow_with_the_number_of_items(): void
+    {
+        $brand = Brand::query()->create(['name' => 'HP', 'slug' => 'adf-hp']);
+        $line = ProductLine::query()->create(['brand_id' => $brand->id, 'name' => 'EliteBook', 'slug' => 'adf-elitebook']);
+        $type = ProductType::query()->create(['name' => 'Laptop', 'slug' => 'adf-laptop2']);
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->withToken(self::TOKEN)->getJson(self::URL)->assertOk();
+            // Only the series/type lookups: other per-item queries are outside this change.
+            $n = collect(DB::getQueryLog())->filter(fn (array $q): bool => preg_match('/from `?(product_lines|product_types)`?/i', $q['query']) === 1)->count();
+            DB::disableQueryLog();
+
+            return $n;
+        };
+        foreach (['a', 'b'] as $s) {
+            $this->image($this->product($s, ['brand_id' => $brand->id, 'product_line_id' => $line->id, 'product_type_id' => $type->id]));
+        }
+        $two = $count();
+        foreach (['c', 'd', 'e', 'f'] as $s) {
+            $this->image($this->product($s, ['brand_id' => $brand->id, 'product_line_id' => $line->id, 'product_type_id' => $type->id]));
+        }
+        self::assertSame(2, $two); // one eager query each, however many items
+        self::assertSame(2, $count());
     }
 
     public function test_urls_ignore_a_forged_host_header(): void
