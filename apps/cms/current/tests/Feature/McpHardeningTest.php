@@ -56,10 +56,11 @@ final class McpHardeningTest extends TestCase
 
     public function test_regular_mobile_token_still_works_and_mcp_still_works_with_mcp_token(): void
     {
+        // Bez tokena prvo: guard u istom procesu testa pamti korisnika iz prethodnog zahtjeva.
+        $this->getJson('/api/v1/me')->assertUnauthorized();
+
         $mobile = $this->super->createToken('Android', ['*'], now()->addDay())->plainTextToken;
         $this->getJson('/api/v1/me', $this->bearer($mobile))->assertOk();
-
-        $this->getJson('/api/v1/me')->assertUnauthorized();
         $this->rpc($this->mcpToken(), 'ping')->assertOk();
     }
 
