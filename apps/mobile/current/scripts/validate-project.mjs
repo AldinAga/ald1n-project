@@ -164,10 +164,10 @@ assert(
     && productionSubmitHelper505R.includes("const EXPECTED_PACKAGE = 'com.ald1n.mobile'"),
   'Production Android submit zahteva explicitni Build ID, production profil i pinovani EAS CLI.',
 );
-assert(packageJson.dependencies?.expo === '~58.1.1' && packageLockJson.packages?.['']?.dependencies?.expo === '~58.1.1' && packageLockJson.packages?.['node_modules/expo']?.version === '58.1.1', 'Expo SDK 58 verzija prati aktuelni SDK 58 patch baseline.');
-assert(packageJson.dependencies?.['react-native'] === '0.88.1' && packageLockJson.packages?.['']?.dependencies?.['react-native'] === '0.88.1' && packageLockJson.packages?.['node_modules/react-native']?.version === '0.88.1', 'React Native verzija prati Expo SDK 58 template.');
-assert(packageJson.dependencies?.['expo-router'] === '~58.0.34' && packageLockJson.packages?.['']?.dependencies?.['expo-router'] === '~58.0.34' && packageLockJson.packages?.['node_modules/expo-router']?.version === '58.0.34', 'Expo Router verzija je zaključana.');
-assert(packageJson.dependencies?.['expo-dev-client'] === '~58.0.22' && packageLockJson.packages?.['']?.dependencies?.['expo-dev-client'] === '~58.0.22' && packageLockJson.packages?.['node_modules/expo-dev-client']?.version === '58.0.22', 'Expo development client je uključen.');
+assert(packageJson.dependencies?.expo === '~58.1.3' && packageLockJson.packages?.['']?.dependencies?.expo === '~58.1.3' && packageLockJson.packages?.['node_modules/expo']?.version === '58.1.3', 'Expo SDK 58 verzija prati aktuelni SDK 58 patch baseline.');
+assert(packageJson.dependencies?.['react-native'] === '0.88.2' && packageLockJson.packages?.['']?.dependencies?.['react-native'] === '0.88.2' && packageLockJson.packages?.['node_modules/react-native']?.version === '0.88.2', 'React Native verzija prati Expo SDK 58 template.');
+assert(packageJson.dependencies?.['expo-router'] === '~58.1.0' && packageLockJson.packages?.['']?.dependencies?.['expo-router'] === '~58.1.0' && packageLockJson.packages?.['node_modules/expo-router']?.version === '58.1.0', 'Expo Router verzija je zaključana.');
+assert(packageJson.dependencies?.['expo-dev-client'] === '~58.0.23' && packageLockJson.packages?.['']?.dependencies?.['expo-dev-client'] === '~58.0.23' && packageLockJson.packages?.['node_modules/expo-dev-client']?.version === '58.0.23', 'Expo development client je uključen.');
 assert(Boolean(packageJson.dependencies?.['expo-secure-store']), 'SecureStore zavisnost postoji.');
 assert(Boolean(packageJson.dependencies?.['@tanstack/react-query']), 'TanStack Query zavisnost postoji.');
 assert(packageJson.engines?.node === '>=22.13.0', 'Minimalna Node.js verzija odgovara SDK 58 zahtevu.');
@@ -207,8 +207,8 @@ assert(packageJson.dependencies?.tamagui === '2.6.0', 'Tamagui 2 runtime je pino
 assert(packageJson.dependencies?.['@tamagui/config'] === '2.6.0', 'Tamagui Config v5 paket je pinovan.');
 assert(packageJson.dependencies?.['@tamagui/animations-reanimated'] === '2.6.0', 'Tamagui Reanimated driver je pinovan.');
 assert(packageJson.dependencies?.['expo-system-ui'] === '~58.0.7' && packageLockJson.packages?.['']?.dependencies?.['expo-system-ui'] === '~58.0.7' && packageLockJson.packages?.['node_modules/expo-system-ui']?.version === '58.0.7', 'Expo System UI prati SDK 58 preporucenu verziju.');
-assert(packageJson.dependencies?.['expo-status-bar'] === '~58.0.5', 'Expo Status Bar prati SDK 58 preporucenu verziju.');
-assert(packageJson.dependencies?.['expo-file-system'] === '~58.0.16' && packageLockJson.packages?.['']?.dependencies?.['expo-file-system'] === '~58.0.16' && packageLockJson.packages?.['node_modules/expo-file-system']?.version === '58.0.16', 'Expo FileSystem je direktno zakljucan za after-sales izbor priloga.');
+assert(packageJson.dependencies?.['expo-status-bar'] === '~58.0.6', 'Expo Status Bar prati SDK 58 preporucenu verziju.');
+assert(packageJson.dependencies?.['expo-file-system'] === '~58.0.18' && packageLockJson.packages?.['']?.dependencies?.['expo-file-system'] === '~58.0.18' && packageLockJson.packages?.['node_modules/expo-file-system']?.version === '58.0.18', 'Expo FileSystem je direktno zakljucan za after-sales izbor priloga.');
 assert(packageJson.dependencies?.['expo-sharing'] === '~58.0.24' && packageLockJson.packages?.['']?.dependencies?.['expo-sharing'] === '~58.0.24' && packageLockJson.packages?.['node_modules/expo-sharing']?.version === '58.0.24', 'Expo Sharing je zakljucan za bezbedno otvaranje privatnih after-sales priloga.');
 
 // MOBILE_BUILD21_ANDROID_R8_DEX_OPTIMIZATION_BATCH494_VALIDATOR
@@ -348,17 +348,17 @@ assert(
 // MOBILE_BUILD22_SDK57_PATCH_ALIGNMENT_BATCH504R
 // MOBILE_BUILD23_SDK57_PATCH_ALIGNMENT_BATCH521R4
 const expoCompatibilityMatrixV08 = {
-  'expo': { spec: '~58.1.1', version: '58.1.1' },
+  'expo': { spec: '~58.1.3', version: '58.1.3' },
   'expo-constants': { spec: '~58.0.16', version: '58.0.16' },
   'expo-crypto': { spec: '~58.0.9', version: '58.0.9' },
-  'expo-dev-client': { spec: '~58.0.22', version: '58.0.22' },
-  'expo-file-system': { spec: '~58.0.16', version: '58.0.16' },
+  'expo-dev-client': { spec: '~58.0.23', version: '58.0.23' },
+  'expo-file-system': { spec: '~58.0.18', version: '58.0.18' },
   'expo-font': { spec: '~58.0.12', version: '58.0.12' },
   'expo-linking': { spec: '~58.0.17', version: '58.0.17' },
   'expo-notifications': { spec: '~58.1.11', version: '58.1.11' },
-  'expo-router': { spec: '~58.0.34', version: '58.0.34' },
+  'expo-router': { spec: '~58.1.0', version: '58.1.0' },
   'expo-sharing': { spec: '~58.0.24', version: '58.0.24' },
-  'expo-secure-store': { spec: '~58.0.3', version: '58.0.3' },
+  'expo-secure-store': { spec: '~58.0.4', version: '58.0.4' },
   'expo-system-ui': { spec: '~58.0.7', version: '58.0.7' },
   'expo-splash-screen': { spec: '~58.0.15', version: '58.0.15' },
   'expo-updates': { spec: '~58.0.23', version: '58.0.23' },
@@ -378,11 +378,11 @@ const m17Sdk58CoreMatrix = {
   'react': { section: 'dependencies', spec: '19.3.0', version: '19.3.0' },
   'react-dom': { section: 'dependencies', spec: '19.3.0', version: '19.3.0' },
   '@types/react': { section: 'devDependencies', spec: '~19.3.0', version: '19.3.0' },
-  'react-native': { section: 'dependencies', spec: '0.88.1', version: '0.88.1' },
+  'react-native': { section: 'dependencies', spec: '0.88.2', version: '0.88.2' },
   'react-native-gesture-handler': { section: 'dependencies', spec: '~3.3.0', version: '3.3.0' },
   'react-native-reanimated': { section: 'dependencies', spec: '4.7.1', version: '4.7.1' },
   'react-native-safe-area-context': { section: 'dependencies', spec: '~5.11.1', version: '5.11.1' },
-  'react-native-screens': { section: 'dependencies', spec: '~4.30.1', version: '4.30.1' },
+  'react-native-screens': { section: 'dependencies', spec: '~4.31.0', version: '4.31.0' },
   'react-native-web': { section: 'dependencies', spec: '~0.21.4', version: '0.21.4' },
   'react-native-worklets': { section: 'dependencies', spec: '0.13.0', version: '0.13.0' },
 };
@@ -1138,7 +1138,7 @@ assert(
 );
 assert(
   build17AppConfigBatch137.includes('MOBILE_BUILD17_RUNTIME_ISOLATION_BATCH137')
-    && build17AppConfigBatch137.includes("'1.0.0-m17-sdk58-play3'")
+    && build17AppConfigBatch137.includes("'1.0.0-m17-sdk58-play4'")
     && !build17AppConfigBatch137.includes('1.0.0-build17')
     && !build17AppConfigBatch137.includes('ALD1N_V15_RELEASE_GATE')
     && !build17AppConfigBatch137.includes("runtimeVersion: {\n      policy: 'appVersion'"),

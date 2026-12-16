@@ -15,8 +15,8 @@ const appConfig = read('app.config.js');
 const eas = JSON.parse(read('eas.json'));
 
 test('M17 Kotlin-blocking Google native bridge is exact v2.3.1 with locked npm tarball', () => {
-  assert.equal(pkg.dependencies.expo, '~58.1.1');
-  assert.equal(pkg.dependencies['react-native'], '0.88.1');
+  assert.equal(pkg.dependencies.expo, '~58.1.3');
+  assert.equal(pkg.dependencies['react-native'], '0.88.2');
   assert.equal(pkg.dependencies['react-native-nitro-google-signin'], '2.3.1');
   assert.equal(pkg.dependencies['react-native-nitro-modules'], '0.37.1');
   assert.equal(lock.packages[''].dependencies['react-native-nitro-google-signin'], '2.3.1');
@@ -47,6 +47,6 @@ test('Native source upgrade cannot authorize EAS build, OTA or Play', () => {
   assert.equal(eas.cli.appVersionSource, 'remote');
   assert.equal(eas.build.production.channel, 'production');
   assert.equal(pkg.scripts['build:android:production'], 'node scripts/build25-release-controller.mjs');
-  assert.ok(appConfig.includes("'1.0.0-m17-sdk58-play3'") && !appConfig.includes('1.0.0-build17'));
+  assert.ok(appConfig.includes("'1.0.0-m17-sdk58-play4'") && !appConfig.includes('1.0.0-build17'));
   assert.ok(!appConfig.includes('1.5.0-native2') && !appConfig.includes('ALD1N_V15_RELEASE_GATE'));
 });
