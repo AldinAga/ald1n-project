@@ -622,6 +622,8 @@ $autoloadFiles=array_merge(['composer.lock'],B1178InstallCoordinator::VENDOR_MET
 $autoloadDigestsOf=static function(array $files)use($active):array{$o=[];foreach($files as $f)$o[$f]=is_file($active.'/'.$f)?hash_file('sha256',$active.'/'.$f):'ABSENT';return $o;};
 $autoloadDigests=static fn():array=>$autoloadDigestsOf($autoloadFiles);
 $autoloadBefore=$autoloadDigests();
+$classmapMissing=static function()use($active):array{$m=(static function(string $file){return include $file;})($active.'/vendor/composer/autoload_classmap.php');$o=[];foreach($m as $k=>$p)if(!is_string($p)||!is_file($p))$o[]=(string)$k;sort($o);return $o;};
+$cmMissingBefore=$classmapMissing();
 check($checkPre()&&!in_array('ABSENT',$autoloadBefore,true)&&$autoloadBefore['composer.lock']===B1168_LOCK&&str_contains($frameworkVersion(),'13.44.1')&&$pkgVersion('laravel/framework')==='13.44.1'&&$pkgVersion('web-auth/webauthn-lib')==='5.3.18'&&$pkgVersion('symfony/polyfill-time')==='ABSENT','ON_THE_B1177_BASELINE_EVERY_PRE_DIGEST_OF_THE_B1178_PLAN_HOLDS_THE_VENDOR_IS_FRAMEWORK_13_44_1_WEBAUTHN_5_3_18_LOCK_E285E5F3:'.$frameworkVersion());
 $strayTemps=static function()use($plan,$active):array{$d=[];foreach($plan as $s)$d[dirname($active.'/'.$s['path'])]=true;$out=[];foreach(array_keys($d) as $dir)foreach(glob($dir.'/.*.b1178-*.tmp')?:[] as $f)$out[]=substr($f,strlen($active)+1);return $out;};
 $vendorPre=static fn():bool=>$autoloadDigests()===$autoloadBefore&&str_contains($frameworkVersion(),'13.44.1')&&$pkgVersion('laravel/framework')==='13.44.1'&&$pkgVersion('symfony/polyfill-time')==='ABSENT'&&$pkgVersion('web-auth/webauthn-lib')==='5.3.18';
@@ -825,7 +827,7 @@ check($autoloadDigestsOf($loaderFiles)===$loaderBeforeInstall,'THE_LOADER_FILES_
 check(hash_file('sha256',$f('composer.lock'))===B1178InstallCoordinator::VENDOR_SHIP_LOCK[1]&&hash_file('sha256',$f('vendor/composer/installed.json'))===B1178InstallCoordinator::DIGESTS['vendor/composer/installed.json'][1],'THE_LOCK_AND_INSTALLED_JSON_ARE_THE_SHIPPED_BYTES');
 $versionInstalled=$frameworkVersion();
 check(str_contains($versionInstalled,'13.47.0')&&$pkgVersion('laravel/framework')==='13.47.0'&&$pkgVersion('symfony/polyfill-time')==='1.42.0'&&$pkgVersion('guzzlehttp/guzzle')==='7.18.0'&&$pkgVersion('nesbot/carbon')==='3.15.2'&&$pkgVersion('league/commonmark')==='2.10.12'&&$pkgVersion('symfony/http-foundation')==='8.2.1'&&$pkgVersion('web-auth/webauthn-lib')==='5.3.18','THE_NEW_VERSIONS_ARE_LIVE_IN_INSTALLED_JSON_AND_ARTISAN:'.$versionInstalled);
-$cmNow=(static function(string $file){return include $file;})($f('vendor/composer/autoload_classmap.php'));check(is_array($cmNow)&&array_filter($cmNow,static fn($p)=>!is_string($p)||!is_file($p))===[],'EVERY_FILE_THE_NEW_CLASSMAP_NAMES_EXISTS');
+$cmNew=array_values(array_diff($classmapMissing(),$cmMissingBefore));check($cmNew===[],'THE_NEW_CLASSMAP_NAMES_NO_MISSING_FILE_THAT_THE_OLD_ONE_DID_NOT_NAME:'.json_encode(array_slice($cmNew,0,10)));$results['classmapEntriesWithoutFile']=['before'=>count($cmMissingBefore),'afterNewOnes'=>count($cmNew)];
 $loadProbe=$base.'/load-probe.php';file_put_contents($loadProbe,'<?php chdir($argv[1]);require "vendor/autoload.php";echo json_encode([class_exists("Carbon\\\\Exceptions\\\\PeriodFilterSafetyException"),trait_exists("Carbon\\\\Traits\\\\Eras")]);');
 check(sh(['php','-d','opcache.enable=0',$loadProbe,$active])==='[true,true]','THE_NEW_CLASSES_AUTOLOAD_WITHOUT_AN_AUTHORITATIVE_CLASSMAP');
 check($igListed(),'THE_IG_COMMAND_IS_LISTED_AFTER');

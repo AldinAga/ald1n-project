@@ -7,7 +7,7 @@ try{
     if(PHP_SAPI!=='cli'||realpath(__FILE__)!==$incoming.'/b1178-installer.php'||PHP_VERSION_ID<80401||PHP_VERSION_ID>=80500)throw new RuntimeException('CANONICAL_CLI_PROFILE');
     $mode=(string)getenv('B1178_MODE');if(!in_array($mode,['install','rollback'],true))throw new RuntimeException('OPERATOR_MODE');
     $ignore=getenv('B1178_IGNORE_SCHEDULE');$ignore=$ignore===false||$ignore===''?'0':(string)$ignore;if(!in_array($mode.':'.$ignore,['install:0','rollback:0','rollback:1'],true))throw new RuntimeException('OPERATOR_SCHEDULE_OVERRIDE');
-    $metadata=$incoming.'/b1178-package.json';if(is_link($metadata)||realpath($metadata)!==$metadata||filesize($metadata)>524288)throw new RuntimeException('PACKAGE_METADATA');$package=json_decode((string)file_get_contents($metadata),true,64,JSON_THROW_ON_ERROR);
+    $metadata=$incoming.'/b1178-package.json';if(is_link($metadata)||realpath($metadata)!==$metadata||filesize($metadata)>8388608)throw new RuntimeException('PACKAGE_METADATA');$package=json_decode((string)file_get_contents($metadata),true,64,JSON_THROW_ON_ERROR);
     // The pinned commits are the constants of the shipped coordinator (b1178-coordinator.php), compared after it is loaded below; here only the shape.
     if(($package['schemaVersion']??0)!==1||($package['batch']??'')!=='B1178'||!is_array($package['files']??null))throw new RuntimeException('PACKAGE_SOURCE');
     // Every file is verified by digest; the B1134-B1154 helpers are the copies already on the host (never redelivered).
