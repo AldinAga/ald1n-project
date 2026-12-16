@@ -882,11 +882,11 @@ jobs:
             refuse "$1" "$4"
           }
           # 1. The payload (post) digest of a replaced vendor file and of composer.lock flipped in Payload.php only: the CI runtime no longer matches the coded digest.
-          flipline POST_DIGEST_OF_A_VENDOR_FILE "$vapp" post 'PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP\|PACKAGE_VENDOR_DIGEST_DIFFERS_FROM_THE_RUNTIMES_'
-          flipline POST_DIGEST_OF_COMPOSER_LOCK composer.lock post 'PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS\|PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_'
+          flipline POST_DIGEST_OF_A_VENDOR_FILE "$vapp" post 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN\|PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP\|PACKAGE_VENDOR_DIGEST_DIFFERS_FROM_THE_RUNTIMES_'
+          flipline POST_DIGEST_OF_COMPOSER_LOCK composer.lock post 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN\|PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS\|PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_'
           # 2. The pre digest of a replaced vendor file flipped: the old runtime no longer matches. The pre digest of a composer metadata file flipped: the live chain no longer equals it.
-          flipline PRE_DIGEST_OF_A_VENDOR_FILE "$vapp" pre 'PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
-          flipline PRE_DIGEST_OF_INSTALLED_JSON vendor/composer/installed.json pre 'PACKAGE_PRE_STATE_NOT_LIVE_'
+          flipline PRE_DIGEST_OF_A_VENDOR_FILE "$vapp" pre 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN\|PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
+          flipline PRE_DIGEST_OF_INSTALLED_JSON vendor/composer/installed.json pre 'PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN\|PACKAGE_PRE_STATE_NOT_LIVE_'
           # 3. A step dropped from STEPS does not match the generated counts.
           mkmut
           test "$(grep -cF "['$vapp','modified','B','V']," "$mut/Payload.php")" = 1
@@ -1056,7 +1056,7 @@ jobs:
           set -e
           test "$rc" = 2 && grep -q 'HOLD: operator script integrity' <<<"$out"
           printf '{"canonicalHold":true,"unknownArguments":"HOLD","entryWiring":"B1178_PHASE=HOLD_PREFLIGHT_BLOCKED_NO_MUTATION","rollbackWithoutInstall":"HOLD","pinnedHelperDrift":"HOLD_B1146_TO_B1169","missingHelper":"HOLD","payloadTamper":"HOLD","wrapperTamper":"HOLD"}\n' | tee "$RUNNER_TEMP/sandbox.json"
-      - name: The exact owner commands end to end in the sandbox - report reservation after 1149, detached worker, mode export, EXIT relay
+      - name: The exact owner commands end to end in the sandbox - report reservation after 1148, detached worker, mode export, EXIT relay
         if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.package.outcome == 'success' }}
         run: |
           set -euo pipefail
