@@ -826,8 +826,8 @@ $results['flippedMemberByte']='HOLD_PAYLOAD_INTEGRITY_NOTHING_CHANGED';
 check($rc===0&&lastRaw($o,'B1181_FINAL')===B1181InstallCoordinator::FINAL_PASS,'B1181_INSTALL_PASSES_AFTER_A_HOLD:'.json_encode([$rc,lastRaw($o,'B1181_FINAL'),lastLine($o,'HOLD_CODE_DETAIL')]));
 check(count($steps)===count($plan)&&array_column($steps,'n')===range(1,count($plan))&&array_column($steps,'path')===array_column($plan,'path')&&array_column($steps,'kind')===array_column($plan,'kind')&&array_column($steps,'sha256')===array_column($plan,'payloadSHA256'),'EVERY_STEP_RAN_IN_PLAN_ORDER:'.count($steps));
 check($tree()==='INSTALLED'&&array_filter($plan,static fn($s)=>hash_file('sha256',$f($s['path']))!==B1181InstallCoordinator::DIGESTS[$s['path']][1])===[],'EVERY_TARGET_IS_THE_REVIEWED_PAYLOAD');
-// The baseline files, the manifest, the loader files and the bootstrap caches are never written.
-foreach([$provRel,$servicesRel,$feedServiceRel,$feedControllerRel,$routesRel] as $p)check(hash_file('sha256',$f($p))===hash('sha256',$adoptedBytes[$p]),'NEVER_WRITTEN_'.$p);
+// The two baseline files this payload does not replace (the provider, the feed controller and routes/web.php are steps), the manifest, the loader files and the bootstrap caches are never written.
+foreach([$servicesRel,$feedServiceRel] as $p)check(hash_file('sha256',$f($p))===hash('sha256',$adoptedBytes[$p]),'NEVER_WRITTEN_'.$p);
 foreach(array_merge([B1181InstallCoordinator::MANIFEST_TXT],$loaderFiles,$bootstrapCache) as $p)check($snap()[$p]===$before[$p],'NEVER_WRITTEN_'.$p);
 check($autoloadDigestsOf($loaderFiles)===$loaderBeforeInstall,'THE_LOADER_FILES_ARE_BYTE_IDENTICAL_AFTER_THE_INSTALL');
 check($autoloadDigests()===$autoloadBefore&&hash_file('sha256',$f('composer.lock'))===B1181Payload::B1178_LAYER['composer.lock'][1],'THE_LOCK_AND_THE_VENDOR_METADATA_ARE_UNTOUCHED_BY_THE_INSTALL');
