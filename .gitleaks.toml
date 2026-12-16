@@ -214,3 +214,23 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b1166/Payload\.php$''']
 regexes = ['''app/Models/IdempotencyKey\.php'\s*=>''']
+
+# Same integrity pins in the B1167 to B1177 packages (b1170 does not exist): the CSS digest constant in each install coordinator, and in each payload manifest the SHA-256 of app/Models/IdempotencyKey.php and of the served ald1n-tokens.css. File digests, not credentials; each entry is scoped to those package directories and those line shapes only.
+[[allowlists]]
+description = "CSS file digest constant in the B1167 to B1177 install coordinators"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b11(?:6[7-9]|7[0-7])/B11(?:6[7-9]|7[0-7])InstallCoordinator\.php$''']
+regexes = ['''TOKENS_CSS_SHA256\s*=''']
+
+[[allowlists]]
+description = "File digests in the B1167 to B1177 payload manifests (IdempotencyKey.php, ald1n-tokens.css)"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:.*/b1099-tracked-tree/)?tools/storefront/b11(?:6[7-9]|7[0-7])/Payload\.php$''']
+regexes = [
+  '''app/Models/IdempotencyKey\.php'\s*=>''',
+  '''public/assets/css/ald1n-tokens\.css'\s*=>''',
+]

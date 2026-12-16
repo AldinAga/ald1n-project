@@ -139,7 +139,7 @@ jobs:
           # Allowlist is not a blanket bypass: each synthetic secret below sits where an allowlist entry exists nearby, yet must still be reported.
           test -f .gitleaks.toml
           repo_config="$PWD/.gitleaks.toml"
-          negatives="no-path:apps/cms/current/app/Fixture.php no-path-lookalike-line:apps/cms/current/app/Fixture.php other-rule-in-rule-allowlisted-file:apps/mobile/current/google-services.json other-rule-in-allowlisted-docs:docs/operations/report.md other-rule-in-allowlisted-test:apps/cms/current/tests/Feature/PasswordResetTest.php"
+          negatives="no-path:apps/cms/current/app/Fixture.php no-path-lookalike-line:apps/cms/current/app/Fixture.php other-rule-in-rule-allowlisted-file:apps/mobile/current/google-services.json other-rule-in-allowlisted-docs:docs/operations/report.md other-rule-in-allowlisted-test:apps/cms/current/tests/Feature/PasswordResetTest.php other-rule-in-allowlisted-payload:tools/storefront/b1177/Payload.php"
           for entry in $negatives; do
             ctl="${entry%%:*}"; rel="${entry#*:}"
             node -e "const fs=require('fs'),path=require('path'),c=require('node:crypto');const p=process.argv[1],n=process.argv[2];fs.mkdirSync(path.dirname(p),{recursive:true});const h=c.createHash('sha256').update('B1099-negative-'+n).digest('base64url').replace(/[^A-Za-z0-9]/g,'X');fs.writeFileSync(p,n==='no-path-lookalike-line'?\"<?php return ['password' => '\"+h.slice(0,24)+\"'];\n\":'token = '+JSON.stringify('ghp_'+h.slice(0,36))+'\n')" "$RUNNER_TEMP/b1099-negative/$ctl/b1099-tracked-tree/$rel" "$ctl"

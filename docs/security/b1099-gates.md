@@ -18,8 +18,9 @@ Every entry is rule-scoped (`targetRules`). All entries except the handover repo
 | Disposable CI database | `.github/workflows/b1049-m13-independent-catalog-isolation.yml` (file removed from the tree, kept in tag `archive/ops05-07-20261203`; the entry stays because the history scan still sees it), `MARIADB_ROOT_PASSWORD:` line | Password of a throwaway container that lived only inside that job. |
 | Identifier names | `apps/mobile/current/scripts/batch528-native-contract.mjs`, `CreateRestoreCredentialRequest` line | Android API class name, not a secret. |
 | CSS file digest | `tools/storefront/b1155/DashboardReportsInstallCoordinator.php`, `TOKENS_CSS_SHA256=` line, rule `generic-api-key` | SHA-256 of a public stylesheet, used as an integrity pin by the install coordinator. |
+| Package digests | `tools/storefront/b1167` to `b1177` (no b1170): `B11xxInstallCoordinator.php` `TOKENS_CSS_SHA256=` line, and `Payload.php` lines for `app/Models/IdempotencyKey.php` and `public/assets/css/ald1n-tokens.css`, rule `generic-api-key` | SHA-256 of repository files used as integrity pins; two entries cover the whole range, so a new package number outside it needs its own entry. |
 
-The workflow proves the allowlist is not a blanket bypass: a synthetic secret in a non-allowlisted path (`apps/cms/current/app/`), a look-alike test-fixture line in a non-allowlisted path, and a synthetic token of a different rule inside each allowlisted file class (`google-services.json`, `docs/operations/`, a test fixture) must all still make gitleaks exit 10.
+The workflow proves the allowlist is not a blanket bypass: a synthetic secret in a non-allowlisted path (`apps/cms/current/app/`), a look-alike test-fixture line in a non-allowlisted path, and a synthetic token of a different rule inside each allowlisted file class (`google-services.json`, `docs/operations/`, a test fixture, a storefront package `Payload.php`) must all still make gitleaks exit 10.
 
 ### Adding an entry
 
