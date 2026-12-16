@@ -657,6 +657,16 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
                 ->middleware('throttle:admin-write')->name('smtp.password.destroy');
             Route::get('/turnstile', [TurnstileSettingsController::class, 'index'])->name('turnstile.index');
             Route::put('/turnstile', [TurnstileSettingsController::class, 'update'])->middleware('throttle:admin-write')->name('turnstile.update');
+            // SuperAdministrator only (checked in the controller): MCP tokens and the trazimnudim feed token.
+            Route::get('/integrations', [\App\Http\Controllers\Admin\IntegrationsController::class, 'index'])->name('integrations.index');
+            Route::post('/integrations/mcp', [\App\Http\Controllers\Admin\IntegrationsController::class, 'issueMcp'])
+                ->middleware(['throttle:admin-write', 'throttle:integrations-issue'])->name('integrations.mcp.issue');
+            Route::delete('/integrations/mcp/{token}', [\App\Http\Controllers\Admin\IntegrationsController::class, 'revokeMcp'])
+                ->whereNumber('token')->middleware('throttle:admin-write')->name('integrations.mcp.revoke');
+            Route::post('/integrations/feed', [\App\Http\Controllers\Admin\IntegrationsController::class, 'generateFeed'])
+                ->middleware(['throttle:admin-write', 'throttle:integrations-issue'])->name('integrations.feed.generate');
+            Route::delete('/integrations/feed', [\App\Http\Controllers\Admin\IntegrationsController::class, 'revokeFeed'])
+                ->middleware('throttle:admin-write')->name('integrations.feed.revoke');
             Route::get('/appearance', [SiteAppearanceController::class, 'index'])->name('appearance');
             Route::put('/appearance', [SiteAppearanceController::class, 'update'])->name('appearance.update');
             Route::delete('/appearance/assets/{asset}', [SiteAppearanceController::class, 'removeAsset'])->name('appearance.asset');

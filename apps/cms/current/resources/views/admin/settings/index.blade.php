@@ -168,6 +168,12 @@
                     <span class="a1-item__icon"><x-icon name="shield" :shell="true" /></span>
                     <span class="a1-item__main"><span class="a1-item__title">Cloudflare Turnstile</span><span class="a1-item__sub">Zaštita javnih formi i prijave od automatizovanih zloupotreba.</span></span>
                 </a>
+                @if($settingsUser?->hasRole('superadmin'))
+                <a class="a1-item" href="{{ route('admin.settings.integrations.index') }}" data-settings-item data-settings-keywords="integracije mcp token claude feed trazimnudim partner pristup api">
+                    <span class="a1-item__icon"><x-icon name="lock" :shell="true" /></span>
+                    <span class="a1-item__main"><span class="a1-item__title">Integracije</span><span class="a1-item__sub">MCP tokeni i token partnerskog feeda (izdavanje i opoziv).</span></span>
+                </a>
+                @endif
                 @can('system.health')
                 <a class="a1-item" href="{{ route('admin.settings.system-health.index') }}" data-settings-item data-settings-keywords="system health backup baza scheduler storage bezbednost">
                     <span class="a1-item__icon"><x-icon name="health" :shell="true" /></span>
