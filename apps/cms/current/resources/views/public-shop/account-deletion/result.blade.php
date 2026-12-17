@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 @endpush
 @section('content')
-<div class="legal-shell">
+<div class="legal-shell legal-shell--single">
 <article class="legal-article">
 <span class="eyebrow">Nalog i podaci</span>
 <h1>{{ $title }}</h1>

@@ -5,7 +5,7 @@
 @if($turnstileEnabled)<script nonce="{{ request()->attributes->get('_csp_nonce') }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>@endif
 @endpush
 @section('content')
-<div class="legal-shell">
+<div class="legal-shell legal-shell--single">
 <article class="legal-article">
 <span class="eyebrow">Nalog i podaci</span>
 <h1>Brisanje naloga</h1>
