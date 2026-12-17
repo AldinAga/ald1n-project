@@ -1,3 +1,14 @@
+## Instalateri B1177 do B1182 (15. do 17.12.2026)
+
+- B1177: Stanje sistema vidi samo SuperAdministrator, "Naruči odmah" je na kartici i u detalju artikla, SuperAdministrator može vratiti povučeni nalog do anonimizacije, a rječnik je ujednačen na "artikal", uključujući tekst povlačenja naloga;
+- B1178: podignute su vendor zavisnosti u `composer.lock` po sigurnosnim savjetima; bez izmjena ponašanja aplikacije i bez migracija;
+- B1179: pojačana provjera MCP tokena, feed oglasa dobija polja `serija`, `model` i `tip_artikla`, a 404 za IG slajd imenuje razlog (`ig:slides` ga ispisuje); dodat je i kostur `ads:sync`, isključen i bez stvarnog objavljivanja;
+- B1180: MCP faza 3, alat `order_set_status` mijenja status narudžbe u dva koraka (pregled pa potvrda), samo za SuperAdministratora, uz dnevnu kapu od 200 izmjena; `orders_list` i `orders_get` su proširene, a `orders_get` vraća i detalj isporuke;
+- B1181: novi ekran Integracije (`/admin/settings/integrations`) za SuperAdministratora, sa MCP tokenima i tokenom feeda trazimnudim; čuva se samo SHA-256 otisak tokena;
+- B1182: stranice brisanja naloga (`/brisanje-naloga`) imaju jednostupčani raspored.
+
+Stanje poslije B1182: stablo 8773 datoteke, 615 ruta, 81 migracija, bez novih migracija u ovom nizu.
+
 ## Instalateri B1172 do B1176 (13. do 15.12.2026)
 
 - B1172: generator Instagram slajdova; B1173: brisanje naloga, popravka passkey registracije i IG slajdovi v2; B1174: MCP server, faza 1; B1175: UX paketi A-F i migracija `audit_logs.channel`; B1176: zajednički dijalog potvrde, pojačana potvrda povlačenja naloga u API-ju i alati za pisanje u MCP-u.
