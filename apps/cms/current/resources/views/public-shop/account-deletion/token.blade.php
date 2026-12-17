@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 @endpush
 @section('content')
-<div class="legal-shell">
+<div class="legal-shell legal-shell--single">
 <article class="legal-article">
 <span class="eyebrow">Nalog i podaci</span>
 @if(!$valid)
