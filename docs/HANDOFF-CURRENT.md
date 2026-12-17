@@ -1,6 +1,6 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-12-16 (state after the B1181 install)
+Updated: 2026-12-17 (state after the B1182 install)
 
 Author: Ald1n (https://ald1n.com)
 
@@ -13,6 +13,7 @@ Author: Ald1n (https://ald1n.com)
 
 ## Production (cms.ald1n.com)
 
+- B1182 is installed on the host (2026-12-17 11:47): `B1182_FINAL=PASS_INSTALLED_B1182_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1154 (`docs/operations/1154-B1182-INSTALLER-20261217-114717.md`; PR 467 via installer PR 468; 4 files, all replaced: the storefront stylesheet and three Blade views of the account deletion page `/brisanje-naloga`; tree 8773, routes 615 unchanged, 81 migrations and none new; no vendor, no composer run; mail transport and shop state unchanged). Rollback: `bash ~/ald1n-project/incoming/b1182-installer.sh --rollback`. B1144 to B1182 are never rerun. The next report number is 1155.
 - B1181 is installed on the host (2026-12-16 20:55): `B1181_FINAL=PASS_INSTALLED`, report 1153 (`docs/operations/1153-B1181-INSTALLER-20261216-205511.md`; 8 files: 3 new, 5 modified; tree 8773, routes 610 to 615, 81 migrations and none new; no vendor, no composer run, `.env` and mail transport unchanged). New screen Integrations (`/admin/settings/integrations`, SuperAdministrator only) for the MCP tokens and the ad feed token; only the SHA-256 fingerprint of a token is stored. Not checked: pages behind the login, the Integrations screen with real tokens, e-mail. Rollback: `bash ~/ald1n-project/incoming/b1181-installer.sh --rollback`. B1144 to B1181 are never rerun. The next report number is 1154.
 - B1180 is installed on the host (2026-12-16 17:20): `B1180_FINAL=PASS_INSTALLED_B1180_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1152 (`docs/operations/1152-B1180-INSTALLER-20261216-172017.md`; PR 461, MCP phase 3; 6 files: 1 new, 5 modified; tree 8770, routes 610 unchanged, 81 migrations and none new; no vendor, no composer run, `.env` unchanged). Rollback: `bash /home/icaffeco/ald1n-project/incoming/b1180-installer.sh --rollback`. B1144 to B1180 are never rerun. The next report number is 1153. The installer does not log in, so the owner checks authenticated pages.
 - B1179 is installed on the host (2026-12-16 12:48): `B1179_FINAL=PASS_INSTALLED_B1179_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1151 (`docs/operations/1151-B1179-INSTALLER-20261216-124801.md`; PR 452, 453, 455 and 456; 16 files: 6 new, 10 modified; tree 8769, routes 610 unchanged, 81 migrations and none new; no vendor, no composer run). Contents: MCP hardening on the host; the ad feed has the new fields `serija`, `model` and `tip_artikla`; the Instagram slide route returns 404 with a reason and `ig:slides` prints that reason; the `ads:sync` scaffold is installed but switched off. Rollback: `bash /home/icaffeco/ald1n-project/incoming/b1179-installer.sh --rollback`. B1144 to B1179 are never rerun. The next report number is 1152. The installer does not log in, so the owner checks authenticated pages.
