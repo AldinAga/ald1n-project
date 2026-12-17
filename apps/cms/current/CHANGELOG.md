@@ -1,3 +1,9 @@
+## MCP faza 4: kreiranje artikala (neobjavljeno)
+
+- novi MCP alati za pisanje `product_create` i `product_images_add` (samo SuperAdministrator, dvostepena potvrda, zajednička dnevna kapa). Brend, serija i tip se biraju normalizovanim poređenjem ili kreiraju u istoj transakciji sa artiklom, a pregled to navodi. Artikal je aktivan samo uz lager i sliku, inače nastaje kao nacrt;
+- slike kao base64 ili javni https URL (SSRF zaštita), do 10 po artiklu i 5 MB svaka, kroz isti pipeline kao admin; nove postavke `MCP_IMAGE_CALL_MAX_BYTES` i `MCP_IMAGE_FETCH_TIMEOUT`;
+- `ProductAdminService::create` prihvata opcioni `manual_sku` (web forma ga ne šalje); uputstvo je u `docs/MCP-PRODUCT-CREATE.md`. Bez migracija.
+
 ## Instalateri B1177 do B1182 (15. do 17.12.2026)
 
 - B1177: Stanje sistema vidi samo SuperAdministrator, "Naruči odmah" je na kartici i u detalju artikla, SuperAdministrator može vratiti povučeni nalog do anonimizacije, a rječnik je ujednačen na "artikal", uključujući tekst povlačenja naloga;

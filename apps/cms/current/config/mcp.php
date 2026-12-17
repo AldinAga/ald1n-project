@@ -46,6 +46,12 @@ return [
     'write_daily_cap' => max(1, (int) env('MCP_WRITE_DAILY_CAP', 200)),
     'confirmation_ttl_seconds' => 300,
 
+    // Slike (product_create, product_images_add): zbir base64 slika u jednom pozivu (u bajtovima nakon dekodiranja).
+    // Tijelo zahtjeva ograničava PHP post_max_size na serveru (Laravel ga ne može podići), a poziv se šalje dvaput
+    // (pregled i potvrda), pa je default 5 MB (oko 6,7 MB base64) da stane u uobičajenih 8 MB.
+    'image_call_max_bytes' => max(1024, (int) env('MCP_IMAGE_CALL_MAX_BYTES', 5 * 1024 * 1024)),
+    'image_fetch_timeout_seconds' => max(2, (int) env('MCP_IMAGE_FETCH_TIMEOUT', 8)),
+
     'protocol_versions' => ['2025-06-18', '2025-03-26', '2024-11-05'],
     'server_name' => 'ald1n-cms',
     'server_version' => '1.0.0-phase1',
