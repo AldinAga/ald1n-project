@@ -16,8 +16,6 @@ use App\Services\ProductAdminService;
 use App\Services\ProductAnnouncementService;
 use App\Services\ProductTemplateService;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -404,10 +402,18 @@ final class ProductCreateTool extends ProductWriteTool
     /** Jedan upis taksonomije i artikla istovremeno: bez ovoga dva poziva mogu napraviti isti brend, tip ili seriju. */
     private function locked(\Closure $action): mixed
     {
-        try {
-            return Cache::lock('mcp:catalog-create', 60)->block(15, $action);
-        } catch (LockTimeoutException) {
+        // GET_LOCK je zaključavanje na nivou baze (ne zavisi od cache drajvera); na drugim bazama (npr. SQLite u razvoju) nema zaključavanja.
+        if (!in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return $action();
+        }
+        $name = 'mcp_catalog_create';
+        if ((int) (DB::selectOne('SELECT GET_LOCK(?, 15) AS l', [$name])->l ?? 0) !== 1) {
             throw new ToolException('Server trenutno kreira drugi artikal; pokušajte ponovo za nekoliko sekundi.');
+        }
+        try {
+            return $action();
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS l', [$name]);
         }
     }
 

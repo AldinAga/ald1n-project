@@ -45,7 +45,6 @@ final class McpProductCreateTest extends TestCase
         parent::setUp();
         $this->seed(CoreAccessSeeder::class);
         Storage::fake('public');
-        config(['logging.default' => 'stderr', 'logging.channels.stderr.level' => 'debug']); // DEBUG-TEMP
         config(['mcp.enabled' => true, 'mcp.redact_pii' => false, 'mcp.write_enabled' => true]);
         $this->seedMcpFixture();
         $this->token = $this->super->createToken('mcp:pisanje', ['mcp:read', 'mcp:write'], now()->addDay())->plainTextToken;
