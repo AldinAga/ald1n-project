@@ -16,6 +16,8 @@ use App\Services\ProductAdminService;
 use App\Services\ProductAnnouncementService;
 use App\Services\ProductTemplateService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -102,7 +104,7 @@ final class ProductCreateTool extends ProductWriteTool
         if ($validator->fails()) {
             throw new ToolException((string) $validator->errors()->first());
         }
-        $price = (float) $validator->validated()['price_amount'];
+        $price = round((float) $validator->validated()['price_amount'], 2);
         $currency = (string) $validator->validated()['price_currency'];
         $stock = (int) ($validator->validated()['stock_quantity'] ?? 0);
 
@@ -150,8 +152,8 @@ final class ProductCreateTool extends ProductWriteTool
         if ($images === []) {
             $reasons[] = 'nema slike';
         }
-        if ($price <= 0) {
-            $reasons[] = 'cijena nije veća od nule';
+        if ($price < 0.01) {
+            $reasons[] = 'cijena zaokružena na dvije decimale nije veća od nule';
         }
         $completeness = null;
         if ($type !== null) {
@@ -255,7 +257,7 @@ final class ProductCreateTool extends ProductWriteTool
             case 'decimal':
                 $number = str_replace(',', '.', $text);
                 if (!is_numeric($number) || ($field->requiresWholeGigabytes() && preg_match('/^\d+$/', $number) !== 1) || ((string) $field->data_type === 'integer' && preg_match('/^-?\d+$/', $number) !== 1)) {
-                    throw new ToolException('Specifikacija "'.$field->name.'" mora biti '.((string) $field->data_type === 'integer' || $field->requiresWholeGigabytes() ? 'cijeli' : '').' broj.');
+                    throw new ToolException('Specifikacija "'.$field->name.'" mora biti '.((string) $field->data_type === 'integer' || $field->requiresWholeGigabytes() ? 'cijeli broj.' : 'broj.'));
                 }
                 if (($field->min_value !== null && (float) $number < (float) $field->min_value) || ($field->max_value !== null && (float) $number > (float) $field->max_value)) {
                     throw new ToolException('Specifikacija "'.$field->name.'" je izvan dozvoljenog raspona.');
@@ -334,8 +336,8 @@ final class ProductCreateTool extends ProductWriteTool
             $files = array_map(static fn (array $i) => $i['file'], $p['images']);
 
             try {
-                $product = $this->guarded(fn (): Product => DB::transaction(function () use ($p, $files, $ctx, &$createdId): Product {
-                    $ids = (new CatalogTaxonomy())->apply($p['plan'], $ctx->user);
+                $product = $this->guarded(fn (): Product => $this->locked(fn (): Product => DB::transaction(function () use ($p, $args, $files, $ctx, &$createdId): Product {
+                    $ids = (new CatalogTaxonomy())->apply((string) $this->stringArg($args, 'product_type', 120), (string) $this->stringArg($args, 'brand', 120), $this->stringArg($args, 'product_line', 120), $ctx->user);
                     $type = $p['type'] ?? CatalogTaxonomy::type($ids['type_id']);
                     $categoryId = $p['category_id'] ?? (int) $type->category_id;
                     if ($categoryId < 1) {
@@ -354,10 +356,10 @@ final class ProductCreateTool extends ProductWriteTool
                     }
 
                     return $product;
-                }));
-            } catch (UniqueConstraintViolationException) {
+                })));
+            } catch (UniqueConstraintViolationException $e) {
                 $this->discardFiles($createdId);
-                throw new ToolException('Artikal sa istom šifrom (SKU) ili slugom već postoji; ništa nije kreirano.');
+                throw new ToolException($this->duplicateMessage($e));
             } catch (\Throwable $e) {
                 $this->discardFiles($createdId);
                 throw $e;
@@ -397,6 +399,39 @@ final class ProductCreateTool extends ProductWriteTool
         }
 
         return $out;
+    }
+
+    /** Jedan upis taksonomije i artikla istovremeno: bez ovoga dva poziva mogu napraviti isti brend, tip ili seriju. */
+    private function locked(\Closure $action): mixed
+    {
+        try {
+            return Cache::lock('mcp:catalog-create', 60)->block(15, $action);
+        } catch (LockTimeoutException) {
+            throw new ToolException('Server trenutno kreira drugi artikal; pokušajte ponovo za nekoliko sekundi.');
+        }
+    }
+
+    /** Poruka prema tabeli i ključu koji je pao (ne uvijek SKU). */
+    private function duplicateMessage(UniqueConstraintViolationException $e): string
+    {
+        $m = mb_strtolower($e->getMessage());
+        $map = [
+            'products' => str_contains($m, 'sku') ? 'Artikal sa istom šifrom (SKU) već postoji' : 'Artikal sa istim nazivom/slugom već postoji, pokušajte ponovo',
+            'brands' => 'Brend sa istim nazivom ili slugom već postoji (kreiran paralelno), pokušajte ponovo',
+            'product_types' => 'Tip artikla sa istim nazivom ili slugom već postoji (kreiran paralelno), pokušajte ponovo',
+            'product_lines' => 'Serija sa istim nazivom ili slugom već postoji (kreirana paralelno), pokušajte ponovo',
+            'categories' => 'Kategorija sa istim nazivom ili slugom već postoji (kreirana paralelno), pokušajte ponovo',
+        ];
+        // MariaDB/MySQL: ... for key 'tabela.indeks'; SQLite: UNIQUE constraint failed: tabela.kolona.
+        preg_match("/for key '([^']+)'|failed: ([a-z_.]+)/", $m, $found);
+        $key = $found[1] ?? $found[2] ?? $m;
+        foreach ($map as $table => $text) {
+            if (str_contains($key, $table)) {
+                return $text.'; ništa nije kreirano.';
+            }
+        }
+
+        return 'Konflikt jedinstvenosti pri upisu (duplikat); ništa nije kreirano, pokušajte ponovo.';
     }
 
     /** Slike se upisuju prije kraja transakcije; ako se ona vrati, fajlovi artikla (i izvedene verzije) se brišu. */

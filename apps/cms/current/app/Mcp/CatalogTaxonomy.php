@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\BrandManagerService;
 use App\Services\CatalogDictionaryManagerService;
+use App\Services\CatalogReferenceCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -68,7 +69,7 @@ final class CatalogTaxonomy
     public static function describe(array $plan): array
     {
         $out = [];
-        $out[] = $plan['type']['new'] ? 'nova kategorija (tip artikla): '.$plan['type']['name'].' (uz automatsku sistemsku kategoriju)' : 'postojeća kategorija (tip artikla): '.$plan['type']['name'];
+        $out[] = $plan['type']['new'] ? 'nova kategorija (tip artikla): '.$plan['type']['name'].' (uz njega se vezuje ili reaktivira sistemska kategorija istog naziva, a ako je nema, kreira se nova)' : 'postojeća kategorija (tip artikla): '.$plan['type']['name'];
         $out[] = $plan['brand']['new'] ? 'novi brend: '.$plan['brand']['name'] : 'postojeći brend: '.$plan['brand']['name'];
         if ($plan['line'] !== null) {
             $out[] = $plan['line']['new'] ? 'nova serija: '.$plan['line']['name'] : 'postojeća serija: '.$plan['line']['name'];
@@ -83,79 +84,7 @@ final class CatalogTaxonomy
         return $out;
     }
 
-    /**
-     * Izvršava plan (poziva se unutar transakcije). Vraća ID-eve i šta je kreirano.
-     *
-     * @return array{type_id:int,brand_id:int,line_id:?int,created:list<string>}
-     */
-    public function apply(array $plan, User $actor): array
-    {
-        $created = [];
-        $audit = app(AuditLogger::class);
 
-        // 1. tip artikla (kreira i sistemsku kategoriju)
-        if ($plan['type']['new']) {
-            $typeResult = app(CatalogDictionaryManagerService::class)->create('product-types', [
-                'name' => $plan['type']['name'],
-                'slug' => $this->uniqueSlug('product_types', $plan['type']['name']),
-                'status' => 'active',
-                'sort_order' => 100,
-                'default_product_status' => 'draft',
-                'minimum_completeness_percent' => 0,
-                'auto_name_enabled' => false,
-            ], $actor, 'mcp');
-            $typeId = (int) $typeResult['model']->getKey();
-            $created[] = 'tip artikla: '.$plan['type']['name'];
-        } else {
-            $typeId = (int) $plan['type']['id'];
-        }
-
-        // 2. brend i serija
-        $lineName = $plan['line']['name'] ?? null;
-        $brandService = app(BrandManagerService::class);
-        if ($plan['brand']['new']) {
-            $brand = $brandService->create([
-                'name' => $plan['brand']['name'],
-                'status' => 'active',
-                'sort_order' => 100,
-                'product_type_ids' => [$typeId],
-                'line_names_by_type' => $lineName !== null ? [$typeId => [$lineName]] : [],
-            ], $actor);
-            $audit->log('catalog.brand.created', 'Kreiran globalni brend '.$brand->name, $brand, after: $brandService->brandPayload((int) $brand->getKey()), metadata: ['source' => 'mcp', 'product_type_ids' => [$typeId]], user: $actor);
-            $created[] = 'brend: '.$brand->name;
-        } else {
-            $brand = Brand::query()->findOrFail((int) $plan['brand']['id']);
-            if ($plan['link_brand_type'] || $plan['type']['new'] || ($lineName !== null && ($plan['line']['new'] || $plan['link_line_type']))) {
-                $typeIds = DB::table('brand_product_type')->where('brand_id', $brand->id)->pluck('product_type_id')->map(static fn ($id): int => (int) $id)->all();
-                $brandService->update($brand, [
-                    'name' => $brand->name,
-                    'description' => $brand->description,
-                    'website_url' => $brand->website_url,
-                    'status' => $brand->status,
-                    'sort_order' => (int) $brand->sort_order,
-                    'product_type_ids' => array_values(array_unique([...$typeIds, $typeId])),
-                    'line_names_by_type' => $lineName !== null ? [$typeId => [$lineName]] : [],
-                ], $actor);
-                $audit->log('catalog.brand.updated', 'Brend '.$brand->name.' povezan sa novim tipom/serijom', $brand, metadata: ['source' => 'mcp', 'linked_product_type_id' => $typeId], user: $actor);
-            }
-        }
-
-        $lineId = null;
-        if ($lineName !== null) {
-            $lineRow = DB::table('product_lines')->where('brand_id', $brand->id)->get(['id', 'name'])
-                ->first(static fn ($row): bool => self::norm((string) $row->name) === self::norm($lineName));
-            $lineId = $lineRow !== null ? (int) $lineRow->id : null;
-            if ($lineId === null) {
-                throw new ToolException('Serija nije mogla biti kreirana.');
-            }
-            if ($plan['line']['new']) {
-                $audit->log('catalog.line.created', 'Kreirana serija '.$lineName.' brenda '.$brand->name, null, after: ['id' => $lineId, 'brand_id' => (int) $brand->id, 'name' => $lineName], metadata: ['source' => 'mcp', 'product_type_id' => $typeId], user: $actor);
-                $created[] = 'serija: '.$lineName;
-            }
-        }
-
-        return ['type_id' => $typeId, 'brand_id' => (int) $brand->id, 'line_id' => $lineId, 'created' => $created];
-    }
 
     /** @param array<string,int>|null $scope @return object{id:int,name:string,status:string}|null */
     private function match(string $table, ?array $scope, string $input, string $label): ?object

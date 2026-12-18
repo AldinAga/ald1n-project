@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\Services\ProductImageMetadataService;
+use GuzzleHttp\Psr7\FnStream;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -28,6 +30,7 @@ final class ImageIntake
     public const MAX_PER_PRODUCT = 10;
     public const MAX_BYTES = 5 * 1024 * 1024;
     private const MAX_REDIRECTS = 3;
+    private const TOTAL_DEADLINE_SECONDS = 30;
     private const MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
     /** @var list<string> */
@@ -172,6 +175,12 @@ final class ImageIntake
         if (!is_dir($directory) && !@mkdir($directory, 0770, true) && !is_dir($directory)) {
             throw new ToolException('Privremeni direktorijum za slike nije dostupan.');
         }
+        // Zaostali privremeni fajlovi (prekinut zahtjev) se brišu nakon sat vremena.
+        foreach (glob($directory.'/img-*') ?: [] as $old) {
+            if (is_file($old) && filemtime($old) < time() - 3600) {
+                @unlink($old);
+            }
+        }
         $path = tempnam($directory, 'img-');
         if (!is_string($path)) {
             throw new ToolException('Privremeni fajl za sliku nije mogao biti napravljen.');
@@ -288,10 +297,15 @@ final class ImageIntake
     private function download(string $url, string $label): array
     {
         $currentHost = '';
+        $deadline = microtime(true) + self::TOTAL_DEADLINE_SECONDS;
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
             $target = $this->assertPublicHttps($url, $label);
             $currentHost = $target['host'];
-            $options = ['allow_redirects' => false, 'http_errors' => false];
+            $remaining = $deadline - microtime(true);
+            if ($remaining < 1) {
+                throw new ToolException($label.': preuzimanje traje predugo ('.$currentHost.').');
+            }
+            $options = ['allow_redirects' => false, 'http_errors' => false, 'decode_content' => false];
             if (!$target['literal']) {
                 if (!defined('CURLOPT_RESOLVE')) {
                     throw new ToolException($label.': preuzimanje sa URL-a nije dostupno na ovom serveru (nema cURL); pošaljite base64.');
@@ -300,13 +314,33 @@ final class ImageIntake
                 $ip = $target['ips'][0];
                 $options['curl'] = [CURLOPT_RESOLVE => [$target['host'].':443:'.(str_contains($ip, ':') ? '['.$ip.']' : $ip)]];
             }
-            $options['on_headers'] = static function ($response): void {
+
+            // Tijelo ide pravo u privremeni fajl; sink baca izuzetak čim pređe MAX_BYTES (limit je tvrd i tokom preuzimanja).
+            $path = $this->temporaryPath();
+            $handle = fopen($path, 'w+b');
+            $state = new \stdClass();
+            $state->big = false;
+            $state->bytes = 0;
+            $options['sink'] = FnStream::decorate(Utils::streamFor($handle), [
+                'write' => function (string $chunk) use ($state, $handle): int {
+                    $state->bytes += strlen($chunk);
+                    if ($state->bytes > self::MAX_BYTES) {
+                        $state->big = true;
+                        throw new \OverflowException('too large');
+                    }
+
+                    return (int) fwrite($handle, $chunk);
+                },
+            ]);
+            $options['on_headers'] = static function ($response) use ($state): void {
                 if ((int) $response->getHeaderLine('Content-Length') > self::MAX_BYTES) {
+                    $state->big = true;
                     throw new \OverflowException('too large');
                 }
             };
-            $options['progress'] = static function ($downTotal, $downNow): void {
+            $options['progress'] = static function ($downTotal, $downNow) use ($state): void {
                 if ($downNow > self::MAX_BYTES + 1024) {
+                    $state->big = true;
                     throw new \OverflowException('too large');
                 }
             };
@@ -314,15 +348,19 @@ final class ImageIntake
             try {
                 $response = Http::withOptions($options)
                     ->withoutRedirecting()
-                    ->timeout(max(2, (int) config('mcp.image_fetch_timeout_seconds', 8)))
+                    ->timeout(max(2, min((int) config('mcp.image_fetch_timeout_seconds', 8), (int) ceil($remaining))))
                     ->connectTimeout(4)
                     ->withHeaders(['Accept' => 'image/jpeg,image/png,image/webp', 'User-Agent' => 'Ald1nCMS-ImageFetch/1.0'])
                     ->get($url);
-            } catch (\OverflowException) {
-                throw new ToolException($label.': slika je veća od '.(self::MAX_BYTES / 1048576).' MB.');
+                $fakedBody = $response->body();
             } catch (\Throwable $e) {
-                // Poruke klijentskih izuzetaka nose cijeli URL pa se ne prosljeđuju dalje.
-                throw new ToolException($label.': preuzimanje nije uspjelo ('.$currentHost.')'.($e instanceof ConnectionException ? ': veza nije uspostavljena.' : '.'));
+                // Poruke klijentskih izuzetaka nose cijeli URL pa se ne prosljeđuju dalje; razlog se zaključuje iz stanja, ne iz poruke.
+                if ($state->big) {
+                    throw new ToolException($label.': slika je veća od '.(self::MAX_BYTES / 1048576).' MB.');
+                }
+                throw new ToolException($label.': preuzimanje nije uspjelo ('.$currentHost.')'.($e instanceof ConnectionException ? ': veza nije uspostavljena ili je istekao rok.' : '.'));
+            } finally {
+                @fclose($handle);
             }
 
             $status = $response->status();
@@ -337,12 +375,14 @@ final class ImageIntake
             if ($status !== 200) {
                 throw new ToolException($label.': server je vratio status '.$status.' ('.$currentHost.').');
             }
-            $body = $response->body();
-            if (strlen($body) > self::MAX_BYTES) {
-                throw new ToolException($label.': slika je veća od '.(self::MAX_BYTES / 1048576).' MB.');
+            // Bez stvarne mreže (Http::fake) sink se ne puni, pa se tijelo odgovora upisuje uz istu provjeru veličine.
+            clearstatcache(true, $path);
+            if ((int) filesize($path) === 0 && $fakedBody !== '') {
+                if (strlen($fakedBody) > self::MAX_BYTES) {
+                    throw new ToolException($label.': slika je veća od '.(self::MAX_BYTES / 1048576).' MB.');
+                }
+                file_put_contents($path, $fakedBody);
             }
-            $path = $this->temporaryPath();
-            file_put_contents($path, $body);
 
             return [$path, $currentHost];
         }

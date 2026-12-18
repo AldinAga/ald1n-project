@@ -10,6 +10,7 @@ use App\Mcp\ToolException;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\ProductImageService;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Dodavanje slika postojećem artiklu kroz ProductImageService (isti pipeline kao admin: provjera, webp varijante,
@@ -90,9 +91,18 @@ final class ProductImagesAddTool extends ProductWriteTool
         [$product, $existing] = $this->target($args, $ctx);
         $intake = new ImageIntake();
         try {
-            $images = $intake->load($args['images'], true, max(0, ImageIntake::MAX_PER_PRODUCT - $existing));
+            // Preuzimanje i provjera idu prije transakcije; limit od 10 se potvrđuje atomično pod zaključanim artiklom.
+            $images = $intake->load($args['images'], true, ImageIntake::MAX_PER_PRODUCT);
             $files = array_map(static fn (array $i) => $i['file'], $images);
-            $created = $this->guarded(fn (): int => app(ProductImageService::class)->upload($product, $files));
+            $created = $this->guarded(fn (): int => DB::transaction(function () use ($product, $files): int {
+                Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+                $have = ProductImage::query()->where('product_id', $product->id)->count();
+                if ($have + count($files) > ImageIntake::MAX_PER_PRODUCT) {
+                    throw new ToolException('Najviše '.ImageIntake::MAX_PER_PRODUCT.' slika po artiklu (artikal ih već ima '.$have.').');
+                }
+
+                return app(ProductImageService::class)->upload($product, $files);
+            }));
         } finally {
             $intake->cleanup();
         }

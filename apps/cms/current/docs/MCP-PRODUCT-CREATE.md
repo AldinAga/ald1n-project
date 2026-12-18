@@ -36,6 +36,13 @@ Slika je objekat sa tačno jednim od `base64` ili `url`, plus opcioni `alt`. CMS
 
 URL preuzimanje: samo `https` na portu 443, bez korisničkih podataka u URL-u, bez internih, loopback, privatnih, link-local i rezervisanih adresa (uključujući IPv4-mapirane, NAT64 i 6to4 oblike), sa provjerom svake adrese iz DNS-a i vezivanjem veze za provjerenu adresu. Preusmjeravanja se prate ručno (najviše 3) uz novu provjeru svakog koraka. Ograničenje veličine, rok od 8 sekundi (`MCP_IMAGE_FETCH_TIMEOUT`), bez kolačića i zaglavlja za prijavu. Pregled samo provjerava URL, a preuzimanje je tek pri potvrdi; ako ne uspije, ništa se ne kreira. Greške i dnevnik nikad ne sadrže URL ni base64, samo naziv hosta.
 
+## Napomene o ograničenjima
+
+- Preuzimanje slike sa URL-a prekida se čim tijelo pređe 5 MB, a cijeli poziv ima rok od 30 sekundi. Privremeni fajlovi stariji od sat vremena se brišu.
+- Postojeći brend se ne mijenja: dodaje se samo veza sa tipom (i serijom).
+- Cijena zaokružena na dvije decimale mora biti najmanje 0,01, inače artikal nastaje kao nacrt.
+- Za novi tip pregled navodi i sistemsku kategoriju koja se vezuje ili reaktivira.
+
 ## Revizija
 
 Svaki kreirani brend (`catalog.brand.created`), serija (`catalog.line.created`), tip (`catalog.dictionary.created`), artikal (`product.created`) i skup slika (`product.images.uploaded`) ostavlja audit zapis kanala `mcp`, uz zapis poziva alata (`mcp.tool_call`).

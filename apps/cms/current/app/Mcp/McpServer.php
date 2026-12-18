@@ -144,6 +144,17 @@ final class McpServer
             $isError = true;
             $outcome = 'refused';
             $payload = ['error' => $e->getMessage()];
+        } catch (Throwable $e) {
+            // Neočekivana greška (npr. poslije potrošene potvrde i kape): poziv mora ostaviti trag, bez argumenata, slika i URL-ova.
+            try {
+                $this->audit->log('mcp.tool_call', 'MCP alat: '.$tool->name(), null, null, null, [
+                    'source' => 'mcp', 'tool' => $tool->name(), 'write' => $tool->isWrite(), 'arguments' => [], 'outcome' => 'error',
+                    'duration_ms' => (int) round((microtime(true) - $started) * 1000), 'token_name' => $token->name, 'token_id' => $token->id,
+                ], $user, $request, 'error');
+            } catch (Throwable $auditFailure) {
+                report($auditFailure);
+            }
+            throw $e;
         }
 
         // Revizija je obavezna: ako se ne upiše, podaci se ne vraćaju.
