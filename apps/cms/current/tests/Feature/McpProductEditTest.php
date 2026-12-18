@@ -67,7 +67,7 @@ final class McpProductEditTest extends TestCase
     }
 
     /** @param list<string> $values */
-    private function options(SpecificationField $field, array $values): void
+    private function addOptions(SpecificationField $field, array $values): void
     {
         foreach ($values as $i => $value) {
             SpecificationOption::query()->create(['field_id' => $field->id, 'label' => $value, 'value' => $value, 'status' => 'active', 'sort_order' => $i + 1]);
@@ -83,9 +83,9 @@ final class McpProductEditTest extends TestCase
         DB::table('brand_product_type')->insert(['brand_id' => $this->brand->id, 'product_type_id' => $this->type->id]);
 
         $this->f['os'] = $this->field('Operativni sistem', 'select', 10);
-        $this->options($this->f['os'], ['Windows 11 Pro 26H2', 'Windows 11 Pro 25H2', 'Windows 10 Pro 22H2']);
+        $this->addOptions($this->f['os'], ['Windows 11 Pro 26H2', 'Windows 11 Pro 25H2', 'Windows 10 Pro 22H2']);
         $this->f['disk'] = $this->field('Tip diska', 'select', 20, ['storage_role' => StorageSpecificationService::ROLE_COMPONENTS]);
-        $this->options($this->f['disk'], ['NVMe SSD', 'SATA SSD', 'HDD']);
+        $this->addOptions($this->f['disk'], ['NVMe SSD', 'SATA SSD', 'HDD']);
         $this->f['total'] = $this->field('Ukupan kapacitet diskova', 'integer', 30, ['storage_role' => StorageSpecificationService::ROLE_TOTAL_CAPACITY, 'storage_source_field_id' => $this->f['disk']->id, 'unit' => 'GB']);
         $this->f['gpu'] = $this->field('Grafika', 'text', 40);
         $this->f['ram'] = $this->field('RAM', 'integer', 50, ['unit' => 'GB']);
