@@ -469,7 +469,7 @@ final class McpProductCreateTest extends TestCase
         self::assertStringStartsWith('Ukupna veličina base64 slika u jednom pozivu je veća od 5.0 MB.', $message);
 
         config(['mcp.image_call_max_bytes' => 1024]);
-        self::assertStringStartsWith('Ukupna veličina base64 slika u jednom pozivu je veća od 0.0 MB.', $this->error($this->preview($this->args())));
+        self::assertStringStartsWith('Ukupna veličina base64 slika u jednom pozivu je veća od 0.0 MB.', $this->error($this->preview($this->args(['images' => [['base64' => base64_encode($this->jpegOfSize(2000))]]]))));
     }
 
     public function test_exactly_ten_images_pass_and_png_and_webp_are_stored(): void
@@ -719,13 +719,13 @@ final class McpProductCreateTest extends TestCase
         $one = fn (string $url) => $this->args(['images' => [['url' => $url]]]);
 
         $this->fakeHttp(['https://8.8.8.8/*' => Http::response('', 302, ['Location' => 'https://localhost/x.jpg?secret=abc'])]);
-        self::assertSame('Slika 1: host nije javan (localhost).', $this->confirmError($one('https://8.8.8.8/a.jpg')));
+        self::assertSame('Slika 1: host nije javan (localhost).', $this->confirmError($one('https://8.8.8.8/r1.jpg')));
 
         $this->fakeHttp(['https://8.8.8.8/*' => Http::response('', 404)]);
-        self::assertSame('Slika 1: server je vratio status 404 (8.8.8.8).', $this->confirmError($one('https://8.8.8.8/a.jpg?secret=abc')));
+        self::assertSame('Slika 1: server je vratio status 404 (8.8.8.8).', $this->confirmError($one('https://8.8.8.8/n404.jpg?secret=abc')));
 
         $this->fakeHttp(['https://8.8.8.8/*' => Http::response(str_repeat('x', ImageIntake::MAX_BYTES + 1), 200)]);
-        self::assertSame('Slika 1: slika je veća od 5 MB.', $this->confirmError($one('https://8.8.8.8/a.jpg')));
+        self::assertSame('Slika 1: slika je veća od 5 MB.', $this->confirmError($one('https://8.8.8.8/big.jpg')));
 
         $this->fakeHttp(['https://8.8.8.8/*' => Http::response('', 302, ['Location' => '/loop'])]);
         self::assertSame('Slika 1: previše preusmjeravanja (8.8.8.8).', $this->confirmError($one('https://8.8.8.8/start')));
@@ -733,10 +733,10 @@ final class McpProductCreateTest extends TestCase
 
         // catch (\Throwable): poruka izuzetka nosi cijeli URL, ali korisnik je ne smije vidjeti.
         $this->fakeHttp(fn () => throw new \RuntimeException('boom https://8.8.8.8/a.jpg?secret=abc'));
-        $generic = $this->confirmError($one('https://8.8.8.8/a.jpg?secret=abc'));
+        $generic = $this->confirmError($one('https://8.8.8.8/boom.jpg?secret=abc'));
         self::assertSame('Slika 1: preuzimanje nije uspjelo (8.8.8.8).', $generic);
         $this->fakeHttp(fn () => throw new ConnectionException('cURL error 28 for https://8.8.8.8/a.jpg?secret=abc'));
-        $conn = $this->confirmError($one('https://8.8.8.8/a.jpg?secret=abc'));
+        $conn = $this->confirmError($one('https://8.8.8.8/conn.jpg?secret=abc'));
         self::assertSame('Slika 1: preuzimanje nije uspjelo (8.8.8.8): veza nije uspostavljena ili je istekao rok.', $conn);
 
         self::assertSame($products, Product::query()->count());
