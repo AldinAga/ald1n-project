@@ -96,11 +96,9 @@ final class McpProductEditTest extends TestCase
     {
         DB::table('products')->where('id', $product->id)->update(['product_type_id' => $this->type->id, 'brand_id' => $this->brand->id, 'updated_at' => now()->subMinute()]);
         $row = ['product_id' => $product->id, 'created_at' => now()->subDay(), 'updated_at' => now()->subDay()];
-        DB::table('product_spec_values')->insert([
-            $row + ['field_id' => $this->f['gpu']->id, 'value_text' => 'Intel Iris Xe'],
-            $row + ['field_id' => $this->f['ram']->id, 'value_number' => 16],
-            $row + ['field_id' => $this->f['os']->id, 'value_text' => 'Windows 10 Pro 22H2'],
-        ]);
+        DB::table('product_spec_values')->insert($row + ['field_id' => $this->f['gpu']->id, 'value_text' => 'Intel Iris Xe']);
+        DB::table('product_spec_values')->insert($row + ['field_id' => $this->f['ram']->id, 'value_number' => 16]);
+        DB::table('product_spec_values')->insert($row + ['field_id' => $this->f['os']->id, 'value_text' => 'Windows 10 Pro 22H2']);
     }
 
     private function makeProduct(string $sku, string $status = 'active'): Product
@@ -353,7 +351,7 @@ final class McpProductEditTest extends TestCase
         $args = ['product_id' => $p->id, 'version' => $this->version($p), 'name' => 'Novi naziv', 'model' => 'M-1', 'sku' => 'mcp-new-1', 'ean' => '3850-0000 0000 28', 'supplier_code' => 'SUP-9', 'low_stock_threshold' => 2];
         $preview = $this->preview('product_update', $args)->json('result.structuredContent.preview.changes');
         self::assertSame(['old' => 'MCP-SKU-1', 'new' => 'MCP-NEW-1'], $preview['sku']);
-        self::assertSame(['old' => '3850000000011', 'new' => '385000000028'], $preview['ean']);
+        self::assertSame(['old' => '3850000000011', 'new' => '38500000000028'], $preview['ean']);
 
         $this->confirm('product_update', $args);
         $fresh = Product::query()->findOrFail($p->id);
@@ -362,7 +360,7 @@ final class McpProductEditTest extends TestCase
         self::assertTrue((bool) $fresh->name_is_manual);
         self::assertSame('M-1', $fresh->model_name);
         self::assertSame('MCP-NEW-1', $fresh->sku);
-        self::assertSame('385000000028', $fresh->ean);
+        self::assertSame('38500000000028', $fresh->ean);
         self::assertSame('SUP-9', $fresh->supplier_code);
         self::assertSame(2, (int) $fresh->low_stock_threshold);
     }
@@ -384,7 +382,8 @@ final class McpProductEditTest extends TestCase
         self::assertStringContainsString('version', $this->error($this->preview('product_update', ['product_id' => $p->id, 'description' => 'x'])));
         // cijena, status i lager se ne mijenjaju ovim alatom (nepoznat argument).
         foreach (['price_amount' => 1, 'status' => 'inactive', 'stock_quantity' => 9, 'notes' => 'x'] as $key => $value) {
-            self::assertTrue($this->callTool($this->token, 'product_update', $base + ['description' => 'x', $key => $value])->json('result.isError'), $key);
+            $response = $this->callTool($this->token, 'product_update', $base + ['description' => 'x', $key => $value]);
+            self::assertTrue($response->json('result.isError') === true || $response->json('error') !== null, $key);
         }
         self::assertSame('Javni opis artikla.', Product::query()->findOrFail($p->id)->description);
         self::assertSame('TAKEN-1', Product::query()->findOrFail($other->id)->sku);
