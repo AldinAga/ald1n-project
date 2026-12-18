@@ -214,7 +214,7 @@ final class McpToolsPrivacyTest extends TestCase
             self::assertInstanceOf(FieldSpec::class, new FieldSpec(safe: [$key]));
         }
         // Svi alati iz registra se konstruišu (nijedan nema tajnu u allowlisti).
-        self::assertCount(14, app(ToolRegistry::class)->all()); // 11 za čitanje + 2 za pisanje (faza 2) + 1 za status narudžbe (faza 3)
+        self::assertCount(16, app(ToolRegistry::class)->all()); // 11 za čitanje + 2 za pisanje (faza 2) + 1 za status narudžbe (faza 3) + 2 za kreiranje artikla i slike (faza 4)
         foreach (app(ToolRegistry::class)->all() as $tool) {
             $tool->spec();
         }

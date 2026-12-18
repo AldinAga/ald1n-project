@@ -33,6 +33,14 @@ abstract class ProductWriteTool extends Tool
         return new FieldSpec(safe: ['id', 'sku', 'name', 'status']);
     }
 
+    /** Alati koji prave artikle, brendove i slike rade samo za SuperAdministratora (i kad se server pozove mimo HTTP sloja). */
+    protected function requireSuperAdmin(ToolContext $ctx): void
+    {
+        if (!$ctx->user->hasRole('superadmin')) {
+            throw new ToolException('Nemate potrebnu dozvolu (samo SuperAdministrator).');
+        }
+    }
+
     /** Artikal koji token korisnik smije mijenjati; isti odgovor za nepostojeći i tuđi artikal (bez curenja postojanja). */
     protected function manageableProduct(array $args, ToolContext $ctx): Product
     {

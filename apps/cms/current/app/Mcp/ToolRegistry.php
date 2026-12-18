@@ -13,6 +13,8 @@ use App\Mcp\Tools\InventoryListTool;
 use App\Mcp\Tools\OrderSetStatusTool;
 use App\Mcp\Tools\OrdersGetTool;
 use App\Mcp\Tools\OrdersListTool;
+use App\Mcp\Tools\ProductCreateTool;
+use App\Mcp\Tools\ProductImagesAddTool;
 use App\Mcp\Tools\ProductSetStatusTool;
 use App\Mcp\Tools\ProductUpdatePriceStockTool;
 use App\Mcp\Tools\ReceivablesListTool;
@@ -37,6 +39,8 @@ final class ToolRegistry
             new ProductUpdatePriceStockTool(), new ProductSetStatusTool(),
             // Pisanje (faza 3): status narudžbe, samo SuperAdministrator, ista kapa i potvrda.
             new OrderSetStatusTool(),
+            // Pisanje (faza 4): kreiranje artikla (sa brendom, serijom, tipom i slikama) i dodavanje slika.
+            new ProductCreateTool(), new ProductImagesAddTool(),
         ] as $tool) {
             $this->register($tool);
         }

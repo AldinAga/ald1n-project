@@ -82,7 +82,10 @@ final class McpServer
             'capabilities' => ['tools' => ['listChanged' => false]],
             'serverInfo' => ['name' => (string) config('mcp.server_name'), 'version' => (string) config('mcp.server_version')],
             'instructions' => 'Alati za čitanje vraćaju najviše '.(int) config('mcp.max_page_size').' redova po stranici (argumenti page i limit). '
-                .'Alati za pisanje (cijena i zaliha, status artikla) rade u dva koraka: prvi poziv vraća pregled i confirm_token bez izmjene, drugi poziv sa istim argumentima i confirm_token izvršava. Dnevna kapa je '.(int) config('mcp.write_daily_cap', 200).' izmjena.',
+                .'Alati za pisanje (cijena i zaliha, status artikla) rade u dva koraka: prvi poziv vraća pregled i confirm_token bez izmjene, drugi poziv sa istim argumentima i confirm_token izvršava. Dnevna kapa je '.(int) config('mcp.write_daily_cap', 200).' izmjena. '
+                .'Novi artikal: prvo catalog_search (naziv, model, SKU) da nema duplikata, pa product_create (brend, serija i tip se biraju među postojećim ili kreiraju; pregled to navodi). '
+                .'Slike šaljite smanjene (base64 ili javni https URL, JPEG/PNG/WebP do 5 MB, najviše 10 po artiklu); ako ne staju u jedan poziv, dodajte ih kroz product_images_add. '
+                .'Artikal je aktivan samo uz lager i bar jednu sliku, inače nastaje kao nacrt.',
         ];
     }
 
@@ -141,6 +144,17 @@ final class McpServer
             $isError = true;
             $outcome = 'refused';
             $payload = ['error' => $e->getMessage()];
+        } catch (Throwable $e) {
+            // Neočekivana greška (npr. poslije potrošene potvrde i kape): poziv mora ostaviti trag, bez argumenata, slika i URL-ova.
+            try {
+                $this->audit->log('mcp.tool_call', 'MCP alat: '.$tool->name(), null, null, null, [
+                    'source' => 'mcp', 'tool' => $tool->name(), 'write' => $tool->isWrite(), 'arguments' => [], 'outcome' => 'error',
+                    'duration_ms' => (int) round((microtime(true) - $started) * 1000), 'token_name' => $token->name, 'token_id' => $token->id,
+                ], $user, $request, 'error');
+            } catch (Throwable $auditFailure) {
+                report($auditFailure);
+            }
+            throw $e;
         }
 
         // Revizija je obavezna: ako se ne upiše, podaci se ne vraćaju.

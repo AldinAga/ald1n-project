@@ -43,13 +43,15 @@ final class ProductAdminService
             $data['completeness_percent'] = $completeness['percent'];
             $data = $this->applyDraftPersistenceDefaults($data);
             $data['name_is_manual'] = !$generated;
-            $data['sku'] = $this->generateSku($data + ['specs' => $specs, 'spec_details' => $specDetails]);
+            // manual_sku postavlja samo MCP alat product_create (web forma ga ne šalje): zadana šifra zamjenjuje generisanu.
+            $manualSku = trim((string) ($data['manual_sku'] ?? ''));
+            $data['sku'] = $manualSku !== '' ? $manualSku : $this->generateSku($data + ['specs' => $specs, 'spec_details' => $specDetails]);
             $data['slug'] = $this->uniqueSlug((string) $data['name']);
             $data['created_by'] = $user->id;
             $data['updated_by'] = $user->id;
             $data['locally_modified_at'] = now();
             $categories = array_map('intval', $data['category_ids'] ?? []);
-            unset($data['category_ids'], $data['specs'], $data['spec_details'], $data['spec_lists'], $data['spec_capacities'], $data['spec_structured'], $data['images'], $data['regenerate_sku'], $data['regenerate_name']);
+            unset($data['category_ids'], $data['specs'], $data['spec_details'], $data['spec_lists'], $data['spec_capacities'], $data['spec_structured'], $data['images'], $data['regenerate_sku'], $data['regenerate_name'], $data['manual_sku']);
 
             $product = Product::query()->create($this->withoutMissingIdentifierColumns($data));
             if ((int) $product->stock_quantity > 0) {
