@@ -136,6 +136,25 @@ final class ProductAnnouncementService
         return $queued;
     }
 
+    /**
+     * Samo čitanje: koliko korisnika bi dobilo obavještenje pri objavi (za pregled u MCP alatima).
+     *
+     * @return array{push_recipients:int,email_enabled:bool,email_recipients:int}
+     */
+    public function recipientSummary(): array
+    {
+        $emailEnabled = $this->settings->get('product_email_new_items_enabled', '0') === '1';
+
+        return [
+            'push_recipients' => User::query()->where('status', 'active')
+                ->whereHas('notificationPreference', static fn ($query) => $query->where('push_enabled', true))->count(),
+            'email_enabled' => $emailEnabled,
+            'email_recipients' => $emailEnabled
+                ? User::query()->where('status', 'active')->whereNotNull('email')->where('email', '!=', '')->count()
+                : 0,
+        ];
+    }
+
     private function message(Product $product, string $description, ?string $priceFormatted): string
     {
         $parts = ['U katalog je dodat novi artikal „'.trim((string) $product->name).'“.'];

@@ -1,3 +1,9 @@
+## MCP faza 5: izmjena postojećih artikala (neobjavljeno)
+
+- novi MCP alati za pisanje `product_update`, `product_specifications_set`, `product_images_manage` i `product_archive` (samo SuperAdministrator, dvostepena potvrda, `version` za zaštitu od zastarjele izmjene, zajednička dnevna kapa). Mijenjaju se samo poslata polja; specifikacije diskova upisuju redove i računaju ukupni kapacitet kao admin; trajno brisanje traži da `confirm` bude SKU i odbija se kad artikal ima istoriju;
+- `product_create` i `set_product_status` imaju `notify` (default `false`): aktivacija šalje obavještenja samo uz `notify: true`, a pregled navodi kome. `product_create` ima i `status` (`draft` ili `active`). `ProductStatusService::change` ima opcioni četvrti argument `notify` (default `true`, web ponašanje isto);
+- `catalog_get` vraća `version` i sva polja tipa sa dozvoljenim vrijednostima, `catalog_search` nalazi arhivirane artikle (`status: archived`), `audit_events_list` vraća i `channel`;
+- slike preko 5 MB ili 8000 px se smanjuju na 1600 px (JPEG) umjesto da se odbiju, do 20 MB i 12000 px ulaza; uputstvo je u `docs/MCP-PRODUCT-EDIT.md`. Bez migracija. Nije urađeno: `image_upload_url` i vrijednost "Windows 11 Pro" bez verzije (šifarnik u bazi).
 ## MCP faza 4: kreiranje artikala (neobjavljeno)
 
 - novi MCP alati za pisanje `product_create` i `product_images_add` (samo SuperAdministrator, dvostepena potvrda, zajednička dnevna kapa). Brend, serija i tip se biraju normalizovanim poređenjem ili kreiraju u istoj transakciji sa artiklom, a pregled to navodi. Artikal je aktivan samo uz lager i sliku, inače nastaje kao nacrt;

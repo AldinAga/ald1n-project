@@ -157,6 +157,107 @@ final class ProductAdminService
         }, 3);
     }
 
+    /**
+     * Izmjena osnovnih podataka artikla (MCP product_update): mijenjaju se samo poslata polja, sve ostalo ostaje netaknuto.
+     * Forma pri snimanju ponovo upisuje sve, pa se ne koristi.
+     *
+     * @param array<string,mixed> $changes name, description, model_name, brand_id, product_line_id, product_type_id, category_id, sku, ean, supplier_code, low_stock_threshold
+     */
+    public function updateDetails(Product $product, array $changes, User $user, int $expectedVersion): Product
+    {
+        return DB::transaction(function () use ($product, $changes, $user, $expectedVersion): Product {
+            $locked = $this->lockedAtVersion($product, $expectedVersion);
+            $before = $this->snapshot($locked);
+            $data = array_intersect_key($changes, array_flip(['name', 'description', 'model_name', 'brand_id', 'product_line_id', 'product_type_id', 'sku', 'ean', 'supplier_code', 'low_stock_threshold']));
+            if (isset($data['sku']) && Product::query()->whereRaw('LOWER(sku) = ?', [mb_strtolower((string) $data['sku'])])->where('id', '!=', $locked->id)->exists()) {
+                throw ValidationException::withMessages(['sku' => 'Artikal sa SKU "'.$data['sku'].'" već postoji.']);
+            }
+            if (isset($data['name'])) {
+                $data['slug'] = $this->uniqueSlug((string) $data['name'], (int) $locked->id);
+                $data['name_is_manual'] = true;
+            }
+            $data['updated_by'] = $user->id;
+            $data['locally_modified_at'] = now();
+            $locked->update($this->withoutMissingIdentifierColumns($data));
+
+            // Promjena tipa: kategorija prati tip, a vrijednosti polja koja novi tip nema se uklanjaju.
+            if (isset($changes['product_type_id'], $changes['category_id']) && (int) $changes['product_type_id'] !== (int) $before['product_type_id']) {
+                $locked->categories()->sync([(int) $changes['category_id']]);
+                DB::table('product_spec_values')->where('product_id', $locked->id)
+                    ->whereNotIn('field_id', DB::table('product_type_fields')->where('product_type_id', (int) $changes['product_type_id'])->select('field_id'))
+                    ->delete();
+            }
+            $completeness = app(ProductCompletenessService::class)->recalculate($locked, false);
+            $locked->refresh();
+            $this->audit->log('product.updated', 'Izmenjen artikal '.$locked->sku, $locked, $before, $this->snapshot($locked), ['source' => 'mcp', 'completeness' => $completeness], $user);
+
+            return $locked;
+        }, 3);
+    }
+
+    /**
+     * Upis ili brisanje samo poslatih specifikacija (MCP product_specifications_set); ostala polja se ne diraju.
+     *
+     * @param array<int,mixed> $values field_id => vrijednost @param array<int,array<int,array<string,mixed>>> $structured field_id => redovi diskova @param list<int> $clear
+     */
+    public function setSpecifications(Product $product, array $values, array $structured, array $clear, User $user, int $expectedVersion): Product
+    {
+        return DB::transaction(function () use ($product, $values, $structured, $clear, $user, $expectedVersion): Product {
+            $locked = $this->lockedAtVersion($product, $expectedVersion);
+            $before = $this->snapshot($locked) + ['specifications' => $this->specSnapshot($locked)];
+            $allowed = SpecificationField::query()
+                ->where('status', 'active')
+                ->whereHas('productTypes', fn ($q) => $q->where('product_types.id', $locked->product_type_id))
+                ->get()
+                ->keyBy('id');
+
+            if ($clear !== []) {
+                DB::table('product_spec_values')->where('product_id', $locked->id)->whereIn('field_id', $clear)->delete();
+            }
+            foreach ($values as $fieldId => $raw) {
+                $field = $allowed->get((int) $fieldId);
+                if (!$field) {
+                    throw ValidationException::withMessages(['specs.'.$fieldId => 'Polje specifikacije ne pripada tipu artikla.']);
+                }
+                $existing = DB::table('product_spec_values')->where('product_id', $locked->id)->where('field_id', $field->id)->first();
+                $row = $this->specRow($locked, $field, $raw, [(int) $field->id => $existing?->value_detail], $structured);
+                if ($existing !== null) {
+                    $row['created_at'] = $existing->created_at;
+                    DB::table('product_spec_values')->where('product_id', $locked->id)->where('field_id', $field->id)->delete();
+                }
+                $this->insertSpecRow($row, $field);
+            }
+
+            $locked->forceFill(['updated_by' => $user->id, 'locally_modified_at' => now()])->save();
+            $locked->touch();
+            $completeness = app(ProductCompletenessService::class)->recalculate($locked, false);
+            $locked->refresh();
+            $this->audit->log('product.updated', 'Izmenjene specifikacije artikla '.$locked->sku, $locked, $before, $this->snapshot($locked) + ['specifications' => $this->specSnapshot($locked)], ['source' => 'mcp', 'completeness' => $completeness], $user);
+
+            return $locked;
+        }, 3);
+    }
+
+    private function lockedAtVersion(Product $product, int $expectedVersion): Product
+    {
+        /** @var Product $locked */
+        $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
+        if ((int) $locked->updated_at?->getTimestamp() !== $expectedVersion) {
+            throw new \Symfony\Component\HttpKernel\Exception\HttpException(409, 'Artikal je izmenjen u drugom tabu ili na drugom uređaju. Osveži stranicu.');
+        }
+
+        return $locked;
+    }
+
+    /** @return array<int,mixed> field_id => vrijednost */
+    private function specSnapshot(Product $product): array
+    {
+        return DB::table('product_spec_values')->where('product_id', $product->id)->orderBy('field_id')
+            ->get(['field_id', 'value_text', 'value_number', 'value_boolean'])
+            ->mapWithKeys(static fn ($r): array => [(int) $r->field_id => $r->value_text ?? $r->value_number ?? ($r->value_boolean === null ? null : (bool) $r->value_boolean)])
+            ->all();
+    }
+
     private function recordEditStockMovement(Product $product, int $stockBefore, int $stockAfter, User $user): void
     {
         if ($stockAfter === $stockBefore) return;
@@ -274,6 +375,20 @@ final class ProductAdminService
         $before = $this->snapshot($product);
         $product->update(['status' => 'archived', 'deleted_at' => now(), 'updated_by' => $user->id, 'locally_modified_at' => now()]);
         $this->audit->log('product.archived', 'Arhiviran artikal '.$product->sku, $product, $before, $this->snapshot($product));
+    }
+
+    /** Arhiviranje za MCP: pod zaključanim artiklom, uz provjeru version-a i bez ponovnog arhiviranja. */
+    public function archiveAtVersion(Product $product, User $user, int $expectedVersion): Product
+    {
+        return DB::transaction(function () use ($product, $user, $expectedVersion): Product {
+            $locked = $this->lockedAtVersion($product, $expectedVersion);
+            if ((string) $locked->status === 'archived') {
+                throw new \Symfony\Component\HttpKernel\Exception\HttpException(422, 'Artikal je već arhiviran.');
+            }
+            $this->archive($locked, $user);
+
+            return $locked->refresh();
+        }, 3);
     }
 
     public function restore(Product $product, User $user): void
@@ -438,39 +553,57 @@ final class ProductAdminService
         foreach ($specs as $fieldId => $raw) {
             $field = $allowed->get((int) $fieldId);
             if (!$field || $raw === '' || $raw === null) continue;
-            $row = [
-                'product_id' => $product->id,
-                'field_id' => $field->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-                'value_text' => null,
-                'value_detail' => null,
-                'value_json' => null,
-                'value_number' => null,
-                'value_boolean' => null,
-            ];
-            if (in_array($field->data_type, ['integer', 'decimal'], true)) {
-                $normalized = str_replace(',', '.', (string) $raw);
-                $row['value_number'] = $field->requiresWholeGigabytes() ? (int) $normalized : (float) $normalized;
-            } elseif ($field->data_type === 'boolean') $row['value_boolean'] = (bool) $raw;
-            else {
-                $row['value_text'] = mb_substr(trim((string) $raw), 0, 1000);
-                $structuredValue = (array) ($structured[$field->id] ?? []);
-                if ($field->isRepeatableStorageField() && $structuredValue !== []) {
-                    $row['value_json'] = json_encode(array_values($structuredValue), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
-                }
-                if ($field->detail_input_enabled) {
-                    $detail = trim((string) ($details[$field->id] ?? ''));
-                    $row['value_detail'] = $detail !== '' ? mb_substr($detail, 0, 500) : null;
-                }
+            $this->insertSpecRow($this->specRow($product, $field, $raw, $details, $structured), $field);
+        }
+    }
+
+    /**
+     * Red vrijednosti specifikacije; isti oblik za formu i za MCP.
+     *
+     * @param array<int|string,mixed> $details @param array<int|string,array<int,array<string,mixed>>> $structured
+     * @return array<string,mixed>
+     */
+    private function specRow(Product $product, SpecificationField $field, mixed $raw, array $details, array $structured): array
+    {
+        $row = [
+            'product_id' => $product->id,
+            'field_id' => $field->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'value_text' => null,
+            'value_detail' => null,
+            'value_json' => null,
+            'value_number' => null,
+            'value_boolean' => null,
+        ];
+        if (in_array($field->data_type, ['integer', 'decimal'], true)) {
+            $normalized = str_replace(',', '.', (string) $raw);
+            $row['value_number'] = $field->requiresWholeGigabytes() ? (int) $normalized : (float) $normalized;
+        } elseif ($field->data_type === 'boolean') $row['value_boolean'] = (bool) $raw;
+        else {
+            $row['value_text'] = mb_substr(trim((string) $raw), 0, 1000);
+            $structuredValue = (array) ($structured[$field->id] ?? []);
+            if ($field->isRepeatableStorageField() && $structuredValue !== []) {
+                $row['value_json'] = json_encode(array_values($structuredValue), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
             }
-            try {
-                DB::table('product_spec_values')->insert($row);
-            } catch (QueryException $exception) {
-                throw ValidationException::withMessages([
-                    'specs.'.$field->id => 'Specifikacija „'.$field->name.'“ nije sačuvana. Osveži stranicu i pokušaj ponovo. Tehnički kod: '.(string) ($exception->errorInfo[1] ?? $exception->getCode()),
-                ]);
+            if ($field->detail_input_enabled) {
+                $detail = trim((string) ($details[$field->id] ?? ''));
+                $row['value_detail'] = $detail !== '' ? mb_substr($detail, 0, 500) : null;
             }
+        }
+
+        return $row;
+    }
+
+    /** @param array<string,mixed> $row */
+    private function insertSpecRow(array $row, SpecificationField $field): void
+    {
+        try {
+            DB::table('product_spec_values')->insert($row);
+        } catch (QueryException $exception) {
+            throw ValidationException::withMessages([
+                'specs.'.$field->id => 'Specifikacija „'.$field->name.'“ nije sačuvana. Osveži stranicu i pokušaj ponovo. Tehnički kod: '.(string) ($exception->errorInfo[1] ?? $exception->getCode()),
+            ]);
         }
     }
 

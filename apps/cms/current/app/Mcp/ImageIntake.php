@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Services\ProductImageDerivativeService;
 use App\Services\ProductImageMetadataService;
 use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Utils;
@@ -29,6 +30,10 @@ final class ImageIntake
 {
     public const MAX_PER_PRODUCT = 10;
     public const MAX_BYTES = 5 * 1024 * 1024;
+    /** Najveći ulaz koji se još smanjuje (bajtovi i duža strana); veće se odbija. */
+    public const MAX_INPUT_BYTES = 20 * 1024 * 1024;
+    public const MAX_INPUT_EDGE = 12000;
+    private const SHRINK_EDGES = [1600, 1200, 800];
     private const MAX_REDIRECTS = 3;
     private const TOTAL_DEADLINE_SECONDS = 30;
     private const MIMES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
@@ -41,7 +46,7 @@ final class ImageIntake
      * (shema, host, adrese) bez preuzimanja.
      *
      * @param mixed $images
-     * @return list<array{file:?UploadedFile,source:string,bytes:?int,mime:?string,width:?int,height:?int,host:?string}>
+     * @return list<array{file:?UploadedFile,source:string,bytes:?int,mime:?string,width:?int,height:?int,host:?string,resized:?string}>
      */
     public function load(mixed $images, bool $fetch, int $maxCount = self::MAX_PER_PRODUCT): array
     {
@@ -94,7 +99,7 @@ final class ImageIntake
             }
             if (!$fetch) {
                 $parts = $this->assertPublicHttps($image['url'], $label);
-                $out[] = ['file' => null, 'source' => 'url', 'bytes' => null, 'mime' => null, 'width' => null, 'height' => null, 'host' => $parts['host']];
+                $out[] = ['file' => null, 'source' => 'url', 'bytes' => null, 'mime' => null, 'width' => null, 'height' => null, 'host' => $parts['host'], 'resized' => null];
                 continue;
             }
             [$path, $host] = $this->download($image['url'], $label);
@@ -125,15 +130,15 @@ final class ImageIntake
         }
         $value = preg_replace('/\s+/', '', $value) ?? '';
         // Gruba gornja granica prije dekodiranja: base64 je ~4/3 originala.
-        if ($value === '' || strlen($value) > (int) (self::MAX_BYTES * 4 / 3) + 8) {
-            throw new ToolException($label.': slika je prazna ili veća od '.(self::MAX_BYTES / 1048576).' MB.');
+        if ($value === '' || strlen($value) > (int) (self::MAX_INPUT_BYTES * 4 / 3) + 8) {
+            throw new ToolException($label.': slika je prazna ili veća od '.(self::MAX_INPUT_BYTES / 1048576).' MB.');
         }
         $bytes = base64_decode($value, true);
         if ($bytes === false || $bytes === '') {
             throw new ToolException($label.': base64 nije ispravan.');
         }
-        if (strlen($bytes) > self::MAX_BYTES) {
-            throw new ToolException($label.': slika je veća od '.(self::MAX_BYTES / 1048576).' MB.');
+        if (strlen($bytes) > self::MAX_INPUT_BYTES) {
+            throw new ToolException($label.': slika je veća od '.(self::MAX_INPUT_BYTES / 1048576).' MB.');
         }
 
         return $bytes;
@@ -141,34 +146,143 @@ final class ImageIntake
 
     // ----- provjera iz bajtova -----
 
-    /** @return array{file:UploadedFile,source:string,bytes:int,mime:string,width:int,height:int,host:?string} */
+    /**
+     * Slika koja prelazi ograničenje (preko 5 MB ili preko 8000 px) se sama smanji na 1600 px duže strane (JPEG),
+     * ako ulaz nije veći od MAX_INPUT_BYTES i MAX_INPUT_EDGE; sve ostalo se provjerava iz bajtova kao i prije.
+     *
+     * @return array{file:UploadedFile,source:string,bytes:int,mime:string,width:int,height:int,host:?string,resized:?string}
+     */
     private function describe(string $path, string $label, string $source, ?string $host, ?string $alt): array
     {
         $size = (int) filesize($path);
-        if ($size < 1 || $size > self::MAX_BYTES) {
-            throw new ToolException($label.': slika je prazna ili veća od '.(self::MAX_BYTES / 1048576).' MB.');
+        if ($size < 1 || $size > self::MAX_INPUT_BYTES) {
+            throw new ToolException($label.': slika je prazna ili veća od '.(self::MAX_INPUT_BYTES / 1048576).' MB.');
         }
-        if (!is_array(@getimagesize($path))) {
-            throw new ToolException($label.': dozvoljeni su samo JPEG, PNG i WebP (provjera se radi iz sadržaja).');
+        [$raw, $mime] = $this->inspect($path, $label);
+
+        $resized = null;
+        if ($size > self::MAX_BYTES || (int) $raw[0] > ProductImageMetadataService::MAX_EDGE || (int) $raw[1] > ProductImageMetadataService::MAX_EDGE) {
+            if ((int) $raw[0] > self::MAX_INPUT_EDGE || (int) $raw[1] > self::MAX_INPUT_EDGE) {
+                throw new ToolException($label.': Slika je prevelika: najviše '.self::MAX_INPUT_EDGE.' x '.self::MAX_INPUT_EDGE.' piksela (veće se ne smanjuju automatski).');
+            }
+            $resized = $this->shrink($path, $raw, $mime, $label);
+            clearstatcache(true, $path);
+            $size = (int) filesize($path);
+            [$raw, $mime] = $this->inspect($path, $label);
         }
         try {
             $info = ProductImageMetadataService::assertDimensions($path);
         } catch (RuntimeException $e) {
             throw new ToolException($label.': '.$e->getMessage());
         }
-        $mime = (string) ($info['mime'] ?? '');
-        $finfo = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($path);
-        if (!isset(self::MIMES[$mime]) || $finfo !== $mime) {
-            throw new ToolException($label.': dozvoljeni su samo JPEG, PNG i WebP (provjera se radi iz sadržaja).');
-        }
 
         $base = Str::slug((string) $alt);
         $base = $base !== '' ? mb_substr($base, 0, 80) : 'slika';
         $file = new UploadedFile($path, $base.'.'.self::MIMES[$mime], $mime, null, true);
 
-        return ['file' => $file, 'source' => $source, 'bytes' => $size, 'mime' => $mime, 'width' => (int) $info[0], 'height' => (int) $info[1], 'host' => $host];
+        return ['file' => $file, 'source' => $source, 'bytes' => $size, 'mime' => $mime, 'width' => (int) $info[0], 'height' => (int) $info[1], 'host' => $host, 'resized' => $resized];
     }
 
+    /** @return array{0:array<int|string,mixed>,1:string} getimagesize rezultat i MIME otkriven iz sadržaja */
+    private function inspect(string $path, string $label): array
+    {
+        $raw = @getimagesize($path);
+        if (!is_array($raw) || (int) ($raw[0] ?? 0) < 1 || (int) ($raw[1] ?? 0) < 1) {
+            throw new ToolException($label.': dozvoljeni su samo JPEG, PNG i WebP (provjera se radi iz sadržaja).');
+        }
+        $mime = (string) ($raw['mime'] ?? '');
+        if (!isset(self::MIMES[$mime]) || (string) (new \finfo(FILEINFO_MIME_TYPE))->file($path) !== $mime) {
+            throw new ToolException($label.': dozvoljeni su samo JPEG, PNG i WebP (provjera se radi iz sadržaja).');
+        }
+
+        return [$raw, $mime];
+    }
+
+    /** Smanjuje sliku na prvu dužu stranu iz SHRINK_EDGES uz koju staje u MAX_BYTES; vraća opis promjene. */
+    private function shrink(string $path, array $raw, string $mime, string $label): string
+    {
+        try {
+            ProductImageMetadataService::assertMemoryFor($raw, 3);
+        } catch (RuntimeException $e) {
+            throw new ToolException($label.': '.$e->getMessage());
+        }
+        $before = (int) $raw[0].'x'.(int) $raw[1].' px, '.number_format(filesize($path) / 1048576, 1, '.', '').' MB';
+
+        foreach (self::SHRINK_EDGES as $edge) {
+            $target = $this->temporaryPath();
+            if (!$this->renderJpeg($path, $mime, $edge, $target) || (int) filesize($target) < 1) {
+                throw new ToolException($label.': slika se ne može automatski smanjiti na ovom serveru; pošaljite manju sliku.');
+            }
+            clearstatcache(true, $target);
+            if ((int) filesize($target) <= self::MAX_BYTES) {
+                if (!@rename($target, $path) && !@copy($target, $path)) {
+                    throw new ToolException($label.': smanjena slika nije mogla biti sačuvana.');
+                }
+                $after = getimagesize($path) ?: [0, 0];
+
+                return $before.' smanjeno na '.(int) $after[0].'x'.(int) $after[1].' px, '.number_format(filesize($path) / 1048576, 1, '.', '').' MB (JPEG)';
+            }
+        }
+
+        throw new ToolException($label.': slika je i nakon smanjenja veća od '.(self::MAX_BYTES / 1048576).' MB; pošaljite manju sliku.');
+    }
+
+    private function renderJpeg(string $source, string $mime, int $edge, string $target): bool
+    {
+        if (class_exists(\Imagick::class)) {
+            try {
+                $image = new \Imagick($source);
+                foreach (['autoOrient', 'autoOrientImage'] as $method) {
+                    if (method_exists($image, $method)) {
+                        $image->$method();
+                        break;
+                    }
+                }
+                $image->setImageBackgroundColor('white');
+                $flat = $image->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+                $flat->thumbnailImage($edge, $edge, true);
+                $flat->setImageFormat('jpeg');
+                $flat->setImageCompressionQuality(85);
+                $flat->stripImage();
+                $ok = $flat->writeImage($target);
+                $flat->clear();
+                $image->clear();
+
+                return $ok;
+            } catch (\Throwable) {
+                // GD ispod je rezervna putanja.
+            }
+        }
+
+        $create = ['image/jpeg' => 'imagecreatefromjpeg', 'image/png' => 'imagecreatefrompng', 'image/webp' => 'imagecreatefromwebp'][$mime] ?? null;
+        if ($create === null || !function_exists($create) || !function_exists('imagejpeg')) {
+            return false;
+        }
+        $image = @$create($source);
+        if ($image === false) {
+            return false;
+        }
+        if ($mime === 'image/jpeg' && function_exists('imagerotate')) {
+            $angle = [3 => 180, 6 => -90, 8 => 90][ProductImageDerivativeService::exifOrientation($source)] ?? 0;
+            if ($angle !== 0 && ($rotated = imagerotate($image, $angle, 0)) !== false) {
+                imagedestroy($image);
+                $image = $rotated;
+            }
+        }
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $scale = min(1.0, $edge / max($width, $height));
+        $newWidth = max(1, (int) round($width * $scale));
+        $newHeight = max(1, (int) round($height * $scale));
+        $canvas = imagecreatetruecolor($newWidth, $newHeight);
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255));
+        imagecopyresampled($canvas, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+        imagedestroy($image);
+        $ok = imagejpeg($canvas, $target, 85);
+        imagedestroy($canvas);
+
+        return $ok;
+    }
     private function temporaryPath(): string
     {
         $directory = storage_path('app/tmp/mcp-images');
@@ -324,7 +438,7 @@ final class ImageIntake
             $options['sink'] = FnStream::decorate(Utils::streamFor($handle), [
                 'write' => function (string $chunk) use ($state, $handle): int {
                     $state->bytes += strlen($chunk);
-                    if ($state->bytes > self::MAX_BYTES) {
+                    if ($state->bytes > self::MAX_INPUT_BYTES) {
                         $state->big = true;
                         throw new \OverflowException('too large');
                     }
@@ -333,13 +447,13 @@ final class ImageIntake
                 },
             ]);
             $options['on_headers'] = static function ($response) use ($state): void {
-                if ((int) $response->getHeaderLine('Content-Length') > self::MAX_BYTES) {
+                if ((int) $response->getHeaderLine('Content-Length') > self::MAX_INPUT_BYTES) {
                     $state->big = true;
                     throw new \OverflowException('too large');
                 }
             };
             $options['progress'] = static function ($downTotal, $downNow) use ($state): void {
-                if ($downNow > self::MAX_BYTES + 1024) {
+                if ($downNow > self::MAX_INPUT_BYTES + 1024) {
                     $state->big = true;
                     throw new \OverflowException('too large');
                 }
@@ -356,7 +470,7 @@ final class ImageIntake
             } catch (\Throwable $e) {
                 // Poruke klijentskih izuzetaka nose cijeli URL pa se ne prosljeđuju dalje; razlog se zaključuje iz stanja, ne iz poruke.
                 if ($state->big) {
-                    throw new ToolException($label.': slika je veća od '.(self::MAX_BYTES / 1048576).' MB.');
+                    throw new ToolException($label.': slika je veća od '.(self::MAX_INPUT_BYTES / 1048576).' MB.');
                 }
                 throw new ToolException($label.': preuzimanje nije uspjelo ('.$currentHost.')'.($e instanceof ConnectionException ? ': veza nije uspostavljena ili je istekao rok.' : '.'));
             } finally {
@@ -378,8 +492,8 @@ final class ImageIntake
             // Bez stvarne mreže (Http::fake) sink se ne puni, pa se tijelo odgovora upisuje uz istu provjeru veličine.
             clearstatcache(true, $path);
             if ((int) filesize($path) === 0 && $fakedBody !== '') {
-                if (strlen($fakedBody) > self::MAX_BYTES) {
-                    throw new ToolException($label.': slika je veća od '.(self::MAX_BYTES / 1048576).' MB.');
+                if (strlen($fakedBody) > self::MAX_INPUT_BYTES) {
+                    throw new ToolException($label.': slika je veća od '.(self::MAX_INPUT_BYTES / 1048576).' MB.');
                 }
                 file_put_contents($path, $fakedBody);
             }

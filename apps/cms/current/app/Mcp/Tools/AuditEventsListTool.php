@@ -18,7 +18,7 @@ final class AuditEventsListTool extends Tool
 
     public function description(): string
     {
-        return 'Revizijski zapisi (ko je šta radio i kada). Bez IP adresa, user agenta i starih/novih vrijednosti; izvor poziva (npr. mcp) i naziv alata su vidljivi.';
+        return 'Revizijski zapisi (ko je šta radio i kada). Bez IP adresa, user agenta i starih/novih vrijednosti; izvor poziva (channel i source, npr. mcp) i naziv alata su vidljivi.';
     }
 
     public function permission(): string
@@ -40,7 +40,7 @@ final class AuditEventsListTool extends Tool
     {
         // "subject" može sadržavati ime, e-mail ili broj telefona: uz mcp.redact_pii=true izlazi samo dužina.
         return new FieldSpec(safe: [
-            'id', 'user_id', 'action', 'level', 'request_id', 'auditable_type', 'auditable_id', 'subject_length', 'source', 'tool', 'created_at',
+            'id', 'user_id', 'action', 'level', 'request_id', 'auditable_type', 'auditable_id', 'subject_length', 'source', 'tool', 'channel', 'created_at',
         ], pii: ['subject']);
     }
 
@@ -48,7 +48,7 @@ final class AuditEventsListTool extends Tool
     {
         $paging = $this->paging($args);
         $query = DB::table('audit_logs')
-            ->select(['id', 'user_id', 'action', 'level', 'request_id', 'auditable_type', 'auditable_id', 'subject', 'metadata_json', 'created_at'])
+            ->select(['id', 'user_id', 'action', 'level', 'request_id', 'auditable_type', 'auditable_id', 'subject', 'metadata_json', 'channel', 'created_at'])
             ->orderByDesc('id');
 
         if (($v = $this->stringArg($args, 'action', 100)) !== null) {

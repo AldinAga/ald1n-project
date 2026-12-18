@@ -401,7 +401,7 @@ final class McpProductCreateTest extends TestCase
 
     // ----- slike: base64 -----
 
-    public function test_rejects_wrong_mime_oversize_dimensions_oversize_bytes_and_too_many_images(): void
+    public function test_rejects_wrong_mime_unprocessable_size_and_too_many_images(): void
     {
         $this->taxonomy();
         $products = Product::query()->count();
@@ -412,10 +412,9 @@ final class McpProductCreateTest extends TestCase
         $cases = [
             [[['base64' => $gif]], $mimeMessage],
             [[['base64' => base64_encode('ovo nije slika, samo tekst')]], $mimeMessage],
-            [[['base64' => $this->pngBase64(8001, 10)]], 'Slika 1: Slika je prevelika: najviše 8000 x 8000 piksela.'],
-            [[['base64' => $this->pngBase64(10, 8001)]], 'Slika 1: Slika je prevelika: najviše 8000 x 8000 piksela.'],
-            [[['base64' => base64_encode(str_repeat("\xFF", (int) (5.2 * 1024 * 1024)))]], 'Slika 1: slika je prazna ili veća od 5 MB.'],
-            [[['base64' => base64_encode($this->jpegOfSize(5 * 1024 * 1024 + 1))]], 'Slika 1: slika je veća od 5 MB.'],
+            [[['base64' => $this->pngBase64(12001, 10)]], 'Slika 1: Slika je prevelika: najviše 12000 x 12000 piksela (veće se ne smanjuju automatski).'],
+            [[['base64' => $this->pngBase64(10, 12001)]], 'Slika 1: Slika je prevelika: najviše 12000 x 12000 piksela (veće se ne smanjuju automatski).'],
+            [[['base64' => base64_encode(str_repeat("\xFF", (int) (5.2 * 1024 * 1024)))]], 'Ukupna veličina base64 slika u jednom pozivu je veća od 5.0 MB. Podijelite slike u više poziva (product_images_add) ili ih dodatno smanjite.'],
             [[['base64' => '@@@@']], 'Slika 1: base64 nije ispravan.'],
             [array_fill(0, 11, ['base64' => $this->jpeg64()]), 'Najviše 10 slika po artiklu (ovdje je dozvoljeno još 10).'],
             [[['base64' => $this->jpeg64(), 'url' => 'https://8.8.8.8/a.jpg']], 'Slika 1: zadajte tačno jedno od polja base64 ili url.'],
@@ -724,8 +723,8 @@ final class McpProductCreateTest extends TestCase
         $this->fakeHttp(['https://8.8.8.8/*' => Http::response('', 404)]);
         self::assertSame('Slika 1: server je vratio status 404 (8.8.8.8).', $this->confirmError($one('https://8.8.8.8/n404.jpg?secret=abc')));
 
-        $this->fakeHttp(['https://8.8.8.8/*' => Http::response(str_repeat('x', ImageIntake::MAX_BYTES + 1), 200)]);
-        self::assertSame('Slika 1: slika je veća od 5 MB.', $this->confirmError($one('https://8.8.8.8/big.jpg')));
+        $this->fakeHttp(['https://8.8.8.8/*' => Http::response(str_repeat('x', ImageIntake::MAX_INPUT_BYTES + 1), 200)]);
+        self::assertSame('Slika 1: slika je veća od 20 MB.', $this->confirmError($one('https://8.8.8.8/big.jpg')));
 
         $this->fakeHttp(['https://8.8.8.8/*' => Http::response('', 302, ['Location' => '/loop'])]);
         self::assertSame('Slika 1: previše preusmjeravanja (8.8.8.8).', $this->confirmError($one('https://8.8.8.8/start')));
