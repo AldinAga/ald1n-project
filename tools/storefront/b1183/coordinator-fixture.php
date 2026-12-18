@@ -748,16 +748,16 @@ $hp0='vendor/composer/installed.json';$hf0=$active.'/'.$hp0;$hOrig0=(string)file
 file_put_contents($hf0,$hOrig0);check(hash_file('sha256',$hf0)===hash('sha256',$hOrig0),'THE_TAMPERED_VENDOR_FILE_IS_RESTORED');$reset();
 $results['windowsAndOrigin']='HOLD_NOTHING_CHANGED_APP_URL_SLASH_HTTP_BACKUP_WINDOWS_TAMPERED_VENDOR_FILE';
 
-// 6d. The preflight scope gate. The real plan (no config file, no vendor, no composer, no database path) has no payloadScope blocker; the same plan with a vendor path outside the allowlist, or with a config path that is not pinned, is blocked with nothing changed.
+// 6d. The preflight scope gate. The real plan (only the pinned config/mcp.php, no vendor, no composer, no database path) has no payloadScope blocker; the same plan with a vendor path outside the allowlist, or with a config path that is not pinned, is blocked with nothing changed.
 [$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$p=lastLine($o,'PREFLIGHT');
-check(is_array($p)&&!str_contains(json_encode($p['blockers']),'PAYLOAD_TOUCHES_CONFIG_COMPOSER_ENV')&&($p['values']['scope']['config']??null)==='NONE'&&($p['values']['scope']['vendorOutsideTheAllowlist']??null)===0&&($p['values']['scope']['payloadUnderConfigComposerEnv']??null)===0&&$nothingChanged($o)&&$tree()==='PRE','THE_PAYLOAD_PASSES_THE_SCOPE_GATE:'.json_encode([$p['blockers']??null,$p['values']['scope']??null]));$reset();
+check(is_array($p)&&!str_contains(json_encode($p['blockers']),'PAYLOAD_TOUCHES_CONFIG_COMPOSER_ENV')&&($p['values']['scope']['config']??null)===['shippedWithPinnedDigests'=>['config/mcp.php']]&&($p['values']['scope']['vendorOutsideTheAllowlist']??null)===0&&($p['values']['scope']['payloadUnderConfigComposerEnv']??null)===0&&$nothingChanged($o)&&$tree()==='PRE','THE_PAYLOAD_PASSES_THE_SCOPE_GATE:'.json_encode([$p['blockers']??null,$p['values']['scope']??null]));$reset();
 $vendorVictim=$plan[intdiv(count($plan),2)]['path'];
 foreach(['vendor/symfony/console/Application.php'=>'A_VENDOR_PATH_OUTSIDE_THE_ALLOWLIST','config/app.php'=>'A_CONFIG_PATH_THAT_IS_NOT_PINNED'] as $other=>$label){
     $scopePlan=array_map(static fn($s)=>$s['path']===$vendorVictim?['path'=>$other]+$s:$s,$plan);check($scopePlan!==$plan,'THE_SCOPE_PLAN_DIFFERS_'.$label);
     [$rc,$o]=$run([],'install',['plan'=>$scopePlan]);$p=lastLine($o,'PREFLIGHT');
     check($rc===2&&is_array($p)&&str_contains(json_encode($p['blockers']),'PAYLOAD_TOUCHES_CONFIG_COMPOSER_ENV')&&$nothingChanged($o)&&$tree()==='PRE','IS_BLOCKED_BY_THE_SCOPE_GATE_'.$label.':'.json_encode($p['blockers']??null));$reset();
 }
-$results['payloadScope']=['scopeGate'=>'NO_BLOCKER_NO_CONFIG_FILE','vendorPathOutsideTheAllowlist'=>'HOLD_PAYLOAD_SCOPE','configPathNotPinned'=>'HOLD_PAYLOAD_SCOPE'];
+$results['payloadScope']=['scopeGate'=>'NO_BLOCKER_ONLY_THE_PINNED_CONFIG_MCP','vendorPathOutsideTheAllowlist'=>'HOLD_PAYLOAD_SCOPE','configPathNotPinned'=>'HOLD_PAYLOAD_SCOPE'];
 
 // 7. The manifests of the real chain build: 8773 before (the post-B1182 host state), 8777 after (four new files); a wrong pre digest of a modified step fails closed.
 [$rc,$o]=$run([],'install',[],['probeManifest'=>true]);$mp=lastLine($o,'MANIFEST_PROBE');
