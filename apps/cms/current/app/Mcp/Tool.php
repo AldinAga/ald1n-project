@@ -122,6 +122,19 @@ abstract class Tool
         return $value;
     }
 
+    /** @param array<string,mixed> $args */
+    protected function boolArg(array $args, string $key, bool $default = false): bool
+    {
+        if (!array_key_exists($key, $args) || $args[$key] === null) {
+            return $default;
+        }
+        if (!is_bool($args[$key])) {
+            throw new ToolException('Argument "'.$key.'" mora biti true ili false.');
+        }
+
+        return $args[$key];
+    }
+
     /** Escape za LIKE da korisnikov tekst ne postane šablon. */
     protected function like(string $value): string
     {

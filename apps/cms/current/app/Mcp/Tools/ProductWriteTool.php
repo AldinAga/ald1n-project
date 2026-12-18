@@ -10,6 +10,7 @@ use App\Mcp\ToolContext;
 use App\Mcp\ToolException;
 use App\Models\Product;
 use App\Services\CatalogAccessService;
+use App\Services\ProductAnnouncementService;
 
 /**
  * Osnova alata za pisanje artikala. Pravo izmjene je isto kao u webu: catalog.manage_products,
@@ -54,6 +55,33 @@ abstract class ProductWriteTool extends Tool
         }
 
         return $product;
+    }
+
+    /** Zaštita od zastarjele izmjene: version je updated_at artikla u sekundama (isti ugovor kao update_product_price_stock). */
+    protected function assertVersion(Product $product, array $args): int
+    {
+        $version = $this->intArg($args, 'version', null, 0) ?? throw new ToolException('Argument "version" je obavezan (updated_at artikla kao Unix vrijeme u sekundama, vidi version u catalog_get).');
+        if ((int) $product->updated_at?->getTimestamp() !== $version) {
+            throw new ToolException('Greška 409: artikal je u međuvremenu izmijenjen. Učitajte ga ponovo (catalog_get) i pokušajte sa novim version.');
+        }
+
+        return $version;
+    }
+
+    /** Pregled obavještenja pri aktivaciji: da li se šalju i kome. @return array<string,mixed> */
+    protected function notificationsPreview(bool $notify): array
+    {
+        if (!$notify) {
+            return ['notify' => false, 'napomena' => 'Obavještenja se NE šalju (notify=false).'];
+        }
+        $summary = app(ProductAnnouncementService::class)->recipientSummary();
+
+        return [
+            'notify' => true,
+            'push_primalaca' => $summary['push_recipients'],
+            'e_mail' => $summary['email_enabled'] ? 'uključen, '.$summary['email_recipients'].' aktivnih korisnika sa e-mail adresom' : 'isključen u postavkama (product_email_new_items_enabled)',
+            'napomena' => 'Aktivacija ŠALJE obavještenja: push korisnicima sa uključenim push obavještenjima i e-mail aktivnim korisnicima ako je e-mail obavještenje uključeno.',
+        ];
     }
 
     /** @return array<string,mixed> */

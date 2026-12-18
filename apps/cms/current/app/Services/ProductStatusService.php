@@ -20,7 +20,7 @@ final class ProductStatusService
     ) {}
 
     /** @return array{product:Product,changed:bool,announcement_count:int} */
-    public function change(Product $product, User $actor, string $status): array
+    public function change(Product $product, User $actor, string $status, bool $notify = true): array
     {
         $status = trim($status);
         if (!in_array($status, ['draft', 'active', 'inactive'], true)) {
@@ -75,7 +75,7 @@ final class ProductStatusService
             return $fresh;
         }, 3);
 
-        $announcementCount = $changed && $previousStatus !== 'active' && (string) $updated->status === 'active'
+        $announcementCount = $notify && $changed && $previousStatus !== 'active' && (string) $updated->status === 'active'
             ? $this->announcements->queueForNewlyPublished($updated, $actor)
             : 0;
 

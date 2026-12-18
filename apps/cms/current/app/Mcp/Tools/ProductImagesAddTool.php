@@ -75,7 +75,7 @@ final class ProductImagesAddTool extends ProductWriteTool
             'product' => $this->productSummary($product),
             'existing_images' => $existing,
             'adding' => array_map(static fn (array $i): array => array_filter([
-                'source' => $i['source'], 'mime' => $i['mime'], 'bytes' => $i['bytes'], 'width' => $i['width'], 'height' => $i['height'], 'host' => $i['host'],
+                'source' => $i['source'], 'mime' => $i['mime'], 'bytes' => $i['bytes'], 'width' => $i['width'], 'height' => $i['height'], 'host' => $i['host'], 'smanjeno' => $i['resized'],
             ], static fn ($v): bool => $v !== null), $images),
             'becomes_primary' => $existing === 0 ? 'prva dodata slika' : null,
             'warnings' => array_values(array_filter([

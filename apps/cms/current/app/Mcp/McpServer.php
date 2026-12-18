@@ -84,8 +84,10 @@ final class McpServer
             'instructions' => 'Alati za čitanje vraćaju najviše '.(int) config('mcp.max_page_size').' redova po stranici (argumenti page i limit). '
                 .'Alati za pisanje (cijena i zaliha, status artikla) rade u dva koraka: prvi poziv vraća pregled i confirm_token bez izmjene, drugi poziv sa istim argumentima i confirm_token izvršava. Dnevna kapa je '.(int) config('mcp.write_daily_cap', 200).' izmjena. '
                 .'Novi artikal: prvo catalog_search (naziv, model, SKU) da nema duplikata, pa product_create (brend, serija i tip se biraju među postojećim ili kreiraju; pregled to navodi). '
-                .'Slike šaljite smanjene (base64 ili javni https URL, JPEG/PNG/WebP do 5 MB, najviše 10 po artiklu); ako ne staju u jedan poziv, dodajte ih kroz product_images_add. '
-                .'Artikal je aktivan samo uz lager i bar jednu sliku, inače nastaje kao nacrt.',
+                .'Slike (base64 ili javni https URL, JPEG/PNG/WebP, najviše 10 po artiklu) server sam smanji na 1600 px ako su prevelike; zbir base64 u jednom pozivu je ograničen, pa ostale dodajte kroz product_images_add. '
+                .'Artikal je aktivan samo uz lager i bar jednu sliku, inače nastaje kao nacrt; status draft/active i notify (obavještenja kupcima, default false) zadaju se u product_create i set_product_status. '
+                .'Izmjena postojećeg artikla: catalog_get (vraća version, specification_fields sa dozvoljenim vrijednostima i images[].id), pa product_update (osnovni podaci), product_specifications_set (samo poslata polja, uključujući diskove), '
+                .'product_images_manage (glavna slika, redoslijed, brisanje, ime), product_archive (arhiviranje; trajno brisanje samo bez istorije i uz confirm sa SKU). Svaki traži version iz catalog_get, a zastarjeli daje 409.',
         ];
     }
 

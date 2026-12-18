@@ -21,7 +21,7 @@ final class ProductSetStatusTool extends ProductWriteTool
     {
         return 'PISANJE, dva koraka. Postavlja status jednog artikla na active ili inactive. '
             .'Prvi poziv bez confirm_token vraća pregled (stari i novi status) bez izmjene i jednokratni confirm_token (važi 5 minuta); '
-            .'drugi poziv sa istim argumentima i confirm_token izvršava. Aktivacija traži dovoljnu kompletnost artikla i može pokrenuti e-mail obavještenje korisnicima. Administrator mijenja samo svoje artikle.';
+            .'drugi poziv sa istim argumentima i confirm_token izvršava. Aktivacija traži dovoljnu kompletnost artikla i šalje push/e-mail obavještenja samo ako je notify=true (default false; pregled kaže kome). Administrator mijenja samo svoje artikle.';
     }
 
     public function properties(): array
@@ -29,6 +29,7 @@ final class ProductSetStatusTool extends ProductWriteTool
         return [
             'product_id' => ['type' => 'integer', 'minimum' => 1],
             'status' => ['type' => 'string', 'enum' => self::STATUSES],
+            'notify' => ['type' => 'boolean', 'description' => 'Da li aktivacija šalje push i e-mail obavještenja. Default false.'],
         ];
     }
 
@@ -42,12 +43,16 @@ final class ProductSetStatusTool extends ProductWriteTool
     {
         $product = $this->manageableProduct($args, $ctx);
         $new = $this->status($args);
+        $notify = $this->boolArg($args, 'notify');
 
         return [
             'product' => $this->productSummary($product),
             'changes' => ['status' => ['old' => (string) $product->status, 'new' => $new]],
             'no_change' => (string) $product->status === $new,
-            'may_queue_announcements' => $new === 'active' && (string) $product->status !== 'active',
+            'may_queue_announcements' => $new === 'active' && (string) $product->status !== 'active' && $notify,
+            'notifications' => $new === 'active' && (string) $product->status !== 'active'
+                ? $this->notificationsPreview($notify)
+                : ['notify' => false, 'napomena' => 'Ova promjena statusa ne šalje obavještenja.'],
         ];
     }
 
@@ -56,7 +61,7 @@ final class ProductSetStatusTool extends ProductWriteTool
         $product = $this->manageableProduct($args, $ctx);
         $status = $this->status($args);
 
-        $result = $this->guarded(fn (): array => app(ProductStatusService::class)->change($product, $ctx->user, $status));
+        $result = $this->guarded(fn (): array => app(ProductStatusService::class)->change($product, $ctx->user, $status, $this->boolArg($args, 'notify')));
 
         return ['data' => [
             'product' => $this->productSummary($result['product']),

@@ -19,7 +19,8 @@ Specifikacije se preslikavaju na polja koja tip već ima (po nazivu ili slug-u).
 
 ## Status i vidljivost
 
-Artikal nastaje kao aktivan samo kad ima lager veći od nule, bar jednu sliku, cijenu veću od nule, sve obavezne specifikacije tipa i minimalnu kompletnost tipa. Inače nastaje kao nacrt (nije javno vidljiv), a razlozi su u pregledu. Pravila kataloga i feeda se ne mijenjaju. Nacrt se kasnije aktivira alatom `set_product_status`. Aktivan artikal poziva isto pripremanje obavještenja kao web forma.
+Artikal nastaje kao aktivan samo kad ima lager veći od nule, bar jednu sliku, cijenu veću od nule, sve obavezne specifikacije tipa i minimalnu kompletnost tipa. Inače nastaje kao nacrt (nije javno vidljiv), a razlozi su u pregledu. Pravila kataloga i feeda se ne mijenjaju. Nacrt se kasnije aktivira alatom `set_product_status`. Obavještenja o novom artiklu se pripremaju samo uz 
+otify: true (default alse); status (draft ili ctive) zadaje da li artikal nastaje kao nacrt. Vidi docs/MCP-PRODUCT-EDIT.md.
 
 ## SKU
 
@@ -31,7 +32,7 @@ Slika je objekat sa tačno jednim od `base64` ili `url`, plus opcioni `alt`. CMS
 
 - do 10 slika po artiklu, svaka do 5 MB nakon dekodiranja, samo JPEG, PNG i WebP; MIME i dimenzije (najviše 8000 x 8000) se provjeravaju iz bajtova, ne iz imena ni ekstenzije;
 - prva slika je glavna; slike idu kroz isti `ProductImageService` kao u adminu (uklanjanje metapodataka, webp varijante, potpisane putanje);
-- AI treba da smanji sliku prije slanja; zbir base64 slika u jednom pozivu je ograničen na 5 MB nakon dekodiranja (`MCP_IMAGE_CALL_MAX_BYTES`), jer tijelo zahtjeva ograničava PHP `post_max_size` na serveru (Laravel ga ne može podići za jednu rutu), a poziv se šalje dvaput (pregled i potvrda). Veće serije slati kroz `product_images_add`, nekoliko slika po pozivu;
+- Slika koja prelazi ograničenje se sama smanji na 1600 px (JPEG), vidi docs/MCP-PRODUCT-EDIT.md; ipak je bolje smanjiti je prije slanja; zbir base64 slika u jednom pozivu je ograničen na 5 MB nakon dekodiranja (`MCP_IMAGE_CALL_MAX_BYTES`), jer tijelo zahtjeva ograničava PHP `post_max_size` na serveru (Laravel ga ne može podići za jednu rutu), a poziv se šalje dvaput (pregled i potvrda). Veće serije slati kroz `product_images_add`, nekoliko slika po pozivu;
 - `product_images_add` (`product_id`, `images`) dodaje slike postojećem artiklu; postojeće se računaju u limit od 10, a status artikla se ne mijenja.
 
 URL preuzimanje: samo `https` na portu 443, bez korisničkih podataka u URL-u, bez internih, loopback, privatnih, link-local i rezervisanih adresa (uključujući IPv4-mapirane, NAT64 i 6to4 oblike), sa provjerom svake adrese iz DNS-a i vezivanjem veze za provjerenu adresu. Preusmjeravanja se prate ručno (najviše 3) uz novu provjeru svakog koraka. Ograničenje veličine, rok od 8 sekundi (`MCP_IMAGE_FETCH_TIMEOUT`), bez kolačića i zaglavlja za prijavu. Pregled samo provjerava URL, a preuzimanje je tek pri potvrdi; ako ne uspije, ništa se ne kreira. Greške i dnevnik nikad ne sadrže URL ni base64, samo naziv hosta.

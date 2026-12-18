@@ -6,12 +6,11 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\CatalogTaxonomy;
 use App\Mcp\ImageIntake;
+use App\Mcp\SpecificationInput;
 use App\Mcp\ToolContext;
 use App\Mcp\ToolException;
 use App\Models\Product;
 use App\Models\ProductType;
-use App\Models\SpecificationField;
-use App\Models\SpecificationOption;
 use App\Services\ProductAdminService;
 use App\Services\ProductAnnouncementService;
 use App\Services\ProductTemplateService;
@@ -47,7 +46,10 @@ final class ProductCreateTool extends ProductWriteTool
             .'Slike: samo JPEG, PNG i WebP do 5 MB, url mora biti javni https; zbir base64 slika u jednom pozivu je ograničen (vidi grešku), ostale dodajte kroz product_images_add. '
             .'Brend, serija i tip biraju se među postojećim (bez razlike velikih/malih slova i dijakritika); ako ne postoje, KREIRAJU se, a pregled to jasno navodi ("novi brend", "nova serija", "nova kategorija"). '
             .'Prvi poziv bez confirm_token vraća pregled bez izmjene i jednokratni confirm_token (važi 5 minuta); drugi poziv sa istim argumentima i confirm_token izvršava sve odjednom. '
-            .'Artikal postaje aktivan samo ako ima lager i bar jednu sliku (i ispunjava pravila tipa); inače nastaje kao nacrt, a razlog piše u pregledu. Ako odgovor izostane, provjerite catalog_search prije ponavljanja.';
+            .'Artikal postaje aktivan samo ako ima lager i bar jednu sliku (i ispunjava pravila tipa); inače nastaje kao nacrt, a razlog piše u pregledu. '
+            .'status (draft ili active) je opcion: draft pravi nacrt čak i kad je artikal spreman, active (ili izostavljen status) pravi aktivan artikal kad je spreman. '
+            .'notify (true ili false, default false) određuje da li aktivacija šalje push i e-mail obavještenja korisnicima; pregled kaže da li će se slati i kome. '
+            .'Slika veća od ograničenja (preko 5 MB sa URL-a ili preko 8000 px) se sama smanji na 1600 px duže strane (JPEG). Ako odgovor izostane, provjerite catalog_search prije ponavljanja.';
     }
 
     public function properties(): array
@@ -63,6 +65,8 @@ final class ProductCreateTool extends ProductWriteTool
             'price_currency' => ['type' => 'string', 'enum' => ['RSD', 'EUR']],
             'stock_quantity' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 1000000],
             'description' => ['type' => 'string', 'maxLength' => 65000],
+            'status' => ['type' => 'string', 'enum' => ['draft', 'active'], 'description' => 'draft: uvijek nacrt; active ili izostavljeno: aktivan kad je artikal spreman (lager, slika, cijena, pravila tipa), inače nacrt.'],
+            'notify' => ['type' => 'boolean', 'description' => 'Da li aktivacija šalje push i e-mail obavještenja o novom artiklu. Default false.'],
             'specifications' => ['type' => 'object', 'description' => 'Naziv polja specifikacije: vrijednost (tekst, broj ili true/false). Polja koja tip nema se odbijaju.', 'additionalProperties' => ['type' => ['string', 'number', 'boolean']]],
             'images' => [
                 'type' => 'array', 'maxItems' => ImageIntake::MAX_PER_PRODUCT,
@@ -139,7 +143,7 @@ final class ProductCreateTool extends ProductWriteTool
             $categoryId = (int) $type->category_id;
         }
 
-        $specs = $this->mapSpecifications($type, $args['specifications'] ?? []);
+        $specs = (new SpecificationInput())->map($type, $args['specifications'] ?? []);
         $images = $intake->load($args['images'] ?? [], $fetch);
 
         // Aktivan samo kad je artikal zaista spreman; inače nacrt.
@@ -177,7 +181,14 @@ final class ProductCreateTool extends ProductWriteTool
             }
         }
 
+        $wanted = $this->enumArg($args, 'status', ['draft', 'active']);
+        if ($wanted === 'draft') {
+            $reasons[] = 'zatražen je status draft';
+        }
+        $notify = $this->boolArg($args, 'notify');
+
         return [
+            'notify' => $notify,
             'name' => $name, 'sku' => $sku, 'model' => $model, 'description' => $description,
             'price' => $price, 'currency' => $currency, 'stock' => $stock,
             'plan' => $plan, 'type' => $type, 'category_id' => $categoryId,
@@ -187,108 +198,6 @@ final class ProductCreateTool extends ProductWriteTool
         ];
     }
 
-    /**
-     * Preslikava nazive polja na polja tipa (normalizovano poređenje) i provjerava vrijednosti kao web forma.
-     *
-     * @return array{values:array<int,string>,shown:array<string,string>}
-     */
-    private function mapSpecifications(?ProductType $type, mixed $input): array
-    {
-        if ($input === null || $input === [] || $input === '') {
-            return ['values' => [], 'shown' => []];
-        }
-        if (!is_array($input) || array_is_list($input)) {
-            throw new ToolException('Argument "specifications" mora biti objekat naziv polja: vrijednost.');
-        }
-        if ($type === null) {
-            throw new ToolException('Novi tip artikla nema polja specifikacija: izostavite specifications ili ih upišite u opis.');
-        }
-
-        $byKey = [];
-        foreach ($type->fields as $field) {
-            $byKey[CatalogTaxonomy::norm((string) $field->name)] = $field;
-            $byKey[CatalogTaxonomy::norm((string) $field->slug)] ??= $field;
-        }
-        $values = [];
-        $shown = [];
-        foreach ($input as $key => $raw) {
-            $field = $byKey[CatalogTaxonomy::norm((string) $key)] ?? null;
-            if ($field === null) {
-                $available = $type->fields->pluck('name')->take(40)->implode(', ');
-                throw new ToolException('Specifikacija "'.mb_substr((string) $key, 0, 80).'" ne postoji za tip "'.$type->name.'". Dostupna polja: '.($available !== '' ? $available : 'nema').'.');
-            }
-            if (!is_scalar($raw)) {
-                throw new ToolException('Specifikacija "'.$field->name.'" mora biti tekst, broj ili true/false.');
-            }
-            if ($field->isRepeatableStorageField() || $field->isDerivedStorageTotalField() || $field->isStorageComponentsField()) {
-                throw new ToolException('Polje "'.$field->name.'" (diskovi) nije podržano kroz MCP; upišite ga u opis ili u administraciji.');
-            }
-            $values[(int) $field->id] = $this->fieldValue($field, $raw);
-            $shown[(string) $field->name] = $values[(int) $field->id];
-        }
-
-        // Zavisna polja (npr. porodica pa model procesora): ista pravila kao ProductRequest.
-        foreach ($type->fields as $field) {
-            $value = $values[(int) $field->id] ?? null;
-            if ($value === null || $field->data_type !== 'select' || $field->parent_field_id === null || $field->options->isEmpty()) {
-                continue;
-            }
-            $parentValue = $values[(int) $field->parent_field_id] ?? null;
-            $parentOption = $parentValue === null ? null : SpecificationOption::query()->where('field_id', $field->parent_field_id)->where('status', 'active')->where('value', $parentValue)->value('id');
-            $childOption = $field->options->first(static fn (SpecificationOption $o): bool => (string) $o->value === $value)?->id;
-            if ($parentOption === null || $childOption === null || !DB::table('specification_option_dependencies')->where('parent_option_id', $parentOption)->where('child_option_id', $childOption)->exists()) {
-                throw new ToolException('Specifikacija "'.$field->name.'": vrijednost nije povezana sa izborom roditeljskog polja (zadajte i njega).');
-            }
-        }
-
-        return ['values' => $values, 'shown' => $shown];
-    }
-
-    private function fieldValue(SpecificationField $field, bool|int|float|string $raw): string
-    {
-        $text = is_bool($raw) ? ($raw ? '1' : '0') : trim((string) $raw);
-        if ($text === '') {
-            throw new ToolException('Specifikacija "'.$field->name.'" je prazna.');
-        }
-        switch ((string) $field->data_type) {
-            case 'integer':
-            case 'decimal':
-                $number = str_replace(',', '.', $text);
-                if (!is_numeric($number) || ($field->requiresWholeGigabytes() && preg_match('/^\d+$/', $number) !== 1) || ((string) $field->data_type === 'integer' && preg_match('/^-?\d+$/', $number) !== 1)) {
-                    throw new ToolException('Specifikacija "'.$field->name.'" mora biti '.((string) $field->data_type === 'integer' || $field->requiresWholeGigabytes() ? 'cijeli broj.' : 'broj.'));
-                }
-                if (($field->min_value !== null && (float) $number < (float) $field->min_value) || ($field->max_value !== null && (float) $number > (float) $field->max_value)) {
-                    throw new ToolException('Specifikacija "'.$field->name.'" je izvan dozvoljenog raspona.');
-                }
-
-                return $number;
-            case 'boolean':
-                $yes = ['1', 'true', 'da', 'yes'];
-                $no = ['0', 'false', 'ne', 'no'];
-                if (in_array(mb_strtolower($text), $yes, true)) {
-                    return '1';
-                }
-                if (in_array(mb_strtolower($text), $no, true)) {
-                    return '0';
-                }
-                throw new ToolException('Specifikacija "'.$field->name.'" mora biti true ili false.');
-            case 'select':
-                if ($field->options->isEmpty()) {
-                    return mb_substr($text, 0, 1000);
-                }
-                $key = CatalogTaxonomy::norm($text);
-                $option = $field->options->first(static fn (SpecificationOption $o): bool => (string) $o->value === $text)
-                    ?? $field->options->first(static fn (SpecificationOption $o): bool => CatalogTaxonomy::norm((string) $o->value) === $key || CatalogTaxonomy::norm((string) $o->label) === $key);
-                if ($option === null) {
-                    throw new ToolException('Specifikacija "'.$field->name.'": vrijednost nije među ponuđenim ('.$field->options->pluck('value')->take(25)->implode(', ').').');
-                }
-
-                return (string) $option->value;
-            default:
-                return mb_substr($text, 0, 1000);
-        }
-    }
-
     public function preview(array $args, ToolContext $ctx): array
     {
         $intake = new ImageIntake();
@@ -296,7 +205,7 @@ final class ProductCreateTool extends ProductWriteTool
             $p = $this->parse($args, $ctx, false, $intake);
             $images = array_map(static fn (array $i): array => array_filter([
                 'source' => $i['source'], 'mime' => $i['mime'], 'bytes' => $i['bytes'], 'width' => $i['width'], 'height' => $i['height'],
-                'host' => $i['host'], 'napomena' => $i['source'] === 'url' ? 'preuzima se tek pri potvrdi' : null,
+                'host' => $i['host'], 'smanjeno' => $i['resized'], 'napomena' => $i['source'] === 'url' ? 'preuzima se tek pri potvrdi' : null,
             ], static fn ($v): bool => $v !== null), $p['images']);
         } finally {
             $intake->cleanup();
@@ -304,7 +213,7 @@ final class ProductCreateTool extends ProductWriteTool
 
         $warnings = [];
         if ($p['status'] === 'active') {
-            $warnings[] = 'Artikal će odmah biti AKTIVAN i javno vidljiv; može pokrenuti obavještenja korisnicima (push i, ako je uključeno, e-mail).';
+            $warnings[] = 'Artikal će odmah biti AKTIVAN i javno vidljiv. '.$this->notificationsPreview($p['notify'])['napomena'];
         } else {
             $warnings[] = 'Artikal će nastati kao NACRT (nije javno vidljiv): '.implode('; ', $p['reasons']).'. Kad ga dopunite, aktivirajte ga alatom set_product_status.';
         }
@@ -319,6 +228,7 @@ final class ProductCreateTool extends ProductWriteTool
                 'price_amount' => number_format($p['price'], 2, '.', ''), 'price_currency' => $p['currency'], 'stock_quantity' => $p['stock'],
                 'status' => $p['status'], 'completeness_percent' => $p['completeness'],
             ],
+            'notifications' => $p['status'] === 'active' ? $this->notificationsPreview($p['notify']) : ['notify' => $p['notify'], 'napomena' => 'Nacrt ne šalje obavještenja.'],
             'specifications' => $p['specs']['shown'],
             'images' => $images,
             'warnings' => $warnings,
@@ -368,7 +278,7 @@ final class ProductCreateTool extends ProductWriteTool
 
         $announcements = 0;
         $note = null;
-        if ((string) $product->status === 'active') {
+        if ($p['notify'] && (string) $product->status === 'active') {
             try {
                 $announcements = app(ProductAnnouncementService::class)->queueForNewlyPublished($product, $ctx->user);
             } catch (\Throwable $e) {

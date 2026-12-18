@@ -56,7 +56,6 @@ final class CatalogSearchTool extends Tool
         $query = DB::table('products as p')
             ->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->leftJoin('product_types as t', 't.id', '=', 'p.product_type_id')
-            ->whereNull('p.deleted_at')
             ->select([
                 'p.id', 'p.sku', 'p.name', 'p.slug', 'p.model_name', 'p.price_amount', 'p.price_currency',
                 'p.stock_quantity', 'p.low_stock_threshold', 'p.status', 'p.ean', 'p.supplier_code',
@@ -71,8 +70,12 @@ final class CatalogSearchTool extends Tool
                     ->orWhere('p.model_name', 'like', $like)->orWhere('p.ean', 'like', $like);
             });
         }
-        if (($status = $this->enumArg($args, 'status', ['draft', 'active', 'inactive', 'archived'])) !== null) {
+        $status = $this->enumArg($args, 'status', ['draft', 'active', 'inactive', 'archived']);
+        if ($status !== null) {
             $query->where('p.status', $status);
+        }
+        if ($status !== 'archived') {
+            $query->whereNull('p.deleted_at');
         }
         if (($brand = $this->intArg($args, 'brand_id')) !== null) {
             $query->where('p.brand_id', $brand);
