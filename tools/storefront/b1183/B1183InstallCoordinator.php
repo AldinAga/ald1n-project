@@ -1284,7 +1284,7 @@ final class B1183InstallCoordinator
         $retained=$s['chain']['retained']??null;$htaccess=$s['chain']['htaccessSHA256']??null;
         if(!is_string($retained)||!preg_match('~^/[A-Za-z0-9._/-]+/retained$~D',$retained)||!is_string($htaccess)||!preg_match('/^[a-f0-9]{64}$/D',$htaccess))throw new RuntimeException('B1182_STATE_FACTS');
         $this->earlierIdle();
-        return ['report'=>'docs/operations/'.$found[0],'reportSHA256'=>hash('sha256',$bytes),'b1181Id'=>$p['id'],'b1181StateSHA256'=>hash('sha256',$stateBytes),'retained'=>$retained,'htaccessSHA256'=>$htaccess]+$facts;
+        return ['report'=>'docs/operations/'.$found[0],'reportSHA256'=>hash('sha256',$bytes),'b1182Id'=>$p['id'],'b1182StateSHA256'=>hash('sha256',$stateBytes),'retained'=>$retained,'htaccessSHA256'=>$htaccess]+$facts;
     }
 
     /** Last KEY=value of a B1162 report: an optional report 1129 or 1130 is accepted only as a terminal non-PASS (its last B1162_FINAL starts with HOLD). */
