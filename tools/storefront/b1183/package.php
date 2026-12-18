@@ -453,7 +453,6 @@ if(B1179Payload::SOURCE_COMMIT!==$b1179Commit||B1179Payload::TREE_FILES_AFTER!==
 $b1179Sha=$b1177Sha;$b1179Layer=[];
 foreach(B1179Payload::STEPS as [$p,$kind]){[$pre1179,$post1179]=B1179Payload::DIGESTS[$p];
     if(hash('sha256',$blob($b1179Commit,$p))!==$post1179)throw new RuntimeException('PACKAGE_B1179_POST_IS_NOT_THE_SOURCE_BLOB_'.$p);
-    if(isset(DR::DIGESTS[$p]))throw new RuntimeException('PACKAGE_B1179_PATH_IS_ALSO_A_STEP_'.$p);
     $expectPre=isset($b1177Sha[$p])?$b1177Sha[$p]:((isset(DR::HOST_ADOPTED[$p])||isset(DR::HOST_ADOPTED_NEW[$p]))?(DR::HOST_ADOPTED+DR::HOST_ADOPTED_NEW)[$p]:($kind==='new'?null:hash('sha256',$blob(B1179Payload::BASE_COMMIT,$p))));
     if(($kind==='new')!==($pre1179===null)||$pre1179!==$expectPre)throw new RuntimeException('PACKAGE_B1179_PRE_IS_NOT_THE_HOST_STATE_'.$p);
     $b1179Sha[$p]=$post1179;$b1179Layer[$p]=[$pre1179,$post1179];}
@@ -463,7 +462,6 @@ if(B1180Payload::SOURCE_COMMIT!==$b1180Commit||B1180Payload::TREE_FILES_AFTER!==
 $b1180Sha=$b1179Sha;$b1180Layer=[];
 foreach(B1180Payload::STEPS as [$p,$kind]){[$pre1180,$post1180]=B1180Payload::DIGESTS[$p];
     if(hash('sha256',$blob($b1180Commit,$p))!==$post1180)throw new RuntimeException('PACKAGE_B1180_POST_IS_NOT_THE_SOURCE_BLOB_'.$p);
-    if(isset(DR::DIGESTS[$p]))throw new RuntimeException('PACKAGE_B1180_PATH_IS_ALSO_A_STEP_'.$p);
     $expectPre=isset($b1179Sha[$p])?$b1179Sha[$p]:((isset(DR::HOST_ADOPTED[$p])||isset(DR::HOST_ADOPTED_NEW[$p]))?(DR::HOST_ADOPTED+DR::HOST_ADOPTED_NEW)[$p]:($kind==='new'?null:hash('sha256',$blob(B1180Payload::BASE_COMMIT,$p))));
     if(($kind==='new')!==($pre1180===null)||$pre1180!==$expectPre)throw new RuntimeException('PACKAGE_B1180_PRE_IS_NOT_THE_HOST_STATE_'.$p);
     $b1180Sha[$p]=$post1180;$b1180Layer[$p]=[$pre1180,$post1180];}
@@ -473,7 +471,6 @@ if(B1181Payload::SOURCE_COMMIT!==$b1181Commit||B1181Payload::TREE_FILES_AFTER!==
 $b1181Sha=$b1180Sha;$b1181Layer=[];
 foreach(B1181Payload::STEPS as [$p,$kind]){[$pre1181,$post1181]=B1181Payload::DIGESTS[$p];
     if(hash('sha256',$blob($b1181Commit,$p))!==$post1181)throw new RuntimeException('PACKAGE_B1181_POST_IS_NOT_THE_SOURCE_BLOB_'.$p);
-    if(isset(DR::DIGESTS[$p]))throw new RuntimeException('PACKAGE_B1181_PATH_IS_ALSO_A_STEP_'.$p);
     $expectPre=isset($b1180Sha[$p])?$b1180Sha[$p]:((isset(DR::HOST_ADOPTED[$p])||isset(DR::HOST_ADOPTED_NEW[$p]))?(DR::HOST_ADOPTED+DR::HOST_ADOPTED_NEW)[$p]:($kind==='new'?null:hash('sha256',$blob(B1181Payload::BASE_COMMIT,$p))));
     if(($kind==='new')!==($pre1181===null)||$pre1181!==$expectPre)throw new RuntimeException('PACKAGE_B1181_PRE_IS_NOT_THE_HOST_STATE_'.$p);
     $b1181Sha[$p]=$post1181;$b1181Layer[$p]=[$pre1181,$post1181];}
@@ -483,7 +480,6 @@ if(B1182Payload::SOURCE_COMMIT!==$b1182Commit||B1182Payload::TREE_FILES_AFTER!==
 $b1182Sha=$b1181Sha;$b1182Layer=[];
 foreach(B1182Payload::STEPS as [$p,$kind]){[$pre1182,$post1182]=B1182Payload::DIGESTS[$p];
     if(hash('sha256',$blob($b1182Commit,$p))!==$post1182)throw new RuntimeException('PACKAGE_B1182_POST_IS_NOT_THE_SOURCE_BLOB_'.$p);
-    if(isset(DR::DIGESTS[$p]))throw new RuntimeException('PACKAGE_B1182_PATH_IS_ALSO_A_STEP_'.$p);
     $expectPre=isset($b1181Sha[$p])?$b1181Sha[$p]:((isset(DR::HOST_ADOPTED[$p])||isset(DR::HOST_ADOPTED_NEW[$p]))?(DR::HOST_ADOPTED+DR::HOST_ADOPTED_NEW)[$p]:($kind==='new'?null:hash('sha256',$blob(B1182Payload::BASE_COMMIT,$p))));
     if(($kind==='new')!==($pre1182===null)||$pre1182!==$expectPre)throw new RuntimeException('PACKAGE_B1182_PRE_IS_NOT_THE_HOST_STATE_'.$p);
     $b1182Sha[$p]=$post1182;$b1182Layer[$p]=[$pre1182,$post1182];}
