@@ -40,6 +40,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
+        // Client IP behind Cloudflare. The trusted ranges come from
+        // config/trustedproxy.php, read by the framework at request time (the
+        // environment is not loaded yet when this closure runs). X-Forwarded-Host
+        // is deliberately not trusted, so a forged host cannot reach the app.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
         $middleware->prepend(EnsureRuntimeDirectories::class);
         $middleware->prepend(AttachRequestId::class);
         // Absolute URLs take their origin from APP_URL, not the Host header.

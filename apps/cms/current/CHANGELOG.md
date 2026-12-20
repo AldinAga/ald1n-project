@@ -1,3 +1,7 @@
+## IP posjetioca iza Cloudflarea (neobjavljeno)
+
+- `request()->ip()` je vraćao adresu Cloudflare servera, pa su ograničenja po IP adresi (prijava, feed oglasa, MCP, javna prodavnica) i audit zapis vidjeli pogrešnu adresu. Sada se `X-Forwarded-For` i `X-Forwarded-Proto` uvažavaju samo kad zahtjev stiže sa Cloudflare opsega iz `config/trustedproxy.php`; `X-Forwarded-Host` se ne uvažava. Opcioni dodatni opsezi idu u `TRUSTED_PROXIES_EXTRA` (zarezom odvojeno, prazno po zadanom). Bez migracija i bez promjene `.env`. Nije provjereno na hostu: koju adresu LiteSpeed daje kao `REMOTE_ADDR`.
+
 ## MCP faza 5: izmjena postojećih artikala (neobjavljeno)
 
 - novi MCP alati za pisanje `product_update`, `product_specifications_set`, `product_images_manage` i `product_archive` (samo SuperAdministrator, dvostepena potvrda, `version` za zaštitu od zastarjele izmjene, zajednička dnevna kapa). Mijenjaju se samo poslata polja; specifikacije diskova upisuju redove i računaju ukupni kapacitet kao admin; trajno brisanje traži da `confirm` bude SKU i odbija se kad artikal ima istoriju;
