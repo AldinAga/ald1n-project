@@ -2,6 +2,11 @@
 @section('title',$definition['label'])
 @section('content')
 @include('admin.products.partials.styles')
+@if($resource === 'specification-fields')
+@push('head')
+<link rel="stylesheet" href="{{ asset('assets/css/ald1n-admin-spec-library.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-admin-spec-library.css')) ?: config('app.version') }}">
+@endpush
+@endif
 @include('admin.settings.partials.context-nav', ['settingsSection' => 'Pravila i šifarnici'])
 <div class="a1-ops">
 <header class="a1-pagehead">
@@ -21,24 +26,8 @@
 
 @if($resource === 'specification-fields')
 {{-- spec-library-workspace-batch2 --}}
-<section class="a1-card" data-spec-library-workspace aria-labelledby="sl-title">
-    <div class="a1-pc-fieldhead">
-        <div class="a1-card__title">
-            <span class="a1-eyebrow">Biblioteka specifikacija</span>
-            <h2 class="a1-h2" id="sl-title">Definicije polja, opcije i napredne veze</h2>
-            <p class="a1-text">Ovde određuješ šta jedno specifikaciono polje znači. U konkretnom Tipu artikla zatim biraš da li se to polje koristi, da li je obavezno i gde se prikazuje.</p>
-        </div>
-        <a class="a1-btn a1-btn--primary a1-btn--sm" href="{{ route('admin.dictionary.index','product-types') }}">
-            <x-icon name="sliders" size="16" /> Idi na tipove artikala
-        </a>
-    </div>
-
-    <div class="a1-pc-flow" aria-label="Kako koristiti specifikacije">
-        <span><strong>1. Definiši polje</strong><small>Naziv, tip podatka i jedinica.</small></span>
-        <span><strong>2. Dodaj opcije</strong><small>Samo kada je polje izbor.</small></span>
-        <span><strong>3. Poveži zavisnost</strong><small>Samo za napredne dropdown veze.</small></span>
-        <span><strong>4. Dodeli tipu</strong><small>U Tipu artikla uključi gde se koristi.</small></span>
-    </div>
+<section class="a1-card a1-sl-bar" data-spec-library-workspace aria-label="Biblioteka specifikacija">
+    <p class="a1-text">Ovde određuješ šta polje znači; u Tipu artikla biraš gde se koristi. <a class="a1-link" href="{{ route('admin.dictionary.index','product-types') }}">Idi na tipove artikala</a></p>
 
     <div class="a1-pc-tools">
         <label class="a1-field">
@@ -54,6 +43,18 @@
     <p class="a1-muted" id="spec-library-status" data-spec-library-status aria-live="polite"></p>
 </section>
 @endif
+@if($resource === 'specification-fields')
+<details class="a1-sl-new">
+    <summary class="a1-btn a1-btn--primary a1-btn--sm">+ Novo polje</summary>
+    <section class="a1-card" aria-label="Novo polje">
+        <form class="a1-form" data-dictionary-form method="post" action="{{ route('admin.dictionary.store',$resource) }}">
+            @csrf
+            @include('admin.dictionary.fields',['item'=>null,'productTypeCompact'=>false])
+            <div><button class="a1-btn a1-btn--primary a1-btn--sm">Dodaj</button></div>
+        </form>
+    </section>
+</details>
+@else
 <section class="a1-card" aria-labelledby="dc-create">
     <h2 class="a1-h2" id="dc-create">{{ $resource === 'product-types' ? 'Dodaj novi tip artikla' : 'Dodaj novu stavku' }}</h2>
     <form class="a1-form" data-dictionary-form method="post" action="{{ route('admin.dictionary.store',$resource) }}">
@@ -62,8 +63,9 @@
         <div><button class="a1-btn a1-btn--primary">{{ $resource === 'product-types' ? 'Dodaj i podesi specifikacije' : 'Dodaj' }}</button></div>
     </form>
 </section>
+@endif
 
-<div class="a1-pc-cards" data-dictionary-sortable data-reorder-url="{{ route('admin.dictionary.reorder',$resource) }}" data-sort-scope="{{ $resource }}">
+<div class="{{ $resource === 'specification-fields' ? 'a1-sl-list' : 'a1-pc-cards' }}" data-dictionary-sortable data-reorder-url="{{ route('admin.dictionary.reorder',$resource) }}" data-sort-scope="{{ $resource }}">
     @forelse($items as $item)
         @php $pillClass = $item->status === 'active' ? 'a1-pill a1-pill--ok' : 'a1-pill a1-pill--off'; @endphp
         @if($resource==='product-types')
@@ -78,33 +80,52 @@
                 </div>
                 <form id="deactivate-{{ $resource }}-{{ $item->id }}" method="post" action="{{ route('admin.dictionary.destroy',[$resource,$item->id]) }}">@csrf @method('DELETE')</form>
             </article>
+        @elseif($resource==='specification-fields')
+            @php($usage=$usageCounts[$item->id]??['types'=>0,'products'=>0,'children'=>0])
+            <article class="a1-sl-item" data-dictionary-card data-sort-item data-sort-id="{{ $item->id }}">
+                <details class="a1-acc a1-sl-row">
+                    <summary class="a1-sl-sum">
+                        <span class="a1-sl-sum__main"><strong class="a1-sl-name">{{ $item->name }}</strong><code class="a1-sl-slug" title="{{ $item->slug }}">{{ $item->slug }}</code></span>
+                        <span class="a1-sl-sum__meta">
+                            <span class="a1-sl-tag" title="Tip podatka">{{ $item->data_type }}</span>
+                            <span class="a1-sl-tag" title="Tip filtera">filter: {{ $item->filter_type }}</span>
+                            <span class="{{ $pillClass }}" data-status="{{ $item->status }}">{{ $item->status === 'active' ? 'Aktivno' : 'Neaktivno' }}</span>
+                            <span class="a1-sl-usage">Tipovi: {{ $usage['types'] }} · Artikli: {{ $usage['products'] }}</span>
+                        </span>
+                        <button class="a1-pc-handle" type="button" data-sort-handle aria-label="Prevuci {{ $item->name }}"><x-icon name="grip" size="18" /><span>Prevuci</span></button>
+                    </summary>
+                    <div class="a1-acc__body a1-stack">
+                        <form class="a1-form" method="post" action="{{ route('admin.dictionary.update',[$resource,$item->id]) }}">
+                            @csrf @method('PUT')
+                            @include('admin.dictionary.fields',['item'=>$item])
+                            <p class="a1-help">Zavisna polja: {{ $usage['children'] }}</p>
+                            <div class="a1-cluster"><button class="a1-btn a1-btn--primary a1-btn--sm">Sačuvaj</button><button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--sm" data-confirm-message="Deaktivirati stavku {{ $item->name }}?">Deaktiviraj</button></div>
+                        </form>
+                        <form id="deactivate-{{ $resource }}-{{ $item->id }}" method="post" action="{{ route('admin.dictionary.destroy',[$resource,$item->id]) }}">@csrf @method('DELETE')</form>
+
+                        <details class="a1-acc a1-pc-danger">
+                            <summary>Opasna zona</summary>
+                            <div class="a1-acc__body a1-stack"><p class="a1-text"><strong>Trajno brisanje.</strong> Ovo briše polje i njegove vrednosti iz artikala. Za potvrdu upiši tačan naziv: <strong>{{ $item->name }}</strong></p>
+                                <form method="post" action="{{ route('admin.dictionary.purge',[$resource,$item->id]) }}" class="a1-form">
+                                    @csrf @method('DELETE')
+                                    <input class="a1-input" name="confirm_name" required autocomplete="off" placeholder="{{ $item->name }}" aria-label="Potvrdi nazivom polja {{ $item->name }}">
+                                    <div><button class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Trajno obrisati specifikaciono polje {{ $item->name }} i sve njegove vrednosti?">Obriši trajno</button></div>
+                                </form>
+                            </div>
+                        </details>
+                    </div>
+                </details>
+            </article>
         @else
             <article class="a1-card a1-pc-card" data-dictionary-card data-sort-item data-sort-id="{{ $item->id }}">
                 <button class="a1-pc-handle" type="button" data-sort-handle aria-label="Prevuci {{ $item->name }}"><x-icon name="grip" size="18" /><span>Prevuci</span></button>
                 <form class="a1-form" method="post" action="{{ route('admin.dictionary.update',[$resource,$item->id]) }}">
                     @csrf @method('PUT')
-                    <div class="a1-pc-cardhead"><div><span class="{{ $pillClass }}" data-status="{{ $item->status }}">{{ $item->status === 'active' ? 'Aktivno' : 'Neaktivno' }}</span><h2 class="a1-h3">{{ $item->name }}</h2></div>@if($resource==='specification-fields')<code title="{{ $item->slug }}">{{ $item->slug }}</code>@endif</div>
+                    <div class="a1-pc-cardhead"><div><span class="{{ $pillClass }}" data-status="{{ $item->status }}">{{ $item->status === 'active' ? 'Aktivno' : 'Neaktivno' }}</span><h2 class="a1-h3">{{ $item->name }}</h2></div></div>
                     @include('admin.dictionary.fields',['item'=>$item])
-                    @if($resource==='specification-fields')
-                        @php($usage=$usageCounts[$item->id]??['types'=>0,'products'=>0,'children'=>0])
-                        <div class="a1-pc-usage"><span>Tipovi: <strong>{{ $usage['types'] }}</strong></span><span>Artikli: <strong>{{ $usage['products'] }}</strong></span><span>Zavisna polja: <strong>{{ $usage['children'] }}</strong></span></div>
-                    @endif
                     <div class="a1-cluster"><button class="a1-btn a1-btn--primary a1-btn--sm">Sačuvaj</button><button form="deactivate-{{ $resource }}-{{ $item->id }}" class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Deaktivirati stavku {{ $item->name }}?">Deaktiviraj</button></div>
                 </form>
                 <form id="deactivate-{{ $resource }}-{{ $item->id }}" method="post" action="{{ route('admin.dictionary.destroy',[$resource,$item->id]) }}">@csrf @method('DELETE')</form>
-
-                @if($resource==='specification-fields')
-                    <details class="a1-acc a1-pc-danger">
-                        <summary>Trajno brisanje</summary>
-                        <div class="a1-acc__body a1-stack"><p class="a1-text">Ovo briše polje i njegove vrednosti iz artikala. Za potvrdu upiši tačan naziv: <strong>{{ $item->name }}</strong></p>
-                            <form method="post" action="{{ route('admin.dictionary.purge',[$resource,$item->id]) }}" class="a1-form">
-                                @csrf @method('DELETE')
-                                <input class="a1-input" name="confirm_name" required autocomplete="off" placeholder="{{ $item->name }}" aria-label="Potvrdi nazivom polja {{ $item->name }}">
-                                <div><button class="a1-btn a1-btn--danger a1-btn--sm" data-confirm-message="Trajno obrisati specifikaciono polje {{ $item->name }} i sve njegove vrednosti?">Obriši trajno</button></div>
-                            </form>
-                        </div>
-                    </details>
-                @endif
             </article>
         @endif
     @empty

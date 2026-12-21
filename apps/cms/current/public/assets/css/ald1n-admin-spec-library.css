@@ -1,0 +1,37 @@
+/* Specification field library (admin/dictionary, resource specification-fields): one collapsible row per field.
+   Loaded by admin/dictionary/index only for that resource. Tokens only, no colours. Author: Ald1n https://ald1n.com */
+
+/* Search and status filter bar */
+.a1-sl-bar{gap:var(--a1-space-12)}
+.a1-sl-bar>p{margin:0}
+
+/* "+ Novo polje" opens the same grouped form, closed by default */
+.a1-sl-new{display:grid;gap:var(--a1-space-12);min-width:0}
+.a1-sl-new>summary{display:inline-flex;align-items:center;width:fit-content;list-style:none;cursor:pointer}
+.a1-sl-new>summary::-webkit-details-marker{display:none}
+
+/* Row list: one line per field */
+.a1-sl-list{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--a1-space-8)}
+.a1-sl-item{position:relative;min-width:0}
+.a1-sl-item.is-dragging{opacity:.75}
+.a1-sl-item.is-dragging>.a1-sl-row{border-color:var(--a1-accent-link)}
+.is-reordering>.a1-sl-item:not(.is-dragging)>.a1-sl-row{border-style:dashed}
+.is-reordering .a1-sl-row>.a1-acc__body{display:none}
+.a1-sl-sum{flex-wrap:wrap;gap:var(--a1-space-8) var(--a1-space-16)}
+.a1-sl-sum__main{display:flex;flex:1 1 220px;flex-wrap:wrap;align-items:baseline;gap:var(--a1-space-4) var(--a1-space-8);min-width:0}
+.a1-sl-name{color:var(--a1-text-primary)}
+.a1-sl-slug{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a1-text-tertiary);font-size:var(--a1-typography-font-size-sm)}
+.a1-sl-sum__meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a1-space-8) var(--a1-space-12);min-width:0}
+.a1-sl-tag{padding:var(--a1-space-4) var(--a1-space-8);border:var(--a1x-border-width) solid var(--a1-border-normal);border-radius:var(--a1-radius-pill);color:var(--a1-text-secondary);font-size:var(--a1-typography-font-size-sm);font-weight:var(--a1-typography-font-weight-semibold);white-space:nowrap}
+.a1-sl-usage{color:var(--a1-text-secondary);font-size:var(--a1-typography-font-size-sm-plus);white-space:nowrap}
+.a1-sl-sum:focus-visible,.a1-sl-adv>summary:focus-visible,.a1-sl-new>summary:focus-visible{outline:var(--a1-focus-width) solid var(--a1-focus-ring);outline-offset:2px}
+.a1-sl-row [hidden]{display:none!important}
+
+/* Grouped form */
+.a1-sl-form{display:grid;gap:var(--a1-space-16);min-width:0}
+.a1-sl-group{display:grid;gap:var(--a1-space-12);min-width:0;margin:0;padding:var(--a1-space-12) 0 0;border:0;border-top:var(--a1x-border-width) solid var(--a1-border-normal)}
+.a1-sl-group>legend{padding:0;color:var(--a1-text-primary);font-weight:var(--a1-typography-font-weight-bold)}
+
+@media (prefers-reduced-motion:reduce){
+  .a1-sl-item,.a1-sl-item *{transition:none!important;animation:none!important}
+}
