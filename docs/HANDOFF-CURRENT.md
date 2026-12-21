@@ -7,7 +7,7 @@ Author: Ald1n (https://ald1n.com)
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`. This file was last reconciled against `main` at `240a7f1d` (after the B1179 install, report 1151). Check the current HEAD with `git` before relying on it.
+- Branch: `main`. This file was last reconciled against `main` at `f9d2ee9d` (after the B1185 install, report 1157). Check the current HEAD with `git` before relying on it.
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
@@ -36,7 +36,8 @@ Author: Ald1n (https://ald1n.com)
   - Draft PR 376 held `PREP-STATUS-SR.md`; check its state in GitHub.
 - The legacy database `icaffeco_cms` was dumped and dropped on 2026-12-01. The legacy code was removed in PR 297.
 - `mobile-build.ald1n.com` is retired. Native builds run on the owner's PC with `eas-cli@27.11.0`.
-- Visitor IPs: the host log shows the real visitor addresses, so `trustProxies` is not needed today. Check again if Cloudflare proxying is turned on for `cms.ald1n.com`.
+- Visitor IPs: trusted proxies are configured since B1185 (PR 477). The client IP is read from the forwarded header only when the request comes from a Cloudflare range; a forged header from any other source is ignored. The range list is a fixed copy and needs a periodic check.
+- Cloudflare edge (owner-reported 2026-12-21, set in the Cloudflare dashboard, not in this repo): HSTS is on (max-age 6 months, includeSubDomains, no preload), the minimum TLS version is 1.2, and one rate-limit rule covers `/login` and `/mcp`. SSL mode Full (strict) is NOT on, because two subdomains have an invalid origin certificate. Locking the origin to Cloudflare is only a plan. Not verified from the repo.
 - Scheduler: `schedule:run` is active, confirmed on 2026-12-16 12:53 from the host user's process list. The cron runs `cd ~/ald1n-project/apps/cms/current && php artisan schedule:run` every minute, and `app:order-email-dispatch` was running. `crontab -l` was not printed.
 
 ## Mobile
@@ -81,16 +82,24 @@ Author: Ald1n (https://ald1n.com)
 
 ## Remaining plan
 
-Open (state after B1179, 2026-12-16):
+Done, checked against `main` at `f9d2ee9d` (2026-12-21):
 
-- Owner decisions: reversing an account withdrawal; vocabulary "Otkaži/Storniraj" and "Artikal/Proizvod"; SUB-06 "Naruči odmah"; limiting the whole System Health page to SuperAdministrator.
-- OTA for the account deletion screens in the app.
-- Link `/brisanje-naloga` in Play Console.
-- Cloudflare permission for `meta-externalagent` on `/ig/`.
-- Move Headroom to `D:`.
-- PR 389 (old passkey document) is outdated because the fix was installed in B1173; close or drop it.
-- Revoke the old read-only MCP token (not confirmed).
-- Not verified after B1178 (the installer does not log in): Administrator and SubAgent views, mobile layout, inline edit of price and stock, light theme.
+- Reversing a withdrawn account: done. The "Vrati nalog" button and the route `users.restore` exist (PR 438, `resources/views/admin/users/retired.blade.php`); the package of B1177 (report 1149) carried PR 436 to 439.
+- Vocabulary "Artikal" and the withdrawal text: done in the CMS (PR 439, B1177) and merged in the app (PR 440, 2026-12-16). Not verified: whether the OTA for PR 440 is published, and the final wording of "Otkaži/Storniraj" (commission reversal still says "Storniraj").
+- SUB-06 "Naruči odmah": the button on the catalog card and product detail is done (PR 437, `OrderNowFromCatalogTest`, B1177). Not verified: whether "fewer required fields" was part of it.
+- System Health only for SuperAdministrator: done (PR 436, `system.health` in `User::SUPERADMIN_ONLY_ABILITIES`, `SuperadminOnlySystemPermissionsTest`, B1177).
+- PR 389 (old passkey document): closed on 2026-12-15, not merged.
+
+Open (state 2026-12-21):
+
+- Link `/brisanje-naloga` in Play Console (not done).
+- Offsite copy of backup 227.
+- Answer from the colleague at trazimnudim.com about the API and format.
+- Checks behind the login (the installers do not log in): Administrator and SubAgent views, mobile layout, light theme. Inline edit of price and stock was not checked either.
+- OTA for the account deletion screens and for PR 440: not verified. The deletion screen code is on `main` (PR 428), but no report in `docs/operations` shows an OTA for it.
+- Cloudflare permission for `meta-externalagent` on `/ig/`: not verified.
+- Old read-only MCP token: revocation not confirmed.
+- Animations and UI improvements: planned, not started.
 
 Older list (written 2026-12-12, partly done; items 9 to 11 and the UX packages below are now installed):
 
