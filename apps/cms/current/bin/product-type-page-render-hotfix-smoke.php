@@ -28,7 +28,7 @@ $check('Blade bezbedno inicijalizuje fields kolekciju', str_contains($fields, '$
 $check('Blade bezbedno inicijalizuje orderedFields pre prikaza', str_contains($fields, '$orderedFields = collect($orderedFields ?? $fields);'));
 $check('Blade vise ne sortira closure-om unutar prikaza', !str_contains($fields, '$orderedFields = $fields->sortBy(function'));
 $check('Blade petlja koristi uvek definisanu orderedFields kolekciju', str_contains($fields, '@foreach($orderedFields as $field)'));
-$check('Product type stranica koristi zajednicki fields partial', str_contains($productTypeView, "@include('admin.dictionary.fields'"));
+$check('Product type stranica sama prikazuje polja tipa (kompaktna lista) iz orderedFields', str_contains($productTypeView, '$orderedFields') && str_contains($productTypeView, 'data-template-field-table') && str_contains($productTypeView, 'field_config[{{ $fid }}][enabled]'));
 $check('Rute koriste slug binding za prikaz i reorder', str_contains($routes, "{productType:slug}") && str_contains($routes, "name('dictionary.product-type')") && str_contains($routes, "name('dictionary.product-type.fields.reorder')"));
 $check('Doctor proverava obe product type rute', str_contains($doctor, "'admin.dictionary.product-type'") && str_contains($doctor, "'admin.dictionary.product-type.fields.reorder'"));
 $check('Doctor renderuje formular za svaki tip proizvoda', str_contains($doctor, 'renderProductTypeFieldForms') && str_contains($doctor, "view('admin.dictionary.fields'") && str_contains($doctor, "'orderedFields' => \$orderedFields"));
