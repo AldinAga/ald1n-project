@@ -732,7 +732,7 @@ jobs:
             exit 2
           fi
           echo "vendor-ship.tsv equals the CI build"
-      - name: Build the B1146 to B1169 ZIPs (fixture predecessors; the B1168 ZIP from git plus the vendor bytes of the T2 runtime, the B1167 and B1169 ZIPs from git) and the B1186 operator ZIP from git (8 payload members, no vendor bytes), then prove that the checks can fail
+      - name: Build the B1146 to B1169 ZIPs (fixture predecessors; the B1168 ZIP from git plus the vendor bytes of the T2 runtime, the B1167 and B1169 ZIPs from git) and the B1186 operator ZIP from git (7 payload members, no vendor bytes), then prove that the checks can fail
         if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.hoststate.outcome == 'success' && steps.vendor.outcome == 'success' }}
         id: package
         run: |
