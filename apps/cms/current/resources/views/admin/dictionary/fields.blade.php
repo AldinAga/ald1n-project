@@ -3,6 +3,54 @@
     $fields = collect($fields ?? []);
     $orderedFields = collect($orderedFields ?? $fields);
 @endphp
+@if($resource==='specification-fields')
+@php($numericStep = $item?->requiresWholeGigabytes() ? '1' : '0.0001')
+<div class="a1-sl-form">
+    <fieldset class="a1-sl-group">
+        <legend>Osnovno</legend>
+        <div class="a1-pc-grid">
+            <label class="a1-field"><span class="a1-label">Naziv *</span><input class="a1-input" name="name" required maxlength="120" value="{{ old('name',$item?->name) }}"></label>
+            <label class="a1-field"><span class="a1-label">Status</span><select class="a1-select" name="status"><option value="active" @selected(old('status',$item?->status??'active')==='active')>Aktivno</option><option value="inactive" @selected(old('status',$item?->status)==='inactive')>Neaktivno</option></select></label>
+            <label class="a1-field"><span class="a1-label">Tip podatka</span><select class="a1-select" name="data_type" data-spec-data-type>@foreach(['text','integer','decimal','select','boolean'] as $v)<option @selected(old('data_type',$item?->data_type??'text')===$v)>{{ $v }}</option>@endforeach</select></label>
+            <label class="a1-field"><span class="a1-label">Jedinica</span><input class="a1-input" name="unit" value="{{ old('unit',$item?->unit) }}" placeholder="npr. GB"></label>
+        </div>
+    </fieldset>
+
+    <fieldset class="a1-sl-group">
+        <legend>Filter i prikaz</legend>
+        <div class="a1-pc-grid">
+            <label class="a1-field"><span class="a1-label">Tip filtera</span><select class="a1-select" name="filter_type">@foreach(['none','select','range','boolean','text'] as $v)<option @selected(old('filter_type',$item?->filter_type??'none')===$v)>{{ $v }}</option>@endforeach</select></label>
+            <label class="a1-field"><span class="a1-label">Placeholder</span><input class="a1-input" name="placeholder" value="{{ old('placeholder',$item?->placeholder) }}"></label>
+            <label class="a1-field"><span class="a1-label">Minimum</span><input class="a1-input" type="number" step="{{ $numericStep }}" name="min_value" value="{{ old('min_value',$item?->min_value) }}"></label>
+            <label class="a1-field"><span class="a1-label">Maksimum</span><input class="a1-input" type="number" step="{{ $numericStep }}" name="max_value" value="{{ old('max_value',$item?->max_value) }}"></label>
+        </div>
+    </fieldset>
+
+    <fieldset class="a1-sl-group" data-select-setting>
+        <legend>Opcije i veze</legend>
+        <div class="a1-pc-grid">
+            <label class="a1-field a1-pc-span2"><span class="a1-label">Opcije (jedna po redu)</span><textarea class="a1-textarea" name="options_text" rows="6">{{ old('options_text',$item?->options_text) }}</textarea><small class="a1-help">Opcije se čuvaju kao strukturirane vrednosti i koriste za filtriranje i korelacije.</small></label>
+            <label class="a1-field"><span class="a1-label">Zavisi od polja</span><select class="a1-select" name="parent_field_id"><option value="">Nema roditeljskog polja</option>@foreach($selectableFields as $parentField)@if(!$item || $parentField->id !== $item->id)<option value="{{ $parentField->id }}" @selected((int)old('parent_field_id',$item?->parent_field_id)===$parentField->id)>{{ $parentField->name }}</option>@endif @endforeach</select></label>
+            <label class="a1-check"><input class="a1-check__input" type="checkbox" name="detail_input_enabled" value="1" @checked(old('detail_input_enabled',$item?->detail_input_enabled))><span class="a1-check__box" aria-hidden="true"></span><span>Prikaži dodatno tekstualno polje</span></label>
+            <label class="a1-field"><span class="a1-label">Naziv dodatnog polja</span><input class="a1-input" name="detail_label" value="{{ old('detail_label',$item?->detail_label) }}" placeholder="npr. Tačan model procesora"></label>
+            <label class="a1-field"><span class="a1-label">Placeholder dodatnog polja</span><input class="a1-input" name="detail_placeholder" value="{{ old('detail_placeholder',$item?->detail_placeholder) }}" placeholder="npr. 1135G7 ili PRO 5625U"></label>
+            <label class="a1-field a1-pc-span2"><span class="a1-label">Korelacije opcija</span><textarea class="a1-textarea" name="dependency_map_text" rows="5" placeholder="Intel => Intel Core i3 | Intel Core i5&#10;AMD => AMD Ryzen 5 | AMD Ryzen 7">{{ old('dependency_map_text',$item ? ($dependencyMaps[$item->id] ?? '') : '') }}</textarea><small class="a1-help">Format: Roditeljska opcija =&gt; Zavisna opcija 1 | Zavisna opcija 2.</small></label>
+        </div>
+    </fieldset>
+
+    <label class="a1-field"><span class="a1-label">Pomoćni tekst</span><input class="a1-input" name="help_text" value="{{ old('help_text',$item?->help_text) }}"></label>
+
+    <details class="a1-acc a1-sl-adv">
+        <summary>Napredno</summary>
+        <div class="a1-acc__body">
+            <div class="a1-pc-grid">
+                <label class="a1-field"><span class="a1-label">Slug</span><input class="a1-input" name="slug" maxlength="140" value="{{ old('slug',$item?->slug) }}" placeholder="automatski"></label>
+                <label class="a1-field"><span class="a1-label">Redosled</span><input class="a1-input" name="sort_order" type="number" min="0" step="1" value="{{ old('sort_order',$item?->sort_order??0) }}" data-sort-order-input></label>
+            </div>
+        </div>
+    </details>
+</div>
+@else
 <div class="a1-pc-grid">
     <label class="a1-field"><span class="a1-label">Naziv *</span><input class="a1-input" name="name" required maxlength="120" value="{{ old('name',$item?->name) }}"></label>
     <label class="a1-field"><span class="a1-label">Slug</span><input class="a1-input" name="slug" maxlength="140" value="{{ old('slug',$item?->slug) }}" placeholder="automatski"></label>
@@ -69,20 +117,6 @@
         @endunless
     @endif
 
-    @if($resource==='specification-fields')
-        <label class="a1-field"><span class="a1-label">Tip podatka</span><select class="a1-select" name="data_type" data-spec-data-type>@foreach(['text','integer','decimal','select','boolean'] as $v)<option @selected(old('data_type',$item?->data_type??'text')===$v)>{{ $v }}</option>@endforeach</select></label>
-        <label class="a1-field"><span class="a1-label">Tip filtera</span><select class="a1-select" name="filter_type">@foreach(['none','select','range','boolean','text'] as $v)<option @selected(old('filter_type',$item?->filter_type??'none')===$v)>{{ $v }}</option>@endforeach</select></label>
-        <label class="a1-field"><span class="a1-label">Jedinica</span><input class="a1-input" name="unit" value="{{ old('unit',$item?->unit) }}" placeholder="npr. GB"></label>
-        <label class="a1-field"><span class="a1-label">Placeholder</span><input class="a1-input" name="placeholder" value="{{ old('placeholder',$item?->placeholder) }}"></label>
-        @php($numericStep = $item?->requiresWholeGigabytes() ? '1' : '0.0001')
-        <label class="a1-field"><span class="a1-label">Minimum</span><input class="a1-input" type="number" step="{{ $numericStep }}" name="min_value" value="{{ old('min_value',$item?->min_value) }}"></label>
-        <label class="a1-field"><span class="a1-label">Maksimum</span><input class="a1-input" type="number" step="{{ $numericStep }}" name="max_value" value="{{ old('max_value',$item?->max_value) }}"></label>
-        <label class="a1-field a1-pc-span2" data-select-setting><span class="a1-label">Opcije (jedna po redu)</span><textarea class="a1-textarea" name="options_text" rows="10">{{ old('options_text',$item?->options_text) }}</textarea><small class="a1-help">Opcije se čuvaju kao strukturirane vrednosti i koriste za filtriranje i korelacije.</small></label>
-        <label class="a1-field" data-select-setting><span class="a1-label">Zavisi od polja</span><select class="a1-select" name="parent_field_id"><option value="">Nema roditeljskog polja</option>@foreach($selectableFields as $parentField)@if(!$item || $parentField->id !== $item->id)<option value="{{ $parentField->id }}" @selected((int)old('parent_field_id',$item?->parent_field_id)===$parentField->id)>{{ $parentField->name }}</option>@endif @endforeach</select></label>
-        <label class="a1-check" data-select-setting><input class="a1-check__input" type="checkbox" name="detail_input_enabled" value="1" @checked(old('detail_input_enabled',$item?->detail_input_enabled))><span class="a1-check__box" aria-hidden="true"></span><span>Prikaži dodatno tekstualno polje</span></label>
-        <label class="a1-field" data-select-setting><span class="a1-label">Naziv dodatnog polja</span><input class="a1-input" name="detail_label" value="{{ old('detail_label',$item?->detail_label) }}" placeholder="npr. Tačan model procesora"></label>
-        <label class="a1-field" data-select-setting><span class="a1-label">Placeholder dodatnog polja</span><input class="a1-input" name="detail_placeholder" value="{{ old('detail_placeholder',$item?->detail_placeholder) }}" placeholder="npr. 1135G7 ili PRO 5625U"></label>
-        <label class="a1-field a1-pc-span2" data-select-setting><span class="a1-label">Korelacije opcija</span><textarea class="a1-textarea" name="dependency_map_text" rows="8" placeholder="Intel => Intel Core i3 | Intel Core i5&#10;AMD => AMD Ryzen 5 | AMD Ryzen 7">{{ old('dependency_map_text',$item ? ($dependencyMaps[$item->id] ?? '') : '') }}</textarea><small class="a1-help">Format: Roditeljska opcija =&gt; Zavisna opcija 1 | Zavisna opcija 2.</small></label>
-        <label class="a1-field a1-pc-span2"><span class="a1-label">Pomoćni tekst</span><input class="a1-input" name="help_text" value="{{ old('help_text',$item?->help_text) }}"></label>
-    @endif
+    {{-- specifikaciona polja se crtaju gore, grupisano (spec-library-simplify) --}}
 </div>
+@endif
