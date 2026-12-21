@@ -1,0 +1,49 @@
+/* Product type settings page (admin/dictionary/product-type). Compact field list; extra controls sit under "Vise". */
+.a1-ts{display:grid;gap:var(--a1-space-16)}
+.a1-ts-basic,.a1-ts-fields{display:grid;gap:var(--a1-space-16)}
+.a1-ts .a1-pc-facts{gap:var(--a1-space-8) var(--a1-space-16)}
+
+/* Collapsible blocks (advanced rules, preview, available fields) */
+.a1-ts-details{border:var(--a1x-border-width) solid var(--a1-border-normal);border-radius:var(--a1-radius-md);background:var(--a1-button-ghost-bg)}
+.a1-ts-sum{display:flex;align-items:center;justify-content:space-between;gap:var(--a1-space-8);min-height:var(--a1-size-touch-target);padding:0 var(--a1-space-16);color:var(--a1-text-primary);font-weight:var(--a1-typography-font-weight-bold);cursor:pointer;list-style:none}
+.a1-ts-sum::-webkit-details-marker{display:none}
+.a1-ts-sum::after{content:"";flex:0 0 auto;width:8px;height:8px;border-right:2px solid var(--a1-text-secondary);border-bottom:2px solid var(--a1-text-secondary);transform:rotate(45deg)}
+.a1-ts-details[open]>.a1-ts-sum::after{transform:rotate(-135deg)}
+.a1-ts-details__body{padding:var(--a1-space-4) var(--a1-space-16) var(--a1-space-16)}
+.a1-ts-avail>.a1-ts-list{padding:0 var(--a1-space-12) var(--a1-space-12)}
+
+/* Field list: one line per field */
+.a1-ts-list{display:grid;gap:var(--a1-space-8)}
+.a1-ts-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:var(--a1-space-4) var(--a1-space-16);padding:var(--a1-space-4) var(--a1-space-12);border:var(--a1x-border-width) solid var(--a1-border-normal);border-radius:var(--a1-radius-md);background:var(--a1-button-ghost-bg)}
+.a1-ts-row:not(:has(>.a1-ts-handle)){grid-template-columns:minmax(0,1fr) auto auto auto}
+.a1-ts-row.is-disabled{border-style:dashed}
+.a1-ts-row.is-disabled .a1-ts-name strong{color:var(--a1-text-secondary)}
+.a1-ts-row[data-workspace-filtered="1"]{display:none}
+.a1-ts-row.is-dragging{opacity:.75;border-color:var(--a1-accent-link)}
+.a1-ts-name{display:grid;min-width:0}
+.a1-ts-name strong{overflow-wrap:anywhere}
+.a1-ts-name small{color:var(--a1-text-tertiary);overflow-wrap:anywhere}
+.a1-ts-on{min-width:0}
+.a1-ts-flag{white-space:nowrap}
+.a1-ts-row .a1-ts-handle{justify-self:start}
+
+/* "Vise": closed it sits in the row, open it takes a full line below */
+.a1-ts-more{justify-self:end}
+.a1-ts-more>summary{list-style:none;cursor:pointer}
+.a1-ts-more>summary::-webkit-details-marker{display:none}
+.a1-ts-more[open]{grid-column:1/-1;justify-self:stretch}
+.a1-ts-more__body{margin-top:var(--a1-space-8);padding-top:var(--a1-space-12);border-top:var(--a1x-border-width) solid var(--a1-border-normal)}
+
+/* Phone: card per field instead of a single line */
+@media (max-width:719px){
+    .a1-ts-row,.a1-ts-row:not(:has(>.a1-ts-handle)){grid-template-columns:1fr 1fr;padding:var(--a1-space-8) var(--a1-space-12)}
+    .a1-ts-row>.a1-ts-handle,.a1-ts-row>.a1-ts-on{grid-column:1/-1}
+    .a1-ts-more{grid-column:1/-1;justify-self:stretch}
+    .a1-ts-more>summary{justify-content:center;width:100%}
+    .a1-ts-sum{padding:0 var(--a1-space-12)}
+    .a1-ts-details__body{padding-inline:var(--a1-space-12)}
+}
+
+@media (prefers-reduced-motion:no-preference){
+    .a1-ts-sum::after{transition:transform .15s ease}
+}
