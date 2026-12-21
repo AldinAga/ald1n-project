@@ -1,0 +1,186 @@
+<?php
+declare(strict_types=1);
+/**
+ * B1186 payload generator: the ONE command from a target commit to Payload.php and README-SR.md.
+ *   php tools/storefront/b1186/generate.php <target sha> [--repo <dir>] [--check]
+ * B1186 ships every runtime file merged into main after the B1185 payload source (f840cea1, the host tree after Report1157): git diff base..target inside apps/cms/current, without tests/ and docs/ (CHANGELOG.md is a doc and does not ship).
+ * It carries no migration, no vendor bytes, no composer.lock, no .env, no config file, no bootstrap file, no route and deletes nothing. It ships three new public assets (group A, inert until the views link them), the bin smoke script (group C) and three modified admin views (group F, PR 481 and PR 482).
+ * the generator REFUSES a diff that touches database/, any config/ or bootstrap/ file, any routes/ file but routes/web.php (which must stay unchanged here), composer.*, or any storefront path.
+ * Proofs, all from git and from the pinned layers (nothing is read from a working tree or from the host):
+ *  - the diff base..target is classified: A = new (absent at the base and in every pinned layer), M = modified, D = refused;
+ *  - the PRE digest of every modified step is the post digest of the LAST pinned layer that ships it (it must equal the base blob), else a digest literal of the B1146 to B1156 coordinators, else the host pin of a hand-merged baseline file that equals the base blob, else the manifest digest of the runtime bundle;
+ *  - the diff of routes/web.php adds exactly the declared route registrations (none) and removes none, so the route count stays what Report1157 recorded (615).
+ * The chain report (Report1157 of B1185) did not exist when this was written: no digest of it is read or pinned here, the coordinator binds it at run time (chain()).
+ * Writes Payload.php (class B1186Payload) and README-SR.md (from README-SR.tpl.md) next to this file. --check writes nothing and fails when the committed Payload.php differs.
+ * @author Ald1n <https://ald1n.com>
+ */
+const CMS='apps/cms/current/';
+const RUNTIME_MANIFEST_COMMIT='ef3f927b77ba573881c2b6dba341732c417e6725';
+// The pinned installed layers in chain order (their Payload.php digests are what the host holds); B1171 never installed and is not a layer.
+const LAYERS=['b1157','b1158','b1160','b1161','b1163','b1164','b1165','b1166','b1168','b1169','b1167','b1172','b1173','b1174','b1175','b1176','b1177','b1178','b1179','b1180','b1181','b1182','b1183','b1184','b1185'];
+const OLD_COORDINATORS=['b1146','b1147','b1148','b1149','b1150','b1151','b1152','b1153','b1154','b1155','b1156'];
+const EXPECTED_NEW=3;
+const EXPECTED_MODIFIED_SHIPPED=4;
+const EXPECTED_EXCLUDED=0;
+// No route is added; no config file and no bootstrap file ships.
+const NEW_ROUTES=[];
+const SHIP_CONFIG_PATHS=[];
+const SHIP_BOOTSTRAP_PATHS=[];
+$args=array_slice($argv,1);$target=null;$repo=dirname(__DIR__,3);$check=false;
+for($i=0;$i<count($args);$i++){$a=$args[$i];
+    if($a==='--repo')$repo=$args[++$i];
+    elseif($a==='--check')$check=true;
+    elseif(preg_match('/^[a-f0-9]{7,40}$/D',$a))$target=$a;else throw new RuntimeException('GENERATE_ARGUMENT_'.$a);}
+if($target===null)throw new RuntimeException('GENERATE_USAGE_php_generate.php_<target sha>');
+require __DIR__.'/B1186InstallCoordinator.php';
+require __DIR__.'/../b1185/Payload.php';
+$git=static function(array $a,bool $fail=true)use($repo):?string{$p=proc_open(array_merge(['git','-C',$repo,'-c','core.autocrlf=false'],$a),[1=>['pipe','w'],2=>['pipe','w']],$pipes);$o=stream_get_contents($pipes[1]);stream_get_contents($pipes[2]);$rc=proc_close($p);if($rc!==0){if($fail)throw new RuntimeException('GENERATE_GIT_'.$a[0].'_'.implode('_',array_slice($a,1,2)));return null;}return $o;};
+$base=B1185Payload::SOURCE_COMMIT;
+$src=trim((string)$git(['rev-parse','--verify',$target.'^{commit}']));
+if(trim((string)$git(['rev-parse','--verify',$base.'^{commit}']))!==$base)throw new RuntimeException('GENERATE_THE_B1185_PAYLOAD_SOURCE_IS_NOT_IN_THE_CHECKOUT');
+if($git(['merge-base','--is-ancestor',$base,$src],false)===null)throw new RuntimeException('GENERATE_TARGET_NOT_A_DESCENDANT_OF_THE_B1185_PAYLOAD_SOURCE');
+if($src===$base)throw new RuntimeException('GENERATE_TARGET_IS_THE_BASE');
+$blob=static fn(string $c,string $p):string=>(string)$git(['show',$c.':'.CMS.$p]);
+$tryBlob=static fn(string $c,string $p):?string=>$git(['show',$c.':'.CMS.$p],false);
+// ---- the diff -------------------------------------------------------------------------------------------------------------------------------------------------------------
+$diff=[];foreach(explode("\n",trim((string)$git(['diff','--no-renames','--name-status',$base,$src,'--',rtrim(CMS,'/')]))) as $l){if($l==='')continue;if(!preg_match('~^([AMD])\t'.preg_quote(CMS,'~').'(\S+)$~D',$l,$m))throw new RuntimeException('GENERATE_DIFF_LINE');$diff[$m[2]]=$m[1];}
+ksort($diff,SORT_STRING);
+// ---- the pinned layers: every post digest the host holds ----------------------------------------------------------------------------------------------------------------
+$layerPost=[];
+foreach(LAYERS as $l){$f=__DIR__.'/../'.$l.'/Payload.php';$t=(string)file_get_contents($f);if(preg_match('/final class (\w+)/',$t,$m)!==1)throw new RuntimeException('GENERATE_LAYER_CLASS_'.$l);if(!class_exists($m[1],false))require $f;foreach($m[1]::DIGESTS as $p=>$d)if($d[1]!==null)$layerPost[$p]=[$l,$d[1]];}
+$oldSources=[];foreach(OLD_COORDINATORS as $d)foreach(glob(__DIR__.'/../'.$d.'/*.php')?:[] as $f)$oldSources[$d.'/'.basename($f)]=(string)file_get_contents($f);
+$hex=static fn(string $c,string $p):?string=>($b=$tryBlob($c,$p))===null?null:hash('sha256',$b);
+$new=[];$mod=[];$excluded=[];$pre=[];$provenance=[];
+foreach($diff as $p=>$k){
+    if(str_starts_with($p,'tests/')||str_starts_with($p,'docs/')||$p==='CHANGELOG.md')continue;
+    if($k==='D')throw new RuntimeException('GENERATE_THE_DIFF_DELETES_'.$p);
+    if(preg_match('~^[A-Za-z0-9_./-]+$~D',$p)!==1||str_contains($p,'..'))throw new RuntimeException('GENERATE_PATH_'.$p);
+    if(preg_match('~^(app|bootstrap|config|database/migrations|resources|routes|public|bin)/~D',$p)!==1)throw new RuntimeException('GENERATE_PATH_OUTSIDE_THE_RUNTIME_ROOTS_'.$p);
+    if(str_starts_with($p,'database/'))throw new RuntimeException('GENERATE_UNEXPECTED_DATABASE_PATH_'.$p);
+    if(str_starts_with($p,'config/')&&!in_array($p,SHIP_CONFIG_PATHS,true))throw new RuntimeException('GENERATE_CONFIG_PATH_NOT_ALLOWED_'.$p);
+    if(str_starts_with($p,'bootstrap/')&&(!in_array($p,SHIP_BOOTSTRAP_PATHS,true)||$k!=='M'))throw new RuntimeException('GENERATE_BOOTSTRAP_PATH_NOT_ALLOWED_'.$p);
+    if(in_array($p,['composer.json','composer.lock'],true)||(str_starts_with($p,'routes/')&&$p!=='routes/web.php'))throw new RuntimeException('GENERATE_FORBIDDEN_PATH_'.$p);
+    // A storefront path ships only when the coordinator names it in STOREFRONT_PR467 (none ship here: B1182 shipped the four files of PR 467); any other one in the diff stops the generator.
+    if(B1186InstallCoordinator::storefrontPath($p)&&!in_array($p,B1186InstallCoordinator::STOREFRONT_PR467,true))throw new RuntimeException('GENERATE_STOREFRONT_PATH_NEEDS_THE_OWNER_APPROVED_SOURCE_'.$p);
+    if($k==='A'){
+        if($tryBlob($base,$p)!==null||isset($layerPost[$p]))throw new RuntimeException('GENERATE_NEW_PATH_EXISTS_BEFORE_'.$p);
+        $new[]=$p;continue;}
+    $bs=hash('sha256',$blob($base,$p));
+    if(isset($layerPost[$p])){if($layerPost[$p][1]!==$bs)throw new RuntimeException('GENERATE_LAST_LAYER_DIGEST_IS_NOT_THE_BASE_BLOB_'.$p.'_'.$layerPost[$p][0]);$pre[$p]=$bs;$provenance[$p]=$layerPost[$p][0];$mod[$p]=true;continue;}
+    $hit=null;foreach($oldSources as $n=>$t)if(str_contains($t,"'".$bs."'")){$hit=$n;break;}
+    if($hit!==null){$pre[$p]=$bs;$provenance[$p]=$hit;$mod[$p]=true;continue;}
+    if($hex(RUNTIME_MANIFEST_COMMIT,$p)===$bs){$pre[$p]=$bs;$provenance[$p]='runtime-manifest';$mod[$p]=true;continue;}
+    // A hand-merged host baseline file that no layer wrote (AdFeedController.php): its host pin must be the base blob.
+    $hostPin=B1186InstallCoordinator::HOST_ADOPTED[$p]??B1186InstallCoordinator::HOST_ADOPTED_NEW[$p]??null;
+    if($hostPin!==null&&$hostPin===$bs){$pre[$p]=$bs;$provenance[$p]='host-adopted-pin';$mod[$p]=true;continue;}
+    throw new RuntimeException('GENERATE_NO_PROVENANCE_FOR_'.$p);}
+sort($new,SORT_STRING);ksort($excluded,SORT_STRING);
+if(count($new)!==EXPECTED_NEW||count($mod)!==EXPECTED_MODIFIED_SHIPPED||count($excluded)!==EXPECTED_EXCLUDED)throw new RuntimeException('GENERATE_EXPECTED_'.EXPECTED_NEW.'_NEW_'.EXPECTED_MODIFIED_SHIPPED.'_MODIFIED_'.EXPECTED_EXCLUDED.'_EXCLUDED_FOUND_'.count($new).'_'.count($mod).'_'.count($excluded));
+// A host-adopted file (the five baseline files) may be shipped only when the coordinator names it in HOST_ADOPTED_REPLACED.
+foreach(array_merge(array_keys($mod),$new) as $p)if((isset(B1186InstallCoordinator::HOST_ADOPTED[$p])||isset(B1186InstallCoordinator::HOST_ADOPTED_NEW[$p]))&&!in_array($p,B1186InstallCoordinator::HOST_ADOPTED_REPLACED,true))throw new RuntimeException('GENERATE_HOST_ADOPTED_FILE_NOT_DECLARED_REPLACED_'.$p);
+foreach(B1186InstallCoordinator::HOST_ADOPTED_REPLACED as $p)if(!isset($mod[$p]))throw new RuntimeException('GENERATE_DECLARED_REPLACED_FILE_IS_NOT_IN_THE_PAYLOAD_'.$p);
+// ---- groups: A new (inert), B libraries, C controllers + bin + public assets, D the provider (guard: classes), E routes/web.php and bootstrap/app.php (guard: classes, or boot for bootstrap/app.php alone), F modified views ----
+$groupOf=static function(string $p):string{
+    if($p==='app/Providers/AppServiceProvider.php')return 'D';
+    if($p==='routes/web.php'||$p==='bootstrap/app.php')return 'E';
+    if(str_ends_with($p,'.blade.php'))return 'F';
+    if(str_starts_with($p,'app/Http/Controllers/')||str_starts_with($p,'bin/')||str_starts_with($p,'public/'))return 'C';
+    return 'B';};
+$viewRank=static fn(string $p):int=>str_contains($p,'/layouts/partials/')?1:(str_contains($p,'/layouts/')?0:(str_contains($p,'/partials/')?2:3));
+$deps=static function(string $p)use($blob,$src):array{$t=$blob($src,$p);$d=[];
+    if(str_ends_with($p,'.blade.php')){if(preg_match_all("~@(?:include|extends|includeIf|includeWhen|includeFirst)\\(\\s*(?:[a-z0-9_.-]+\\s*,\\s*)?'([a-z0-9._-]+)'~",$t,$m))foreach($m[1] as $v)$d[]='resources/views/'.str_replace('.','/',$v).'.blade.php';}
+    elseif(str_ends_with($p,'.php')&&preg_match_all('~^use (App\\\\[A-Za-z0-9_\\\\]+);~m',$t,$m))foreach($m[1] as $fq)$d[]='app/'.str_replace('\\','/',substr($fq,4)).'.php';
+    return $d;};
+// A modified service or model that loses a public method would break its old callers between the groups: the generator refuses it instead of guessing an order.
+$re='/\\bpublic\\s+(?:static\\s+)?function\\s+(\\w+)\\s*\\(/';
+foreach(array_keys($mod) as $p)if(str_starts_with($p,'app/')&&str_ends_with($p,'.php')){preg_match_all($re,$blob($base,$p),$o1);preg_match_all($re,$blob($src,$p),$o2);if(array_diff($o1[1],$o2[1])!==[])throw new RuntimeException('GENERATE_A_MODIFIED_CLASS_LOSES_A_PUBLIC_METHOD_ORDER_IT_BY_HAND_'.$p.'_'.implode(',',array_diff($o1[1],$o2[1])));}
+$isMig=static fn(string $p):bool=>str_starts_with($p,'database/migrations/');
+$newOrdered=array_merge(array_values(array_filter($new,static fn($p)=>!$isMig($p))),array_values(array_filter($new,$isMig)));
+$steps=[];foreach($newOrdered as $p)$steps[]=[$p,'new','A','M'];
+$byGroup=[];foreach(array_keys($mod) as $p)$byGroup[$groupOf($p)][]=$p;
+foreach(['B','C','D','E','F'] as $g){$list=$byGroup[$g]??[];if($g==='F')usort($list,static fn($a,$b)=>[$viewRank($a),$a]<=>[$viewRank($b),$b]);else sort($list,SORT_STRING);
+    $set=array_flip($list);$done=[];$order=[];$visit=static function(string $p)use(&$visit,&$done,&$order,$set,$deps):void{if(isset($done[$p]))return;$done[$p]=false;foreach($deps($p) as $q)if(isset($set[$q])&&!array_key_exists($q,$done))$visit($q);$done[$p]=true;$order[]=$p;};
+    foreach($list as $p)$visit($p);foreach($order as $p)$steps[]=[$p,'modified',$g,'M'];}
+if(count($steps)!==EXPECTED_NEW+EXPECTED_MODIFIED_SHIPPED)throw new RuntimeException('GENERATE_STEP_COUNT');
+$digests=[];foreach($steps as [$p,$k]){$digests[$p]=[$k==='new'?null:$pre[$p],hash('sha256',$blob($src,$p))];if($k==='modified'&&$digests[$p][0]===$digests[$p][1])throw new RuntimeException('GENERATE_UNCHANGED_'.$p);}
+// No config file ships (SHIP_CONFIG and SHIP_CONFIG_PATHS are empty); config/trustedproxy.php is part of the pinned B1185 layer.
+foreach(SHIP_CONFIG_PATHS as $p)if(($digests[$p]??null)!==(B1186InstallCoordinator::SHIP_CONFIG[$p]??'none'))throw new RuntimeException('GENERATE_SHIP_CONFIG_DIGESTS_OF_THE_COORDINATOR_ARE_NOT_THE_GENERATED_ONES_'.$p);
+if(array_keys(B1186InstallCoordinator::SHIP_CONFIG)!==SHIP_CONFIG_PATHS)throw new RuntimeException('GENERATE_SHIP_CONFIG_PATHS');
+$groups=array_values(array_unique(array_column($steps,2)));
+// No guard group: A holds the three new public assets, C the bin smoke script, F the three admin views (the guard F needs ADMIN_CSS_PATHS, which stays empty: the changed admin stylesheets are new files, not a replaced shared one).
+$guards=[];$viewSet=['resources/views/admin/dictionary/fields.blade.php','resources/views/admin/dictionary/index.blade.php','resources/views/admin/dictionary/product-type.blade.php'];$fViews=array_column(array_filter($steps,static fn($s)=>$s[2]==='F'),0);sort($fViews,SORT_STRING);
+if($groups!==['A','C','F']||array_column(array_filter($steps,static fn($s)=>$s[2]==='A'),0)!==['public/assets/css/ald1n-admin-spec-library.css','public/assets/css/ald1n-admin-type-settings.css','public/assets/js/type-settings.js']||array_column(array_filter($steps,static fn($s)=>$s[2]==='C'),0)!==['bin/product-type-page-render-hotfix-smoke.php']||$fViews!==$viewSet||isset($digests['public/assets/css/ald1n-admin.css']))throw new RuntimeException('GENERATE_GROUPS_'.implode('',$groups).'_'.json_encode(array_column($steps,0)));
+// ---- no migration in this payload
+$migNames=[];$tables=[];$cols=[];
+// ---- routes: exactly the declared registrations are added to routes/web.php, none is removed (a registration may span several lines)
+$rd=(string)$git(['diff','--no-renames','-U0',$base,$src,'--',CMS.'routes/web.php']);$addedText='';
+foreach(explode("\n",$rd) as $l){if($l===''||str_starts_with($l,'+++')||str_starts_with($l,'---')||str_starts_with($l,'@@')||str_starts_with($l,'diff ')||str_starts_with($l,'index '))continue;
+    if($l[0]==='-')throw new RuntimeException('GENERATE_ROUTES_DIFF_REMOVES_A_LINE_'.trim($l));
+    if($l[0]!=='+')throw new RuntimeException('GENERATE_ROUTES_DIFF_LINE');
+    $body=substr($l,1);if(trim($body)===''||str_starts_with(trim($body),'//'))continue;$addedText.=$body."\n";}
+$stmt='~Route::(get|post|put|patch|delete)\\((?:[^;])*?->name\\(\'([A-Za-z0-9._-]+)\'\\);~';
+$gotRoutes=[];if(preg_match_all($stmt,$addedText,$rm,PREG_SET_ORDER))foreach($rm as $m)$gotRoutes[]=strtoupper($m[1]).' admin.settings.'.$m[2];
+if(trim(preg_replace($stmt,'',$addedText))!==''||substr_count($addedText,'Route::')!==count($gotRoutes))throw new RuntimeException('GENERATE_ROUTES_DIFF_HAS_A_LINE_THAT_IS_NOT_A_DECLARED_ROUTE');
+$wantRoutes=[];foreach(NEW_ROUTES as $n=>$mth)$wantRoutes[]=$mth.' '.$n;sort($wantRoutes);sort($gotRoutes);
+if($wantRoutes!==$gotRoutes)throw new RuntimeException('GENERATE_ADDED_ROUTES_ARE_NOT_THE_DECLARED_ONES_'.implode(',',$gotRoutes));
+$routes=B1186InstallCoordinator::B1185_ROUTES;$routesAfter=$routes+count(NEW_ROUTES);
+// ---- source markers, proof classes, prior markers --------------------------------------------------------------------------------------------------------------------------------
+$markers=[];$mi=0;
+foreach($steps as [$p,$k]){if(!str_ends_with($p,'.php')&&!str_ends_with($p,'.css'))continue;if($isMig($p))continue;$after=$blob($src,$p);$before=$k==='modified'?$blob($base,$p):'';$needle=null;
+    if($k==='new'&&str_ends_with($p,'.php')&&preg_match('~^((?:final |abstract )?(?:class|trait|interface|enum) \w+)~m',$after,$m))$needle=$m[1];
+    else foreach(explode("\n",$after) as $line){$t=trim($line);if(strlen($t)<14||strlen($t)>120||str_contains($before,$t)||substr_count($after,$t)!==1||str_starts_with($t,'//')||str_starts_with($t,'*')||str_starts_with($t,'#')||str_starts_with($t,'/*')||preg_match('~->(update|insert|upsert|delete|set|put)\(|mail\(|Mail::|uapi|migrate:|opcache_reset|php_flag|--seed|:cache|CURLOPT_|HostProcessGuard|DomainInfo|public_storefront_open|/usr/local/cpanel~i',$t)===1)continue;$needle=$t;break;}
+    if($needle===null)continue;
+    $markers['m'.sprintf('%02d',++$mi)]=[$p,$needle];}
+if(count($markers)>40){$keep=[];$n=count($markers);$j=0;$stp=$n/40;foreach($markers as $k=>$v){if(floor($j/$stp)!==floor(($j-1)/$stp)||$j===0)$keep[$k]=$v;$j++;}$markers=array_slice($keep,0,40,true);}
+if($markers===[])throw new RuntimeException('GENERATE_NO_SOURCE_MARKER');
+$prior=[];$seen=[];
+foreach([B1185Payload::SOURCE_MARKERS,B1185Payload::PRIOR_MARKERS] as $list)foreach($list as [$p,$needle]){$a=$tryBlob($base,$p);$b=$tryBlob($src,$p);if(count($prior)<40&&$a!==null&&$b!==null&&str_contains($a,$needle)&&str_contains($b,$needle)&&!isset($seen[$p."\0".$needle])){$seen[$p."\0".$needle]=true;$prior['m'.sprintf('%02d',count($prior)+1)]=[$p,$needle];}}
+if($prior===[])throw new RuntimeException('GENERATE_PRIOR_MARKER_COUNT');
+// The web class proof uses class_exists (the pinned B1153 probe): an interface or a trait (AdPublisher is an interface) is never loadable that way, so it is no proof class.
+$newClasses=[];foreach($steps as [$p,$k])if($k==='new'&&str_starts_with($p,'app/')&&str_ends_with($p,'.php')&&preg_match('~^(?:(?:final|abstract|readonly) )*(?:class|enum) \w+~m',$blob($src,$p))===1)$newClasses[]='App\\'.str_replace('/','\\',substr($p,4,-4));
+$proofMod=array_values(array_filter(array_column(array_filter($steps,static fn($s)=>$s[1]==='modified'),0),static fn($p)=>str_starts_with($p,'app/')&&str_ends_with($p,'.php')&&!str_ends_with($p,'.blade.php')&&!str_starts_with($p,'app/Http/Controllers/')&&$p!=='app/Providers/AppServiceProvider.php'));
+usort($proofMod,static fn($x,$y)=>[preg_match('~^app/(Models|Services|Support)/~',$x)?0:1,$x]<=>[preg_match('~^app/(Models|Services|Support)/~',$y)?0:1,$y]);
+$proof=array_slice(array_merge($newClasses,array_map(static fn($p)=>'App\\'.str_replace('/','\\',substr($p,4,-4)),$proofMod)),0,8);
+// No app/ class ships here: there is no web class proof and no guard group.
+if($proof!==[])throw new RuntimeException('GENERATE_UNEXPECTED_PROOF_CLASSES_'.implode(',',$proof));
+$viewChecks=array_values(array_filter(array_column($steps,0),static fn($p)=>str_ends_with($p,'.blade.php')));
+$newBin=array_values(array_filter(array_column($steps,0),static fn($p)=>str_starts_with($p,'bin/')));
+// The storefront part of the payload is pinned: every storefront step is named by STOREFRONT_PR467 and the list is exactly the storefront steps; the pin is the sha256 of the git blob at the source commit.
+$storefrontPins=[];foreach(array_column($steps,0) as $p)if(B1186InstallCoordinator::storefrontPath($p))$storefrontPins[$p]=hash('sha256',$blob($src,$p));ksort($storefrontPins,SORT_STRING);
+$ship=B1186InstallCoordinator::STOREFRONT_PR467;sort($ship,SORT_STRING);if(array_keys($storefrontPins)!==$ship)throw new RuntimeException('GENERATE_STOREFRONT_STEPS_ARE_NOT_STOREFRONT_PR467');
+// ---- chain report ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+$treeBefore=B1186InstallCoordinator::B1185_TREE_FILES;$treeAfter=$treeBefore+count($new);
+$v=static fn(mixed $x):string=>str_replace(" => \n"," =>\n",var_export($x,true));
+$b1185Layer=[];foreach(B1185Payload::STEPS as [$p])$b1185Layer[$p]=[B1185Payload::DIGESTS[$p][0],B1185Payload::DIGESTS[$p][1]];
+$out="<?php\ndeclare(strict_types=1);\n// GENERATED by tools/storefront/b1186/generate.php for target ".$src.". Do not edit: run the generator again.\n// @author Ald1n <https://ald1n.com>\nfinal class B1186Payload\n{\n";
+$out.="    // ===== B1186_PAYLOAD (begin) =====\n";
+$out.="    public const BASE_COMMIT=".$v($base).";\n    public const SOURCE_COMMIT=".$v($src).";\n";
+$out.="    public const STEPS=[\n";foreach($steps as $st)$out.="        [".$v($st[0]).",".$v($st[1]).",".$v($st[2]).",".$v($st[3])."],\n";$out.="    ];\n";
+$out.="    public const DIGESTS=[\n";foreach($digests as $p=>[$a,$b])$out.="        ".$v($p)."=>[".$v($a).",".$v($b)."],\n";$out.="    ];\n";
+$out.="    public const ORPHANS=[\n    ];\n";
+$out.="    // ===== B1186_PAYLOAD (end) =====\n";
+$out.="    public const GUARDS=".$v($guards).";\n    public const NEW_MIGRATIONS=".$v($migNames).";\n    public const NEW_TABLES=".$v($tables).";\n    public const NEW_COLUMNS=".$v($cols).";\n";
+$out.="    public const RAN=".B1185Payload::RAN_AFTER.";\n    public const RAN_AFTER=".(B1185Payload::RAN_AFTER+count($migNames)).";\n    public const ORPHANS_ALL=".$v(B1185Payload::ORPHANS_ALL).";\n    public const PRIOR_MARKERS=".$v($prior).";\n";
+$out.="    public const ROUTES=".$routes.";\n    public const ROUTES_AFTER=".$routesAfter.";\n    public const ROUTES_AFTER_IS_ESTIMATE=false;\n    public const NEW_WEB_ROUTES=".$v(NEW_ROUTES).";\n    public const NEW_API_ROUTES=0;\n";
+$out.="    public const NEW_BIN=".$v($newBin).";\n    public const VIEW_CHECKS=".$v($viewChecks).";\n    public const SOURCE_MARKERS=".$v($markers).";\n    public const PROOF_CLASSES=".$v($proof).";\n    public const PROVIDER_BINDINGS=".$v(B1185Payload::PROVIDER_BINDINGS).";\n";
+$out.="    public const ADMIN_CSS_PATHS=".$v([]).";\n    public const TIGHT_ORDER=array (\n);\n";
+$out.="    public const EXCLUDED_FILES=".$v($excluded).";\n";
+$out.="    public const STOREFRONT_DIGESTS=[\n";foreach($storefrontPins as $p=>$sha)$out.="        ".$v($p)."=>".$v($sha).",\n";$out.="    ];\n";
+$out.="    public const B1172_LAYER=".$v(B1185Payload::B1172_LAYER).";\n    public const B1173_LAYER=".$v(B1185Payload::B1173_LAYER).";\n    public const B1174_LAYER=".$v(B1185Payload::B1174_LAYER).";\n    public const B1175_LAYER=".$v(B1185Payload::B1175_LAYER).";\n    public const B1176_LAYER=".$v(B1185Payload::B1176_LAYER).";\n    public const B1177_LAYER=".$v(B1185Payload::B1177_LAYER).";\n    public const B1178_LAYER=".$v(B1185Payload::B1178_LAYER).";\n    public const B1179_LAYER=".$v(B1185Payload::B1179_LAYER).";\n    public const B1180_LAYER=".$v(B1185Payload::B1180_LAYER).";\n    public const B1181_LAYER=".$v(B1185Payload::B1181_LAYER).";\n    public const B1182_LAYER=".$v(B1185Payload::B1182_LAYER).";\n    public const B1183_LAYER=".$v(B1185Payload::B1183_LAYER).";\n    public const B1184_LAYER=".$v(B1185Payload::B1184_LAYER).";\n    public const B1185_LAYER=".$v($b1185Layer).";\n    public const PRE_PROVENANCE=".$v($provenance).";\n";
+$out.="    public const FILES=".count($steps).";\n    public const NEW_FILES=".count($new).";\n    public const MODIFIED_FILES=".(count($steps)-count($new)).";\n    public const DELETED_FILES=0;\n    public const TREE_FILES_AFTER=".$treeAfter.";\n    public const TREE_FILES_BEFORE=".$treeBefore.";\n    public const HOST_STATE=array (\n);\n";
+$out.="}\n";
+$dir=__DIR__;
+if($check){if(!is_file($dir.'/Payload.php')||file_get_contents($dir.'/Payload.php')!==$out)throw new RuntimeException('GENERATE_CHECK_PAYLOAD_PHP_IS_NOT_THE_GENERATED_ONE');echo "OK payload matches ".$src."\n";exit(0);}
+file_put_contents($dir.'/Payload.php',$out);
+$chainReport=1157;$nextReport=$chainReport;
+foreach(explode("\n",trim((string)$git(['ls-tree','--name-only',$src,'docs/operations/']))) as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);
+foreach(glob(dirname(__DIR__,3).'/docs/operations/*.md')?:[] as $l)if(preg_match('/^(\d+)-/',basename($l),$nm)===1)$nextReport=max($nextReport,(int)$nm[1]);
+$nextReport++;
+$tpl=$dir.'/README-SR.tpl.md';
+$gc=array_count_values(array_column($steps,2));ksort($gc);
+if(is_file($tpl)){
+    $list=implode("\n",array_map(static fn($s)=>'- `'.$s[0].'` ('.($s[1]==='new'?'novi':'izmijenjen').', grupa '.$s[2].')',$steps));
+    $gl=implode(', ',array_map(static fn($g,$n)=>$g.' '.$n,array_keys($gc),$gc));
+    $map=['{{SRC8}}'=>substr($src,0,8),'{{SRC}}'=>$src,'{{FILES}}'=>(string)count($steps),'{{NEW}}'=>(string)count($new),'{{MOD}}'=>(string)(count($steps)-count($new)),'{{FILE_LIST}}'=>$list,'{{GROUPS}}'=>$gl,'{{TREE_BEFORE}}'=>(string)$treeBefore,'{{TREE}}'=>(string)$treeAfter,'{{ROUTES}}'=>(string)$routes,'{{ROUTES_AFTER}}'=>(string)$routesAfter,'{{CHAIN_REPORT}}'=>(string)$chainReport,'{{NEXT_REPORT}}'=>(string)$nextReport,'{{RAN}}'=>(string)B1185Payload::RAN_AFTER];
+    file_put_contents($dir.'/README-SR.md',strtr((string)file_get_contents($tpl),$map));}
+echo json_encode(['target'=>$src,'files'=>count($steps),'new'=>count($new),'modified'=>count($steps)-count($new),'excluded'=>array_keys($excluded),'treeBefore'=>$treeBefore,'treeAfter'=>$treeAfter,'routes'=>$routes,'routesAfter'=>$routesAfter,'priorMarkers'=>count($prior),'markers'=>count($markers),'groups'=>$gc,'guards'=>$guards,'proof'=>$proof,'newBin'=>$newBin,'provenance'=>array_count_values($provenance),'nextReport'=>$nextReport],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES).PHP_EOL;
