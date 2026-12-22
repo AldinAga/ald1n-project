@@ -123,6 +123,10 @@ body.catalog-filter-drawer-open{overflow:hidden}
 .a1-cat-descbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a1-space-8)}
 .a1-cat-copy-status{min-height:1.2em;color:var(--a1-text-tertiary);font-size:var(--a1-typography-font-size-sm-plus)}
 .a1-cat-manage{display:flex;flex-wrap:wrap;gap:var(--a1-space-8)}
+.a1-cat-ig>summary{cursor:pointer;min-height:var(--a1-size-touch-target);align-content:center}
+.a1-cat-ig__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:var(--a1-space-12);margin:var(--a1-space-12) 0 0;padding:0;list-style:none}
+.a1-cat-ig__grid li{display:grid;gap:var(--a1-space-8);align-content:start}
+.a1-cat-ig__grid img{width:100%;height:auto;aspect-ratio:4/5;border-radius:var(--a1-radius-md)}
 
 /* ---- Show: layout, gallery and lightbox (replaces product-gallery-*, product-lightbox-*, build16-product-*) -- */
 .a1-cat-shell{display:grid;gap:var(--a1-space-16);min-width:0}

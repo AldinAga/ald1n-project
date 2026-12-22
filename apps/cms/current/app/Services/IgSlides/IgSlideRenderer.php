@@ -54,6 +54,12 @@ final class IgSlideRenderer
         return implode('|', range(self::MAX_SLIDES, 1));
     }
 
+    /** A SKU the /ig/{sku}/{n}.jpg route cannot carry (a slash, over 100 characters) has no slide address. */
+    public static function routeCarries(string $sku): bool
+    {
+        return preg_match('/\A[^\/]{1,100}\z/', $sku) === 1;
+    }
+
     /**
      * Photos whose file may be served, decodes as jpeg/png/webp and is within max_source_pixels.
      * Computed once per Product instance (isEligible, slideCount, fingerprint and draw all use it).
