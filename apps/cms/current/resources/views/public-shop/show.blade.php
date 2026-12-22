@@ -2,6 +2,16 @@
 @extends('public-shop.layout')
 @section('title',$product['name'])
 @push('head')
+<meta name="description" content="{{ $share['description'] }}">
+@if($share['url'])<link rel="canonical" href="{{ $share['url'] }}">
+<meta property="og:url" content="{{ $share['url'] }}">@endif
+<meta property="og:type" content="product">
+<meta property="og:site_name" content="{{ $share['site_name'] }}">
+<meta property="og:locale" content="sr_RS">
+<meta property="og:title" content="{{ $product['name'] }}">
+<meta property="og:description" content="{{ $share['description'] }}">
+@if($share['image'])<meta property="og:image" content="{{ $share['image'] }}">@endif
+<meta name="twitter:card" content="{{ $share['image'] ? 'summary_large_image' : 'summary' }}">
 @if($schemaJson)<script type="application/ld+json">{!! $schemaJson !!}</script>@endif
 <link rel="stylesheet" href="/assets/css/ald1n-public-gallery.css?v={{ @filemtime(public_path('assets/css/ald1n-public-gallery.css')) ?: config('app.version') }}">
 @endpush
@@ -71,6 +81,10 @@
 <button type="submit">Dodaj u korpu</button>
 </form>
 @else<p>Poručivanje trenutno nije moguće za ovaj artikal.</p>@endif
+@if($contact)<div class="shop-contact">
+<a class="shop-button shop-button-subtle" href="{{ $contact['tel'] }}" aria-label="Pozovi prodavca: {{ $contact['label'] }}">Pozovi</a>
+@if($contact['viber'])<a class="shop-button shop-button-subtle" href="{{ $contact['viber'] }}" aria-label="Viber poruka prodavcu: {{ $contact['label'] }}">Viber</a>@endif
+</div>@endif
 <h2>Opis</h2><p class="shop-description">{{ $product['description'] }}</p>
 @if($specifications->isNotEmpty())<h2>Specifikacije</h2><dl class="shop-specs">
 @foreach($specifications as $s)<div><dt>{{ $s['label'] }}</dt><dd>{{ $s['value'] }}</dd></div>@endforeach

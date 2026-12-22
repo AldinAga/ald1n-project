@@ -113,8 +113,7 @@ final class AdFeedService
     private function igSlides(Product $product): array
     {
         $sku = (string) $product->sku;
-        // A SKU the route cannot carry (a slash, over 100 characters) has no slide address.
-        if (preg_match('/\A[^\/]{1,100}\z/', $sku) !== 1 || !$this->slides->isEligible($product)) {
+        if (!IgSlideRenderer::routeCarries($sku) || !$this->slides->isEligible($product)) {
             return [];
         }
         $urls = [];

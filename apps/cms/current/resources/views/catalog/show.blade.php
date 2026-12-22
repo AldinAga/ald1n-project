@@ -206,6 +206,9 @@
         @endcan
     </section>
 </div>
+@if($igSlides !== null)
+    @include('partials.product-ig-slides')
+@endif
 </div>
 @if($canRecordDirectSale)
 <section class="a1-card a1-cat-sale" aria-labelledby="direct-sale-title">
