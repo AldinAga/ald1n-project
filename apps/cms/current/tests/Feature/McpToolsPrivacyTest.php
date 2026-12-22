@@ -27,6 +27,7 @@ final class McpToolsPrivacyTest extends TestCase
         $this->seed(CoreAccessSeeder::class);
         config(['mcp.enabled' => true, 'mcp.redact_pii' => false]);
         $this->seedMcpFixture();
+        $this->seedAfterSalesFixture();
     }
 
     /** @return array<string,string> alat => tijelo odgovora */
@@ -45,7 +46,10 @@ final class McpToolsPrivacyTest extends TestCase
     public function test_every_tool_works_and_returns_data(): void
     {
         $bodies = $this->callAll($this->mcpToken());
-        self::assertCount(11, $bodies);
+        self::assertCount(14, $bodies);
+        self::assertStringContainsString('PS-MCP-1', $bodies['after_sales_list']);
+        self::assertStringContainsString('GAR-MCP-1', $bodies['warranties_list']);
+        self::assertStringContainsString('"subagent_id":'.$this->customer->id, $bodies['subagent_sales']);
         self::assertStringContainsString('MCP-SKU-1', $bodies['catalog_search']);
         self::assertStringContainsString('MCP-SKU-1', $bodies['catalog_get']);
         self::assertStringContainsString('ORD-MCP0001', $bodies['orders_list']);
@@ -214,7 +218,7 @@ final class McpToolsPrivacyTest extends TestCase
             self::assertInstanceOf(FieldSpec::class, new FieldSpec(safe: [$key]));
         }
         // Svi alati iz registra se konstruišu (nijedan nema tajnu u allowlisti).
-        self::assertCount(20, app(ToolRegistry::class)->all()); // 11 za čitanje + 2 za pisanje (faza 2) + 1 za status narudžbe (faza 3) + 2 za kreiranje artikla i slike (faza 4) + 4 za izmjenu artikla (izmjena, specifikacije, slike, arhiviranje)
+        self::assertCount(23, app(ToolRegistry::class)->all()); // 14 za čitanje + 2 za pisanje (faza 2) + 1 za status narudžbe (faza 3) + 2 za kreiranje artikla i slike (faza 4) + 4 za izmjenu artikla (izmjena, specifikacije, slike, arhiviranje)
         foreach (app(ToolRegistry::class)->all() as $tool) {
             $tool->spec();
         }
@@ -235,7 +239,7 @@ final class McpToolsPrivacyTest extends TestCase
         $count = function () use ($token): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            foreach (['orders_list', 'customers_list', 'receivables_list', 'commissions_list', 'catalog_search', 'inventory_list'] as $tool) {
+            foreach (['orders_list', 'customers_list', 'receivables_list', 'commissions_list', 'catalog_search', 'inventory_list', 'after_sales_list', 'warranties_list', 'subagent_sales'] as $tool) {
                 $this->callTool($token, $tool, ['limit' => 5])->assertOk();
             }
             $queries = count(DB::getQueryLog());

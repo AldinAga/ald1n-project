@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Mcp\McpTokenService;
+use App\Models\AfterSalesCase;
 use App\Models\Order;
+use App\Models\ProductWarranty;
 use App\Models\OrderCommission;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
@@ -28,7 +30,7 @@ trait McpFixtures
     ];
 
     /** Slobodan tekst: izlazi samo kao dužina, u oba režima. */
-    public const FREE_TEXT = ['FREE-NOTE-KUPAC', 'FREE-COMPLETION-NOTE', 'FREE-PRODUCT-NOTES', 'FREE-PAY-REF', 'FREE-PAY-NOTE', 'FREE-COMM-NOTE', 'FREE-COMM-REF', 'FREE-MOVE-NOTE', 'FREE-RECV-NOTE'];
+    public const FREE_TEXT = ['FREE-NOTE-KUPAC', 'FREE-COMPLETION-NOTE', 'FREE-PRODUCT-NOTES', 'FREE-PAY-REF', 'FREE-PAY-NOTE', 'FREE-COMM-NOTE', 'FREE-COMM-REF', 'FREE-MOVE-NOTE', 'FREE-RECV-NOTE', 'FREE-CASE-SUBJECT', 'FREE-CASE-DESC', 'FREE-CASE-RESOLUTION', 'FREE-VOID-REASON'];
 
     /** Tajne: ne smiju izaći nikad. */
     public const SECRETS = ['SECRET-ACCT-55501', 'SECRET-DISP-5550001', 'SECRET-PROOF-PATH', 'SECRET-PROOF-NAME', 'SECRET-IDEMPOTENCY', 'SECRET-IMG-PATH-/storage/'];
@@ -147,6 +149,28 @@ trait McpFixtures
             'reports_management' => [],
             'receivables_list' => [],
             'audit_events_list' => [],
+            'after_sales_list' => [],
+            'warranties_list' => [],
+            'subagent_sales' => ['period' => 'year', 'scope' => 'active'],
         ];
+    }
+
+    /** Odvojeno od seedMcpFixture: ostali MCP testovi ne očekuju slučaj i garanciju na narudžbi. */
+    protected function seedAfterSalesFixture(): void
+    {
+        AfterSalesCase::query()->create([
+            'case_number' => 'PS-MCP-1', 'order_id' => $this->order->id, 'opened_by' => $this->customer->id, 'case_type' => 'complaint',
+            'priority' => 'normal', 'status' => 'open', 'subject' => 'FREE-CASE-SUBJECT', 'description' => 'FREE-CASE-DESC',
+            'resolution_summary' => 'FREE-CASE-RESOLUTION', 'customer_name_snapshot' => 'PII-SHIP-NAME',
+            'customer_phone_snapshot' => 'PII-SHIP-PHONE', 'customer_address_snapshot' => 'PII-SHIP-ADDR',
+        ]);
+        ProductWarranty::query()->create([
+            'warranty_number' => 'GAR-MCP-1', 'order_id' => $this->order->id, 'order_item_id' => OrderItem::query()->value('id'),
+            'product_id' => $this->product->id, 'user_id' => $this->customer->id, 'status' => 'active',
+            'starts_at' => today()->subYear(), 'expires_at' => today()->addDays(10), 'duration_months' => 12,
+            'customer_name_snapshot' => 'PII-SHIP-NAME', 'customer_address_snapshot' => 'PII-SHIP-ADDR',
+            'customer_city_snapshot' => 'PII-SHIP-CITY', 'customer_phone_snapshot' => 'PII-SHIP-PHONE',
+            'product_name_snapshot' => $this->product->name, 'void_reason' => 'FREE-VOID-REASON',
+        ]);
     }
 }

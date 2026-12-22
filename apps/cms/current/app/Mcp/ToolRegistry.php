@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Mcp\Tools\AfterSalesListTool;
 use App\Mcp\Tools\AuditEventsListTool;
+use App\Mcp\Tools\SubagentSalesTool;
+use App\Mcp\Tools\WarrantiesListTool;
 use App\Mcp\Tools\CatalogGetTool;
 use App\Mcp\Tools\CatalogSearchTool;
 use App\Mcp\Tools\CommissionsListTool;
@@ -39,6 +42,7 @@ final class ToolRegistry
             new CatalogSearchTool(), new CatalogGetTool(), new OrdersListTool(), new OrdersGetTool(),
             new CustomersListTool(), new InventoryListTool(), new StockMovementsListTool(),
             new CommissionsListTool(), new ReportsManagementTool(), new ReceivablesListTool(), new AuditEventsListTool(),
+            new AfterSalesListTool(), new WarrantiesListTool(), new SubagentSalesTool(),
             // Pisanje (faza 2): vidljivo tek kad je mcp.write_enabled, uvijek kroz dvostepenu potvrdu.
             new ProductUpdatePriceStockTool(), new ProductSetStatusTool(),
             // Pisanje (faza 3): status narudžbe, samo SuperAdministrator, ista kapa i potvrda.
