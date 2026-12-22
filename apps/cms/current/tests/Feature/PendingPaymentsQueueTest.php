@@ -8,6 +8,7 @@ use App\Models\{Order, OrderPayment, Role, User};
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Hash, Mail, Notification};
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /** ADM-03: centralni red uplata na čekanju (Potvrdi / Odbij preko postojećih ruta i servisa). */
@@ -99,6 +100,34 @@ final class PendingPaymentsQueueTest extends TestCase
             ->post(route('admin.orders.payments.verify', ['order' => $this->order->id, 'payment' => $this->payment->id]))
             ->assertNotFound();
         self::assertSame('submitted', $this->payment->fresh()->status);
+    }
+
+    public function test_api_rejects_guest_and_buyer(): void
+    {
+        $this->getJson('/api/v1/admin/payments/pending')->assertUnauthorized();
+        $this->getJson('/api/v1/commissions/statement.pdf?month='.now()->format('Y-m'))->assertUnauthorized();
+        $this->getJson('/api/v1/commissions/payouts/1.pdf')->assertUnauthorized();
+
+        Sanctum::actingAs($this->buyer, ['*']);
+        $this->getJson('/api/v1/admin/payments/pending')->assertForbidden();
+    }
+
+    public function test_api_scope_matches_the_web_queue(): void
+    {
+        foreach ([$this->supplier, $this->superadmin] as $actor) {
+            Sanctum::actingAs($actor, ['*']);
+            $this->getJson('/api/v1/admin/payments/pending')->assertOk()
+                ->assertJsonPath('meta.total', 1)
+                ->assertJsonPath('data.0.payment_number', 'UPL-PPQ-1')
+                ->assertJsonPath('data.0.order.id', $this->order->id);
+        }
+
+        Sanctum::actingAs($this->otherAdmin, ['*']);
+        $this->getJson('/api/v1/admin/payments/pending')->assertOk()->assertJsonPath('meta.total', 0)->assertJsonCount(0, 'data');
+
+        $this->payment->update(['status' => 'rejected']);
+        Sanctum::actingAs($this->supplier, ['*']);
+        $this->getJson('/api/v1/admin/payments/pending')->assertOk()->assertJsonPath('meta.total', 0);
     }
 
     private function user(string $name, string $role): User

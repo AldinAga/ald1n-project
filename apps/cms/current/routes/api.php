@@ -49,6 +49,8 @@ use App\Http\Controllers\Api\V1\Admin\FieldOperationsController as AdminFieldOpe
 use App\Http\Controllers\Api\V1\Admin\FieldServiceTeamController as AdminFieldServiceTeamController;
 use App\Http\Controllers\Api\V1\Admin\FieldWorkOrderPartController as AdminFieldWorkOrderPartController;
 use App\Http\Controllers\Api\V1\CatalogOptionsController;
+use App\Http\Controllers\Api\V1\Admin\PendingPaymentsController as AdminPendingPaymentsController;
+use App\Http\Controllers\CommissionStatementController;
 use App\Http\Controllers\Api\V1\GoogleAuthController;
 use App\Http\Controllers\Api\V1\MobileDeviceController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -249,6 +251,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::post('/customer-portal/conversations/{conversation}/reply', [AdminPortalConversationController::class, 'reply'])->whereNumber('conversation')->middleware('throttle:portal-messages')->name('customer-portal.conversations.reply');
                     Route::patch('/customer-portal/conversations/{conversation}', [AdminPortalConversationController::class, 'update'])->whereNumber('conversation')->middleware('throttle:admin-write')->name('customer-portal.conversations.update');
                 });
+                Route::get('/payments/pending', AdminPendingPaymentsController::class)
+                    ->middleware('permission:payments.manage')->name('payments.pending');
                 Route::middleware('permission:orders.manage')->group(function (): void {
                     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
                     // MOBILE_V1_0_ORDER_REPORT_OPS_PARITY_BATCH36
@@ -614,6 +618,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::get('/warranties', [WarrantyController::class, 'index'])->name('warranties.index');
             Route::get('/warranties/{warranty}.pdf', [WarrantyController::class, 'pdf'])->whereNumber('warranty')->name('warranties.pdf');
             Route::get('/warranties/{warranty}', [WarrantyController::class, 'show'])->whereNumber('warranty')->name('warranties.show');
+        });
+
+        // Ime rute nije admin.*, pa kontroler uvek vraća samo provizije prijavljenog korisnika.
+        Route::middleware(['permission:commissions.view_own', 'throttle:exports'])->group(function (): void {
+            Route::get('/commissions/statement.pdf', [CommissionStatementController::class, 'statement'])->name('commissions.statement.pdf');
+            Route::get('/commissions/payouts/{batch}.pdf', [CommissionStatementController::class, 'payout'])->whereNumber('batch')->name('commissions.payout.pdf');
         });
 
         Route::middleware('permission:commissions.view_own')->group(function (): void {

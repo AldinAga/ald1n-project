@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
   FlatList,
@@ -19,6 +19,7 @@ import { EmptyState, ErrorState, LoadingState, UnavailableState } from '@/compon
 import { TextField } from '@/components/ui/text-field';
 import { spacing, typography, type AppColors } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { openCommissionStatementPdf } from '@/features/commissions/commission-pdf';
 import { useMoneyPresentation } from '@/features/preferences/money-presentation';
 import { api } from '@/lib/api/endpoints';
 import { formatDate } from '@/lib/formatters';
@@ -100,6 +101,11 @@ export default function CommissionsListScreen() {
   const [draftDateTo, setDraftDateTo] = useState('');
   const [applied, setApplied] = useState<Pick<CommissionListParams, 'q' | 'date_from' | 'date_to'>>({});
   const [filterError, setFilterError] = useState<string | null>(null);
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const statement = useMutation({ mutationFn: openCommissionStatementPdf });
 
   const params = useMemo<CommissionListParams>(() => ({
     q: applied.q,
@@ -198,6 +204,22 @@ export default function CommissionsListScreen() {
                 <Text style={styles.summaryLabel}>Ukupno zapisa</Text>
               </Card>
             </View>
+
+            <Card style={styles.filterCard}>
+              <Text style={styles.sectionTitle}>Mesečni PDF obračun</Text>
+              <TextField
+                label="Mesec (YYYY-MM)"
+                value={month}
+                onChangeText={setMonth}
+                autoCapitalize="none"
+                autoCorrect={false}
+                maxLength={7}
+              />
+              {statement.isError ? <Text accessibilityRole="alert" style={styles.filterError}>{statement.error.message}</Text> : null}
+              <Button variant="secondary" loading={statement.isPending} onPress={() => statement.mutate(month.trim())}>
+                Otvori PDF obračun
+              </Button>
+            </Card>
 
             <Card style={styles.filterCard}>
               <Text style={styles.sectionTitle}>Filteri</Text>

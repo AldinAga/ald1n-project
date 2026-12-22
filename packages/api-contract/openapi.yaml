@@ -1815,6 +1815,41 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '503': { description: Provizije trenutno nisu dostupne }
 
+  /api/v1/commissions/statement.pdf:
+    get:
+      tags: [Commissions]
+      summary: MeseÄŤni PDF obraÄŤun sopstvenih provizija
+      operationId: downloadCommissionStatementPdf
+      parameters:
+        - { in: query, name: month, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+      responses:
+        '200':
+          description: PDF obraÄŤun prijavljenog korisnika
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/commissions/payouts/{batch}.pdf:
+    get:
+      tags: [Commissions]
+      summary: PDF potvrda isplate sopstvenih provizija
+      operationId: downloadCommissionPayoutPdf
+      parameters:
+        - in: path
+          name: batch
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: PDF potvrda isplate
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/v1/commissions/{commission}:
     get:
       tags: [Commissions]
@@ -3038,6 +3073,16 @@ paths:
         '401': { description: Authentication required. }
         '403': { description: orders.manage permission and managed scope required. }
         '404': { description: Shipment proof not found. }
+  /api/v1/admin/payments/pending:
+    get:
+      tags: [Admin Orders]
+      summary: Uplate koje ÄŤekaju provjeru, u istom dosegu kao na webu
+      operationId: listAdminPendingPayments
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200': { description: StraniÄŤena lista prijavljenih uplata sa osnovnim podacima porudĹľbine. }
+        '403': { description: Nedostaje payments.manage dozvola. }
   /api/v1/admin/receivables:
     get:
       tags: [Admin Receivables]
@@ -7497,6 +7542,7 @@ components:
         method_label: { type: [string, 'null'] }
         reference: { type: [string, 'null'] }
         paid_at: { type: [string, 'null'], format: date-time }
+        payout_id: { type: [integer, 'null'] }
 
     Commission:
       type: object
