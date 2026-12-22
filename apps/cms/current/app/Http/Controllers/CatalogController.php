@@ -9,6 +9,7 @@ use App\Services\CatalogAccessService;
 use App\Services\CatalogQueryService;
 use App\Services\CatalogReferenceCache;
 use App\Services\CommissionCalculator;
+use App\Services\IgSlides\IgSlideRenderer;
 use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -163,9 +164,11 @@ final class CatalogController extends Controller
         SettingsService $settings,
         CommissionCalculator $commission,
         CatalogAccessService $access,
+        IgSlideRenderer $slides,
     ): View {
         $user = $request->user();
         $product = $catalog->findVisibleBySlug($user, $slug);
+        $canManageProduct = $access->canManage($product, $user);
         $rate = $settings->eurRsdRate();
         $commissionEur = $commission->unitEur(
             (float) $product->price_amount,
@@ -180,11 +183,34 @@ final class CatalogController extends Controller
             'product' => $product,
             'commissionEur' => $commissionEur,
             'canViewPrices' => $user->can('catalog.view_prices'),
-            'canManageProduct' => $access->canManage($product, $user),
+            'canManageProduct' => $canManageProduct,
+            // fresh(): the same plain model the /ig route reads, not this page's eager loads.
+            'igSlides' => $canManageProduct ? $this->igSlides($product->fresh(), $slides) : null,
             'canViewNotes' => $user->can('catalog.view_notes'),
             'canManageImages' => $access->canManageImages($product, $user),
             'canRecordDirectSale' => $canRecordDirectSale,
             'directSaleIdempotencyKey' => $canRecordDirectSale ? (string) Str::uuid() : null,
         ]);
+    }
+
+    /** @return array{reason: ?string, urls: list<string>} */
+    private function igSlides(Product $product, IgSlideRenderer $slides): array
+    {
+        $sku = (string) $product->sku;
+        $reason = match (IgSlideRenderer::routeCarries($sku) ? $slides->ineligibleReason($product) : 'sku') {
+            null => null,
+            'sku' => 'Šifra sadrži kosu crtu ili je duža od 100 znakova, pa slajdovi nemaju adresu.',
+            'status' => 'Artikal nije aktivan.',
+            'deleted' => 'Artikal je obrisan.',
+            'stock' => 'Artikla nema na lageru.',
+            'price' => 'Artikal nema cenu.',
+            'no_usable_photo' => 'Artikal nema upotrebljivu fotografiju (JPEG, PNG ili WebP, ne prevelika).',
+        };
+        $urls = [];
+        for ($n = 1, $count = $reason === null ? $slides->slideCount($product) : 0; $n <= $count; $n++) {
+            $urls[] = route('ig-slides.show', ['sku' => $sku, 'n' => $n], false);
+        }
+
+        return ['reason' => $reason, 'urls' => $urls];
     }
 }
