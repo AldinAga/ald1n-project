@@ -466,6 +466,9 @@ a.shop-page:hover{border-color:var(--accent);background-color:var(--glass-hover)
 .shop-add-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:18px 0}
 .shop-add-form label{display:grid;gap:5px;color:var(--text-2);font-weight:600;font-size:14px}
 .shop-add-form input,.shop-cart-item input{max-width:100%;min-height:44px;background:var(--field);color:var(--text);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:10px 12px}
+.shop-contact{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.shop-contact .shop-button{flex:1 1 140px}
+.shop-contact .shop-button:hover{color:var(--text)}
 .shop-specs{margin:0}
 .shop-specs div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);border-bottom:1px solid var(--border);padding:12px 0;gap:10px}
 .shop-specs :is(dt,dd){overflow-x:auto}
