@@ -109,6 +109,19 @@ Route::name('public-shop.')->group(function (): void {
         ->whereNumber('product')->middleware('throttle:public-shop-cart-write')->name('cart.update');
     Route::delete('/korpa/{product}', [\App\Http\Controllers\PublicShopController::class, 'remove'])
         ->whereNumber('product')->middleware('throttle:public-shop-cart-write')->name('cart.remove');
+    // Sitemap for crawlers: no session or cookies; own limiter key.
+    Route::get('/sitemap.xml', [\App\Http\Controllers\PublicShopController::class, 'sitemap'])
+        ->middleware('throttle:20,1,sitemap')
+        ->withoutMiddleware([
+            \Illuminate\Cookie\Middleware\EncryptCookies::class,
+            \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+            \Illuminate\Session\Middleware\StartSession::class,
+            \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+            // Laravel 13 web group CSRF middleware (adds the XSRF-TOKEN cookie).
+            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+        ])
+        ->name('sitemap');
     // Scriptless theme choice for the storefront and legal pages. Only sets
     // a first-party preference cookie; independent of the storefront switch.
     Route::post('/tema', \App\Http\Controllers\PublicThemeController::class)
