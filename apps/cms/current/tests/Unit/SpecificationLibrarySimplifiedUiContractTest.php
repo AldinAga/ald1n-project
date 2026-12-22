@@ -47,4 +47,16 @@ final class SpecificationLibrarySimplifiedUiContractTest extends TestCase
         self::assertStringNotContainsString('<details class="a1-acc a1-sl-row" open', $index);
         self::assertFileExists(dirname(__DIR__, 2).'/public/assets/css/ald1n-admin-spec-library.css');
     }
+
+    public function test_library_search_matches_only_field_name_and_slug(): void
+    {
+        $index = $this->source('resources/views/admin/dictionary/index.blade.php');
+
+        // Kartica sadrži select "Zavisi od polja" sa nazivima svih polja, pa pretraga ne smije čitati cijeli tekst reda.
+        self::assertStringNotContainsString('row.textContent', $index);
+        self::assertStringNotContainsString('row.innerText', $index);
+        self::assertStringContainsString('row.dataset.searchName', $index);
+        self::assertStringContainsString('row.dataset.searchSlug', $index);
+        self::assertMatchesRegularExpression('/<article class="a1-sl-item"[^\n]*? data-search-name="\{\{ \$item->name \}\}" data-search-slug="\{\{ \$item->slug \}\}">/', $index);
+    }
 }

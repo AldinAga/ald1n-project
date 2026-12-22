@@ -82,7 +82,7 @@
             </article>
         @elseif($resource==='specification-fields')
             @php($usage=$usageCounts[$item->id]??['types'=>0,'products'=>0,'children'=>0])
-            <article class="a1-sl-item" data-dictionary-card data-sort-item data-sort-id="{{ $item->id }}">
+            <article class="a1-sl-item" data-dictionary-card data-sort-item data-sort-id="{{ $item->id }}" data-search-name="{{ $item->name }}" data-search-slug="{{ $item->slug }}">
                 <details class="a1-acc a1-sl-row">
                     <summary class="a1-sl-sum">
                         <span class="a1-sl-sum__main"><strong class="a1-sl-name">{{ $item->name }}</strong><code class="a1-sl-slug" title="{{ $item->slug }}">{{ $item->slug }}</code></span>
@@ -175,7 +175,7 @@
                 || (activeFilter === 'active' && active)
                 || (activeFilter === 'inactive' && !active);
 
-            const searchMatch = query === '' || normalize(row.textContent).includes(query);
+            const searchMatch = query === '' || normalize(`${row.dataset.searchName || ''} ${row.dataset.searchSlug || ''}`).includes(query);
             const show = stateMatch && searchMatch;
 
             row.dataset.specLibraryHidden = show ? '0' : '1';
