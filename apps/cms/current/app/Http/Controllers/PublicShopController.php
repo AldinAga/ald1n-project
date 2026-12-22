@@ -8,9 +8,11 @@ use App\Models\ProductImage;
 use App\Services\PublicCartService;
 use App\Services\PublicRetailCatalogService;
 use App\Support\PublicProductImageFiles;
+use App\Support\PublicLegalTemplates;
 use App\Support\PublicProductImages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -45,6 +47,36 @@ final class PublicShopController extends Controller
             'filters'=>$lists,
             'seo'=>\App\Support\PublicCatalogPresentation::build($page, $filters, $lists, $catalog->available()->count()),
         ]);
+    }
+
+    /**
+     * Only what a guest can open: catalog, legal pages and the products of
+     * PublicRetailCatalogService::available(). Origin comes from APP_URL.
+     */
+    public function sitemap(PublicRetailCatalogService $catalog): Response
+    {
+        $this->guarded();
+        // shortcut: one file holds at most 50000 URLs; split into a sitemap index before the catalog gets there.
+        $products = $catalog->available()->select(['slug', 'updated_at'])->orderBy('id')->get();
+        $entries = [[route('public-shop.catalog', [], false), $products->max('updated_at')]];
+        $entries[] = [route('legal.index', [], false), null];
+        foreach (array_keys(PublicLegalTemplates::PAGES) as $page) {
+            $entries[] = [route('legal.'.$page, [], false), null];
+        }
+        foreach ($products as $product) {
+            $entries[] = [route('public-shop.show', ['slug' => $product->slug], false), $product->updated_at];
+        }
+
+        $base = rtrim(trim((string) config('app.url')), '/');
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+        foreach ($entries as [$path, $modified]) {
+            $xml .= '<url><loc>'.htmlspecialchars($base.$path, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</loc>'
+                .($modified === null ? '' : '<lastmod>'.$modified->toAtomString().'</lastmod>')
+                ."</url>\n";
+        }
+
+        return response($xml.'</urlset>'."\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 
     public function show(string $slug, PublicRetailCatalogService $catalog): View
