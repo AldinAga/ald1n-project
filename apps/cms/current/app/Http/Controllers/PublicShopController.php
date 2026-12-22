@@ -53,7 +53,19 @@ final class PublicShopController extends Controller
         $product = $catalog->bySlug($slug);
         $presented = $catalog->present($product);
         $gallery = PublicProductImages::gallery($product);
+        // Absolute URLs only from a valid https APP_URL, never from the request Host.
+        $base = \App\Support\PublicCatalogPresentation::baseUrl();
         return view('public-shop.show', [
+            'share'=>[
+                'site_name'=>\App\Support\PublicStorefrontAppearance::brandName(),
+                'description'=>\Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(
+                    'Cena: '.$presented['price_original'].' '.$presented['currency'].'. '.$presented['description']), 200),
+                'url'=>$base === null ? null : $base.route('public-shop.show', ['slug'=>$presented['slug']], false),
+                'image'=>$base === null || $gallery === [] ? null : $base.$gallery[0]['large'],
+            ],
+            // Already published on the legal pages; only read here.
+            'contact'=>\App\Support\PublicContactPhone::links(
+                (string) app(\App\Services\SettingsService::class)->get('documents_company_phone', '')),
             'product'=>$presented,
             'gallery'=>$gallery,
             'schemaJson'=>PublicProductImages::productSchemaJson($presented, $gallery),
