@@ -83,6 +83,7 @@ final class PublicShopSitemapTest extends TestCase
         Product::query()->create(array_replace([
             'created_by' => $creator->id, 'sku' => strtoupper($slug), 'slug' => $slug, 'name' => $slug,
             'price_amount' => 1000, 'price_currency' => 'RSD', 'stock_quantity' => 3, 'status' => 'active',
+            'description' => 'Javni opis',
         ], $overrides));
     }
 }
