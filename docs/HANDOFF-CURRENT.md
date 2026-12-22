@@ -1,18 +1,19 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-12-21 (state after the B1186 install)
+Updated: 2026-12-22 (state after the B1187 install)
 
 Author: Ald1n (https://ald1n.com)
 
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`. This file was last reconciled against `main` at `334a8d25` (after the B1186 install, report 1158). Check the current HEAD with `git` before relying on it.
+- Branch: `main`. This file was last reconciled against `main` at `145f772c` (after the B1187 install, report 1159). Check the current HEAD with `git` before relying on it.
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
 ## Production (cms.ald1n.com)
 
+- B1187 is installed on the host (2026-12-22 15:41): `B1187_FINAL=PASS_INSTALLED_B1187_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1159 (`docs/operations/1159-B1187-INSTALLER-20261222-154146.md`; EXIT=0; installer PR 486 on main `145f772c`, payload source `311cdf00`; 1 modified file (`admin/dictionary/index.blade.php`), 0 new; tree 8786, routes 615, 81 migrations and none new; previous layer B1186). PR 485 is live: the specification field library search matches only the field name and the slug. Not verified: the search live in a browser; drag and save on the new pages; the light theme and mobile. Rollback: `bash $HOME/ald1n-project/incoming/b1187-installer.sh --rollback`. B1144 to B1187 are never rerun. The next installer is B1188 and the next report number is 1160.
 - B1186 is installed on the host (2026-12-21 23:27): `B1186_FINAL=PASS_INSTALLED_B1186_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1158 (`docs/operations/1158-B1186-INSTALLER-20261221-232751.md`; EXIT=0; installer PR 483 on main `334a8d25`, payload source `743c95f4`; 7 files: 3 new, 4 modified; tree 8786, routes 615, 81 migrations and none new; no migration, vendor or config change). PR 481 (product type page) and PR 482 (specification field library) are live. Measured live as SuperAdministrator: the Laptop product type page is about 2200 px tall (was about 7570), the specification field library about 2145 px (was about 14015). Not verified: look in the light theme and on mobile; drag and save behavior on the new pages; the view as Administrator and as Subagent. Rollback: `bash $HOME/ald1n-project/incoming/b1186-installer.sh --rollback`. B1144 to B1186 are never rerun. The next installer is B1187 and the next report number is 1159.
 - B1185 is installed on the host (2026-12-20 23:53): `B1185_FINAL=PASS_INSTALLED_B1185_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1157 (`docs/operations/1157-B1185-INSTALLER-20261220-235348.md`; PR 477 via installer PR 478; 2 files: `config/trustedproxy.php` new and `bootstrap/app.php` changed, so the client IP is trusted only from Cloudflare ranges; tree 8782 to 8783, verifiedFiles 8783, routes 615 unchanged, 81 migrations and none new; `.env`, composer and vendor unchanged; shop stayed ON). Acceptance probe on the live host: Cloudflare IPv4 and IPv6 sources are accepted, a forged direct `X-Forwarded-For` and `X-Forwarded-Host` are ignored. Not verified: the list of 22 Cloudflare ranges can go stale and needs a periodic check; the real client IP in the rate limiters and the audit log has not been measured on production; a short 502 (about 15 s) appeared right after the install, then 200. Rollback: `bash $HOME/ald1n-project/incoming/b1185-installer.sh --rollback`. B1144 to B1185 are never rerun. The next installer is B1186 and the next report number is 1158.
 - B1184 is installed on the host (2026-12-18 19:34): `B1184_FINAL=PASS_INSTALLED_B1184_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1156 (`docs/operations/1156-B1184-INSTALLER-20261218-193449.md`; PR 474 via installer PR 475; 19 files: 5 new, 14 replaced; new MCP tools `product_update`, `product_specifications_set`, `product_images_manage` and `product_archive`, 20 tools in total, `notify` and `status` when creating a product, automatic downsizing of images, no `image_upload_url`; tree 8777 to 8782, routes 615 unchanged, 81 migrations and none new; no vendor, no composer run, `.env` and config unchanged, mail transport and shop state unchanged; `/mcp` without a token returns 401, public pages 200). Acceptance tests on production, 2026-12-19: `product_update` of a description on product 99 PASS, `product_specifications_set` (no-op detection, field write) PASS, `product_images_manage` order on product 98 PASS (restored to the old order), `audit_events_list` shows the source `mcp` and the tool name PASS. Not tested: `notify:false` and image deletion. Known gap: "Windows 11 Pro" without a version is not in the specification dictionary. Rollback: `bash $HOME/ald1n-project/incoming/b1184-installer.sh --rollback`. B1144 to B1184 are never rerun. The next report number is 1157.
@@ -45,7 +46,7 @@ Author: Ald1n (https://ald1n.com)
 
 - App version `1.0.0` (`apps/mobile/current/package.json`, `app.config.js`). The old `1.5.0` variant and its `isApprovedV15Build` gate were removed (MOB-07, PR 348).
 - Expo `~58.1.1`, React Native `0.88.1`, React `19.3.0`, `expo-updates ~58.0.23`.
-- Play runtime `1.0.0-m17-sdk58-play3`. Google Play Build 32 is the latest build (builds 30 and 31 are still in use on about 11 devices with older Expo native patch versions).
+- Play runtime `1.0.0-m17-sdk58-play3`. Google Play Build 33 is publicly released (confirmed by the owner on 2026-12-22). Builds 30 and 31 were still in use on about 11 devices with older Expo native patch versions (earlier measurement, not rechecked).
 - OTA for PR 369 (mobile 403 and 422 error handling) is published.
   - Production group: `9241b4a9-89e1-47d3-a762-1e4c7eb04fc8`.
   - Candidate: `fe5bfb19-056b-470c-a95d-9bc1e860fc5e`.
@@ -91,10 +92,15 @@ Done, checked against `main` at `f9d2ee9d` (2026-12-21):
 - System Health only for SuperAdministrator: done (PR 436, `system.health` in `User::SUPERADMIN_ONLY_ABILITIES`, `SuperadminOnlySystemPermissionsTest`, B1177).
 - PR 389 (old passkey document): closed on 2026-12-15, not merged.
 
-Open (state 2026-12-21):
+Notes of 2026-12-22:
+
+- Offsite database copy: a local script on the owner's side copies it to the owner's NAS. It pulls only the daily database dump, not files, so uploaded and private files have no offsite copy from it. This replaces the item "Offsite copy of backup 227". Not verified from the repo.
+- Brand and type changes: dropped by the owner.
+- Animations: the analysis recommends CSS without GSAP; nothing is implemented.
+
+Open (state 2026-12-22):
 
 - Link `/brisanje-naloga` in Play Console (not done).
-- Offsite copy of backup 227.
 - Answer from the colleague at trazimnudim.com about the API and format.
 - Checks behind the login (the installers do not log in): Administrator and SubAgent views, mobile layout, light theme. Inline edit of price and stock was not checked either.
 - OTA for the account deletion screens and for PR 440: not verified. The deletion screen code is on `main` (PR 428), but no report in `docs/operations` shows an OTA for it.
@@ -110,7 +116,7 @@ Older list (written 2026-12-12, partly done; items 9 to 11 and the UX packages b
 4. trazimnudim.com: send the technical brief to the colleague and wait for his API and format.
 5. Investigate the passkey line `User authentication required` (Webauthn) in the application.
 6. `schedule:run` in cPanel Cron Jobs: confirmed active on 2026-12-16.
-7. Offsite copy of backup 227.
+7. Offsite copy: database dump only, see the notes of 2026-12-22; files are not covered.
 
 Housekeeping:
 
