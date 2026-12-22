@@ -655,12 +655,17 @@ foreach($new as $p=>$text)if($old[$p]!==null&&str_starts_with($p,'app/')&&str_en
         if($q!==$p&&is_string($old[$q]??null)&&str_contains($old[$q],'->'.$m.'(')&&!$later($p,$q))$hazards[]=$p.' removes '.$m.'() but '.$q.' still calls it until its own step (a call in that window ends in an error, not in data loss)';}}
 }
 // 2. The new files are inert until linked: nothing in the tree at BASE (app, bootstrap, resources, public, routes, config) names the new classes or views.
-$needles=[];foreach(DR::STEPS as [$p,$kind,,$sk]){if($kind!=='new'||$sk==='V'||str_starts_with($p,'database/'))continue;$needles[]=str_ends_with($p,'.blade.php')?preg_quote(str_replace('/','.',substr($p,16,-10)),'~'):(str_starts_with($p,'config/')?"config\\(\\s*['\"]".preg_quote(basename($p,'.php'),'~'):'\\b'.preg_quote(basename($p,'.php'),'~').'\\b');}
+$needles=[];foreach(DR::STEPS as [$p,$kind,,$sk]){if($kind!=='new'||$sk==='V'||str_starts_with($p,'database/'))continue;
+    // A class whose short name another class of the old tree already has (Api\V1\Admin\ next to Admin\PendingPaymentsController) is searched by its full name, plus the short name in its own namespace.
+    if(str_starts_with($p,'app/')&&preg_grep('~/'.preg_quote(basename($p),'~').'$~',explode("\n",trim((string)$git(['ls-tree','-r','--name-only',$mcpBase,'--','apps/cms/current/app'],true))))!==[]){
+        if(trim((string)$git(['grep','-l','-E','\\b'.basename($p,'.php').'\\b',$mcpBase,'--','apps/cms/current/'.dirname($p)],true))!=='')throw new RuntimeException('PACKAGE_OLD_TREE_ALREADY_NAMES_THE_NEW_FILES');
+        $needles[]=preg_quote(str_replace('/','\\',substr($p,4,-4)),'~');continue;}
+    $needles[]=str_ends_with($p,'.blade.php')?preg_quote(str_replace('/','.',substr($p,16,-10)),'~'):(str_starts_with($p,'config/')?"config\\(\\s*['\"]".preg_quote(basename($p,'.php'),'~'):'\\b'.preg_quote(basename($p,'.php'),'~').'\\b');}
 if($needles!==[]&&trim((string)$git(['grep','-l','-E',implode('|',$needles),$mcpBase,'--','apps/cms/current/app','apps/cms/current/bootstrap','apps/cms/current/resources','apps/cms/current/public','apps/cms/current/routes','apps/cms/current/config'],true))!=='')throw new RuntimeException('PACKAGE_OLD_TREE_ALREADY_NAMES_THE_NEW_FILES');
 // 3. The routes: the count after equals the count before plus the added Route:: declarations (an estimate unless the generator was given --routes-after; the CI fixture measures the real count). Informational: the shape of the changes to the two route files.
 $pure=static function(string $o,string $n):bool{$o=explode("\n",$o);$n=explode("\n",$n);$j=0;$m=count($n);foreach($o as $line){while($j<$m&&$n[$j]!==$line)$j++;if($j>=$m)return false;$j++;}return true;};
 $routesPure=[];foreach(['routes/web.php','routes/api.php'] as $p)if(isset($new[$p]))$routesPure[$p]=$pure((string)$old[$p],$new[$p]);
-if(DR::ROUTES_BEFORE!==615||DR::ROUTES_AFTER!==615)throw new RuntimeException('PACKAGE_ROUTE_COUNTS');
+if(DR::ROUTES_BEFORE!==615||DR::ROUTES_AFTER!==619)throw new RuntimeException('PACKAGE_ROUTE_COUNTS');
 // 3b. A route name the payload removes must not be called by a view that is replaced AFTER the routes file (between the two the page ends in an error), nor by any view of the final tree. Names are matched by suffix (group prefixes).
 $rnames=static function(string $b):array{preg_match_all("~->name\\(\\s*'([^']+)'~",$b,$m);return array_values(array_unique($m[1]));};
 $removedNames=[];foreach(['routes/web.php','routes/api.php'] as $rf)if(isset($new[$rf]))$removedNames=array_merge($removedNames,array_diff($rnames((string)$old[$rf]),$rnames($new[$rf])));
