@@ -2,7 +2,7 @@
 
 Autor: Ald1n <https://ald1n.com>
 
-B1188 primjenjuje na hostu izmjenu iz PR 485, odnosno pretragu u biblioteci polja specifikacije u adminu, koja sada gleda samo naziv i slug polja, a ne cijeli tekst reda (izvor `origin/main` {{SRC8}}). Paket nosi {{FILES}} fajl u `apps/cms/current`: {{NEW}} novih i {{MOD}} izmijenjen. Izmijenjen je jedan admin prikaz (`resources/views/admin/dictionary/index.blade.php`). Stablo ostaje {{TREE_BEFORE}} fajlova ({{TREE}} poslije instalacije), rute ostaju {{ROUTES_AFTER}}, migracije ostaju 81. Nema brisanja, migracije, `vendor/`, `composer.lock`, izmjene `config/` ni `bootstrap/` i izmjene `.env`. Instalater je u grani `{{BRANCH}}` (PR {{PR}}), CI je zelen (run {{RUN}}).
+B1188 primjenjuje na hostu izmjene iz PR 488 do 493 (izvor `origin/main` {{SRC8}}): share pregled i kontakt dugmad na javnoj stranici artikla, javni sitemap, instagram slajdovi na ekranu artikla, opseg osoblja poslije preraspodjele narudžbe, MCP alati samo za čitanje i API za uplate na čekanju i obračune provizije. Paket nosi {{FILES}} fajlova u `apps/cms/current`: {{NEW}} novih i {{MOD}} izmijenjenih. Stablo ide sa {{TREE_BEFORE}} na {{TREE}} fajlova, rute sa 615 na {{ROUTES_AFTER}}, migracije ostaju 81. Nema brisanja, migracije, `vendor/`, `composer.lock`, izmjene `config/` ni `bootstrap/` i izmjene `.env`. Instalater je u grani `{{BRANCH}}` (PR {{PR}}), CI je zelen (run {{RUN}}).
 
 **Composer se na hostu ne pokreće.** Instalater samo kopira bajtove iz paketa, svaki sa pinovanim SHA-256, i prije prve izmjene pravi privatnu kopiju svakog fajla koji mijenja.
 
@@ -56,32 +56,32 @@ bash /home/icaffeco/ald1n-project/incoming/b1188-installer.sh --rollback
 bash /home/icaffeco/ald1n-project/incoming/b1188-installer.sh --rollback --ignore-schedule
 ```
 
-Druga komanda zaobilazi samo provjeru prozora rezervne kopije i koristi se isključivo za vraćanje. Vraćanje vraća {{MOD}} izmijenjen fajl bajt po bajt; novih fajlova nema ({{NEW}}).
+Druga komanda zaobilazi samo provjeru prozora rezervne kopije i koristi se isključivo za vraćanje. Vraćanje vraća {{MOD}} izmijenjenih fajlova bajt po bajt i uklanja {{NEW}} novih.
 
 ## Izvještaj
 
 Fajl se zove `<broj>-B1188-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/operations`. Broj je najveći postojeći broj izvještaja plus 1 (wrapper ga računa sam, iz `docs/operations` na serveru i iz `origin/main`); očekuje se {{NEXT_REPORT}} (posljednji je izvještaj 1159 od B1187), osim ako već postoji veći. Uspjeh je `B1188_FINAL=PASS_...` i `EXIT=0`, uz {{TREE}} fajlova i {{ROUTES_AFTER}} ruta. U izvještaju provjerite:
 
 - `NO_MIGRATIONS_IN_THIS_PAYLOAD` (nema migracije ni rezervne kopije baze);
-- `ROUTES_CHECK`: broj ruta je {{ROUTES_AFTER}}, nijedna nova ruta;
+- `ROUTES_CHECK`: broj ruta je {{ROUTES_AFTER}}, četiri nove rute;
 - `PUBLIC_HTTP_SMOKES`: `/up`, `/login`, `/pravne-informacije`, `/katalog` i `/brisanje-naloga` vraćaju 200, `/mcp` bez tokena vraća 401 (404 ako je MCP na hostu isključen; nikad 200), a red `/up with a forged X-Forwarded-For` mora biti `PASS` u oba stanja (isti odgovor kao običan `/up`);
 - `LARAVEL_LOG_SINCE_INSTALL`: `newErrorLines=0` (mora biti 0) i `knownPasskeyNoiseLines` (koliko je poznatih passkey linija bilo).
 
 ## OPcache i red upisa
 
-Fajlovi se prvo pripreme u privatnim privremenim fajlovima uz `php -l` (za PHP) i provjeru digesta, a zatim se upisuju po grupama: Paket ima samo grupu F, jedan admin prikaz. Nema zaštitne grupe (nema PHP klase pod `app/`, pa nema ni web provjere klasa). Poslije svake grupe instalater čeka reviziju OPcache-a, proba da li radnici vide nove bajtove i provjerava `/up` i `/login`. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Ako provjera padne, svi fajlovi se vraćaju automatski. Posljednji korak je `queue:restart`, da radnici reda učitaju novi kod.
+Fajlovi se prvo pripreme u privatnim privremenim fajlovima uz `php -l` (za PHP) i provjeru digesta, a zatim se upisuju po grupama: A (novi fajlovi), B (MCP i servisi), C (kontroleri i CSS), E (rute) i F (prikazi). Prije grupe E web proba potvrđuje učitavanje 8 PHP klasa. Poslije svake grupe instalater čeka reviziju OPcache-a, proba da li radnici vide nove bajtove i provjerava `/up` i `/login`. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Ako provjera padne, svi fajlovi se vraćaju automatski. Posljednji korak je `queue:restart`, da radnici reda učitaju novi kod.
 
 ## Trajanje i prozor
 
-Instalater računa najgori slučaj i upisuje ga u izvještaj kao `requiredWindowSeconds`. Ako je prozor do zakazane rezervne kopije kraći od toga, preflight odbija start. Stvarno trajanje B1188 na produkciji nije izmjereno; paket ima {{FILES}} fajl u jednoj grupi.
+Instalater računa najgori slučaj i upisuje ga u izvještaj kao `requiredWindowSeconds`. Ako je prozor do zakazane rezervne kopije kraći od toga, preflight odbija start. Stvarno trajanje B1188 na produkciji nije izmjereno; paket ima {{FILES}} fajlova u pet grupa.
 
 ## Šta se mijenja za korisnike
 
-Prodavnica ostaje kakva jeste. U adminu se mijenja jedna stranica: pretraga u biblioteci polja specifikacije (bez novih ruta, stilova i skripti). Poznati rizici redoslijeda: {{HAZARDS}}
+Javna stranica artikla dobija share pregled i kontakt dugmad, prodavnica dobija sitemap, admin ekran artikla instagram slajdove, a mobilna aplikacija uplate na čekanju i obračune provizije (4 nove rute). Poznati rizici redoslijeda: {{HAZARDS}}
 
 ## Poslije instalacije
 
-Provjerite naslovnu, katalog, prijavu i administraciju, pa otvorite biblioteku polja specifikacije i probajte pretragu. Izgled te stranice instalater ne provjerava u pregledaču.
+Provjerite naslovnu, katalog, jedan javni artikal, `/sitemap.xml`, prijavu i administraciju. Izgled tih stranica instalater ne provjerava u pregledaču.
 
 ## Šta ako padne (FAIL)
 
