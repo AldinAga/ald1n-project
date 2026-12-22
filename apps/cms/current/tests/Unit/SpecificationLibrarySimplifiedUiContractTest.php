@@ -57,6 +57,6 @@ final class SpecificationLibrarySimplifiedUiContractTest extends TestCase
         self::assertStringNotContainsString('row.innerText', $index);
         self::assertStringContainsString('row.dataset.searchName', $index);
         self::assertStringContainsString('row.dataset.searchSlug', $index);
-        self::assertMatchesRegularExpression('/<article class="a1-sl-item"[^>]*data-search-name="\{\{ \$item->name \}\}"[^>]*data-search-slug="\{\{ \$item->slug \}\}"/', $index);
+        self::assertMatchesRegularExpression('/<article class="a1-sl-item"[^\n]*? data-search-name="\{\{ \$item->name \}\}" data-search-slug="\{\{ \$item->slug \}\}">/', $index);
     }
 }
