@@ -115,6 +115,7 @@ final class CommissionController extends Controller
                     ?: $commission->paymentBatch?->batch_number
                     ?: null,
                 'paid_at' => optional($commission->paid_at)->toIso8601String(),
+                'payout_id' => $commission->payment_batch_id !== null ? (int) $commission->payment_batch_id : null,
             ] : null,
             'status_updated_at' => optional($commission->status_updated_at)->toIso8601String(),
             'created_at' => optional($commission->created_at)->toIso8601String(),

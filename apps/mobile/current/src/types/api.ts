@@ -634,6 +634,7 @@ export type CommissionPayment = {
   method_label: Nullable<string>;
   reference: Nullable<string>;
   paid_at: Nullable<string>;
+  payout_id?: Nullable<number>;
 };
 
 export type Commission = {

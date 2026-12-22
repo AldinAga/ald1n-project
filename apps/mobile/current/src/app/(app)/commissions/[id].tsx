@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/components/layout/screen';
@@ -9,6 +9,7 @@ import { Pill, type PillTone } from '@/components/ui/pill';
 import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
 import { spacing, typography, type AppColors } from '@/constants/theme';
 import { useAuth } from '@/features/auth/auth-provider';
+import { openCommissionPayoutPdf } from '@/features/commissions/commission-pdf';
 import { useMoneyPresentation } from '@/features/preferences/money-presentation';
 import { api } from '@/lib/api/endpoints';
 import { formatDate } from '@/lib/formatters';
@@ -37,6 +38,8 @@ export default function CommissionDetailScreen() {
     queryFn: () => api.commissions.detail(commissionId),
     enabled: allowed && validId,
   });
+
+  const payoutPdf = useMutation({ mutationFn: openCommissionPayoutPdf });
 
   if (!allowed) return <UnavailableState title="Provizija nije dostupna" />;
   if (!validId) return <ErrorState error={new Error('Neispravan identifikator provizije.')} />;
@@ -94,6 +97,16 @@ export default function CommissionDetailScreen() {
             label="Datum isplate"
             value={commission.payment.paid_at ? formatDate(commission.payment.paid_at, true) : '—'}
           />
+          {payoutPdf.isError ? <Text accessibilityRole="alert" style={styles.muted}>{payoutPdf.error.message}</Text> : null}
+          {commission.payment.payout_id ? (
+            <Button
+              variant="secondary"
+              loading={payoutPdf.isPending}
+              onPress={() => payoutPdf.mutate(commission.payment?.payout_id ?? 0)}
+            >
+              PDF potvrda isplate
+            </Button>
+          ) : null}
         </Card>
       ) : (
         <Card muted>

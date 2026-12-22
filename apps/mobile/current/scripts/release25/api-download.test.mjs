@@ -36,6 +36,7 @@ function fixture(options = {}) {
     '@/lib/api/client', '@/lib/api/endpoints', '@/features/orders/order-post-create-files',
     '@/features/warranties/warranty-pdf', '@/features/after-sales/attachment-download',
     '@/features/admin/orders-admin-api', '@/features/admin/order-document-files', '@/features/admin/reports-admin-api',
+    '@/features/commissions/commission-pdf',
   ]);
   function load(path) {
     if (Object.hasOwn(native, path)) return native[path];
@@ -103,6 +104,8 @@ for (const [name, invoke, route, prefix, share] of [
   ['customer warranty PDF', h => h.load('@/features/warranties/warranty-pdf').openWarrantyPdf(7, 'W/7'), 'warranties/7.pdf', 'warranty-7-W-7.pdf', true],
   ['after-sales attachment', h => h.load('@/features/after-sales/attachment-download').downloadAfterSalesAttachment(attachment()), 'after-sales/attachments/7', 'after-sales-7-private__ safe.pdf', false],
   ['field-work attachment', h => h.load('@/features/after-sales/attachment-download').downloadAfterSalesAttachment(attachment('/api/v1/field-work-order-attachments/7')), 'field-work-order-attachments/7', 'field-work-7-private__ safe.pdf', false],
+  ['commission statement PDF', h => h.load('@/features/commissions/commission-pdf').openCommissionStatementPdf('2026-12'), 'commissions/statement.pdf?month=2026-12', 'obracun-provizija-2026-12.pdf', true],
+  ['commission payout PDF', h => h.load('@/features/commissions/commission-pdf').openCommissionPayoutPdf(7), 'commissions/payouts/7.pdf', 'potvrda-isplate-7.pdf', true],
 ]) {
   test('private download family: ' + name, async () => {
     const h = fixture();

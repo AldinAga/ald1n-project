@@ -315,7 +315,23 @@ function requestQuery(params: AdminOrdersRequestParams): string {
   });
 }
 
+export type AdminPendingPayment = {
+  id: number;
+  payment_number: string;
+  amount_rsd: number;
+  payment_method: string;
+  paid_at: string | null;
+  order: { id: number; order_number: string; customer_name: string };
+};
+
+export type AdminPendingPaymentsResponse = {
+  data: AdminPendingPayment[];
+  meta: { current_page: number; last_page: number; total: number };
+};
+
 export const apiAdminOrders = {
+  pendingPayments: (page = 1) =>
+    apiRequest<AdminPendingPaymentsResponse> (`admin/payments/pending${queryString({ page })}`),
   list: (params: AdminOrdersRequestParams = {}) =>
     apiRequest<AdminOrdersListResponse> (`admin/orders${requestQuery(params)}`),
   detail: (orderId: number) =>

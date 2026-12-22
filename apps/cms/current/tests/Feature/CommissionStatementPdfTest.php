@@ -16,6 +16,7 @@ use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -110,6 +111,21 @@ final class CommissionStatementPdfTest extends TestCase
             $this->actingAs($actor)->get('/admin/commissions/payouts/'.$this->batchId.'.pdf')->assertForbidden();
             $this->actingAs($actor)->get('/admin/commissions/statement.pdf?month='.now()->format('Y-m').'&user_id='.$this->alfa->id)->assertForbidden();
         }
+    }
+
+    public function test_api_serves_only_own_pdfs_to_the_agent(): void
+    {
+        $month = now()->format('Y-m');
+        Sanctum::actingAs($this->alfa, ['*']);
+        foreach (['/api/v1/commissions/statement.pdf?month='.$month.'&user_id='.$this->bravo->id, '/api/v1/commissions/payouts/'.$this->batchId.'.pdf?user_id='.$this->bravo->id] as $url) {
+            $pdf = $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf')->getContent();
+            self::assertStringContainsString('Agent alfa', $pdf);
+            self::assertStringNotContainsString('Agent bravo', $pdf);
+        }
+        $this->getJson('/api/v1/commissions')->assertOk()->assertJsonFragment(['payout_id' => $this->batchId]);
+
+        Sanctum::actingAs($this->user('agent-delta', 'user'), ['*']);
+        $this->getJson('/api/v1/commissions/payouts/'.$this->batchId.'.pdf')->assertNotFound();
     }
 
     public function test_superadmin_statement_needs_agent_and_valid_month(): void
