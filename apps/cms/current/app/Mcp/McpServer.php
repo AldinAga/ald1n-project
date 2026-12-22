@@ -82,6 +82,7 @@ final class McpServer
             'capabilities' => ['tools' => ['listChanged' => false]],
             'serverInfo' => ['name' => (string) config('mcp.server_name'), 'version' => (string) config('mcp.server_version')],
             'instructions' => 'Alati za čitanje vraćaju najviše '.(int) config('mcp.max_page_size').' redova po stranici (argumenti page i limit). '
+                .'Reklamacije i servis: after_sales_list (status, open_only). Garancije: warranties_list (expiring_in_days). Prodaja po subagentima: subagent_sales (period ili date_from i date_to, scope). '
                 .'Alati za pisanje (cijena i zaliha, status artikla) rade u dva koraka: prvi poziv vraća pregled i confirm_token bez izmjene, drugi poziv sa istim argumentima i confirm_token izvršava. Dnevna kapa je '.(int) config('mcp.write_daily_cap', 200).' izmjena. '
                 .'Novi artikal: prvo catalog_search (naziv, model, SKU) da nema duplikata, pa product_create (brend, serija i tip se biraju među postojećim ili kreiraju; pregled to navodi). '
                 .'Slike (base64 ili javni https URL, JPEG/PNG/WebP, najviše 10 po artiklu) server sam smanji na 1600 px ako su prevelike; zbir base64 u jednom pozivu je ograničen, pa ostale dodajte kroz product_images_add. '
