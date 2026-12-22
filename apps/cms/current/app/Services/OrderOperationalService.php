@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\AfterSalesCase;
 use App\Models\Order;
 use App\Models\OrderAssignment;
 use App\Models\OrderInternalNote;
+use App\Models\ReceivableCase;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -89,6 +91,7 @@ final class OrderOperationalService
                 'updated_by' => $actor->id,
             ]);
             $this->audit->log('order.reassigned', 'Ponovo dodeljena porudžbina '.$locked->order_number, $locked, before: $before, after: ['supplier_user_id' => $newSupplier->id, 'supplier_name_snapshot' => $newSupplier->displayName()], metadata: ['reason' => $reason], user: $actor);
+            $this->transferOpenCases($locked, (int) $before['supplier_user_id'], $newSupplier, $actor, $reason);
             return $locked->fresh(['user', 'supplier']);
         }, 5);
 
@@ -105,6 +108,26 @@ final class OrderOperationalService
         }
         $this->emails->orderChanged($updated, 'order_reassigned', 'Promenjeno odgovorno lice za '.$updated->order_number, 'Novo odgovorno lice je '.$newSupplier->displayName().'. Razlog: '.$reason, ['supplier_user_id' => $newSupplier->id, 'reason' => $reason, 'actor_id' => $actor->id]);
         return $updated;
+    }
+
+    /** Open cases follow the order; closed ones and ones held by a third person stay as they are. */
+    private function transferOpenCases(Order $order, int $oldId, User $newSupplier, User $actor, string $reason): void
+    {
+        if ($oldId === 0) {
+            return;
+        }
+        foreach ([ReceivableCase::class, AfterSalesCase::class] as $model) {
+            $cases = $model::query()
+                ->where('order_id', $order->id)
+                ->where('assigned_to', $oldId)
+                ->where('status', '!=', 'closed')
+                ->lockForUpdate()
+                ->get();
+            foreach ($cases as $case) {
+                $case->update(['assigned_to' => $newSupplier->id]);
+                $this->audit->log('order.case_reassigned', 'Predmet '.$case->case_number.' prenesen sa porudžbinom '.$order->order_number, $case, before: ['assigned_to' => $oldId], after: ['assigned_to' => $newSupplier->id], metadata: ['order_id' => $order->id, 'reason' => $reason], user: $actor);
+            }
+        }
     }
 
     /** @param array<string,mixed> $data */
