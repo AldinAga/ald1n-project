@@ -276,3 +276,11 @@ html.a1-cat-lb-open{scrollbar-gutter:stable}
 .a1-ow-cal--cols-5{--a1x-ow-cols:5}
 .a1-ow-cal--cols-6{--a1x-ow-cols:6}
 .a1-ow-cal--cols-7{--a1x-ow-cols:7}
+/* Cart control motion: quantity form and message entry, message exit, swapped button label. */
+@media (prefers-reduced-motion:no-preference){
+  .a1-cart__form,.a1-cart__msg{animation:a1-cart-in var(--a1-motion-duration-base) var(--a1-motion-easing-standard)}
+  .a1-cart__msg.is-leaving{animation:a1-cart-out var(--a1-motion-duration-fast) var(--a1-motion-easing-basic) forwards}
+  .a1-cart .a1-btn.is-swapped{animation:a1-cart-in var(--a1-motion-duration-fast) var(--a1-motion-easing-standard)}
+}
+@keyframes a1-cart-in{from{opacity:0;transform:translateY(4px)}}
+@keyframes a1-cart-out{to{opacity:0;transform:translateY(-4px)}}
