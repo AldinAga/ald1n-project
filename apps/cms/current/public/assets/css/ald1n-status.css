@@ -1,0 +1,40 @@
+/* Public status page (/up). Tokens only, after ald1n-tokens.css and ald1n-admin.css. Author: Ald1n <https://ald1n.com> */
+.st-body{background:radial-gradient(1100px 620px at 4% -6%,var(--a1-glow-1),transparent 64%),radial-gradient(900px 620px at 100% 4%,var(--a1-glow-2),transparent 64%),var(--a1-surface-page);background-repeat:no-repeat;color:var(--a1-text-primary)}
+.st{width:min(100% - 24px,860px);margin:0 auto;padding-block:var(--a1-space-28) var(--a1-space-80);display:grid;gap:var(--a1-space-20)}
+.st ul,.st ol{list-style:none;margin:0;padding:0}
+.st h1,.st h2,.st p{margin:0}
+.st-brand{display:flex;align-items:center;gap:var(--a1-space-12)}
+.st-logo{max-width:220px;max-height:48px;object-fit:contain}
+.st-logo--light,:root[data-theme="light"] .st-logo--dark{display:none}
+:root[data-theme="light"] .st-logo--light{display:block}
+.st-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--a1-radius-sm);background:var(--a1-button-primary-bg);color:var(--a1-button-primary-on);font-weight:var(--a1-typography-font-weight-black);font-size:20px}
+.st-hero,.st-card{border:1px solid var(--a1-border-normal);border-radius:var(--a1-radius-lg);box-shadow:var(--a1-shadow-card);background:var(--a1-glass-fill)}
+.st-hero{display:flex;align-items:center;gap:var(--a1-space-16);padding:var(--a1-space-24);border-left:6px solid var(--st-dot)}
+.st-hero h1{font:var(--a1-typography-font-weight-display) clamp(22px,4vw,32px)/var(--a1-typography-line-height-heading) var(--a1-typography-font-family-display)}
+.st-hero p{color:var(--a1-text-secondary);font-size:var(--a1-typography-font-size-sm-plus)}
+.st-hero__mark{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:var(--a1-radius-pill);background:var(--st-bg);color:var(--st-text);font-size:24px;font-weight:var(--a1-typography-font-weight-black);animation:st-pulse 2.4s ease-in-out infinite}
+.st--ok{--st-bg:var(--a1-status-ok-bg);--st-dot:var(--a1-status-ok-dot);--st-text:var(--a1-status-ok-text)}
+.st--warn,.st--recovered{--st-bg:var(--a1-status-warning-bg);--st-dot:var(--a1-status-warning-dot);--st-text:var(--a1-status-warning-text)}
+.st--down{--st-bg:var(--a1-status-danger-bg);--st-dot:var(--a1-status-danger-dot);--st-text:var(--a1-status-danger-text)}
+.st--unknown{--st-bg:var(--a1-status-off-bg);--st-dot:var(--a1-status-off-dot);--st-text:var(--a1-status-off-text)}
+.st-list{display:grid;gap:var(--a1-space-12)}
+.st-card{display:grid;gap:var(--a1-space-12);padding:var(--a1-space-16) var(--a1-space-20)}
+.st-card__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a1-space-8)}
+.st-card h2{font-size:var(--a1-typography-font-size-md-plus)}
+.st-badge{padding:var(--a1-space-4) var(--a1-space-12);border-radius:var(--a1-radius-pill);background:var(--st-bg);color:var(--st-text);font-size:var(--a1-typography-font-size-sm);font-weight:var(--a1-typography-font-weight-bold)}
+.st-days{display:flex;align-items:flex-end;gap:2px;height:32px}
+.st-days .st-day{flex:1 1 0;min-width:0}
+/* Height differs per state as well as colour. */
+.st-day{display:inline-block;border-radius:3px;height:100%}
+.st-day--ok{background:var(--a1-status-ok-dot)}
+.st-day--warn{background:var(--a1-status-warning-dot);height:65%}
+.st-day--down{background:var(--a1-status-danger-dot);height:35%}
+.st-day--none{border:1px dashed var(--a1-status-off-dot);box-sizing:border-box}
+.st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.st-scale{display:flex;justify-content:space-between;color:var(--a1-text-tertiary);font-size:var(--a1-typography-font-size-xs)}
+.st .st-legend{display:flex;flex-wrap:wrap;gap:var(--a1-space-16);color:var(--a1-text-secondary);font-size:var(--a1-typography-font-size-sm)}
+.st-legend li{display:flex;align-items:flex-end;gap:var(--a1-space-8);height:18px}
+.st-legend .st-day{width:8px}
+@keyframes st-pulse{50%{box-shadow:0 0 0 8px var(--st-bg)}}
+@media (prefers-reduced-motion:reduce){.st-hero__mark{animation:none}}
+@media (forced-colors:active){.st-day{forced-color-adjust:none}}

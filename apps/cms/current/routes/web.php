@@ -154,6 +154,12 @@ Route::get('/brisanje-naloga/ponisti/{token}', [\App\Http\Controllers\AccountDel
 Route::post('/brisanje-naloga/ponisti', [\App\Http\Controllers\AccountDeletionController::class, 'cancel'])
     ->middleware('throttle:password-reset')->name('account-deletion.cancel');
 
+// Public status page. Replaces the framework health route of the same URI:
+// no session, cookies or CSRF, so monitors stay cheap.
+Route::get('/up', \App\Http\Controllers\PublicStatusController::class)
+    ->withoutMiddleware('web')
+    ->middleware('throttle:120,1,status');
+
 // Site logos, favicon and login backgrounds (SiteLogoAssetService), served
 // without the /storage symlink. Public like the logo itself, throttled,
 // strict stored-name pattern, SVG re-sanitized; no session or cookies so the
