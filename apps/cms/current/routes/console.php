@@ -40,6 +40,11 @@ Schedule::command('app:management-report-dispatch --limit=100')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
 
+// History of the public status page (/up).
+Schedule::command('app:status-sample')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(5);
+
 Schedule::command('app:scheduler-heartbeat')
     ->everyMinute()
     ->withoutOverlapping(2);
