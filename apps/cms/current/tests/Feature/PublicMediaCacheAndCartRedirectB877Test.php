@@ -62,33 +62,50 @@ final class PublicMediaCacheAndCartRedirectB877Test extends TestCase
         ]);
     }
 
-    public function test_successful_dynamic_image_is_not_publicly_cacheable(): void
+    public function test_successful_dynamic_image_is_private_and_revalidated_without_cookies(): void
     {
         $response=$this->get($this->imagePath())->assertOk()
             ->assertHeader('Content-Type','image/png')
             ->assertHeader('X-Content-Type-Options','nosniff');
-        $this->assertPrivateNoStore($response);
+        $this->assertRevalidated($response);
+        self::assertSame([],$response->headers->getCookies());
+        self::assertFalse($response->headers->has('Last-Modified'));
         self::assertFalse($response->headers->has('Access-Control-Allow-Origin'));
         self::assertDatabaseCount('orders',0);
     }
 
-    public function test_public_env_emergency_off_returns_uncacheable_media_404(): void
+    public function test_matching_etag_returns_304_and_a_replaced_file_returns_the_new_image(): void
     {
-        $this->assertPrivateNoStore($this->get($this->imagePath())->assertOk());
-        config()->set('public_storefront.enabled',false);
-        $this->assertPrivateNoStore($this->get($this->imagePath())->assertNotFound());
-        config()->set('public_storefront.enabled',true);
-        $this->assertPrivateNoStore($this->get($this->imagePath())->assertOk());
-        self::assertSame(4,(int)$this->product->fresh()->stock_quantity);
+        $etag=(string)$this->get($this->imagePath())->assertOk()->headers->get('ETag');
+        self::assertNotSame('',$etag);
+
+        $cached=$this->get($this->imagePath(),['If-None-Match'=>$etag])->assertStatus(304);
+        $this->assertRevalidated($cached);
+        self::assertSame($etag,$cached->headers->get('ETag'));
+        self::assertSame([],$cached->headers->getCookies());
+
+        Storage::disk('public')->append('products/'.$this->product->id.'/b877.png','replaced');
+        $fresh=$this->get($this->imagePath(),['If-None-Match'=>$etag])->assertOk();
+        self::assertNotSame($etag,$fresh->headers->get('ETag'));
     }
 
-    public function test_db_emergency_off_returns_uncacheable_media_404(): void
+    public function test_emergency_off_and_hidden_product_ignore_a_previously_issued_etag(): void
     {
-        $this->assertPrivateNoStore($this->get($this->imagePath())->assertOk());
+        $etag=(string)$this->get($this->imagePath())->assertOk()->headers->get('ETag');
+        $old=['If-None-Match'=>$etag];
+
+        config()->set('public_storefront.enabled',false);
+        $this->assertPrivateNoStore($this->get($this->imagePath(),$old)->assertNotFound());
+        config()->set('public_storefront.enabled',true);
+
         app(SettingsService::class)->putMany(['public_storefront_open'=>'0'],null);
-        $this->assertPrivateNoStore($this->get($this->imagePath())->assertNotFound());
+        $this->assertPrivateNoStore($this->get($this->imagePath(),$old)->assertNotFound());
         app(SettingsService::class)->putMany(['public_storefront_open'=>'1'],null);
-        $this->assertPrivateNoStore($this->get($this->imagePath())->assertOk());
+        $this->get($this->imagePath(),$old)->assertStatus(304);
+
+        $this->product->forceFill(['status'=>'inactive'])->save();
+        $this->assertPrivateNoStore($this->get($this->imagePath(),$old)->assertNotFound());
+        self::assertSame(4,(int)$this->product->fresh()->stock_quantity);
     }
 
     public function test_missing_and_hidden_dynamic_images_are_no_store_404(): void
@@ -98,6 +115,32 @@ final class PublicMediaCacheAndCartRedirectB877Test extends TestCase
         $this->assertPrivateNoStore($this->get($this->imagePath())->assertNotFound());
         $this->product->forceFill(['status'=>'active','price_amount'=>0])->save();
         $this->assertPrivateNoStore($this->get($this->imagePath())->assertNotFound());
+    }
+
+    public function test_old_etag_never_revives_an_unpriced_or_deleted_product_or_deleted_image(): void
+    {
+        // No derivative exists here, so the rendition URL serves the gated original.
+        $paths=[$this->imagePath(),$this->imagePath().'?r=thumbnail'];
+        $old=[];
+        foreach ($paths as $path) {
+            $etag=(string)$this->get($path)->assertOk()->headers->get('ETag');
+            $this->get($path,['If-None-Match'=>$etag])->assertStatus(304);
+            $old[$path]=['If-None-Match'=>$etag];
+        }
+        $assertGone=function () use ($old): void {
+            foreach ($old as $path=>$headers) {
+                $this->assertPrivateNoStore($this->get($path,$headers)->assertNotFound());
+            }
+        };
+
+        $this->product->forceFill(['price_amount'=>0])->save();
+        $assertGone();
+        $this->product->forceFill(['price_amount'=>9500,'deleted_at'=>now()])->save();
+        $assertGone();
+        $this->product->forceFill(['deleted_at'=>null])->save();
+        $this->get($paths[1],$old[$paths[1]])->assertStatus(304);
+        $this->image->delete();
+        $assertGone();
     }
 
     public function test_add_cart_redirect_is_relative_and_preserves_flash_message(): void
@@ -176,6 +219,16 @@ final class PublicMediaCacheAndCartRedirectB877Test extends TestCase
     private function addPath(): string
     {
         return route('public-shop.cart.add',['product'=>$this->product->id],false);
+    }
+
+    private function assertRevalidated(TestResponse $response): void
+    {
+        $cache=(string)$response->headers->get('Cache-Control');
+        self::assertStringContainsString('private',$cache);
+        self::assertStringContainsString('no-cache',$cache);
+        self::assertStringNotContainsString('public',$cache);
+        self::assertStringNotContainsString('no-store',$cache);
+        self::assertStringContainsString('noindex',(string)$response->headers->get('X-Robots-Tag'));
     }
 
     private function assertPrivateNoStore(TestResponse $response): void

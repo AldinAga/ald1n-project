@@ -104,7 +104,7 @@ final class StorefrontMediaPathBoundaryB893Test extends TestCase
         $response=$this->get('/katalog/slika/'.$image->id)->assertOk()
             ->assertHeader('Content-Type','image/png')
             ->assertHeader('X-Content-Type-Options','nosniff');
-        self::assertStringContainsString('no-store',(string)$response->headers->get('Cache-Control'));
+        self::assertStringContainsString('no-cache',(string)$response->headers->get('Cache-Control'));
     }
 
     public function test_regular_legacy_png_under_real_legacy_products_folder_remains_accessible(): void
@@ -117,7 +117,7 @@ final class StorefrontMediaPathBoundaryB893Test extends TestCase
         $image=$this->image('legacy','uploads/products/photo.png');
         $response=$this->get('/katalog/slika/'.$image->id)->assertOk()
             ->assertHeader('Content-Type','image/png');
-        self::assertStringContainsString('no-store',(string)$response->headers->get('Cache-Control'));
+        self::assertStringContainsString('no-cache',(string)$response->headers->get('Cache-Control'));
     }
 
     private static function png(): string

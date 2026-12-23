@@ -63,7 +63,7 @@ async function openOk(page,where,label){
     assert.equal(media.status(),200,label+' image HTTP');
     assert.match(media.headers()['content-type'],/^image\/png/);
     assert.match(media.headers()['cache-control'],/private/);
-    assert.match(media.headers()['cache-control'],/no-store/);
+    assert.match(media.headers()['cache-control'],/no-cache/);
   }
   return response;
 }

@@ -260,7 +260,7 @@ final class PublicProductGalleryTest extends TestCase
         $id = $images[0]->id;
 
         $thumb = $this->get('/katalog/slika/'.$id.'?r=thumbnail')->assertOk()->assertHeader('Content-Type', 'image/webp');
-        foreach (['private', 'no-store', 'max-age=0'] as $directive) {
+        foreach (['private', 'no-cache'] as $directive) {
             self::assertStringContainsString($directive, (string) $thumb->headers->get('Cache-Control'));
         }
         $thumb->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')->assertHeader('X-Content-Type-Options', 'nosniff');

@@ -40,13 +40,15 @@ final class SecurityHeaders
         // purchase nonces and sometimes redisplayed buyer data. Revalidation
         // alone (no-cache) still permits storage, so prohibit storage explicitly.
         // B877: public dynamic images are still gated by emergency OFF.
-        // A cached 200 must never remain an intermediary bypass after OFF;
-        // protect their 404/error responses as well as successful images.
+        // Only a served image (200/304) keeps the controller's private,
+        // revalidate-always policy; their 404/error responses are not stored.
         if ($request->routeIs('public-shop.media',
             'public-shop.cart', 'public-shop.cart.*',
             'public-shop.checkout', 'public-shop.checkout.*')) {
-            $headers->set('Cache-Control', 'private, no-store, max-age=0');
-            $headers->set('Pragma', 'no-cache');
+            if (!($request->routeIs('public-shop.media') && in_array($response->getStatusCode(), [200, 304], true))) {
+                $headers->set('Cache-Control', 'private, no-store, max-age=0');
+                $headers->set('Pragma', 'no-cache');
+            }
             $headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
         }
 
