@@ -58,6 +58,7 @@ export default function AdminIndexScreen() {  const styles = useThemedStyles(cre
 
   const moduleEnabled = (key: AdminModuleKey) => foundation.modules.some((module) => module.key === key && module.enabled);
   const isSuperAdmin = bootstrap?.user.role?.slug === 'superadmin';
+  const seesSubagentSales = moduleEnabled('reports') && can('reports.view') && (isSuperAdmin || bootstrap?.user.role?.slug === 'admin');
   const inventoryValuation = isSuperAdmin ? foundation.inventory_valuation : null;
   const adminSearchNeedle = adminSearch.trim().toLocaleLowerCase('sr');
   const adminMatch = (label: string) => adminSearchNeedle === '' || label.toLocaleLowerCase('sr').includes(adminSearchNeedle);
@@ -175,12 +176,14 @@ export default function AdminIndexScreen() {  const styles = useThemedStyles(cre
       ) : null}
 
       {((moduleEnabled('reports') && can('reports.view') && adminMatch('Izveštaji')) ||
+        (seesSubagentSales && adminMatch('Prodaja po subagentima')) ||
         (can('system.manage_settings') && adminMatch('EUR/RSD')) ||
         (isSuperAdmin && adminMatch('Kurirske službe'))) ? (
         <Card style={styles.adminGroupCard}>
           <Text style={styles.sectionTitle}>Poslovanje</Text>
           <View style={styles.quickActions}>
             {moduleEnabled('reports') && can('reports.view') && adminMatch('Izveštaji') ? <OperatorRow variant="soft" title="Izveštaji" glyph="report" onPress={() => router.push('/admin/reports')} divider /> : null}
+            {seesSubagentSales && adminMatch('Prodaja po subagentima') ? <OperatorRow variant="soft" title="Prodaja po subagentima" glyph="report" onPress={() => router.push('/admin/reports/subagents' as Href)} divider /> : null}
             {can('system.manage_settings') && adminMatch('EUR/RSD') ? <OperatorRow variant="soft" title="EUR/RSD" glyph="report" onPress={() => router.push('/admin/exchange-rate' as Href)} divider /> : null}
             {isSuperAdmin && adminMatch('Kurirske službe') ? <OperatorRow variant="soft" title="Kurirske službe" glyph="service" onPress={() => router.push('/admin/couriers' as Href)} divider /> : null}
           </View>

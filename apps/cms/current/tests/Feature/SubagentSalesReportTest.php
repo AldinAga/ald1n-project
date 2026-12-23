@@ -426,6 +426,44 @@ final class SubagentSalesReportTest extends TestCase
         self::assertStringContainsString('43000.00', $csv);
     }
 
+    public function test_api_returns_the_same_numbers_within_the_actor_scope(): void
+    {
+        $url = '/api/v1/admin/reports/subagents?'.http_build_query(self::RANGE);
+
+        $this->actingAs($this->super, 'sanctum')->getJson($url)->assertOk()
+            ->assertJsonPath('totals.orders', 6)
+            ->assertJsonPath('totals.units', 11)
+            ->assertJsonPath('data.0.label', 'Ana Anić')
+            ->assertJsonPath('data.0.subagent_id', $this->ana->id)
+            ->assertJsonPath('filters.scope', 'completed')
+            ->assertJsonCount(4, 'data');
+
+        $response = $this->actingAs($this->adminA, 'sanctum')->getJson($url)->assertOk();
+        self::assertEqualsWithDelta(43000.0, $response->json('totals.revenue'), 0.001);
+        self::assertStringNotContainsString('Borić', (string) json_encode($response->json('data'), JSON_UNESCAPED_UNICODE));
+
+        $this->actingAs($this->super, 'sanctum')
+            ->getJson('/api/v1/admin/reports/subagents?period=custom&date_from=2026-02-01&date_to=2026-01-01')
+            ->assertStatus(422);
+    }
+
+    public function test_api_is_closed_to_guests_and_subagents_even_with_reports_view(): void
+    {
+        $url = '/api/v1/admin/reports/subagents';
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs($this->ana, 'sanctum')->getJson($url)->assertForbidden();
+
+        DB::table('user_group_permissions')->insert(array_filter([
+            'group_id' => 1,
+            'permission_id' => DB::table('permissions')->where('slug', 'reports.view')->value('id'),
+            'created_at' => Schema::hasColumn('user_group_permissions', 'created_at') ? now() : null,
+        ], static fn ($v): bool => $v !== null));
+        $this->ana->clearResolvedAccessCache();
+        $ana = $this->ana->fresh();
+        self::assertTrue($ana->hasPermission('reports.view'), 'the control: the group really grants reports.view');
+        $this->actingAs($ana, 'sanctum')->getJson($url)->assertForbidden();
+    }
+
     public function test_entry_point_exists_on_the_management_report_and_not_for_subagents(): void
     {
         $this->actingAs($this->super)->get('/admin/reports')->assertOk()->assertSee('/admin/reports/subagents');
