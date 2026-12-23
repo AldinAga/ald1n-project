@@ -512,7 +512,7 @@ foreach(B1185Payload::STEPS as [$p,$kind]){[$pre1185,$post1185]=B1185Payload::DI
     $b1185Sha[$p]=$post1185;$b1185Layer[$p]=[$pre1185,$post1185];}
 if($b1185Layer!==B1189Payload::B1185_LAYER||$b1185Layer!==B1186Payload::B1185_LAYER||$b1185Layer!==B1188Payload::B1185_LAYER)throw new RuntimeException('PACKAGE_B1185_LAYER_DIFFERS_FROM_THE_EMBEDDED_ONE');
 // The B1186 layer (PR 481 and PR 482, Report1158): the same proof.
-if(B1186Payload::SOURCE_COMMIT!==$b1186Commit||B1186Payload::TREE_FILES_AFTER!==B1188Payload::TREE_FILES_BEFORE||B1186Payload::ROUTES_AFTER!==B1188Payload::ROUTES||B1188Payload::BASE_COMMIT!==$b1186Commit)throw new RuntimeException('PACKAGE_B1186_LAYER_CONSTANTS');
+if(B1186Payload::SOURCE_COMMIT!==$b1186Commit||B1186Payload::TREE_FILES_AFTER!==B1187Payload::TREE_FILES_BEFORE||B1186Payload::ROUTES_AFTER!==B1187Payload::ROUTES||B1187Payload::BASE_COMMIT!==$b1186Commit)throw new RuntimeException('PACKAGE_B1186_LAYER_CONSTANTS');
 $b1186Sha=$b1185Sha;$b1186Layer=[];
 foreach(B1186Payload::STEPS as [$p,$kind]){[$pre1186,$post1186]=B1186Payload::DIGESTS[$p];
     if(hash('sha256',$blob($b1186Commit,$p))!==$post1186)throw new RuntimeException('PACKAGE_B1186_POST_IS_NOT_THE_SOURCE_BLOB_'.$p);
