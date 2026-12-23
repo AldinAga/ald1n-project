@@ -84,10 +84,22 @@ use Illuminate\Support\Facades\Route;
 Route::get('/feed/trazimnudim.json', [\App\Http\Controllers\AdFeedController::class, 'trazimnudim'])
     ->middleware('throttle:ad-feed')->name('ad-feed.trazimnudim');
 
-Route::name('public-shop.')->group(function (): void {
+// For public files that must not start a session or send any cookie.
+$cookieless = [
+    \Illuminate\Cookie\Middleware\EncryptCookies::class,
+    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+    // Laravel 13 web group CSRF middleware (adds the XSRF-TOKEN cookie).
+    \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+];
+
+Route::name('public-shop.')->group(function () use ($cookieless): void {
     Route::get('/katalog',[\App\Http\Controllers\PublicShopController::class, 'catalog'])->middleware('throttle:public-shop-browse')->name('catalog');
     Route::get('/katalog/slika/{image}', [\App\Http\Controllers\PublicShopController::class, 'media'])
-        ->whereNumber('image')->middleware('throttle:public-shop-images')->name('media');
+        ->whereNumber('image')->middleware('throttle:public-shop-images')
+        ->withoutMiddleware($cookieless)->name('media');
     Route::get('/katalog/{slug}', [\App\Http\Controllers\PublicShopController::class, 'show'])->middleware('throttle:public-shop-browse')->name('show');
     Route::get('/korpa', [\App\Http\Controllers\PublicShopController::class, 'cart'])->middleware('throttle:public-shop-browse')->name('cart');
     Route::get('/porucivanje', [\App\Http\Controllers\PublicCheckoutController::class, 'form'])
@@ -112,15 +124,7 @@ Route::name('public-shop.')->group(function (): void {
     // Sitemap for crawlers: no session or cookies; own limiter key.
     Route::get('/sitemap.xml', [\App\Http\Controllers\PublicShopController::class, 'sitemap'])
         ->middleware('throttle:20,1,sitemap')
-        ->withoutMiddleware([
-            \Illuminate\Cookie\Middleware\EncryptCookies::class,
-            \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
-            \Illuminate\Session\Middleware\StartSession::class,
-            \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
-            // Laravel 13 web group CSRF middleware (adds the XSRF-TOKEN cookie).
-            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
-        ])
+        ->withoutMiddleware($cookieless)
         ->name('sitemap');
     // Scriptless theme choice for the storefront and legal pages. Only sets
     // a first-party preference cookie; independent of the storefront switch.

@@ -125,7 +125,7 @@ final class PublicShopController extends Controller
             abort_unless(is_string($rendition) && in_array($rendition, PublicProductImageFiles::RENDITIONS, true), 404);
             $derived = PublicProductImageFiles::derivative($image, (int) $product->id, $rendition);
             if ($derived !== null && (mime_content_type($derived) ?: '') === 'image/webp') {
-                return $this->imageFile($derived, 'image/webp');
+                return $this->imageFile($request, $derived, 'image/webp');
             }
         }
 
@@ -136,20 +136,26 @@ final class PublicShopController extends Controller
         $mime=mime_content_type($full) ?: '';
         abort_unless(in_array($mime,['image/jpeg','image/png','image/webp'],true),404);
 
-        return $this->imageFile($full, $mime);
+        return $this->imageFile($request, $full, $mime);
     }
 
-    private function imageFile(string $full, string $mime): BinaryFileResponse
+    private function imageFile(Request $request, string $full, string $mime): BinaryFileResponse
     {
-        return response()->file($full, [
+        $response = response()->file($full, [
             'Content-Type'=>$mime,
-            // B877: emergency OFF must revoke dynamically gated media for
-            // browser/intermediary caches, not merely for fresh origin GETs.
-            'Cache-Control'=>'private, no-store, max-age=0',
-            'Pragma'=>'no-cache',
             'X-Robots-Tag'=>'noindex, nofollow, noarchive',
             'X-Content-Type-Options'=>'nosniff',
         ]);
+        // B877: the browser may keep a copy but must revalidate every use, so
+        // the visibility gates above still revoke it. Set after construction,
+        // because a file response forces "public" on itself.
+        $response->headers->set('Cache-Control', 'private, no-cache');
+        // ETag only: a date validator would miss a swap to an older file.
+        $response->headers->remove('Last-Modified');
+        $response->setEtag(hash_file('xxh128', $full));
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     public function cart(Request $request, PublicCartService $cart): View
