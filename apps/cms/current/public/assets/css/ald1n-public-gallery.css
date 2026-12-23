@@ -162,7 +162,7 @@
 /* ---------- Motion (opt-in only) ---------- */
 @media (prefers-reduced-motion:no-preference){
   .shop-gallery-viewport{scroll-behavior:smooth}
-  .shop-thumb,.shop-slide-step{transition:box-shadow .18s ease,background-color .18s ease}
+  .shop-thumb,.shop-slide-step{transition:box-shadow var(--a1-motion-duration-fast) ease,background-color var(--a1-motion-duration-fast) ease}
 }
 @media (prefers-reduced-motion:reduce){
   .shop-gallery-viewport{scroll-behavior:auto}

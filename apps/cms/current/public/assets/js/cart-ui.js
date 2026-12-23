@@ -49,6 +49,15 @@
         }
     });
 
+    // Restarts a one-shot CSS animation; the CSS decides about reduced motion.
+    const replay = (node, className) => {
+        node.classList.remove(className);
+        void node.offsetWidth;
+        node.classList.add(className);
+    };
+    // Real label and restore timer per button, so a second add never saves "Dodato" as the label.
+    const addedButtons = new WeakMap();
+
     // Progressive enhancement: without JS the form is a plain POST with a redirect.
     const showFeedback = (form, text, isError) => {
         const node = form.closest('[data-cart-add-control]')?.querySelector('[data-cart-feedback]');
@@ -56,9 +65,14 @@
         window.clearTimeout(Number(node.dataset.timer || 0));
         node.textContent = text;
         node.classList.toggle('is-error', isError);
+        node.classList.remove('is-leaving');
         node.hidden = false;
         if (!isError) {
-            node.dataset.timer = String(window.setTimeout(() => { node.hidden = true; }, 4000));
+            node.dataset.timer = String(window.setTimeout(() => {
+                node.classList.add('is-leaving');
+                // Matches --a1-motion-duration-fast; a timer also works when motion is off.
+                node.dataset.timer = String(window.setTimeout(() => { node.hidden = true; }, 180));
+            }, 4000));
         }
     };
 
@@ -77,7 +91,11 @@
             badge.setAttribute('aria-hidden', 'true');
             link.appendChild(badge);
         }
-        badge.textContent = String(Math.min(99, count));
+        const next = String(Math.min(99, count));
+        if (badge.textContent !== next) {
+            badge.textContent = next;
+            replay(badge, 'is-bump');
+        }
     };
 
     document.addEventListener('submit', async (event) => {
@@ -91,7 +109,8 @@
             : form.querySelector('button[type="submit"]');
         // Only this button is busy; aria-busy keeps focus (a disabled button would drop it).
         if (!button || button.getAttribute('aria-busy') === 'true') return;
-        const original = button.innerHTML;
+        const added = addedButtons.get(button);
+        const original = added ? added.label : button.innerHTML;
         button.setAttribute('aria-busy', 'true');
 
         try {
@@ -108,7 +127,16 @@
                 showFeedback(form, payload.message || 'Dodato u korpu.', false);
                 button.removeAttribute('aria-busy');
                 button.textContent = 'Dodato';
-                window.setTimeout(() => { button.innerHTML = original; }, 2000);
+                replay(button, 'is-swapped');
+                window.clearTimeout(added?.timer);
+                addedButtons.set(button, {
+                    label: original,
+                    timer: window.setTimeout(() => {
+                        button.innerHTML = original;
+                        addedButtons.delete(button);
+                        replay(button, 'is-swapped');
+                    }, 2000),
+                });
                 return;
             }
 

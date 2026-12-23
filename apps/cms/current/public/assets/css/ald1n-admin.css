@@ -1719,3 +1719,8 @@ body{overflow-wrap:break-word;word-break:normal}
   [data-service-parts-stock] .a1-ow-edit{flex:0 0 100%}
   [data-service-parts-stock] .a1-label{hyphens:manual;overflow-wrap:normal;word-break:normal}
 }
+/* Cart badge bumps when cart-ui.js changes the number. */
+@media (prefers-reduced-motion:no-preference){
+  .a1-count.is-bump{animation:a1-bump var(--a1-motion-duration-slow) var(--a1-motion-easing-standard)}
+}
+@keyframes a1-bump{50%{transform:scale(1.3)}}

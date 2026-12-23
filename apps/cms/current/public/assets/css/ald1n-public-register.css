@@ -137,10 +137,10 @@ body.public-auth{background:transparent;isolation:isolate;overflow-x:clip;min-he
 
 /* ---------- Motion (only when allowed) ---------- */
 @media (prefers-reduced-motion:no-preference){
-  .reg-shell{animation:reg-enter .55s var(--ease) both}
-  .reg-field input,.public-auth .reg-form .reg-submit[type=submit]{transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s ease}
+  .reg-shell{animation:reg-enter var(--a1-motion-duration-rise) var(--ease) both}
+  .reg-field input,.public-auth .reg-form .reg-submit[type=submit]{transition:border-color var(--a1-motion-duration-fast) ease,background-color var(--a1-motion-duration-fast) ease,box-shadow var(--a1-motion-duration-fast) ease,transform var(--a1-motion-duration-fast) ease}
   .public-auth .reg-form .reg-submit[type=submit]:hover{transform:translateY(-2px)}
-  .reg-submit-arrow{transition:transform .22s var(--ease)}
+  .reg-submit-arrow{transition:transform var(--a1-motion-duration-base) var(--ease)}
   .reg-submit:hover .reg-submit-arrow{transform:translateX(4px)}
 }
 @keyframes reg-enter{from{opacity:0;transform:translateY(16px) scale(.988)}to{opacity:1;transform:none}}

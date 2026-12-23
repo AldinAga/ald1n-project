@@ -20,6 +20,8 @@
 /* ---------- Tokens: dark (brand default) ---------- */
 :root{
   color-scheme:dark;
+  /* Same values as ald1n-tokens.css, which the shop does not load. */
+  --a1-motion-duration-fast:180ms;--a1-motion-duration-base:220ms;--a1-motion-duration-slow:320ms;--a1-motion-duration-rise:550ms;--a1-motion-duration-lift:600ms;
   --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-display:"Segoe UI Variable Display","SF Pro Display","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
   --bg:#0d1216;
@@ -632,18 +634,18 @@ a.shop-page:hover{border-color:var(--accent);background-color:var(--glass-hover)
 /* ---------- Motion (opt-in only) ---------- */
 @media (prefers-reduced-motion:no-preference){
   html{scroll-behavior:smooth}
-  .shop-product{transition:transform .32s var(--ease),box-shadow .32s var(--ease),border-color .32s var(--ease),background-color .32s var(--ease)}
-  .shop-image img{transition:transform .6s var(--ease)}
-  .shop-button,button,.shop-details-link,.shop-chip,.shop-page,.shop-menu a,.shop-filters input,.shop-filters select,.shop-theme-option,.legal-card,.legal-nav a{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
-  .shop-toggle-track,.shop-toggle-track::after{transition:transform .22s var(--ease),background-color .22s ease}
+  .shop-product{transition:transform var(--a1-motion-duration-slow) var(--ease),box-shadow var(--a1-motion-duration-slow) var(--ease),border-color var(--a1-motion-duration-slow) var(--ease),background-color var(--a1-motion-duration-slow) var(--ease)}
+  .shop-image img{transition:transform var(--a1-motion-duration-lift) var(--ease)}
+  .shop-button,button,.shop-details-link,.shop-chip,.shop-page,.shop-menu a,.shop-filters input,.shop-filters select,.shop-theme-option,.legal-card,.legal-nav a{transition:background-color var(--a1-motion-duration-fast) ease,border-color var(--a1-motion-duration-fast) ease,color var(--a1-motion-duration-fast) ease,box-shadow var(--a1-motion-duration-fast) ease,transform var(--a1-motion-duration-fast) ease}
+  .shop-toggle-track,.shop-toggle-track::after{transition:transform var(--a1-motion-duration-base) var(--ease),background-color var(--a1-motion-duration-base) ease}
   /* Above the fold (hero, filters, first row) moves with transform only and
      is painted at full opacity from the first frame, so LCP is not delayed.
      Cards further down may also fade in. */
-  .shop-hero-catalog>*,.shop-filter-panel,.shop-product-cell:nth-child(-n+4){animation:shop-lift .6s var(--ease) both}
+  .shop-hero-catalog>*,.shop-filter-panel,.shop-product-cell:nth-child(-n+4){animation:shop-lift var(--a1-motion-duration-lift) var(--ease) both}
   .shop-hero-catalog>:nth-child(2),.shop-product-cell:nth-child(2){animation-delay:.04s}
   .shop-hero-catalog>:nth-child(3),.shop-product-cell:nth-child(3){animation-delay:.08s}
   .shop-hero-catalog>:nth-child(4),.shop-filter-panel,.shop-product-cell:nth-child(4){animation-delay:.12s}
-  .shop-product-cell:nth-child(n+5){animation:shop-rise .55s var(--ease) .16s both}
+  .shop-product-cell:nth-child(n+5){animation:shop-rise var(--a1-motion-duration-rise) var(--ease) .16s both}
 }
 @media (prefers-reduced-motion:no-preference) and (hover:hover){
   .shop-product:hover,.shop-product:focus-within{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:var(--border-strong);background-color:var(--glass-hover)}
