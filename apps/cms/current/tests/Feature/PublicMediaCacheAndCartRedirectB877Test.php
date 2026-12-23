@@ -117,6 +117,32 @@ final class PublicMediaCacheAndCartRedirectB877Test extends TestCase
         $this->assertPrivateNoStore($this->get($this->imagePath())->assertNotFound());
     }
 
+    public function test_old_etag_never_revives_an_unpriced_or_deleted_product_or_deleted_image(): void
+    {
+        // No derivative exists here, so the rendition URL serves the gated original.
+        $paths=[$this->imagePath(),$this->imagePath().'?r=thumbnail'];
+        $old=[];
+        foreach ($paths as $path) {
+            $etag=(string)$this->get($path)->assertOk()->headers->get('ETag');
+            $this->get($path,['If-None-Match'=>$etag])->assertStatus(304);
+            $old[$path]=['If-None-Match'=>$etag];
+        }
+        $assertGone=function () use ($old): void {
+            foreach ($old as $path=>$headers) {
+                $this->assertPrivateNoStore($this->get($path,$headers)->assertNotFound());
+            }
+        };
+
+        $this->product->forceFill(['price_amount'=>0])->save();
+        $assertGone();
+        $this->product->forceFill(['price_amount'=>9500,'deleted_at'=>now()])->save();
+        $assertGone();
+        $this->product->forceFill(['deleted_at'=>null])->save();
+        $this->get($paths[1],$old[$paths[1]])->assertStatus(304);
+        $this->image->delete();
+        $assertGone();
+    }
+
     public function test_add_cart_redirect_is_relative_and_preserves_flash_message(): void
     {
         $response=$this->post($this->addPath(),['quantity'=>1])
