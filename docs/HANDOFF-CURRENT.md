@@ -1,18 +1,19 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-12-23 (state after the B1188 install)
+Updated: 2026-12-23 (state after the B1189 install)
 
 Author: Ald1n (https://ald1n.com)
 
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`. This file was last reconciled against `main` at `3076ece9` (after the B1188 install, report 1161). Check the current HEAD with `git` before relying on it.
+- Branch: `main`. This file was last reconciled against `main` at `d634437c` (after the B1189 install, report 1162). Check the current HEAD with `git` before relying on it.
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
 ## Production (cms.ald1n.com)
 
+- B1189 is installed on the host (2026-12-23 12:49): `B1189_FINAL=PASS_INSTALLED_B1189_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1162 (`docs/operations/1162-B1189-INSTALLER-20261223-124955.md`; EXIT=0; 7 files (5 new, 2 modified) for PR 496 through installer PR 497 (main `d634437c`, payload source `5f8c1ae5`); tree 8792 to 8797, routes 619, 81 migrations and none new). `/up` is now a public status page with 30 days of history, fed by a sample command every five minutes; checked live on 2026-12-23: 200, all components green. Not verified: pages behind the login (the installer never logs in), the 30 day history over time and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1189-installer.sh --rollback`. B1144 to B1189 are never rerun. The next installer is B1190 and the next report number is 1163.
 - B1188 is installed on the host (2026-12-23 02:44): `B1188_FINAL=PASS_INSTALLED_B1188_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1161 (`docs/operations/1161-B1188-INSTALLER-20261223-024402.md`; EXIT=0; 20 files (6 new, 14 modified) from PRs 488 to 493 through installer PR 494 (main `3076ece9`, payload source `1a71de60`); tree 8786 to 8792, routes 615 to 619, 81 migrations and none new). PRs 488 to 494 are merged. Live on the CMS: share preview and contact buttons on the public product page (488), public shop sitemap (489), Instagram slides on the product screen (490), staff scope after order reassignment (491), read-only MCP tools for after-sales, warranties and subagent sales (492), and the API for pending payments and commission statements (493). The first run (report 1160, 02:40) was a preflight HOLD with no mutation because it started inside the window reserved for the scheduled daily backup (`docs/operations/1160-B1188-INSTALLER-20261223-024013.md`). The banner line of both reports still describes the one-file B1187 content; the measured result is `B1188_OVERLAY_20_FILES`. Not verified: the new features live behind a login (the installer never logs in) and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1188-installer.sh --rollback`. B1144 to B1188 are never rerun. The next installer is B1189 and the next report number is 1162.
 - B1187 is installed on the host (2026-12-22 15:41): `B1187_FINAL=PASS_INSTALLED_B1187_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1159 (`docs/operations/1159-B1187-INSTALLER-20261222-154146.md`; EXIT=0; installer PR 486 on main `145f772c`, payload source `311cdf00`; 1 modified file (`admin/dictionary/index.blade.php`), 0 new; tree 8786, routes 615, 81 migrations and none new; previous layer B1186). PR 485 is live: the specification field library search matches only the field name and the slug. Not verified: the search live in a browser; drag and save on the new pages; the light theme and mobile. Rollback: `bash $HOME/ald1n-project/incoming/b1187-installer.sh --rollback`. B1144 to B1187 are never rerun. The next installer is B1188 and the next report number is 1160.
 - B1186 is installed on the host (2026-12-21 23:27): `B1186_FINAL=PASS_INSTALLED_B1186_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1158 (`docs/operations/1158-B1186-INSTALLER-20261221-232751.md`; EXIT=0; installer PR 483 on main `334a8d25`, payload source `743c95f4`; 7 files: 3 new, 4 modified; tree 8786, routes 615, 81 migrations and none new; no migration, vendor or config change). PR 481 (product type page) and PR 482 (specification field library) are live. Measured live as SuperAdministrator: the Laptop product type page is about 2200 px tall (was about 7570), the specification field library about 2145 px (was about 14015). Not verified: look in the light theme and on mobile; drag and save behavior on the new pages; the view as Administrator and as Subagent. Rollback: `bash $HOME/ald1n-project/incoming/b1186-installer.sh --rollback`. B1144 to B1186 are never rerun. The next installer is B1187 and the next report number is 1159.
@@ -48,6 +49,7 @@ Author: Ald1n (https://ald1n.com)
 - App version `1.0.0` (`apps/mobile/current/package.json`, `app.config.js`). The old `1.5.0` variant and its `isApprovedV15Build` gate were removed (MOB-07, PR 348).
 - Expo `~58.1.1`, React Native `0.88.1`, React `19.3.0`, `expo-updates ~58.0.23`.
 - Play runtime `1.0.0-m17-sdk58-play3`. Google Play Build 33 is publicly released (confirmed by the owner on 2026-12-22). Builds 30 and 31 were still in use on about 11 devices with older Expo native patch versions (earlier measurement, not rechecked).
+- OTA for the mobile screens of PR 493 (pending payments, commission statements) was published on 2026-12-23: group `8e563520-6e4f-42a1-8f8d-ffcdbb49c402`, runtime `1.0.0-m17-sdk58-play3`. The owner confirmed it on a phone.
 - OTA for PR 369 (mobile 403 and 422 error handling) is published.
   - Production group: `9241b4a9-89e1-47d3-a762-1e4c7eb04fc8`.
   - Candidate: `fe5bfb19-056b-470c-a95d-9bc1e860fc5e`.
@@ -101,7 +103,6 @@ Notes of 2026-12-22:
 
 Open (state 2026-12-23):
 
-- OTA for the mobile screens of PR 493 (pending payments, commission statements): not published, waits for the owner.
 - External uptime monitoring: waits for an account from the owner.
 - Offsite copy of the database dump to the NAS is scheduled daily (see the notes of 2026-12-22; files are not covered).
 
