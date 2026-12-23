@@ -693,8 +693,8 @@ $needles=[];foreach(DR::STEPS as [$p,$kind,,$sk]){if($kind!=='new'||$sk==='V'||s
 if($needles!==[]&&trim((string)$git(['grep','-l','-E',implode('|',$needles),$mcpBase,'--','apps/cms/current/app','apps/cms/current/bootstrap','apps/cms/current/resources','apps/cms/current/public','apps/cms/current/routes','apps/cms/current/config'],true))!=='')throw new RuntimeException('PACKAGE_OLD_TREE_ALREADY_NAMES_THE_NEW_FILES');
 // 3. The routes: the count after equals the count before plus the added Route:: declarations (an estimate unless the generator was given --routes-after; the CI fixture measures the real count). Informational: the shape of the changes to the two route files.
 $pure=static function(string $o,string $n):bool{$o=explode("\n",$o);$n=explode("\n",$n);$j=0;$m=count($n);foreach($o as $line){while($j<$m&&$n[$j]!==$line)$j++;if($j>=$m)return false;$j++;}return true;};
-$routesPure=[];foreach(['routes/web.php','routes/console.php'] as $p)if(isset($new[$p]))$routesPure[$p]=$pure((string)$old[$p],$new[$p]);
-if(DR::ROUTES_BEFORE!==619||DR::ROUTES_AFTER!==619)throw new RuntimeException('PACKAGE_ROUTE_COUNTS');
+$routesPure=[];foreach(['routes/api.php'] as $p)if(isset($new[$p]))$routesPure[$p]=$pure((string)$old[$p],$new[$p]);
+if(DR::ROUTES_BEFORE!==619||DR::ROUTES_AFTER!==620)throw new RuntimeException('PACKAGE_ROUTE_COUNTS');
 // 3b. A route name the payload removes must not be called by a view that is replaced AFTER the routes file (between the two the page ends in an error), nor by any view of the final tree. Names are matched by suffix (group prefixes).
 $rnames=static function(string $b):array{preg_match_all("~->name\\(\\s*'([^']+)'~",$b,$m);return array_values(array_unique($m[1]));};
 $removedNames=[];foreach(['routes/web.php','routes/console.php'] as $rf)if(isset($new[$rf]))$removedNames=array_merge($removedNames,array_diff($rnames((string)$old[$rf]),$rnames($new[$rf])));
