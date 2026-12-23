@@ -12,6 +12,7 @@ export const adminQueryKeys = {
   warranty: (id: number) => ['admin', 'warranties', 'detail', id] as const,
   warrantyRules: () => ['admin', 'warranties', 'rules'] as const,
   reports: () => ['admin', 'reports'] as const,
+  subagentSales: (params: unknown) => ['admin', 'reports', 'subagents', params] as const,
   managementReport: (params: unknown) => ['admin', 'reports', 'management', params] as const,
   reportCustomerProfitability: (userId: number) => ['admin', 'reports', 'customer-profitability', userId] as const,
   reportSchedules: () => ['admin', 'reports', 'schedules'] as const,

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ManagementReportService;
 use App\Services\OrderReportService;
+use App\Services\SubagentSalesReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -61,6 +62,39 @@ final class ReportController extends Controller
                 'export' => $user->can('reports.export'),
                 'manage_schedules' => $user->can('reports.manage'),
             ],
+        ]);
+    }
+
+    /** Sales by subagent: same service and access rule as the web page and MCP (operators only). */
+    public function subagents(Request $request, SubagentSalesReportService $reports): JsonResponse
+    {
+        $user = $this->viewActor($request);
+        abort_unless($user->hasRole('admin', 'superadmin'), 403);
+
+        if (($issues = $reports->readinessIssues()) !== []) {
+            return response()->json([
+                'message' => 'Izveštaj po subagentima trenutno nije dostupan.',
+                'code' => 'reports_unavailable',
+                'issues' => $issues,
+            ], 503);
+        }
+
+        $input = array_intersect_key($request->query(), array_flip(['period', 'date_from', 'date_to', 'scope']));
+        $validated = $reports->validator($input, ['subagents' => [], 'brands' => [], 'types' => []])->validate();
+        $filters = $reports->filters($validated);
+        $report = $reports->build($user, $filters);
+
+        $money = array_flip(['orders', 'units', 'revenue', 'gross', 'margin', 'commission', 'paid', 'unpaid', 'net', 'avg', 'share', 'missing_lines', 'missing_revenue']);
+
+        return response()->json([
+            'data' => array_map(
+                static fn (array $row): array => ['subagent_id' => $row['drill_id'], 'label' => $row['label']] + array_intersect_key($row, $money),
+                $report['rows'],
+            ),
+            'totals' => array_intersect_key($report['totals'], $money),
+            'filters' => array_intersect_key($filters, array_flip(['period', 'date_from', 'date_to', 'scope'])),
+            'period_label' => $report['period_label'],
+            'truncated' => $report['truncated'],
         ]);
     }
 
