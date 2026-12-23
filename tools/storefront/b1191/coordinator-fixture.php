@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * The real B1191 coordinator (3 replaced application files, no new file or route, guard group E with a web class proof)
+ * The real B1191 coordinator (5 replaced application files, no new file or route, guard group E with a web class proof)
  * after the B1145 unclamp, real MariaDB 10.11.19 and real Laravel served by `php -S` with OPcache. The production history is replayed for real: the REAL B1146 to B1169 coordinators install their overlays one after the other
  * (the 8694-file tree of the B1169 overlay), the shop is ON; then the host state after B1190 is put on by hand (Report1163: the five owner-approved deletes of B1167b, the ad feed of PR 374 merged by hand, the files of the B1172 to B1190 layers
  * written as git blobs of their source commits, never a whole later tree, the real audit_logs.channel migration run, and the vendor files of B1178 from the CI vendor build; 8797 files, 619 routes, 81 migrations) and B1191 runs with the real payload from the built operator ZIP.
@@ -76,7 +76,7 @@ sh(['git','init','--quiet','-b','main'],$root);sh(['git','-c','user.name=Fixture
 foreach([$zip1146,$zip1147,$zip1148,$zip1149,$zip1150,$zip1151,$zip1152,$zip1153,$zip1154,$zip1155,$zip1156,$zip1157,$zip1158,$zip1160,$zip1161,$zip1164,$zip1164,$zip1165,$zip1166,$zip1168,$zip1169,$zipPath] as $z)sh(['unzip','-q','-n',$z,'-d',$root]);$incoming=$root.'/incoming';
 foreach(['b1134/InstallFileOps.php'=>'b1134-files.php','b1144/LeanGates.php'=>'b1144-gates.php','b1144/FreshnessProbe.php'=>'b1144-probe.php','b1144/LeanWeb.php'=>'b1144-web.php','b1145/EnvFlags.php'=>'b1145-env.php','b1145/AppState.php'=>'b1145-app-state.php','b1145/MigrateUnclampCoordinator.php'=>'b1145-coordinator.php'] as $from=>$to)copy(dirname($tools).'/'.$from,$incoming.'/'.$to);
 $package=json_decode((string)file_get_contents($incoming.'/b1191-package.json'),true,64,JSON_THROW_ON_ERROR);foreach($package['files'] as $n=>$d)check(hash_file('sha256',$incoming.'/'.$n)===$d,'PACKAGE_FILE_'.$n);$plan=B1191InstallCoordinator::plan($package,$incoming);check(count($plan)===count(B1191InstallCoordinator::STEPS),'PLAN_MATCHES_STEPS');
-// B1191 ships 3 replaced files. No config file, no bootstrap file, no vendor byte, no composer.lock, no migration, no delete; no named route is added.
+// B1191 ships 5 replaced files. No config file, no bootstrap file, no vendor byte, no composer.lock, no migration, no delete; no named route is added.
 check(is_dir($b1167)&&is_file($zip1167),'THE_B1167_TOOLS_AND_ZIP_ARE_ARGUMENTS_OF_THE_WORKFLOW');
 check(count($plan)===B1191Payload::FILES&&B1191Payload::FILES===5&&B1191Payload::NEW_FILES===0&&B1191Payload::MODIFIED_FILES===5&&B1191Payload::DELETED_FILES===0&&count(glob($incoming.'/b1191-payload-*.bin')?:[])===B1191Payload::FILES
     &&array_column($plan,'path')===array_map(static fn($s)=>$s[0],B1191InstallCoordinator::STEPS)&&array_column($plan,'kind')===array_map(static fn($s)=>$s[1],B1191InstallCoordinator::STEPS)&&array_column($plan,'group')===array_map(static fn($s)=>$s[2],B1191InstallCoordinator::STEPS),'THE_PLAN_IS_THE_GENERATED_STEPS_AND_THE_PACKAGE_HAS_ONE_PAYLOAD_MEMBER_PER_STEP');
@@ -637,7 +637,7 @@ $vendorPre=static fn():bool=>$autoloadDigests()===$autoloadBefore&&str_contains(
 $results['chain']+=['b1165'=>'REAL_PASS_REPORT1134','b1166'=>'REAL_PASS_REPORT1135','b1168'=>'REAL_PASS_REPORT1136','b1169'=>'REAL_PASS_REPORT1138','b1190'=>'HAND_BUILT_REPORT1163_AND_STATE','fixtureRouteCountB1190'=>$pin['routes'],'vendorPre'=>['framework'=>$frameworkVersion(),'webauthn'=>$pkgVersion('web-auth/webauthn-lib'),'autoload'=>$autoloadBefore,'measuredPreOfTheB1178Layer'=>array_keys($measuredPre)]];
 
 // ================================================================================================================================================================================
-// B1191 proper: 3 replaced files, no new route, no config file, no bootstrap file, no vendor byte, no migration, no delete.
+// B1191 proper: 5 replaced files, no new route, no config file, no bootstrap file, no vendor byte, no migration, no delete.
 // The tree is the 8797-file host state after B1190 (Report1163), 619 routes, 81 migrations, the shop is ON; the install gives 8797 files and 619 routes.
 // ================================================================================================================================================================================
 $f=static fn(string $rel):string=>$active.'/'.$rel;

@@ -13,7 +13,7 @@ if(!is_string($repo)||!is_file($zipPath??'')||!is_string($scratch)||!is_dir($scr
 $blob=static function(string $path)use($repo,$fail):string{$p=proc_open(['git','-C',$repo,'-c','core.autocrlf=false','show',B1191Payload::SOURCE_COMMIT.':apps/cms/current/'.$path],[1=>['pipe','w'],2=>['pipe','w']],$pipes);$o=stream_get_contents($pipes[1]);stream_get_contents($pipes[2]);if(proc_close($p)!==0)$fail('GIT_SHOW_'.$path);return $o;};
 $zip=new ZipArchive();if($zip->open($zipPath)!==true)$fail('ZIP_OPEN');
 $pkg=json_decode((string)$zip->getFromName('incoming/b1191-package.json'),true,64,JSON_THROW_ON_ERROR);
-if(count($pkg['overlay'])!==count(B1191Payload::STEPS)||count(B1191Payload::STEPS)!==3)$fail('OVERLAY_COUNT');
+if(count($pkg['overlay'])!==count(B1191Payload::STEPS)||count(B1191Payload::STEPS)!==5)$fail('OVERLAY_COUNT');
 $n=0;
 foreach($pkg['overlay'] as $i=>$e){
     [$path,$kind]=B1191Payload::STEPS[$i];if($e['path']!==$path||$e['kind']!==$kind)$fail('ORDER_'.$path);
