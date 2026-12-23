@@ -669,6 +669,8 @@ $needles=[];foreach(DR::STEPS as [$p,$kind,,$sk]){if($kind!=='new'||$sk==='V'||s
     if(str_starts_with($p,'app/')&&preg_grep('~/'.preg_quote(basename($p),'~').'$~',explode("\n",trim((string)$git(['ls-tree','-r','--name-only',$mcpBase,'--','apps/cms/current/app'],true))))!==[]){
         if(trim((string)$git(['grep','-l','-E','\\b'.basename($p,'.php').'\\b',$mcpBase,'--','apps/cms/current/'.dirname($p)],true))!=='')throw new RuntimeException('PACKAGE_OLD_TREE_ALREADY_NAMES_THE_NEW_FILES');
         $needles[]=preg_quote(str_replace('/','\\',substr($p,4,-4)),'~');continue;}
+    // A view in the root of resources/views has a plain word as its name (status), so it is searched only as a view reference.
+    if(str_ends_with($p,'.blade.php')&&!str_contains(substr($p,16),'/')){$needles[]="(view|make|include|extends)\\(\\s*['\"]".preg_quote(substr($p,16,-10),'~')."['\"]";continue;}
     $needles[]=str_ends_with($p,'.blade.php')?preg_quote(str_replace('/','.',substr($p,16,-10)),'~'):(str_starts_with($p,'config/')?"config\\(\\s*['\"]".preg_quote(basename($p,'.php'),'~'):'\\b'.preg_quote(basename($p,'.php'),'~').'\\b');}
 if($needles!==[]&&trim((string)$git(['grep','-l','-E',implode('|',$needles),$mcpBase,'--','apps/cms/current/app','apps/cms/current/bootstrap','apps/cms/current/resources','apps/cms/current/public','apps/cms/current/routes','apps/cms/current/config'],true))!=='')throw new RuntimeException('PACKAGE_OLD_TREE_ALREADY_NAMES_THE_NEW_FILES');
 // 3. The routes: the count after equals the count before plus the added Route:: declarations (an estimate unless the generator was given --routes-after; the CI fixture measures the real count). Informational: the shape of the changes to the two route files.
