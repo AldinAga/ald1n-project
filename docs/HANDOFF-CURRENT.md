@@ -49,7 +49,7 @@ Author: Ald1n (https://ald1n.com)
 - App version `1.0.0` (`apps/mobile/current/package.json`, `app.config.js`). The old `1.5.0` variant and its `isApprovedV15Build` gate were removed (MOB-07, PR 348).
 - Expo `~58.1.1`, React Native `0.88.1`, React `19.3.0`, `expo-updates ~58.0.23`.
 - Play runtime `1.0.0-m17-sdk58-play3`. Google Play Build 33 is publicly released (confirmed by the owner on 2026-12-22). Builds 30 and 31 were still in use on about 11 devices with older Expo native patch versions (earlier measurement, not rechecked).
-- OTA for the mobile screens of PR 493 (pending payments, commission statements) was published on 2026-12-23: group `8e563520-6e4f-42a1-8f8d-ffcdbb49c402`, runtime `1.0.0-m17-sdk58-play3`. The owner confirmed it on a phone.
+- OTA for the mobile screens of PR 493 (pending payments, commission statements) was published on 2026-12-23: group `8e563520-6e4f-42a1-8f8d-ffcdbb49c402`, runtime `1.0.0-m17-sdk58-play4`. The owner confirmed it on a phone.
 - OTA for PR 369 (mobile 403 and 422 error handling) is published.
   - Production group: `9241b4a9-89e1-47d3-a762-1e4c7eb04fc8`.
   - Candidate: `fe5bfb19-056b-470c-a95d-9bc1e860fc5e`.
