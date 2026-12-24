@@ -1,12 +1,14 @@
 // Author: Ald1n <https://ald1n.com>
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PageHeader } from '@/components/layout/page-header';
 import { Screen } from '@/components/layout/screen';
 import { Card } from '@/components/ui/card';
 import { FilterBar, FilterChip } from '@/components/ui/filter-bar';
+import { SegmentedChoice } from '@/components/ui/segmented-choice';
+import { SelectSheet } from '@/components/ui/select-sheet';
 import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
 import { spacing, typography, type AppColors } from '@/constants/theme';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
@@ -45,10 +47,13 @@ export default function AdminSubagentSalesScreen() {
   const [period, setPeriod] = useState<SubagentSalesPeriod>('month');
   const [scope, setScope] = useState<SubagentSalesScope>('completed');
 
+  const [subagent, setSubagent] = useState('');
+
   const query = useQuery({
-    queryKey: adminQueryKeys.subagentSales({ period, scope }),
-    queryFn: () => apiSubagentSales(period, scope),
+    queryKey: adminQueryKeys.subagentSales({ period, scope, subagent }),
+    queryFn: () => apiSubagentSales(period, scope, subagent),
     enabled: allowed,
+    placeholderData: keepPreviousData,
   });
 
   if (!allowed) return <UnavailableState title="Izveštaj nije dostupan" />;
@@ -78,22 +83,35 @@ export default function AdminSubagentSalesScreen() {
     <Screen>
       <PageHeader title="Prodaja po subagentima" eyebrow="Ald1n CMS · Izveštaji" name={bootstrap?.user.name} />
 
-      <FilterBar>
+      <FilterBar scroll>
         {PERIODS.map((option) => (
           <FilterChip key={option.value} label={option.label} active={period === option.value} onPress={() => setPeriod(option.value)} />
         ))}
       </FilterBar>
-      <FilterBar>
-        {SCOPES.map((option) => (
-          <FilterChip key={option.value} label={option.label} active={scope === option.value} onPress={() => setScope(option.value)} />
-        ))}
-      </FilterBar>
+      <SegmentedChoice
+        accessibilityLabel="Obuhvat porudžbina"
+        value={scope}
+        options={SCOPES}
+        onChange={(value) => setScope(value as SubagentSalesScope)}
+      />
+      {subagent !== '' || report?.subagents ? (
+        <SelectSheet
+          label="Subagent"
+          value={subagent}
+          onChange={setSubagent}
+          options={[
+            { value: '', label: 'Svi subagenti' },
+            { value: 'direct', label: 'Direktna prodaja' },
+            ...(report?.subagents ?? []).map((item) => ({ value: String(item.id), label: item.label })),
+          ]}
+        />
+      ) : null}
 
       {query.isLoading ? <LoadingState label="Učitavanje izveštaja…" /> : null}
       {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
 
       {report && !query.isError ? (
-        <>
+        <View style={[styles.results, query.isPlaceholderData ? styles.stale : null]}>
           <Card style={styles.card}>
             <Text style={styles.title}>Ukupno · {report.period_label}</Text>
             {figures(report.totals)}
@@ -113,7 +131,7 @@ export default function AdminSubagentSalesScreen() {
             </Card>
           ))}
           {report.truncated ? <Text style={styles.label}>Prikazani su samo najveći redovi po prometu.</Text> : null}
-        </>
+        </View>
       ) : null}
     </Screen>
   );
@@ -121,6 +139,8 @@ export default function AdminSubagentSalesScreen() {
 
 function createStyles(theme: AppColors) {
   return StyleSheet.create({
+    results: { gap: spacing.md },
+    stale: { opacity: 0.55 },
     card: { gap: spacing.xs },
     title: { ...typography.h3, color: theme.ink },
     line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },

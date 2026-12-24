@@ -5,7 +5,6 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -15,6 +14,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Pill, type PillTone } from '@/components/ui/pill';
+import { FilterBar, FilterChip } from '@/components/ui/filter-bar';
 import { EmptyState, ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { spacing, typography, type AppColors } from '@/constants/theme';
@@ -235,33 +235,19 @@ export default function CommissionsListScreen() {
                 onSubmitEditing={applyFilters}
               />
 
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.statusFilters}
-              >
-                {STATUS_OPTIONS.map((option) => {
-                  const active = status === option.value;
-                  const tone: PillTone = active
-                    ? option.value ? statusTone(option.value) : 'primary'
-                    : 'neutral';
-
-                  return (
-                    <Pressable
-                      key={option.value ?? 'all'}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => {
-                        setStatus(option.value);
-                        setPage(1);
-                      }}
-                      style={({ pressed }) => pressed && styles.filterPressed}
-                    >
-                      <Pill tone={tone}>{option.label}</Pill>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              <FilterBar scroll>
+                {STATUS_OPTIONS.map((option) => (
+                  <FilterChip
+                    key={option.value ?? 'all'}
+                    label={option.label}
+                    active={status === option.value}
+                    onPress={() => {
+                      setStatus(option.value);
+                      setPage(1);
+                    }}
+                  />
+                ))}
+              </FilterBar>
 
               <View style={styles.dateFields}>
                 <View style={styles.dateField}>
@@ -367,13 +353,6 @@ function createStyles(theme: AppColors) {
     sectionTitle: {
       ...typography.h3,
       color: theme.ink,
-    },
-    statusFilters: {
-      gap: spacing.sm,
-      paddingVertical: spacing.xs,
-    },
-    filterPressed: {
-      opacity: 0.78,
     },
     dateFields: {
       flexDirection: 'row',

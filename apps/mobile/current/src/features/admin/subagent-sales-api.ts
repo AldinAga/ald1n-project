@@ -27,7 +27,12 @@ export type SubagentSalesResponse = {
   totals: SubagentSalesTotals;
   period_label: string;
   truncated: boolean;
+  /** Missing until the server supports the subagent filter. */
+  subagents?: Array<{ id: number; label: string }>;
 };
 
-export const apiSubagentSales = (period: SubagentSalesPeriod, scope: SubagentSalesScope) =>
-  apiRequest<SubagentSalesResponse>(`admin/reports/subagents?period=${period}&scope=${scope}`);
+/** subagent: '' = all, 'direct' = direct sales, otherwise a subagent id. */
+export const apiSubagentSales = (period: SubagentSalesPeriod, scope: SubagentSalesScope, subagent: string) =>
+  apiRequest<SubagentSalesResponse>(
+    `admin/reports/subagents?period=${period}&scope=${scope}${subagent ? `&subagent=${encodeURIComponent(subagent)}` : ''}`,
+  );

@@ -196,7 +196,7 @@ export default function AdminAuditIndexScreen() {
       <Card style={styles.workspaceCard}>
         <Text style={styles.sectionTitle}>Radni prostor audita</Text>
         <Text style={styles.copy}>{workspaceMeta?.description ?? 'Izaberi audit zadatak koji želiš da pregledaš.'}</Text>
-        <FilterBar>
+        <FilterBar scroll>
           {AUDIT_LIST_WORKSPACE_OPTIONS.map((option) => (
             <FilterChip
               key={option.value}

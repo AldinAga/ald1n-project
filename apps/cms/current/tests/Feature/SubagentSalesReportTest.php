@@ -447,6 +447,33 @@ final class SubagentSalesReportTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_api_filters_by_one_subagent_or_direct_sales_without_widening_the_scope(): void
+    {
+        $dana = $this->user('sbs-dana', 'user', 'Dana', 'Danić');
+        $url = '/api/v1/admin/reports/subagents?'.http_build_query(self::RANGE);
+
+        $all = $this->actingAs($this->super, 'sanctum')->getJson($url)->assertOk();
+        self::assertContains($dana->id, array_column($all->json('subagents'), 'id'), 'listed without any sale');
+
+        $ana = $this->actingAs($this->super, 'sanctum')->getJson($url.'&subagent='.$this->ana->id)->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.subagent_id', $this->ana->id);
+        self::assertEqualsWithDelta(35000.0, $ana->json('totals.revenue'), 0.001);
+
+        $direct = $this->actingAs($this->super, 'sanctum')->getJson($url.'&subagent=direct')->assertOk()->assertJsonCount(1, 'data');
+        self::assertEqualsWithDelta(1000.0, $direct->json('totals.revenue'), 0.001);
+
+        $this->actingAs($this->super, 'sanctum')->getJson($url.'&subagent='.$dana->id)->assertOk()
+            ->assertJsonCount(0, 'data')->assertJsonPath('totals.orders', 0);
+
+        $admin = $this->actingAs($this->adminA, 'sanctum')->getJson($url)->assertOk();
+        self::assertEqualsCanonicalizing([$this->ana->id, $this->cene->id], array_column($admin->json('subagents'), 'id'));
+
+        foreach ([(string) $this->bora->id, (string) $this->super->id, '0', 'all', '1 OR 1=1'] as $junk) {
+            $this->actingAs($this->adminA, 'sanctum')->getJson($url.'&'.http_build_query(['subagent' => $junk]))->assertStatus(422);
+        }
+        $this->actingAs($this->super, 'sanctum')->getJson($url.'&'.http_build_query(['subagent' => [$this->ana->id]]))->assertStatus(422);
+    }
+
     public function test_api_is_closed_to_guests_and_subagents_even_with_reports_view(): void
     {
         $url = '/api/v1/admin/reports/subagents';
