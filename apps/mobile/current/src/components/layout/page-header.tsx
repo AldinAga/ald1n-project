@@ -42,7 +42,7 @@ export function PageHeader({
         />
         <View style={styles.copy}>
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-          <Text numberOfLines={1} style={styles.title}>{title}</Text>
+          <Text numberOfLines={2} style={styles.title}>{title}</Text>
         </View>
       </View>
 

@@ -340,7 +340,7 @@ export default function AdminWarrantyRulesScreen() {
       <Card style={styles.workspaceCard}>
         <Text style={styles.sectionTitle}>Radni prostor pravila garancije</Text>
         <Text style={styles.copy}>{workspaceMeta?.description ?? 'Izaberi warranty zadatak koji zelis da obradis.'}</Text>
-        <FilterBar>
+        <FilterBar scroll>
           {WARRANTY_RULES_WORKSPACE_OPTIONS.filter((option) => option.value !== 'backfill' || data.capabilities.backfill).map((option) => (
             <FilterChip
               key={option.value}

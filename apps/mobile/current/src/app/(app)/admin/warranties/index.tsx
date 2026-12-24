@@ -172,7 +172,7 @@ export default function AdminWarrantiesIndexScreen() {
         <Text style={styles.copy}>
           Razdvoji pregled, listu, filtere, održavanje i pravila bez promene server poslovne logike.
         </Text>
-        <FilterBar>
+        <FilterBar scroll>
           {workspaceOptions.map((option) => (
             <FilterChip
               key={option.value}

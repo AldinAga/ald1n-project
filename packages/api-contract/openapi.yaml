@@ -2258,6 +2258,7 @@ paths:
       summary: Prodaja po subagentima (samo Administrator i SuperAdministrator)
       operationId: getAdminSubagentSalesReport
       parameters:
+        - { in: query, name: subagent, description: 'ID subagenta ili direct (direktna prodaja); izostavljeno = svi', schema: { type: string, pattern: '^(direct|[1-9][0-9]*)$' } }
         - { in: query, name: period, schema: { type: string, enum: [today, 7d, 30d, month, prev_month, year, custom] } }
         - { in: query, name: date_from, schema: { type: string, format: date } }
         - { in: query, name: date_to, schema: { type: string, format: date } }
@@ -2276,6 +2277,10 @@ paths:
                   filters: { type: object, additionalProperties: true }
                   period_label: { type: string }
                   truncated: { type: boolean }
+                  subagents:
+                    type: array
+                    description: Subagenti koje nalog sme da izabere
+                    items: { type: object, required: [id, label], properties: { id: { type: integer }, label: { type: string } } }
         '401': { description: Nije autentifikovan }
         '403': { description: Potrebni su reports.view i uloga Administrator ili SuperAdministrator }
         '422': { description: Neispravni filteri }

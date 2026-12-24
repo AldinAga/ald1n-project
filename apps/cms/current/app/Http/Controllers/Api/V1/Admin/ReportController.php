@@ -12,6 +12,7 @@ use App\Services\SubagentSalesReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -79,8 +80,19 @@ final class ReportController extends Controller
             ], 503);
         }
 
+        $subagents = $reports->subagentOptions($user);
+        $picked = $request->validate(
+            ['subagent' => ['nullable', 'string', Rule::in(array_merge(['direct'], array_map('strval', array_keys($subagents))))]],
+            ['subagent.in' => 'Izabrani subagent nije dostupan.'],
+        )['subagent'] ?? null;
+
         $input = array_intersect_key($request->query(), array_flip(['period', 'date_from', 'date_to', 'scope']));
-        $validated = $reports->validator($input, ['subagents' => [], 'brands' => [], 'types' => []])->validate();
+        if ($picked === 'direct') {
+            $input['channel'] = 'direct_sale';
+        } elseif ($picked !== null) {
+            $input['subagents'] = [$picked];
+        }
+        $validated = $reports->validator($input, ['subagents' => $subagents, 'brands' => [], 'types' => []])->validate();
         $filters = $reports->filters($validated);
         $report = $reports->build($user, $filters);
 
@@ -95,6 +107,11 @@ final class ReportController extends Controller
             'filters' => array_intersect_key($filters, array_flip(['period', 'date_from', 'date_to', 'scope'])),
             'period_label' => $report['period_label'],
             'truncated' => $report['truncated'],
+            'subagents' => array_map(
+                static fn (int $id, string $label): array => ['id' => $id, 'label' => $label],
+                array_keys($subagents),
+                array_values($subagents),
+            ),
         ]);
     }
 
