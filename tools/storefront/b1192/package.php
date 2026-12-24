@@ -564,7 +564,7 @@ foreach(B1191Payload::STEPS as [$p,$kind]){[$pre1191,$post1191]=B1191Payload::DI
     $expectPre=isset($b1190Sha[$p])?$b1190Sha[$p]:((isset(DR::HOST_ADOPTED[$p])||isset(DR::HOST_ADOPTED_NEW[$p]))?(DR::HOST_ADOPTED+DR::HOST_ADOPTED_NEW)[$p]:($kind==='new'?null:hash('sha256',$blob(B1191Payload::BASE_COMMIT,$p))));
     if(($kind==='new')!==($pre1191===null)||$pre1191!==$expectPre)throw new RuntimeException('PACKAGE_B1191_PRE_IS_NOT_THE_HOST_STATE_'.$p);
     $b1191Sha[$p]=$post1191;$b1191Layer[$p]=[$pre1191,$post1191];}
-if($b1191Layer!==B1191Payload::B1191_LAYER)throw new RuntimeException('PACKAGE_B1191_LAYER_DIFFERS_FROM_THE_EMBEDDED_ONE');
+if($b1191Layer!==B1192Payload::B1191_LAYER)throw new RuntimeException('PACKAGE_B1191_LAYER_DIFFERS_FROM_THE_EMBEDDED_ONE');
 // B1192 ships no binary member: no step may be a font or an image (the PHP members are text).
 foreach(DR::STEPS as [$bp])if(preg_match('~\.(ttf|png|jpg|gif|woff2?)$~Di',$bp)===1)throw new RuntimeException('PACKAGE_BINARY_MEMBER_NOT_ALLOWED_'.$bp);
 // docs/openapi.yaml is documentation, not a file of the runtime manifest.
