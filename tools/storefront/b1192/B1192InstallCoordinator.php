@@ -77,7 +77,7 @@ final class B1192InstallCoordinator
     public const HOST_STATE=B1192Payload::HOST_STATE;
     /** B1167b (Report1140): the B1169 tree (8694) minus the 5 deleted files plus the 2 host-adopted feed files = 8691 files, the tree this rollout starts from. */
     public const B1167_HOST_TREE_FILES=8694;
-    /** B1191 (Report1164): the B1167b tree (8691) plus the files of the layers up to B1191 = 8797 files, the tree this rollout starts from (it ends with 8797: five new files; B1167B_TREE_FILES is the inner step). */
+    /** B1191 (Report1164): the B1167b tree (8691) plus the files of the layers up to B1191 = 8797 files, the tree this rollout starts from (it ends with 8803: six new files; B1167B_TREE_FILES is the inner step). */
     public const B1167B_TREE_FILES=8691;
     public const HOST_TREE_FILES=B1192Payload::TREE_FILES_BEFORE;
     /**
@@ -218,7 +218,7 @@ final class B1192InstallCoordinator
     public const B1169_STATE_ID='44a05b474bcb684dfc91d467ca918748';
     /**
      * The facts of the B1191 install this rollout is chained to (Report1164, docs/operations/1164-B1191-INSTALLER-<date>.md): the report did not exist when this package was written, so nothing about its bytes is pinned. chain() demands exactly one such report, its terminal PASS facts and the id of the live B1191 state directory (~/.ald1n-b1191-state/<id>, read from the report and compared with the live pointer). The earlier reports 1148 to 1151 are not read.
-     * Report1164: tree 8797 (B1167b tree 8691 + the new files of B1172 to B1191), 619 routes, 81 migrations. The reports 1141 and 1142 are the two B1171 runs (HOLD_PREFLIGHT_BLOCKED and HOLD_ROLLED_BACK_OLD_STATE_VERIFIED): they changed nothing and are not read.
+     * Report1164: tree 8797 (B1167b tree 8691 + the new files of B1172 to B1191), 620 routes, 81 migrations. The reports 1141 and 1142 are the two B1171 runs (HOLD_PREFLIGHT_BLOCKED and HOLD_ROLLED_BACK_OLD_STATE_VERIFIED): they changed nothing and are not read.
      */
     public const B1191_REPORT_PATTERN='~^1164-B1191-INSTALLER-\d{8}-\d{6}\.md$~D';
     public const B1191_PASS='PASS_INSTALLED_B1191_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED';
@@ -1262,7 +1262,7 @@ final class B1192InstallCoordinator
     }
 
     /**
-     * Last value of every KEY=value line of the B1191 terminal report (Report1164, the B1191 install); it must also carry the tree and route count facts of its acceptance (8797 files, $routes = the count B1191 left, 619).
+     * Last value of every KEY=value line of the B1191 terminal report (Report1164, the B1191 install); it must also carry the tree and route count facts of its acceptance (8797 files, $routes = the count B1191 left, 620).
      * The B1191 report keys keep the B1191 names, because that is what the host report holds.
      */
     public static function b1191Facts(string $bytes,int $routes=self::B1191_ROUTES):array

@@ -761,9 +761,9 @@ foreach(['vendor/symfony/console/Application.php'=>'A_VENDOR_PATH_OUTSIDE_THE_AL
 }
 $results['payloadScope']=['scopeGate'=>'NO_BLOCKER_NO_CONFIG_NO_VENDOR','vendorPathOutsideTheAllowlist'=>'HOLD_PAYLOAD_SCOPE','configPath'=>'HOLD_PAYLOAD_SCOPE'];
 
-// 7. The manifests of the real chain build: 8797 before (the post-B1191 host state), 8797 after (five new files); a wrong pre digest of a modified step fails closed.
+// 7. The manifests of the real chain build: 8797 before (the post-B1191 host state), 8803 after (six new files); a wrong pre digest of a modified step fails closed.
 [$rc,$o]=$run([],'install',[],['probeManifest'=>true]);$mp=lastLine($o,'MANIFEST_PROBE');
-check($rc===0&&$mp===['hostManifest'=>B1192InstallCoordinator::HOST_TREE_FILES,'installedManifest'=>B1192InstallCoordinator::installedTreeFiles()]&&$mp['hostManifest']===8797&&$mp['installedManifest']===B1192Payload::TREE_FILES_AFTER&&$mp['installedManifest']===8797,'BOTH_MANIFESTS_BUILD_ON_THE_BASELINE_8797_AND_'.B1192Payload::TREE_FILES_AFTER.':'.json_encode($mp));
+check($rc===0&&$mp===['hostManifest'=>B1192InstallCoordinator::HOST_TREE_FILES,'installedManifest'=>B1192InstallCoordinator::installedTreeFiles()]&&$mp['hostManifest']===8797&&$mp['installedManifest']===B1192Payload::TREE_FILES_AFTER&&$mp['installedManifest']===8803,'BOTH_MANIFESTS_BUILD_ON_THE_BASELINE_8797_AND_'.B1192Payload::TREE_FILES_AFTER.':'.json_encode($mp));
 $wrongPre=array_map(static fn($s)=>$s['path']===$modPath?['preSHA256'=>str_repeat('a',64)]+$s:$s,$plan);
 [$rc,$o]=$run([],'install',['plan'=>$wrongPre],['probeManifest'=>true]);$mp=lastLine($o,'MANIFEST_PROBE');
 check($rc===0&&($mp['hostManifest']??null)===B1192InstallCoordinator::HOST_TREE_FILES&&is_string($mp['installedManifest']??null)&&str_contains($mp['installedManifest'],'PRE_STATE_MISMATCH'),'A_WRONG_PRE_FAILS_CLOSED_IN_THE_INSTALLED_MANIFEST:'.json_encode($mp));$reset();
@@ -802,7 +802,7 @@ foreach($newList===[]?[]:[$newList[0],$newList[count($newList)-1]] as $nvRel){
 // 8f. The database is not the post-B1175 one (the migrations table with another count): HOLD, nothing changed, no backup, no migrate call.
 $holdCase('A_MIGRATIONS_ROW_MISSING_80_RAN',['MIGRATION_SET_NOT_81_RAN_0_PENDING'],static function()use($pdo):void{$pdo()->exec("DELETE FROM migrations WHERE migration='2026_12_14_000001_add_channel_to_audit_logs'");},static function()use($pdo):void{$pdo()->exec("INSERT INTO migrations (migration,batch) VALUES ('2026_12_14_000001_add_channel_to_audit_logs',999)");});
 check($dbFacts()===$dbBefore,'THE_DATABASE_FACTS_ARE_BACK_AFTER_THE_MIGRATION_SET_HOLD');
-$results['baselineHolds']=['thirdDigestOnBaselineAndVendorFiles'=>'HOLD_NOTHING_CHANGED','mixOfCleanAndAdopted'=>'HOLD_NOTHING_CHANGED','feedFileMissingOrAltered'=>'HOLD_NOTHING_CHANGED','payloadMemberMissingOrByteFlipped'=>'HOLD_NOTHING_CHANGED','foreignFileAtANewPath'=>'NOT_APPLICABLE_NO_NEW_FILE','migrationSetNot81'=>'HOLD_NOTHING_CHANGED'];
+$results['baselineHolds']=['thirdDigestOnBaselineAndVendorFiles'=>'HOLD_NOTHING_CHANGED','mixOfCleanAndAdopted'=>'HOLD_NOTHING_CHANGED','feedFileMissingOrAltered'=>'HOLD_NOTHING_CHANGED','payloadMemberMissingOrByteFlipped'=>'HOLD_NOTHING_CHANGED','foreignFileAtANewPath'=>'HOLD_NOTHING_CHANGED','migrationSetNot81'=>'HOLD_NOTHING_CHANGED'];
 
 // 9. Preflight facts of the OLD state (the post-B1191 host state): no blocker, chain, baseline, B1167 deletes, payload, manifest and listed-command gates PASS, the 8797-file tree, 81 ran 0 pending, the route count, nothing written.
 [$rc,$o]=$run(['AFTER_PREFLIGHT'=>['fail']]);$pf=allLines($o,'PREFLIGHT')[0]??null;
