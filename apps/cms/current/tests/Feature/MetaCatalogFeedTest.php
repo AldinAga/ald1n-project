@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\{Brand, Product, ProductImage, ProductSpecValue, SpecificationField};
+use App\Models\{Brand, Product, ProductImage, ProductSpecValue, Role, SpecificationField, User};
 use App\Services\SettingsService;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
-use Illuminate\Support\Facades\{Cache, File, Storage};
+use Illuminate\Support\Facades\{Cache, File, Hash, Storage};
 use Tests\TestCase;
 
 /**
@@ -191,13 +191,18 @@ final class MetaCatalogFeedTest extends TestCase
     /** @param array<string,mixed> $overrides */
     private function product(string $key, array $overrides = []): Product
     {
-        $product = Product::query()->create(array_merge([
-            'sku' => 'MTA-'.strtoupper($key), 'slug' => 'mta-'.$key, 'name' => 'Artikal '.$key,
+        $owner = User::query()->firstOrCreate(['username' => 'mta-fixture-owner'], [
+            'role_id' => Role::query()->where('slug', 'superadmin')->valueOrFail('id'),
+            'email' => 'mta-owner@example.test',
+            'password_hash' => Hash::make('Mta-Fake-Only-Not-Production!'),
+            'status' => 'active',
+        ]);
+
+        return Product::query()->create(array_merge([
+            'created_by' => $owner->id, 'sku' => 'MTA-'.strtoupper($key), 'slug' => 'mta-'.$key, 'name' => 'Artikal '.$key,
             'description' => 'Synthetic product', 'price_amount' => 199, 'price_currency' => 'EUR',
             'stock_quantity' => 1, 'status' => 'active',
         ], $overrides));
-
-        return $product;
     }
 
     private function condition(Product $product, string $value): void
