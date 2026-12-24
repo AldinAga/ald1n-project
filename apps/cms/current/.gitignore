@@ -14,3 +14,4 @@
 !/bootstrap/cache/.gitignore
 .phpunit.result.cache
 *.backup-*
+/storage/app/meta-feed/
