@@ -228,7 +228,7 @@ final class PublicStorefrontAppearance
      * cross-fades with CSS only. The video is the same youtube-nocookie embed
      * the login page uses.
      *
-     * @return array{url:?string,slides:list<string>,interval:int,video:?string,fallback:?string,mobileStatic:bool,overlay:int,blur:int}
+     * @return array{url:?string,slides:list<string>,interval:int,video:?string,fallback:?string,mobileStatic:bool,overlay:int,blur:int,animated:bool}
      */
     public static function loginBackground(): array
     {
@@ -253,7 +253,7 @@ final class PublicStorefrontAppearance
         return $background;
     }
 
-    /** @return array{url:?string,slides:list<string>,interval:int,video:?string,fallback:?string,mobileStatic:bool,overlay:int,blur:int} */
+    /** @return array{url:?string,slides:list<string>,interval:int,video:?string,fallback:?string,mobileStatic:bool,overlay:int,blur:int,animated:bool} */
     private static function resolveLoginBackground(): array
     {
         $settings = [];
@@ -301,6 +301,7 @@ final class PublicStorefrontAppearance
             'mobileStatic' => ($settings['login_background_mobile_static'] ?? '1') === '1',
             'overlay' => (int) (round(max(0, min(90, (int) ($settings['login_background_overlay_opacity'] ?? 45))) / 5) * 5),
             'blur' => max(0, min(10, (int) ($settings['login_background_blur_px'] ?? 0))),
+            'animated' => $mode === 'animated',
         ];
     }
 

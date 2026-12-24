@@ -5,21 +5,24 @@
 @endpush
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/ald1n-auth.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-auth.css')) ?: config('app.version') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/ald1n-live-bg.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-live-bg.css')) ?: config('app.version') }}">
 @endpush
 @section('content')
-<div class="a1-app a1-auth-page">
+<div class="a1-app a1-auth-page{{ ($siteSettings['login_background_mode'] ?? '') === 'animated' ? ' a1-auth-page--live' : '' }}">
+@if(($siteSettings['login_background_mode'] ?? '') === 'animated')
+    @include('auth.partials.live-bg')
+@endif
 <div class="a1-auth">
     <section class="a1-auth__intro" aria-label="O oporavku naloga">
         @include('auth.partials.brand')
         <div class="a1-auth__copy">
-            <span class="a1-eyebrow">Bezbedan oporavak naloga</span>
             <p class="a1-auth__headline">Vratite pristup svom nalogu.</p>
             <p class="a1-auth__lead">Unesite e-mail adresu povezanu sa nalogom. Poslaćemo jednokratni link koji važi 60 minuta.</p>
             <ul class="a1-auth__points"><li>Jednokratni link</li><li>Rok 60 minuta</li><li>Opoziv starih sesija</li></ul>
         </div>
     </section>
     <section class="a1-auth__card">
-        <div class="a1-auth__head"><span class="a1-eyebrow">Resetovanje lozinke</span><h1 class="a1-title">Zaboravljena lozinka</h1><p class="a1-text">Link šaljemo isključivo na e-mail koji je već povezan sa nalogom.</p></div>
+        <div class="a1-auth__head"><h1 class="a1-title">Zaboravljena lozinka</h1><p class="a1-text">Link šaljemo isključivo na e-mail koji je već povezan sa nalogom.</p></div>
         @if(session('status'))<div class="a1-alert a1-alert--ok" role="status">{{ session('status') }}</div>@endif
         @if($errors->any())<div class="a1-alert a1-alert--danger" role="alert">{{ $errors->first() }}</div>@endif
         <form method="post" action="{{ route('password.email') }}" class="a1-form">

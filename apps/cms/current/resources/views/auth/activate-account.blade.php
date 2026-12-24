@@ -8,16 +8,19 @@
 @endpush
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/ald1n-auth.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-auth.css')) ?: config('app.version') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/ald1n-live-bg.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-live-bg.css')) ?: config('app.version') }}">
 @endpush
 
 @section('content')
-<div class="a1-app a1-auth-page">
+<div class="a1-app a1-auth-page{{ ($siteSettings['login_background_mode'] ?? '') === 'animated' ? ' a1-auth-page--live' : '' }}">
+@if(($siteSettings['login_background_mode'] ?? '') === 'animated')
+    @include('auth.partials.live-bg')
+@endif
 <div class="a1-auth">
     <section class="a1-auth__intro" aria-label="O aktivaciji naloga">
         @include('auth.partials.brand')
 
         <div class="a1-auth__copy">
-            <span class="a1-eyebrow">Customer Portal 2.0</span>
             <p class="a1-auth__headline">Aktivirajte svoj korisnički nalog.</p>
             <p class="a1-auth__lead">Postavite ličnu lozinku i pristupite porudžbinama, dokumentima, uplatama, garancijama i komunikaciji sa podrškom.</p>
             <ul class="a1-auth__points">
@@ -30,7 +33,6 @@
 
     <section class="a1-auth__card">
         <div class="a1-auth__head">
-            <span class="a1-eyebrow">Aktivacija naloga</span>
             <h1 class="a1-title">Postavite lozinku</h1>
             <p class="a1-text">Lozinka mora imati najmanje 12 znakova, velika i mala slova i broj.</p>
         </div>

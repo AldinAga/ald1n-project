@@ -128,7 +128,7 @@ final class SiteAppearanceController extends Controller
             'site_logo_light' => ['bail', 'nullable', 'file', 'max:4096', \App\Rules\SiteLogoFile::logo()],
             'site_logo_dark' => ['bail', 'nullable', 'file', 'max:4096', \App\Rules\SiteLogoFile::logo()],
             'site_favicon' => ['bail', 'nullable', 'file', 'max:1024', \App\Rules\SiteLogoFile::favicon()],
-            'login_background_mode' => ['sometimes', 'required', Rule::in(['default', 'image', 'slideshow', 'youtube'])],
+            'login_background_mode' => ['sometimes', 'required', Rule::in(['animated', 'default', 'image', 'slideshow', 'youtube'])],
             'login_background_image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
             'login_background_fallback' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
             'login_slideshow_images' => ['nullable', 'array', 'max:8'],
@@ -174,7 +174,7 @@ final class SiteAppearanceController extends Controller
         $orderValues = [];
 
         if ($loginBackgroundTouched) {
-            $targetMode = (string) ($data['login_background_mode'] ?? 'default');
+            $targetMode = (string) ($data['login_background_mode'] ?? $before['login_background_mode'] ?? 'animated');
             $youtubeRaw = trim((string) ($data['login_background_youtube_url'] ?? ''));
             $normalizedYoutubeId = $youtubeRaw === '' ? '' : $this->extractYoutubeVideoId($youtubeRaw);
 
