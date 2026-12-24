@@ -108,6 +108,19 @@ final class MetaCatalogFeedTest extends TestCase
         self::assertSame('Artikal ref', $items['MTA-REF']['description']);
     }
 
+    public function test_only_markdown_emphasis_and_real_tags_are_removed(): void
+    {
+        $this->image($this->product('txt', [
+            'name' => 'Monitor **Pro** <1ms 2*8GB',
+            'description' => "Odziv <1ms, HDMI\n<p>RAM 2*8GB i 4*4GB</p> *brzo* **jako** <span title=\"a>b\">kraj</span><!-- x --> &lt;b&gt;DP&lt;/b&gt; a < b",
+        ]));
+
+        $rows = $this->parse((string) $this->get(self::URL)->assertOk()->getContent());
+
+        self::assertSame('Monitor Pro <1ms 2*8GB', $rows[1][1]);
+        self::assertSame("Odziv <1ms, HDMI\nRAM 2*8GB i 4*4GB\n brzo jako kraj DP a < b", $rows[1][2]);
+    }
+
     public function test_rsd_is_converted_and_missing_rate_fails_the_whole_feed(): void
     {
         $this->image($this->product('rsd', ['price_amount' => 21900, 'price_currency' => 'RSD']));

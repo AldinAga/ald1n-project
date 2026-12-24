@@ -185,10 +185,21 @@ final class MetaCatalogFeed
     private function text(string $text): string
     {
         $text = (string) preg_replace('~<br\s*/?>|</(p|div|li|h[1-6])>~i', "$0\n", mb_scrub($text, 'UTF-8'));
-        $text = strip_tags(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        $text = str_replace(["\r\n", "\r", '*'], ["\n", "\n", ''], $text);
+        $text = $this->withoutTags(html_entity_decode($this->withoutTags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        // Markdown emphasis only: a "*" inside a word or number ("2*8GB") stays.
+        $text = (string) preg_replace([
+            '/\*\*(?=\S)(.+?)(?<=\S)\*\*/u',
+            '/(?<![\p{L}\p{N}*])\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?![\p{L}\p{N}*])/u',
+        ], '$1', $text);
 
         return trim((string) preg_replace(self::FORMULA_PREFIX, '', $text));
+    }
+
+    /** Removes real tags and comments only; strip_tags() would also cut plain text such as "<1ms". */
+    private function withoutTags(string $text): string
+    {
+        return (string) preg_replace('~<!--.*?-->|<[!?][^<>]*>|</?[a-z][a-z0-9:-]*(?=[\s/>])(?:"[^"]*"|\'[^\']*\'|[^\'"<>])*>~is', '', $text);
     }
 
     /** @return array<int|string,mixed>|null getimagesize() result of a photo that can be decoded here */
