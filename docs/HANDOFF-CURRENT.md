@@ -1,18 +1,19 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-12-24 (state after the B1191 install)
+Updated: 2026-12-24 (state after the B1192 install)
 
 Author: Ald1n (https://ald1n.com)
 
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`. This file was last reconciled against `main` at `181483b4` (after the B1191 install, report 1164). Check the current HEAD with `git` before relying on it.
+- Branch: `main`. This file was last reconciled against `main` at `4b2fd501` (after the B1192 install, report 1165). Check the current HEAD with `git` before relying on it.
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
 ## Production (cms.ald1n.com)
 
+- B1192 is installed on the host (2026-12-24 13:56): `B1192_FINAL=PASS_INSTALLED_B1192_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1165 (`docs/operations/1165-B1192-INSTALLER-20261224-135638.md`; EXIT=0; 28 files (6 new, 22 modified, none deleted) for PR 507 (settings on/off switches with auto-save), PR 508 (CMS side of the subagent filter), PR 509 (public Meta catalog feed with JPEG images) and PR 510 (sign-in screen with animated background) through installer PR 512 (main `4b2fd501`, payload source `5889e89d`); tree 8797 to 8803, routes 620 to 622, 81 migrations and none new). Checked by hand after the install: `/feed/meta-catalog.csv` returns 200 (31 rows), one feed image returns `image/jpeg` 1024x1536, the `facebookexternalhit` user agent gets 200, `meta-externalagent` gets 403 (expected, Cloudflare), the `robots.txt` content was checked, and the sign-in background was switched to the live one. The banner line of report 1165 still describes the B1191 content; the measured result is `B1192_OVERLAY_28_FILES`. The OTA for the mobile filters (PR 508 and 511) is not published. Not verified: pages behind the login (the installer never logs in) and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1192-installer.sh --rollback`. B1144 to B1192 are never rerun. The next installer is B1193 and the next report number is 1166.
 - B1191 is installed on the host (2026-12-24 02:45): `B1191_FINAL=PASS_INSTALLED_B1191_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1164 (`docs/operations/1164-B1191-INSTALLER-20261224-024505.md`; EXIT=0; 5 replaced files for PR 500 (cart and shop motion) and PR 503 (sales by subagent report API) through installer PR 505 (main `181483b4`, payload source `b6fb3410`); tree 8797, routes 619 to 620, 81 migrations and none new). Checked by hand after the install: `/up` returns 200, a guest gets 401 on `/api/v1/admin/reports/subagents`, and the live `cart-ui.js` has the same bytes as `main`. Not verified: pages behind the login (the installer never logs in), the cart motion in a browser and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1191-installer.sh --rollback`. B1144 to B1191 are never rerun. The next installer is B1192 and the next report number is 1165.
 - B1190 is installed on the host (2026-12-23 23:57): `B1190_FINAL=PASS_INSTALLED_B1190_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1163 (`docs/operations/1163-B1190-INSTALLER-20261223-235734.md`; EXIT=0; 3 replaced files for PR 499 through installer PR 501 (main `c4c075e1`, payload source `2cea8354`); tree 8797, routes 619, 81 migrations and none new). Public catalog images now revalidate by ETag; checked live after the install: 200 with `ETag` and `private, no-cache`, 304 with 0 bytes, no `Set-Cookie`. During the install the liveness check after the last file group saw 502 responses and passed on the retry after the 125 s hold. PR 500 (CSS animations) and PR 503 (sales by subagent) are merged but not on the host. Not verified: pages behind the login (the installer never logs in) and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1190-installer.sh --rollback`. B1144 to B1190 are never rerun. The next installer is B1191 and the next report number is 1164.
 - B1189 is installed on the host (2026-12-23 12:49): `B1189_FINAL=PASS_INSTALLED_B1189_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1162 (`docs/operations/1162-B1189-INSTALLER-20261223-124955.md`; EXIT=0; 7 files (5 new, 2 modified) for PR 496 through installer PR 497 (main `d634437c`, payload source `5f8c1ae5`); tree 8792 to 8797, routes 619, 81 migrations and none new). `/up` is now a public status page with 30 days of history, fed by a sample command every five minutes; checked live on 2026-12-23: 200, all components green. Not verified: pages behind the login (the installer never logs in), the 30 day history over time and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1189-installer.sh --rollback`. B1144 to B1189 are never rerun. The next installer is B1190 and the next report number is 1163.
@@ -50,7 +51,7 @@ Author: Ald1n (https://ald1n.com)
 
 - App version `1.0.0` (`apps/mobile/current/package.json`, `app.config.js`). The old `1.5.0` variant and its `isApprovedV15Build` gate were removed (MOB-07, PR 348).
 - Expo `~58.1.1`, React Native `0.88.1`, React `19.3.0`, `expo-updates ~58.0.23`.
-- The sales by subagent screen and its read-only API endpoint (PR 503) are merged. The API is on the host since B1191. The OTA for the screen is not published.
+- The sales by subagent screen and its read-only API endpoint (PR 503) are merged. The API is on the host since B1191. The OTA for the screen is not published. The mobile filter bars and subagent filter (PR 508) and the animated background option (PR 511) are merged; the CMS side of PR 508 is on the host since B1192, and their OTA is not published.
 - Play runtime `1.0.0-m17-sdk58-play4`. Google Play Build 33 is publicly released (confirmed by the owner on 2026-12-22). Builds 30 and 31 were still in use on about 11 devices with older Expo native patch versions (earlier measurement, not rechecked).
 - OTA for the mobile screens of PR 493 (pending payments, commission statements) was published on 2026-12-23: group `8e563520-6e4f-42a1-8f8d-ffcdbb49c402`, runtime `1.0.0-m17-sdk58-play4`. The owner confirmed it on a phone.
 - OTA for PR 369 (mobile 403 and 422 error handling) is published.
@@ -117,6 +118,7 @@ Open (state 2026-12-24):
 - Old read-only MCP token: revocation not confirmed.
 - Animations and UI improvements: PR 500 installed (B1191); the rest is not started.
 - OTA for the sales by subagent screen (PR 503): not published.
+- OTA for the mobile filters (PR 508 and 511): not published.
 - PR 502: open, not merged.
 
 Older list (written 2026-12-12, partly done; items 9 to 11 and the UX packages below are now installed):
