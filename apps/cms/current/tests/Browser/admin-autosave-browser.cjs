@@ -64,12 +64,22 @@ const status = (page, text) => page.locator('[data-a1-autosave]', { hasText: tex
     await page.reload();
     check((await toggle.isChecked()) === !before, 'one click was not stored');
 
+    // The first save is held until all three clicks are made, so the outcome does not depend on server speed.
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(`${baseUrl}/admin/settings/modules`, async (route) => {
+      if (route.request().method() === 'POST') await held;
+      await route.continue();
+    });
     posts = 0;
     for (let i = 0; i < 3; i++) await toggle.click();
+    const followUp = page.waitForResponse((r) => r.request().method() === 'GET' && posts === 2 && r.url().endsWith('/admin/settings/modules'));
+    release();
+    await followUp;
     await status(page, 'Sačuvano');
-    await page.waitForLoadState('networkidle');
     check(!overlapped, 'two saves of one form overlapped');
-    check(posts >= 1 && posts <= 2, `expected the rapid clicks to coalesce, got ${posts} requests`);
+    check(posts === 2, `expected the clicks made during a save to go out together, got ${posts} requests`);
+    await page.unroute(`${baseUrl}/admin/settings/modules`);
     await page.reload();
     check((await toggle.isChecked()) === before, 'the last state of rapid clicks did not win');
 
