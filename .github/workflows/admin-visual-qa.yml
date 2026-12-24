@@ -22,6 +22,7 @@ on:
       - 'apps/cms/current/tests/Browser/seed-admin-visual-qa.php'
       - 'apps/cms/current/tests/Browser/seed-admin-confirm-qa.php'
       - 'apps/cms/current/tests/Browser/admin-confirm-browser.cjs'
+      - 'apps/cms/current/tests/Browser/admin-autosave-browser.cjs'
   push:
     branches:
       - main
@@ -37,6 +38,7 @@ on:
       - 'apps/cms/current/tests/Browser/seed-admin-visual-qa.php'
       - 'apps/cms/current/tests/Browser/seed-admin-confirm-qa.php'
       - 'apps/cms/current/tests/Browser/admin-confirm-browser.cjs'
+      - 'apps/cms/current/tests/Browser/admin-autosave-browser.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -140,6 +142,7 @@ jobs:
           node --check tests/Browser/lib-inpage-words.cjs
           php -l tests/Browser/seed-admin-confirm-qa.php
           node --check tests/Browser/admin-confirm-browser.cjs
+          node --check tests/Browser/admin-autosave-browser.cjs
       - name: Cache Playwright browser download
         uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
@@ -195,6 +198,7 @@ jobs:
             php tests/Browser/seed-admin-confirm-qa.php || RC=1
             node tests/Browser/admin-confirm-browser.cjs > "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" 2>&1 || RC=1
             cat "$ADMIN_VISUAL_ARTIFACT_DIR/admin-confirm-$ADMIN_VISUAL_BROWSER.log" || true
+            node tests/Browser/admin-autosave-browser.cjs || RC=1
           fi
           exit "$RC"
       - name: Save screenshots

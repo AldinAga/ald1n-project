@@ -156,11 +156,9 @@
             @method('put')
             <div class="a1-grid a1-grid--2">
                 @foreach($preferences as [$name, $title, $hint, $enabled])
-                <label class="a1-check">
-                    <input class="a1-check__input" type="checkbox" name="{{ $name }}" value="1" @checked($enabled)>
-                    <span class="a1-check__box" aria-hidden="true"></span>
+                <x-toggle :name="$name" :checked="$enabled" data-autosave>
                     <span><strong>{{ $title }}</strong><span class="a1-help"> {{ $hint }}</span></span>
-                </label>
+                </x-toggle>
                 @endforeach
             </div>
             <div><button class="a1-btn a1-btn--primary" type="submit">Sačuvaj obaveštenja</button></div>
