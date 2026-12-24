@@ -292,8 +292,99 @@
         });
     }, true);
 
+    // Switches marked data-autosave save through the form's own route. Every other control is sent with the value the
+    // server rendered, so half-typed input is never saved. Without JS the Save button does it all.
+    // shortcut: no <select> in such forms yet; handle its defaultSelected option before adding one.
+    const savedPayload = (form) => {
+        const data = new FormData();
+        Array.from(form.elements).forEach((field) => {
+            if (!field.name || field.disabled || ['button', 'submit', 'reset', 'file'].includes(field.type)) return;
+            if (field.type === 'checkbox' || field.type === 'radio') {
+                if (field.hasAttribute('data-autosave') ? field.checked : field.defaultChecked) data.append(field.name, field.value);
+            } else {
+                data.append(field.name, field.defaultValue);
+            }
+        });
+        return data;
+    };
+
+    const saveProblem = (status, body) => {
+        if (status === 401 || status === 419) return 'Sesija je istekla. Osveži stranicu.';
+        if (status === 429) return 'Previše izmena zaredom. Sačekaj minut.';
+        const first = status === 422 ? Object.values(body?.errors || {})[0]?.[0] : null;
+        return first || 'Izmena nije sačuvana.';
+    };
+
+    const autosaveSwitches = () => {
+        // A page re-rendered with validation errors shows unsaved old input: leave it to the Save button.
+        if (document.querySelector('[data-a1-flash-error]')) return;
+        const forms = Array.from(document.querySelectorAll('form')).filter((form) => form.querySelector('input[data-autosave]'));
+        if (forms.length === 0) return;
+
+        const toasts = document.createElement('div');
+        toasts.className = 'a1-toasts';
+        const toast = document.createElement('div');
+        toast.setAttribute('role', 'status');
+        toast.dataset.a1Autosave = '';
+        toasts.appendChild(toast);
+        document.body.appendChild(toasts);
+        let timer = 0;
+        const say = (text, tone) => {
+            window.clearTimeout(timer);
+            toast.className = `a1-alert a1-alert--${tone}`;
+            toast.textContent = text;
+            // The live region stays in the page; only its look goes away.
+            if (tone === 'ok') timer = window.setTimeout(() => { toast.className = 'a1-sr'; }, 3000);
+        };
+        toast.className = 'a1-sr';
+
+        forms.forEach((form) => {
+            const action = form.getAttribute('action');
+            const switches = Array.from(form.querySelectorAll('input[data-autosave]'));
+            let busy = false;
+            let again = false;
+
+            // One request at a time per form; clicks made meanwhile go out together in the next one.
+            const save = async () => {
+                if (busy) { again = true; return; }
+                busy = true;
+                do {
+                    again = false;
+                    const sent = switches.map((input) => input.checked);
+                    let problem = 'Nema veze sa serverom. Izmena nije potvrđena.';
+                    say('Čuvanje…', 'info');
+                    try {
+                        const response = await fetch(action, { method: 'POST', body: savedPayload(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                        if (!response.ok) {
+                            problem = saveProblem(response.status, await response.json().catch(() => null));
+                            throw new Error(problem);
+                        }
+                        // The redirect target shows what is stored now; anything else (login page, rejection) is a failure.
+                        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                        const stored = Array.from(page.querySelectorAll('form')).find((item) => item.getAttribute('action') === action && item.querySelector('input[data-autosave]'));
+                        const states = stored ? Array.from(stored.querySelectorAll('input[data-autosave]'), (input) => input.defaultChecked) : [];
+                        if (states.length !== sent.length || states.some((state, i) => state !== sent[i])) {
+                            problem = 'Izmena nije potvrđena. Osveži stranicu.';
+                            throw new Error(problem);
+                        }
+                        switches.forEach((input, i) => { input.defaultChecked = sent[i]; });
+                        say('Sačuvano', 'ok');
+                    } catch {
+                        again = false;
+                        switches.forEach((input) => { input.checked = input.defaultChecked; });
+                        say(problem, 'danger');
+                    }
+                } while (again);
+                busy = false;
+            };
+
+            switches.forEach((input) => input.addEventListener('change', save));
+        });
+    };
+
     ready(() => {
         document.documentElement.classList.add('ux-runtime-ready');
+        autosaveSwitches();
         improveAlerts();
         improveFields();
         protectForms();

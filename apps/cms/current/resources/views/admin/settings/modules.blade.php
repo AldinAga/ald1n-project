@@ -34,11 +34,8 @@
                         </div>
                         <div>
                             <input type="hidden" name="modules[{{ $module['key'] }}]" value="0">
-                            <label class="a1-check">
-                                <input class="a1-check__input" type="checkbox" name="modules[{{ $module['key'] }}]" value="1" @checked($module['enabled'])>
-                                <span class="a1-check__box" aria-hidden="true"></span>
-                                <span>{{ $module['enabled'] ? 'Uključen' : 'Isključen' }}</span>
-                            </label>
+                            <x-toggle :name="'modules['.$module['key'].']'" :checked="$module['enabled']" :aria-label="$module['label']" data-autosave />
+
                         </div>
                     </div>
                 @endforeach
@@ -59,7 +56,7 @@
     <aside class="a1-set-side">
         <section class="a1-card" aria-labelledby="mod-save-title">
             <h2 class="a1-h2" id="mod-save-title">Sačuvaj</h2>
-            <p class="a1-muted">Promena je reverzibilna. Modul možeš ponovo uključiti u bilo kom trenutku.</p>
+            <p class="a1-muted">Prekidači se čuvaju odmah, a meni se osvežava pri sledećem otvaranju stranice. Modul možeš ponovo uključiti u bilo kom trenutku.</p>
             <button class="a1-btn a1-btn--primary" type="submit">Sačuvaj module</button>
         </section>
     </aside>
