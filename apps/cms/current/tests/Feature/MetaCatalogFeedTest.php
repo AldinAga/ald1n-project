@@ -89,7 +89,7 @@ final class MetaCatalogFeedTest extends TestCase
         $this->image($new);
         $this->image($new, 'second.png', str_repeat('b', 64), false);
         $this->condition($new, 'Novo');
-        $ref = $this->product('ref', ['description' => null]);
+        $ref = $this->product('ref', ['description' => '']);
         $this->image($ref);
         $this->condition($ref, 'Refurbished');
 
@@ -216,9 +216,7 @@ final class MetaCatalogFeedTest extends TestCase
     private function image(Product $product, string $name = 'valid.png', ?string $hash = null, bool $primary = true, ?string $bytes = null): ProductImage
     {
         $path = 'products/'.$product->id.'/'.$name;
-        Storage::disk('public')->put($path, $bytes ?? (string) base64_decode(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ak8AAAAASUVORK5CYII='
-        ));
+        Storage::disk('public')->put($path, $bytes ?? $this->tinyPng());
 
         return ProductImage::query()->create([
             'product_id' => $product->id, 'storage_disk' => 'public', 'file_path' => $path,
@@ -226,6 +224,18 @@ final class MetaCatalogFeedTest extends TestCase
             'file_hash' => $hash ?? str_repeat('a', 64), 'sort_order' => $primary ? 1 : 2,
             'is_primary' => $primary, 'created_at' => now(),
         ]);
+    }
+
+    /** A real 1x1 PNG that GD can decode. */
+    private function tinyPng(): string
+    {
+        $gd = imagecreatetruecolor(1, 1);
+        ob_start();
+        imagepng($gd);
+        $png = (string) ob_get_clean();
+        imagedestroy($gd);
+
+        return $png;
     }
 
     /** 800x600 JPEG carrying only EXIF orientation 6. */
