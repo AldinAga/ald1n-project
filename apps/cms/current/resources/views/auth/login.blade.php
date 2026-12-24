@@ -5,6 +5,7 @@
 @endpush
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/ald1n-auth.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-auth.css')) ?: config('app.version') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/ald1n-live-bg.css') }}?v={{ @filemtime(public_path('assets/css/ald1n-live-bg.css')) ?: config('app.version') }}">
 @endpush
 @section('content')
 @php
@@ -47,15 +48,18 @@
     if ($loginMode === 'image' && !$loginBackgroundImageUrl) $loginMode = 'default';
     if ($loginMode === 'slideshow' && $loginSlides === []) $loginMode = 'default';
     if ($loginMode === 'youtube' && $loginYoutubeId === '') $loginMode = 'default';
-    if (!in_array($loginMode, ['default', 'image', 'slideshow', 'youtube'], true)) $loginMode = 'default';
+    if (!in_array($loginMode, ['animated', 'default', 'image', 'slideshow', 'youtube'], true)) $loginMode = 'default';
 
-    $hasLoginBackground = $loginMode !== 'default';
+    $hasLoginBackground = in_array($loginMode, ['image', 'slideshow', 'youtube'], true);
     $loginMobileFallbackUrl = $loginBackgroundFallbackUrl
         ?: $loginBackgroundImageUrl
         ?: ($loginSlides[0]['url'] ?? null);
 @endphp
 
-<div class="a1-app a1-auth-page{{ $hasLoginBackground ? ' a1-auth-page--bg' : '' }}">
+<div class="a1-app a1-auth-page{{ $hasLoginBackground ? ' a1-auth-page--bg' : '' }}{{ $loginMode === 'animated' ? ' a1-auth-page--live' : '' }}">
+@if($loginMode === 'animated')
+    @include('auth.partials.live-bg')
+@endif
 @if($hasLoginBackground)
     {{-- Overlay opacity is carried by data-o in steps of 5, blur by data-b; the strict style policy leaves no room for style attributes. --}}
     <div
@@ -96,13 +100,11 @@
     <section class="a1-auth__intro" aria-label="O prijavi">
         @include('auth.partials.brand')
         <div class="a1-auth__copy">
-            <span class="a1-eyebrow">Siguran pristup</span>
-            <p class="a1-auth__headline">Upravljajte katalogom i poslovnim procesima na jednom mestu.</p>
-            <p class="a1-auth__lead">Prijavite se svojim korisničkim nalogom kako biste nastavili.</p>
+            <p class="a1-auth__headline">Katalog, porudžbine i zalihe.</p>
         </div>
     </section>
     <section class="a1-auth__card">
-        <div class="a1-auth__head"><span class="a1-eyebrow">Dobro došli</span><h1 class="a1-title">Prijava</h1><p class="a1-text">Koristite korisničko ime ili e-mail adresu.</p></div>
+        <div class="a1-auth__head"><h1 class="a1-title">Prijava</h1></div>
         @if(session('status'))<div class="a1-alert a1-alert--ok" role="status">{{ session('status') }}</div>@endif
         @if(!empty($loginRuntimeError))<div class="a1-alert a1-alert--danger" role="alert">{{ $loginRuntimeError }}</div>@endif
         @if($errors->any())<div class="a1-alert a1-alert--danger" role="alert">{{ $errors->first() }}</div>@endif
@@ -122,7 +124,7 @@
                 <a class="a1-btn a1-btn--block" href="{{ route('auth.google.redirect') }}">Nastavi sa Google nalogom</a>
             </div>
         @endif
-        <p class="a1-muted a1-auth__note">Za pristup ili izmenu naloga obratite se administratoru sistema.</p>
+        <p class="a1-muted a1-auth__note">Nemate nalog ili treba izmena? Javite se administratoru.</p>
     </section>
 </div>
 </div>

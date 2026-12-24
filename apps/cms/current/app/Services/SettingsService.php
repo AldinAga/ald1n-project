@@ -46,7 +46,7 @@ final class SettingsService
         'site_auth_logo_height' => '48',
         'documents_logo_height' => '26',
         'email_logo_height' => '36',
-        'login_background_mode' => 'default',
+        'login_background_mode' => 'animated',
         'login_background_image_path' => '',
         'login_background_fallback_path' => '',
         'login_background_youtube_id' => '',
@@ -229,7 +229,7 @@ final class SettingsService
         $merged['site_footer_show_logo'] = $merged['site_footer_show_logo'] === '1' ? '1' : '0';
         $merged['site_footer_links_new_tab'] = $merged['site_footer_links_new_tab'] === '1' ? '1' : '0';
         $merged['site_footer_layout'] = in_array($merged['site_footer_layout'], ['split', 'centered'], true) ? $merged['site_footer_layout'] : 'split';
-        $merged['login_background_mode'] = in_array($merged['login_background_mode'], ['default', 'image', 'slideshow', 'youtube'], true) ? $merged['login_background_mode'] : 'default';
+        $merged['login_background_mode'] = in_array($merged['login_background_mode'], ['animated', 'default', 'image', 'slideshow', 'youtube'], true) ? $merged['login_background_mode'] : 'default';
         $merged['login_background_overlay_opacity'] = (string) max(0, min(90, (int) $merged['login_background_overlay_opacity']));
         $merged['login_background_blur_px'] = (string) max(0, min(10, (int) $merged['login_background_blur_px']));
         $merged['login_background_slide_interval'] = (string) max(3, min(30, (int) $merged['login_background_slide_interval']));

@@ -2,7 +2,7 @@
 @section('title', 'Izgled sajta')
 @section('content')
 @php
-    $loginMode = old('login_background_mode', $settings['login_background_mode'] ?? 'default');
+    $loginMode = old('login_background_mode', $settings['login_background_mode'] ?? 'animated');
     $loginYoutubeValue = old('login_background_youtube_url', $settings['login_background_youtube_id'] ?? '');
     $loginOverlay = (int) old('login_background_overlay_opacity', $settings['login_background_overlay_opacity'] ?? 45);
     $loginBlur = (int) old('login_background_blur_px', $settings['login_background_blur_px'] ?? 0);
@@ -83,7 +83,7 @@
                     <div class="a1-card__title">
                         <span class="a1-eyebrow">Super Administrator</span>
                         <h2 class="a1-h2" id="ap-login-title">Pozadina stranice za prijavu</h2>
-                        <p class="a1-muted">Izaberi statičnu sliku, slideshow ili YouTube video iza cele login stranice. Autentikacija i forma za prijavu ostaju potpuno odvojene od ovih vizuelnih podešavanja.</p>
+                        <p class="a1-muted">Pozadina iza forme za prijavu i registraciju: animirana, mirna, slika, slideshow ili YouTube video. Zatamnjenje i blur važe samo za sliku, slideshow i video.</p>
                     </div>
                     <span class="a1-pill a1-pill--ok">SuperAdmin</span>
                 </div>
@@ -92,7 +92,8 @@
                     <label class="a1-field">
                         <span class="a1-label">Režim pozadine</span>
                         <select class="a1-select" name="login_background_mode" data-login-background-mode>
-                            <option value="default" @selected($loginMode === 'default')>Podrazumevana</option>
+                            <option value="animated" @selected($loginMode === 'animated')>Živa pozadina</option>
+                            <option value="default" @selected($loginMode === 'default')>Mirna, bez animacije</option>
                             <option value="image" @selected($loginMode === 'image')>Jedna slika</option>
                             <option value="slideshow" @selected($loginMode === 'slideshow')>Slideshow</option>
                             <option value="youtube" @selected($loginMode === 'youtube')>YouTube video</option>
@@ -183,7 +184,7 @@
                 <div class="a1-stack">
                     <div class="a1-card__head">
                         <div class="a1-card__title"><strong>Pregled</strong><p class="a1-muted">Preview je samo vizuelan i ne izvršava login niti druge auth akcije.</p></div>
-                        <span class="a1-pill a1-pill--info" data-login-preview-label>Podrazumevana</span>
+                        <span class="a1-pill a1-pill--info" data-login-preview-label>Živa pozadina</span>
                     </div>
                     <div
                         class="a1-set-bgprev"
@@ -262,7 +263,7 @@
         const slidesInput = root.querySelector('[data-login-slides-input]');
         const overlayInput = root.querySelector('[data-login-overlay]');
         const blurInput = root.querySelector('[data-login-blur]');
-        const modeLabels = { default: 'Podrazumevana', image: 'Jedna slika', slideshow: 'Slideshow', youtube: 'YouTube' };
+        const modeLabels = { animated: 'Živa pozadina', default: 'Mirna, bez animacije', image: 'Jedna slika', slideshow: 'Slideshow', youtube: 'YouTube' };
         let imageUrl = preview?.dataset.imageUrl || '';
         let fallbackUrl = preview?.dataset.fallbackUrl || '';
         let slideUrls = [];
@@ -310,7 +311,7 @@
 
         const render = () => {
             if (!preview || !media || !overlay || !mode) return;
-            const selected = mode.value || 'default';
+            const selected = mode.value || 'animated';
             const opacity = Math.max(0, Math.min(90, Number(overlayInput?.value || 45)));
             const blur = Math.max(0, Math.min(10, Number(blurInput?.value || 0)));
             overlay.style.opacity = String(opacity / 100);
@@ -318,7 +319,7 @@
             media.replaceChildren();
             media.style.backgroundImage = '';
             media.className = 'a1-set-bgprev__media';
-            if (label) label.textContent = modeLabels[selected] || modeLabels.default;
+            if (label) label.textContent = modeLabels[selected] || modeLabels.animated;
 
             root.querySelectorAll('[data-mode-panel]').forEach((panel) => {
                 const panelMode = panel.dataset.modePanel;

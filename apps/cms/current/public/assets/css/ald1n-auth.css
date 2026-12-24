@@ -53,7 +53,7 @@ html body.auth-body>.floating-theme:focus-visible{outline:var(--a1-focus-width) 
 .a1-auth__intro::after{content:"";position:absolute;width:210px;height:210px;right:-82px;bottom:-84px;border-radius:50%;border:1px solid var(--a1-border-normal);box-shadow:0 0 0 32px var(--a1-edge-sheen),0 0 0 64px var(--a1-edge-sheen);pointer-events:none}
 .a1-auth__brand{position:relative;z-index:1;display:inline-flex;align-items:center;gap:var(--a1-space-12);align-self:flex-start;min-height:var(--a1-size-touch-target);color:var(--a1-text-primary)}
 .a1-auth__brand .auth-logo{display:block;width:auto;max-width:min(260px,100%);max-height:82px;object-fit:contain}
-.a1-auth__mark{display:grid;place-items:center;width:54px;height:54px;border-radius:var(--a1-radius-md);background-color:var(--a1-button-primary-bg);background-image:var(--a1-gradient-button-gloss);color:var(--a1-button-primary-on);font:var(--a1-typography-font-weight-black) 22px/1 var(--a1-typography-font-family-display);box-shadow:var(--a1-shadow-button)}
+.a1-auth__mark{display:block;width:54px;height:54px;border-radius:var(--a1-radius-md);box-shadow:var(--a1-shadow-button)}
 .a1-auth__brand-text{display:grid;gap:2px}
 .a1-auth__brand-text strong{font-size:18px;letter-spacing:.02em;color:var(--a1-text-primary)}
 .a1-auth__brand-text small{font-size:var(--a1-typography-font-size-sm);color:var(--a1-text-secondary)}
@@ -114,6 +114,12 @@ html body.a1-error-body{margin:0;padding:0;background:var(--a1-surface-page);col
   html body.auth-body .auth-login-form .a1-input,html body.auth-body>.floating-theme{transition:border-color var(--a1-motion-duration-fast) var(--a1-motion-easing-basic),background-color var(--a1-motion-duration-fast) var(--a1-motion-easing-basic)}
   .auth-login-submit-arrow{transition:transform var(--a1-motion-duration-base) var(--a1-motion-easing-standard)}
   .auth-login-submit:hover .auth-login-submit-arrow{transform:translateX(4px)}
+  html body.auth-body .a1-btn.auth-login-submit:active{transform:scale(.98)}
+  /* Card rows arrive one after another; done in under half a second. */
+  .a1-auth__card>*{animation:a1-auth-enter .3s var(--a1-motion-easing-standard) both}
+  .a1-auth__card>:nth-child(2){animation-delay:.05s}
+  .a1-auth__card>:nth-child(3){animation-delay:.1s}
+  .a1-auth__card>:nth-child(n+4){animation-delay:.15s}
 }
 @keyframes a1-auth-enter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){
@@ -150,7 +156,6 @@ html body.a1-error-body{margin:0;padding:0;background:var(--a1-surface-page);col
   .a1-auth__intro::after{display:none}
   .a1-auth__headline,.a1-error__code{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText}
   .a1-auth__points li{border-color:CanvasText;color:CanvasText}
-  .a1-auth__mark{border:2px solid ButtonText;background:ButtonFace;color:ButtonText;box-shadow:none}
   html body.auth-body .a1-auth .a1-input{border:2px solid FieldText;background:Field;color:FieldText;box-shadow:none}
   html body.auth-body .a1-btn.auth-login-submit{border:2px solid ButtonText;background:ButtonFace;color:ButtonText;box-shadow:none}
   html body.auth-body>.floating-theme{border-color:ButtonText;background:ButtonFace;color:ButtonText}

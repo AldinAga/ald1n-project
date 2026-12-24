@@ -18,10 +18,12 @@ final class GuestPagesCobaltContractTest extends TestCase
         'resources/views/auth/reset-password.blade.php',
         'resources/views/auth/activate-account.blade.php',
         'resources/views/auth/partials/brand.blade.php',
+        'resources/views/auth/partials/live-bg.blade.php',
         'resources/views/errors/minimal.blade.php',
         'resources/views/public-shop/register.blade.php',
         'public/assets/css/ald1n-auth.css',
         'public/assets/css/ald1n-public-register.css',
+        'public/assets/css/ald1n-live-bg.css',
     ];
 
     /** @return list<string> FILES plus the guest layout and every error page, relative to the CMS root */
