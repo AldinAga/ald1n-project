@@ -958,7 +958,7 @@ jobs:
           # The generated STEPS (Payload.php): 28 files, 6 new and 22 replaced; nothing deleted, no vendor byte, no composer.lock, no orphan of its own, no excluded file.
           read -r steps nnew nmod ndel norph nexcl < <(php -r 'require $argv[1];echo B1192Payload::FILES," ",B1192Payload::NEW_FILES," ",B1192Payload::MODIFIED_FILES," ",B1192Payload::DELETED_FILES," ",count(B1192Payload::ORPHANS)," ",count(B1192Payload::EXCLUDED_FILES),"\n";' tools/storefront/b1192/Payload.php)
           echo "STEPS=$steps NEW=$nnew MODIFIED=$nmod DELETES=$ndel ORPHANS=$norph EXCLUDED=$nexcl VENDOR=0"
-          test "$steps" = 5
+          test "$steps" = 28
           test "$nnew" = 6
           test "$nmod" = 22
           test "$ndel" = 0
