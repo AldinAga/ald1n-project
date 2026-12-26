@@ -5,7 +5,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/ui/card';
 import { Glyph } from '@/components/ui/glyph';
 import { useAppFeedback } from '@/components/ui/app-feedback';
-import { spacing, typography, type AppColors } from '@/constants/theme';
+import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import { useAppTheme } from '@/theme/app-theme';
 
 type Props = {
@@ -128,7 +128,7 @@ function createStyles(theme: AppColors) {
     action: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
       minHeight: 44, minWidth: 98, gap: 6, paddingHorizontal: spacing.md,
-      borderWidth: 1, borderRadius: 12, borderColor: theme.line,
+      borderWidth: 1, borderRadius: radii.sm, borderColor: theme.line,
       backgroundColor: theme.surfaceContainer,
     },
     actionText: { ...typography.small, color: theme.primary, fontWeight: '800' },

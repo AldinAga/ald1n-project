@@ -176,11 +176,11 @@ function createStyles(theme: AppColors) {
       borderRadius: radii.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.danger,
+      backgroundColor: theme.dangerFill,
       borderWidth: 2,
       borderColor: theme.background,
     },
-    badgeText: { color: theme.onDanger, fontSize: 9, lineHeight: 10, fontWeight: '900' },
+    badgeText: { color: theme.onDangerFill, fontSize: 9, lineHeight: 10, fontWeight: '900' },
     disabled: { opacity: 0.45 },
     pressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
   });

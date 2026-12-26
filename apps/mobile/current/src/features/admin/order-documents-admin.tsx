@@ -4,7 +4,7 @@ import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { spacing, typography, type AppColors } from '@/constants/theme';
+import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import {
   apiAdminOrders,
   type AdminOrderDetailRecord,
@@ -329,7 +329,7 @@ function createStyles(theme: AppColors) {
       minHeight: 120,
       borderWidth: 1,
       borderColor: theme.muted,
-      borderRadius: 12,
+      borderRadius: radii.sm,
       padding: spacing.md,
       textAlignVertical: 'top',
     },

@@ -98,7 +98,7 @@ function createStyles(theme: AppColors) {
       justifyContent: 'center',
       backgroundColor: theme.primarySoft,
     },
-    lgIcon: { width: 48, height: 48, borderRadius: 16 },
+    lgIcon: { width: 48, height: 48, borderRadius: radii.md },
     softIcon: { backgroundColor: theme.surfaceContainerHigh, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
     softRow: { backgroundColor: theme.surface },
     copy: { flex: 1, minWidth: 0 },
