@@ -234,7 +234,7 @@ export default function AdminServicePartsScreen() {
       <Card style={styles.workspaceCard}>
         <Text style={styles.sectionTitle}>Radni prostor servisnog lagera</Text>
         <Text style={styles.meta}>{workspaceMeta?.description ?? 'Izaberi deo servisnog lagera koji želiš da obradiš.'}</Text>
-        <FilterBar>
+        <FilterBar scroll>
           {visibleWorkspaces.map((option) => (
             <FilterChip
               key={option.value}

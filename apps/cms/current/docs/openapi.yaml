@@ -1818,13 +1818,13 @@ paths:
   /api/v1/commissions/statement.pdf:
     get:
       tags: [Commissions]
-      summary: MeseÄŤni PDF obraÄŤun sopstvenih provizija
+      summary: Mesečni PDF obračun sopstvenih provizija
       operationId: downloadCommissionStatementPdf
       parameters:
         - { in: query, name: month, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
       responses:
         '200':
-          description: PDF obraÄŤun prijavljenog korisnika
+          description: PDF obračun prijavljenog korisnika
           content:
             application/pdf:
               schema: { type: string, format: binary }
@@ -2252,6 +2252,39 @@ paths:
         '403': { description: Nedovoljna dozvola }
         '404': { description: Garancija ili maintenance zapis nije dostupan }
         '422': { description: Završetak nije validan }
+  /api/v1/admin/reports/subagents:
+    get:
+      tags: [Admin Reports]
+      summary: Prodaja po subagentima (samo Administrator i SuperAdministrator)
+      operationId: getAdminSubagentSalesReport
+      parameters:
+        - { in: query, name: subagent, description: 'ID subagenta ili direct (direktna prodaja); izostavljeno = svi', schema: { type: string, pattern: '^(direct|[1-9][0-9]*)$' } }
+        - { in: query, name: period, schema: { type: string, enum: [today, 7d, 30d, month, prev_month, year, custom] } }
+        - { in: query, name: date_from, schema: { type: string, format: date } }
+        - { in: query, name: date_to, schema: { type: string, format: date } }
+        - { in: query, name: scope, schema: { type: string, enum: [completed, active, all] } }
+      responses:
+        '200':
+          description: Redovi po subagentu i zbir (RSD)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, totals, filters, period_label, truncated]
+                properties:
+                  data: { type: array, items: { type: object, additionalProperties: true } }
+                  totals: { type: object, additionalProperties: true }
+                  filters: { type: object, additionalProperties: true }
+                  period_label: { type: string }
+                  truncated: { type: boolean }
+                  subagents:
+                    type: array
+                    description: Subagenti koje nalog sme da izabere
+                    items: { type: object, required: [id, label], properties: { id: { type: integer }, label: { type: string } } }
+        '401': { description: Nije autentifikovan }
+        '403': { description: Potrebni su reports.view i uloga Administrator ili SuperAdministrator }
+        '422': { description: Neispravni filteri }
+        '503': { description: Izveštaj trenutno nije dostupan }
   /api/v1/admin/reports/management:
     get:
       tags: [Admin Reports]
@@ -3076,12 +3109,12 @@ paths:
   /api/v1/admin/payments/pending:
     get:
       tags: [Admin Orders]
-      summary: Uplate koje ÄŤekaju provjeru, u istom dosegu kao na webu
+      summary: Uplate koje čekaju provjeru, u istom dosegu kao na webu
       operationId: listAdminPendingPayments
       parameters:
         - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
-        '200': { description: StraniÄŤena lista prijavljenih uplata sa osnovnim podacima porudĹľbine. }
+        '200': { description: Straničena lista prijavljenih uplata sa osnovnim podacima porudžbine. }
         '403': { description: Nedostaje payments.manage dozvola. }
   /api/v1/admin/receivables:
     get:

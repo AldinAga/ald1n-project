@@ -95,6 +95,13 @@ $cookieless = [
     \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
 ];
 
+// Public Meta catalog feed and its JPEG images; 404 while the storefront is OFF.
+Route::get('/feed/meta-catalog.csv', [\App\Http\Controllers\MetaCatalogController::class, 'csv'])
+    ->middleware('throttle:public-shop-browse')->withoutMiddleware($cookieless)->name('meta-catalog.feed');
+Route::get('/feed/slika/{image}-{v}.jpg', [\App\Http\Controllers\MetaCatalogController::class, 'image'])
+    ->whereNumber('image')->where('v', '[a-f0-9]{12}')
+    ->middleware('throttle:public-shop-images')->withoutMiddleware($cookieless)->name('meta-catalog.image');
+
 Route::name('public-shop.')->group(function () use ($cookieless): void {
     Route::get('/katalog',[\App\Http\Controllers\PublicShopController::class, 'catalog'])->middleware('throttle:public-shop-browse')->name('catalog');
     Route::get('/katalog/slika/{image}', [\App\Http\Controllers\PublicShopController::class, 'media'])

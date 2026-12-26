@@ -175,7 +175,7 @@ export default function AdminFieldOperationsListScreen() {
       <Card style={styles.workspaceCard}>
         <Text style={styles.sectionTitle}>Radni prostor terenskih operacija</Text>
         <Text style={styles.copy}>{workspaceMeta?.description ?? 'Izaberi terenski zadatak koji želiš da obradiš.'}</Text>
-        <FilterBar>
+        <FilterBar scroll>
           {FIELD_OPERATIONS_LIST_WORKSPACE_OPTIONS.map((option) => (
             <FilterChip
               key={option.value}

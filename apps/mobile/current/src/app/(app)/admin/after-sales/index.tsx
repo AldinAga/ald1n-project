@@ -185,7 +185,7 @@ export default function AdminAfterSalesListScreen() {
         <Text style={styles.copy}>
           {workspaceMeta?.description ?? 'Izaberi postprodajni zadatak koji želiš da obradiš.'}
         </Text>
-        <FilterBar>
+        <FilterBar scroll>
           {AFTER_SALES_LIST_WORKSPACE_OPTIONS.map((option) => (
             <FilterChip
               key={option.value}

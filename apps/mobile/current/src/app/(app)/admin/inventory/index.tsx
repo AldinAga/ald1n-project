@@ -360,7 +360,7 @@ export default function AdminInventoryScreen() {
         <Text style={styles.meta}>
           {workspaceMeta?.description ?? 'Izaberi operativni zadatak.'}
         </Text>
-        <FilterBar>
+        <FilterBar scroll>
           {workspaceOptions.map((option) => (
             <FilterChip
               key={option.value}

@@ -90,7 +90,7 @@ final class PublicRegistrationPageRedesignTest extends TestCase
         foreach (['Lični podaci','Adresa i kontakt','Saglasnost'] as $legend) {
             self::assertSame(1,$x->query('//fieldset/legend[normalize-space()="'.$legend.'"]')->length,$legend);
         }
-        self::assertStringContainsString('Otvorite nalog i poručujte brže.',$html);
+        self::assertStringContainsString('Nalog za poručivanje.',$html);
         self::assertStringContainsString('Za poručivanje je obavezna registracija i aktivacija e-mail adrese.',$html);
         // Not checked by default, as before.
         self::assertSame(0,$x->query('//input[@name="accepted_privacy" and @checked]')->length);
@@ -347,5 +347,18 @@ final class PublicRegistrationPageRedesignTest extends TestCase
     {
         $x=$this->xpath($this->get('/registracija')->assertOk()->getContent());
         self::assertSame(0,$x->query('//img[contains(@class,"reg-bg-img")]')->length);
+    }
+
+    public function test_animated_background_is_the_default_and_a_stored_choice_still_wins(): void
+    {
+        foreach (['/registracija','/login'] as $uri) {
+            $x=$this->xpath($this->get($uri)->assertOk()->getContent());
+            self::assertSame(1,$x->query('//div[@class="a1-live" and @aria-hidden="true"]')->length,$uri);
+            self::assertSame(1,$x->query('//link[contains(@href,"ald1n-live-bg.css")]')->length,$uri);
+        }
+        app(SettingsService::class)->putMany(['login_background_mode'=>'default'],null);
+        foreach (['/registracija','/login'] as $uri) {
+            self::assertSame(0,$this->xpath($this->get($uri)->assertOk()->getContent())->query('//div[@class="a1-live"]')->length,$uri);
+        }
     }
 }

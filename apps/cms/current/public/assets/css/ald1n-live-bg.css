@@ -1,0 +1,32 @@
+/*
+ * Animated background of the sign-in and registration pages (login background
+ * mode "animated"). CSS only: no script, no images, only transforms move, so
+ * the browser composites it off the main thread and stops drawing it while the
+ * tab is hidden. Without motion permission it stays still. Colours are tokens,
+ * so dark and light themes follow ald1n-tokens.css.
+ * Author: Ald1n <https://ald1n.com>
+ */
+.a1-live{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--a1-surface-page)}
+.a1-live__grid,.a1-live__glow{position:absolute;display:block}
+.a1-live__grid{inset:-56px;background-image:linear-gradient(var(--a1-border-normal) 1px,transparent 1px),linear-gradient(90deg,var(--a1-border-normal) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse closest-side,black 30%,transparent);mask-image:radial-gradient(ellipse closest-side,black 30%,transparent)}
+.a1-live__glow{width:90vmax;height:90vmax;border-radius:50%}
+.a1-live__glow:nth-of-type(2){left:-40vmax;top:-45vmax;background:radial-gradient(circle closest-side,var(--a1-glow-1),transparent)}
+.a1-live__glow:nth-of-type(3){right:-42vmax;top:-30vmax;background:radial-gradient(circle closest-side,var(--a1-glow-2),transparent)}
+.a1-live__glow:nth-of-type(4){left:10vw;bottom:-60vmax;background:radial-gradient(circle closest-side,var(--a1-glow-3),transparent)}
+
+/* A blur over a moving layer is recomputed every frame; the panels are nearly opaque without it. */
+.a1-auth-page--live{background:transparent}
+.a1-auth-page--live .a1-auth,.reg-bg.is-live~.reg-page .reg-shell{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+@media (prefers-reduced-motion:no-preference){
+  .a1-live__grid{animation:a1-live-grid 14s linear infinite}
+  .a1-live__glow:nth-of-type(2){animation:a1-live-a 19s ease-in-out infinite alternate}
+  .a1-live__glow:nth-of-type(3){animation:a1-live-b 23s ease-in-out infinite alternate}
+  .a1-live__glow:nth-of-type(4){animation:a1-live-c 29s ease-in-out infinite alternate}
+}
+@keyframes a1-live-grid{to{transform:translate3d(56px,56px,0)}}
+@keyframes a1-live-a{to{transform:translate3d(28vw,22vh,0) scale(1.15)}}
+@keyframes a1-live-b{to{transform:translate3d(-30vw,28vh,0) scale(.85)}}
+@keyframes a1-live-c{to{transform:translate3d(22vw,-26vh,0) scale(1.2)}}
+
+@media (forced-colors:active){.a1-live{display:none}}

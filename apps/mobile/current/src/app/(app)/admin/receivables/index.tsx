@@ -260,7 +260,7 @@ export default function AdminReceivablesListScreen() {
       <Card style={styles.workspaceCard}>
         <Text style={styles.sectionTitle}>Radni prostor potraživanja</Text>
         <Text style={styles.meta}>{workspaceMeta?.description ?? 'Izaberi deo naplate koji zelis da obradis.'}</Text>
-        <FilterBar>
+        <FilterBar scroll>
           {RECEIVABLES_LIST_WORKSPACE_OPTIONS.filter((option) => option.value !== 'settings' || (isSuperAdmin && response.capabilities.can_update_settings)).map((option) => (
             <FilterChip
               key={option.value}

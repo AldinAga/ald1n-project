@@ -253,7 +253,7 @@
                         @method('put')
                         <div class="a1-prefs">
                             @foreach($preferenceFields as $field => [$fieldLabel, $defaultTrue])
-                                <label class="a1-check"><input class="a1-check__input" type="checkbox" name="{{ $field }}" value="1" @checked($defaultTrue ? ($notificationPreference->{$field} ?? true) : $notificationPreference->{$field})><span class="a1-check__box" aria-hidden="true"></span><span>{{ $fieldLabel }}</span></label>
+                                <x-toggle :name="$field" :checked="(bool) ($defaultTrue ? ($notificationPreference->{$field} ?? true) : $notificationPreference->{$field})" data-autosave><span>{{ $fieldLabel }}</span></x-toggle>
                             @endforeach
                         </div>
                         <input type="hidden" name="commission_updates" value="{{ $notificationPreference->commission_updates ? 1 : 0 }}">

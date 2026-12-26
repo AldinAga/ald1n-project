@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Glyph } from '@/components/ui/glyph';
 import { controlHeight, radii, spacing, touchTarget, typography, type AppColors } from '@/constants/theme';
@@ -22,6 +22,9 @@ type SelectSheetProps = {
   disabled?: boolean;
 };
 
+const SEARCH_FROM = 9;
+const fold = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'dj');
+
 // MOBILE_BUILD16_SELECT_SHEET_OPERATOR_BATCH127
 export function SelectSheet({
   label,
@@ -33,6 +36,7 @@ export function SelectSheet({
   disabled = false,
 }: SelectSheetProps) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
   const { colors: themeColors } = useAppTheme();
   const styles = createStyles(themeColors);
   const selected = options.find((option) => option.value === value);
@@ -45,7 +49,10 @@ export function SelectSheet({
         accessibilityLabel={label + ': ' + (selected?.label ?? placeholder)}
         accessibilityState={{ disabled, expanded: open }}
         disabled={disabled}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          setSearch('');
+          setOpen(true);
+        }}
         style={({ pressed }) => [
           styles.trigger,
           error ? styles.triggerError : null,
@@ -86,8 +93,19 @@ export function SelectSheet({
                 <Text style={styles.close} numberOfLines={1}>Zatvori</Text>
               </Pressable>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.options}>
-              {options.map((option) => {
+            {options.length >= SEARCH_FROM ? (
+              <TextInput
+                accessibilityLabel={'Pretraga: ' + label}
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Pretraži…"
+                placeholderTextColor={themeColors.muted}
+                autoCorrect={false}
+                style={styles.search}
+              />
+            ) : null}
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.options}>
+              {options.filter((option) => fold(option.label).includes(fold(search.trim()))).map((option) => {
                 const active = option.value === value;
                 return (
                   <Pressable
@@ -172,6 +190,7 @@ function createStyles(theme: AppColors) {
     sheetTitle: { ...typography.h2, color: theme.ink, flex: 1 },
     close: { ...typography.label, color: theme.primary },
     closeTarget: { minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center', alignItems: 'flex-end', flexShrink: 0 },
+    search: { ...typography.body, color: theme.ink, minHeight: controlHeight, borderWidth: 1, borderColor: theme.line, borderRadius: radii.pill, backgroundColor: theme.surfaceContainer, paddingHorizontal: spacing.lg, marginBottom: spacing.md },
     options: { gap: spacing.sm, paddingBottom: spacing.xl },
     option: {
       minHeight: 56,

@@ -193,7 +193,7 @@ export default function AdminCommissionsIndexScreen() {
       <Card style={styles.workspaceCard}>
         <Text style={styles.sectionTitle}>Alati provizija</Text>
         <Text style={styles.copy}>{workspaceMeta?.description ?? 'Izaberi deo provizija koji zelis da obradis.'}</Text>
-        <FilterBar>
+        <FilterBar scroll>
           {COMMISSION_LIST_WORKSPACE_OPTIONS.filter((option) => (option.value !== 'bulk' || data.capabilities.bulk_pay) && (option.value !== 'exports' || data.capabilities.exports)).map((option) => (
             <FilterChip key={option.value} label={option.label} active={workspace === option.value} onPress={() => selectWorkspace(option.value)} />
           ))}

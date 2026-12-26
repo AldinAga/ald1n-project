@@ -1,2 +1,8 @@
+User-agent: facebookexternalhit
+User-agent: facebookcatalog
+Allow: /feed/
+Allow: /katalog
+Disallow: /
+
 User-agent: *
 Disallow: /

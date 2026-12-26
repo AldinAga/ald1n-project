@@ -198,6 +198,32 @@ final class SubagentSalesReportService
     }
 
     /**
+     * Picker list, independent of the selected period. SuperAdmin gets every subagent account; an Admin
+     * only those with at least one order in their own scope, so the list never widens what they may see.
+     *
+     * @return array<int,string> id => label, sorted by label
+     */
+    public function subagentOptions(User $user): array
+    {
+        $today = CarbonImmutable::today(config('app.timezone', 'Europe/Belgrade'));
+        $all = ['date_from' => self::MIN_DATE, 'date_to' => $today->addYear()->format('Y-m-d'), 'scope' => 'all'];
+        $out = $this->options($user, $all, ['subagents'])['subagents'];
+
+        if ($user->hasRole('superadmin')) {
+            $accounts = DB::table('users as u')
+                ->join('roles as r', 'r.id', '=', 'u.role_id')
+                ->where('r.slug', 'user')
+                ->get(['u.id', 'u.first_name', 'u.last_name', 'u.username']);
+            foreach ($accounts as $row) {
+                $out[(int) $row->id] = $this->userLabel($row);
+            }
+            asort($out, SORT_NATURAL | SORT_FLAG_CASE);
+        }
+
+        return $out;
+    }
+
+    /**
      * @param array<string,mixed> $input
      * @param array{subagents:array<int,string>,brands:list<string>,types:list<string>} $options
      */

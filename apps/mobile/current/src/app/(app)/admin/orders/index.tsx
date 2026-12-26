@@ -209,7 +209,7 @@ export default function AdminOrdersIndexScreen() {
           <Text style={styles.sectionTitle}>Porudžbine</Text>
           <Text style={styles.muted}>{response.pagination.total} ukupno</Text>
         </View>
-        <FilterBar>
+        <FilterBar scroll>
           {ORDERS_LIST_WORKSPACE_OPTIONS.map((option) => (
             <FilterChip
               key={option.value}

@@ -6,7 +6,6 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProductCard } from '@/components/catalog/product-card';
 import { PageHeader } from '@/components/layout/page-header';
 import { Glyph } from '@/components/ui/glyph';
+import { FilterBar, FilterChip } from '@/components/ui/filter-bar';
 import { SelectSheet } from '@/components/ui/select-sheet';
 import { EmptyState, ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
 import { radii, spacing, typography, type AppColors } from '@/constants/theme';
@@ -197,32 +197,11 @@ export default function CatalogScreen() {
               </View>
             </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.stockFilters}
-            >
-              {stockOptions.map((item) => {
-                const active = stock === item.value;
-                return (
-                  <Pressable
-                    key={item.label}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => setStock(item.value)}
-                    style={({ pressed }) => [
-                      styles.stockFilter,
-                      active && styles.stockFilterActive,
-                      pressed && styles.controlPressed,
-                    ]}
-                  >
-                    <Text style={active ? styles.stockFilterTextActive : styles.stockFilterText}>
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+            <FilterBar scroll>
+              {stockOptions.map((item) => (
+                <FilterChip key={item.label} label={item.label} active={stock === item.value} onPress={() => setStock(item.value)} />
+              ))}
+            </FilterBar>
 
             {filtersOpen ? (
               <CatalogFilterPanel
@@ -539,22 +518,6 @@ function createStyles(theme: AppColors) {
     resultSummary: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs },
     resultCount: { ...typography.h2, color: theme.ink },
     resultLabel: { ...typography.small, color: theme.muted },
-    stockFilters: { gap: spacing.sm, paddingRight: spacing.lg },
-    stockFilter: {
-      minHeight: 36,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
-      borderWidth: 1,
-      borderColor: theme.line,
-      borderRadius: radii.pill,
-      backgroundColor: theme.surface,
-    },
-    stockFilterActive: {
-      borderColor: theme.primary,
-      backgroundColor: theme.primarySoft,
-    },
-    stockFilterText: { ...typography.small, color: theme.muted, fontWeight: '700' },
-    stockFilterTextActive: { ...typography.small, color: theme.primary, fontWeight: '800' },
     filterPanel: {
       gap: spacing.lg,
       padding: spacing.lg,

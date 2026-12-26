@@ -3,6 +3,7 @@
 @push('head')
 <link rel="stylesheet" href="/assets/css/ald1n-tokens.css?v={{ @filemtime(public_path('assets/css/ald1n-tokens.css')) ?: config('app.version') }}">
 <link rel="stylesheet" href="/assets/css/ald1n-public-register.css?v={{ @filemtime(public_path('assets/css/ald1n-public-register.css')) ?: config('app.version') }}">
+<link rel="stylesheet" href="/assets/css/ald1n-live-bg.css?v={{ @filemtime(public_path('assets/css/ald1n-live-bg.css')) ?: config('app.version') }}">
 @if($turnstileEnabled)<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>@endif
 @endpush
 {{-- Registration in the login visual shell (same background image, split glass card, corner theme switch). Presentation only: field names, validation, Turnstile and the activation flow are unchanged. Strict CSP: no inline style, no inline script, no handlers. Author: Ald1n <https://ald1n.com> --}}
@@ -32,7 +33,7 @@ foreach ($errors->messages() as $key => $messages) {
     }
 }
 @endphp
-<div class="reg-bg{{ ($bg['url'] || $bg['video']) ? ' has-image' : '' }}" data-o="{{ $bg['overlay'] }}" data-b="{{ $bg['blur'] }}" data-mobile-static="{{ $bg['mobileStatic'] ? '1' : '0' }}" aria-hidden="true">
+<div class="reg-bg{{ ($bg['url'] || $bg['video']) ? ' has-image' : '' }}{{ $bg['animated'] ? ' is-live' : '' }}" data-o="{{ $bg['overlay'] }}" data-b="{{ $bg['blur'] }}" data-mobile-static="{{ $bg['mobileStatic'] ? '1' : '0' }}" aria-hidden="true">
 @if($bg['video'])
 @if($bg['fallback'])<img class="reg-bg-img reg-bg-poster" src="{{ $bg['fallback'] }}" alt="" decoding="async">@endif
 <div class="reg-bg-video"><iframe src="https://www.youtube-nocookie.com/embed/{{ $bg['video'] }}?autoplay=1&amp;mute=1&amp;controls=0&amp;loop=1&amp;playlist={{ $bg['video'] }}&amp;playsinline=1&amp;rel=0&amp;modestbranding=1" title="" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" tabindex="-1" loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>
@@ -41,6 +42,9 @@ foreach ($errors->messages() as $key => $messages) {
 @foreach($bg['slides'] as $slideIndex => $slideUrl)<img class="reg-bg-img reg-slide" data-i="{{ $slideIndex }}" src="{{ $slideUrl }}" alt="" decoding="async">@endforeach
 </div>
 @elseif($bg['url'])<img class="reg-bg-img" src="{{ $bg['url'] }}" alt="" decoding="async">@endif
+@if($bg['animated'])
+@include('auth.partials.live-bg')
+@endif
 <div class="reg-bg-veil"></div>
 </div>
 <main id="content" class="reg-page">
@@ -48,11 +52,11 @@ foreach ($errors->messages() as $key => $messages) {
 <section class="reg-intro" aria-label="O registraciji">
 <a class="reg-brand" href="{{ $catalogUrl }}">
 @if($brand['has_logo'])<img class="reg-logo" src="{{ $brand['logo_dark']['src'] }}" alt="{{ $brand['logo_alt'] }}" height="{{ $brand['logo_height'] }}"@if($brand['logo_dark']['width']) width="{{ $brand['logo_dark']['width'] }}"@endif decoding="async">
-@else<span class="reg-brand-mark" aria-hidden="true">{{ $brand['initials'] }}</span><span class="reg-brand-text">{{ $brand['brand'] }}</span>@endif
+@else<img class="reg-brand-mark" src="/assets/brand/ald1n-mark.svg" alt="" width="54" height="54"><span class="reg-brand-text">{{ $brand['brand'] }}</span>@endif
 </a>
 <div class="reg-intro-copy">
 <span class="reg-eyebrow">Kupac</span>
-<p class="reg-headline">Otvorite nalog i poručujte brže.</p>
+<p class="reg-headline">Nalog za poručivanje.</p>
 <p class="reg-lead">Za poručivanje je obavezna registracija i aktivacija e-mail adrese. Javni katalog možete pregledati i bez naloga.</p>
 <ol class="reg-steps">
 <li>Popunite podatke u formi.</li>

@@ -236,6 +236,8 @@
 .a1-switch__track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--a1-text-secondary)}
 .a1-check__input:checked+.a1-switch__track{border-color:var(--a1-accent-link);background:var(--a1-button-primary-bg)}
 .a1-check__input:checked+.a1-switch__track::after{transform:translateX(22px);background:var(--a1-button-primary-on)}
+.a1-toggle__state{margin-left:auto;color:var(--a1-text-secondary);white-space:nowrap}
+.a1-check__input:checked~.a1-toggle__state .a1-toggle__off,.a1-check__input:not(:checked)~.a1-toggle__state .a1-toggle__on{display:none}
 .a1-drop{position:relative;display:grid;justify-items:center;gap:var(--a1-space-8);padding:var(--a1-space-28) var(--a1-space-20);border:var(--a1x-border-width-strong) dashed var(--a1-border-strong);border-radius:var(--a1-radius-lg);background:var(--a1-button-ghost-bg);color:var(--a1-text-secondary);text-align:center;cursor:pointer}
 .a1-drop:hover,.a1-drop.is-over{border-color:var(--a1-accent-link);background:var(--a1-accent-soft)}
 .a1-drop:has(.a1-drop__input:focus-visible){outline:var(--a1-focus-width) solid var(--a1-focus-ring);outline-offset:var(--a1-focus-offset)}
@@ -367,6 +369,7 @@ a.a1-page:hover{border-color:var(--a1-accent-link);background-color:var(--a1-gla
 .a1-toasts{position:fixed;z-index:var(--a1x-z-toast);right:max(var(--a1-space-16),env(safe-area-inset-right,0px));bottom:max(var(--a1-space-16),env(safe-area-inset-bottom,0px));left:max(var(--a1-space-16),env(safe-area-inset-left,0px));display:grid;justify-items:end;gap:var(--a1-space-8);pointer-events:none}
 .a1-toasts>*{width:min(100%,420px);pointer-events:auto;box-shadow:var(--a1-shadow-card-hover)}
 .a1-toasts--static{position:static;justify-items:start}
+.a1-toasts>.a1-alert{background-color:var(--a1-surface-solid)}
 .a1-dialog{width:min(560px,calc(100% - 2 * var(--a1-space-16)));max-height:calc(100dvh - var(--a1-space-48));padding:0;border:var(--a1x-border-width) solid var(--a1-border-strong);border-radius:var(--a1-radius-lg);background-color:var(--a1-glass-fill-strong);color:var(--a1-text-primary);box-shadow:var(--a1-shadow-card-hover);overflow:auto}
 .a1-dialog::backdrop{background:var(--a1x-scrim)}
 .a1-dialog[open]:not(:modal){position:static;width:min(560px,100%);margin:0}
@@ -1719,3 +1722,8 @@ body{overflow-wrap:break-word;word-break:normal}
   [data-service-parts-stock] .a1-ow-edit{flex:0 0 100%}
   [data-service-parts-stock] .a1-label{hyphens:manual;overflow-wrap:normal;word-break:normal}
 }
+/* Cart badge bumps when cart-ui.js changes the number. */
+@media (prefers-reduced-motion:no-preference){
+  .a1-count.is-bump{animation:a1-bump var(--a1-motion-duration-slow) var(--a1-motion-easing-standard)}
+}
+@keyframes a1-bump{50%{transform:scale(1.3)}}

@@ -144,6 +144,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     Route::get('/reports/management', [AdminReportController::class, 'management'])->name('reports.management');
                     Route::get('/reports/management.csv', [AdminReportController::class, 'managementCsv'])->middleware(['permission:reports.export', 'throttle:exports'])->name('reports.management.csv');
                     Route::get('/reports/management.pdf', [AdminReportController::class, 'managementPdf'])->middleware(['permission:reports.export', 'throttle:exports'])->name('reports.management.pdf');
+                    Route::get('/reports/subagents', [AdminReportController::class, 'subagents'])->name('reports.subagents');
                     // MOBILE_V1_0_ORDER_REPORT_OPS_PARITY_BATCH36
                     Route::get('/reports/orders.pdf', [AdminReportController::class, 'ordersPdf'])->middleware(['permission:reports.export', 'throttle:exports'])->name('reports.orders.pdf');
                     Route::get('/reports/orders.csv', [AdminReportController::class, 'ordersCsv'])->middleware(['permission:reports.export', 'throttle:exports'])->name('reports.orders.csv');
