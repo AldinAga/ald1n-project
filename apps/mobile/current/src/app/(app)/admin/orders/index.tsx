@@ -14,7 +14,7 @@ import { FilterBar, FilterChip } from '@/components/ui/filter-bar';
 import { SelectSheet } from '@/components/ui/select-sheet';
 import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
-import { spacing, typography, type AppColors } from '@/constants/theme';
+import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import {
   apiAdminOrders,
   type AdminOrderListItem,
@@ -449,7 +449,7 @@ function createStyles(theme: AppColors) {
     workspaceCard: { gap: spacing.md },
     overviewCard: { gap: spacing.md },
     summaryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    summaryTile: { width: '47%', flexGrow: 1, minWidth: 118, padding: spacing.md, gap: spacing.xs, borderRadius: 12, backgroundColor: theme.surfaceMuted },
+    summaryTile: { width: '47%', flexGrow: 1, minWidth: 118, padding: spacing.md, gap: spacing.xs, borderRadius: radii.sm, backgroundColor: theme.surfaceMuted },
     summaryValue: { ...typography.h3, color: theme.ink, fontWeight: '800' },
     summaryLabel: { ...typography.small, color: theme.muted },
     attentionCard: { gap: spacing.md },

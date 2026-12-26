@@ -14,7 +14,7 @@ import { FilterBar, FilterChip } from '@/components/ui/filter-bar';
 import { SelectSheet } from '@/components/ui/select-sheet';
 import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
-import { spacing, typography, type AppColors } from '@/constants/theme';
+import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import {
   apiAdminCommissions,
   type AdminCommission,
@@ -337,7 +337,7 @@ function createStyles(theme: AppColors) {
     amount: { ...typography.h3, color: theme.ink, marginTop: 2 },
     status: { ...typography.small, color: theme.primary, fontWeight: '800' },
     meta: { ...typography.small, color: theme.muted },
-    note: { ...typography.body, color: theme.ink, backgroundColor: theme.surfaceContainer, padding: spacing.sm, borderRadius: 12 },
+    note: { ...typography.body, color: theme.ink, backgroundColor: theme.surfaceContainer, padding: spacing.sm, borderRadius: radii.sm },
     pagination: { gap: spacing.md },
     pageMeta: { ...typography.small, color: theme.muted, textAlign: 'center' },
   });

@@ -12,7 +12,7 @@ import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/stat
 import { shouldRetryQuery } from '@/lib/api/query-retry';
 import { isOrderUnavailable,OrderUnavailableState } from '@/features/orders/order-unavailable-state';
 import { TextField } from '@/components/ui/text-field';
-import { spacing, typography, type AppColors } from '@/constants/theme';
+import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import { useAppTheme, useThemedStyles } from '@/theme/app-theme';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMoneyPresentation } from '@/features/preferences/money-presentation';
@@ -755,9 +755,9 @@ function createStyles(theme: AppColors) {
       backgroundColor: theme.primary,
     },
     identityMeta: { ...typography.small, color: theme.muted, marginTop: spacing.xs },
-    trackingHero: { gap: spacing.sm, padding: spacing.md, borderRadius: 16, backgroundColor: theme.primarySoft },
+    trackingHero: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md, backgroundColor: theme.primarySoft },
     trackingHeroHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    trackingHeroIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface },
+    trackingHeroIcon: { width: 42, height: 42, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface },
     trackingActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     summarySurface: {
       flexDirection: 'row',
@@ -817,12 +817,12 @@ function createStyles(theme: AppColors) {
     ledgerSide: { gap: spacing.sm },
     rejection: { ...typography.small, color: theme.danger, marginTop: spacing.xs },
     noteInput: { minHeight: 88, paddingTop: spacing.md },
-    fileSelection: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 16, backgroundColor: theme.surfaceMuted },
+    fileSelection: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: theme.surfaceMuted },
     fileName: { ...typography.label, color: theme.ink },
     fileMeta: { ...typography.small, color: theme.muted, marginTop: 3 },
     removeLabel: { ...typography.label, color: theme.danger, paddingVertical: spacing.sm },
-    errorText: { ...typography.small, color: theme.danger, backgroundColor: theme.dangerSoft, padding: spacing.md, borderRadius: 16 },
-    successText: { ...typography.small, color: theme.success, padding: spacing.md, borderRadius: 16, backgroundColor: theme.surfaceMuted },
+    errorText: { ...typography.small, color: theme.danger, backgroundColor: theme.dangerSoft, padding: spacing.md, borderRadius: radii.md },
+    successText: { ...typography.small, color: theme.success, padding: spacing.md, borderRadius: radii.md, backgroundColor: theme.surfaceMuted },
     documentRow: { gap: spacing.md, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: theme.line },
   });
 }

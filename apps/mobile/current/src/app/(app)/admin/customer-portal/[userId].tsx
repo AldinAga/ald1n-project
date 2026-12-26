@@ -9,7 +9,7 @@ import { useAppFeedback } from '@/components/ui/app-feedback';
 import { Card } from '@/components/ui/card';
 import { ErrorState, LoadingState, UnavailableState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
-import { spacing, typography, type AppColors } from '@/constants/theme';
+import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { apiAdminCustomerPortal, type AdminPortalOrder } from '@/features/admin/customer-portal-admin-api';
 import { apiAdminReports } from '@/features/admin/reports-admin-api';
@@ -308,10 +308,10 @@ function createStyles(theme: AppColors) {
     actions: { gap: spacing.md },
     customer360Card: { gap: spacing.md },
     metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    metric: { width: '48%', gap: spacing.xs, padding: spacing.sm, borderRadius: 12, backgroundColor: theme.surfaceMuted },
+    metric: { width: '48%', gap: spacing.xs, padding: spacing.sm, borderRadius: radii.sm, backgroundColor: theme.surfaceMuted },
     metricValue: { ...typography.h3, color: theme.ink },
     signalGrid: { gap: spacing.xs },
-    noteInput: { ...typography.body, color: theme.ink, minHeight: 120, borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: spacing.md, backgroundColor: theme.surfaceMuted },
+    noteInput: { ...typography.body, color: theme.ink, minHeight: 120, borderWidth: 1, borderColor: theme.line, borderRadius: radii.sm, padding: spacing.md, backgroundColor: theme.surfaceMuted },
     noteRow: { gap: spacing.xs, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: theme.line },
     noteBody: { ...typography.body, color: theme.ink },
     timelineType: { ...typography.small, color: theme.primary, fontWeight: '800' },
