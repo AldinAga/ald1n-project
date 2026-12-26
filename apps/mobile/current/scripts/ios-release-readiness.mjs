@@ -29,8 +29,10 @@ function plistString(plist, key) {
 function externalFile(pathValue, root) {
   if (!pathValue || !path.isAbsolute(pathValue)) return false;
   try {
-    const realFile = fs.realpathSync(pathValue);
-    const realRoot = fs.realpathSync(root);
+    // .native also resolves subst and mapped drives; a UNC result can alias the tree, so it never counts.
+    const realFile = fs.realpathSync.native(pathValue);
+    const realRoot = fs.realpathSync.native(root);
+    if (realFile.startsWith('\\\\')) return false;
     const relative = path.relative(realRoot, realFile);
     return fs.statSync(realFile).isFile()
       // An absolute result means another Windows drive, which is also outside the root.

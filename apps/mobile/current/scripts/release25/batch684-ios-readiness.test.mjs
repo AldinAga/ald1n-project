@@ -157,6 +157,19 @@ test('relative paths, preview-file alias and symlink to repo preview are rejecte
   }
 });
 
+test('a file that resolves to a UNC path never counts as external', (t) => {
+  // The resolved path is faked so this also runs on Linux; stat is faked so only the UNC rule can reject it.
+  const unc = '\\\\localhost\\share\\GoogleService-Info.plist';
+  withEnvFile(syntheticProductionPlist(), (file) => {
+    const realpath = fs.realpathSync.native;
+    const stat = fs.statSync;
+    t.mock.method(fs.realpathSync, 'native', (p, ...rest) => (p === file ? unc : realpath(p, ...rest)));
+    t.mock.method(fs, 'statSync', (p, ...rest) => (p === unc ? { isFile: () => true } : stat(p, ...rest)));
+    const r = inspectIosReadiness('production');
+    assert.ok(r.blockers.includes('IOS_EXTERNAL_GOOGLE_PLIST_REQUIRED'));
+  });
+});
+
 test('all iOS native builds run credential preflight before fail-closed release gate', () => {
   for (const profile of ['preview','production','development']) {
     const cmd=pkg.scripts['build:ios:'+profile];
