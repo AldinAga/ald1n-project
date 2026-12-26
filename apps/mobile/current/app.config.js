@@ -32,8 +32,8 @@ const isProduction = APP_ENV === 'production';
 const M17_UAT_PROFILE = 'm17-sdk58-uat';
 const M17_UAT_RUNTIME = '1.0.0-m17-sdk58-uat2';
 const M17_PLAY_PROFILE = 'm17-sdk58-play-rc';
-// play4 = SDK 58 patch bump (expo 58.1.3, react-native 0.88.2) on the Kobalt native colours of play3. The live AAB (play3) can never receive OTA targeting play4.
-const M17_PLAY_RUNTIME = '1.0.0-m17-sdk58-play4';
+// play5 = SDK 58 patch bump (expo 58.1.5, worklets 0.13.3). Binaries on play4 or older can never receive OTA targeting play5.
+const M17_PLAY_RUNTIME = '1.0.0-m17-sdk58-play5';
 // Kobalt native colours. CommonJS cannot import the generated .ts, so the values are duplicated here (kobaltDark tokens).
 const KOBALT_SPLASH_BG = '#0d1216'; // kobaltDark.surface.page
 const KOBALT_ACCENT = '#3557c7'; // kobaltDark.button.primary.bg
@@ -41,7 +41,7 @@ const KOBALT_ACCENT = '#3557c7'; // kobaltDark.button.primary.bg
 const DEV_RUNTIME = '1.0.0-dev-client';
 const m17Deps = require('./package.json').dependencies || {};
 const isM17Sdk58Source =
-  m17Deps.expo === '~58.1.3'
+  m17Deps.expo === '~58.1.5'
   && m17Deps['react-native'] === '0.88.2'
   && m17Deps['react-native-nitro-google-signin'] === '2.3.1'
   && m17Deps['react-native-nitro-modules'] === '0.37.1';
@@ -101,7 +101,7 @@ module.exports = ({ config }) => {
     slug: 'ald1n-mobile',
     owner: 'ald1n',
 
-    version: '1.0.0',
+    version: '1.2.0',
     icon: './assets/icon.png',
     scheme: 'ald1n',
     userInterfaceStyle: 'automatic',
