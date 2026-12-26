@@ -8,6 +8,7 @@ on:
       - 'apps/mobile/current/package-lock.json'
       - '.github/workflows/b1099-source-security-qa.yml'
       - '.gitleaks.toml'
+      - '.gitleaksignore'
 permissions:
   contents: read
 concurrency:
