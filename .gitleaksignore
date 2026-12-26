@@ -1,12 +1,37 @@
 # Verified false positives only, one exact finding per line. Rules: docs/security/b1099-gates.md
 # File digests (SHA-256) and one fake test fixture value. Tracked-tree scan:
+/home/runner/work/_temp/b1099-tracked-tree/apps/cms/current/tests/Feature/McpOrderStatusToolTest.php:generic-api-key:63
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1178/B1178InstallCoordinator.php:generic-api-key:274
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1178/Payload.php:generic-api-key:2643
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1179/B1179InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1179/Payload.php:generic-api-key:72
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1180/B1180InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1180/Payload.php:generic-api-key:51
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1181/B1181InstallCoordinator.php:generic-api-key:270
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1181/Payload.php:generic-api-key:57
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1182/B1182InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1182/Payload.php:generic-api-key:314
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1182/Payload.php:generic-api-key:47
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1183/B1183InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1183/Payload.php:generic-api-key:57
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1184/B1184InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1184/Payload.php:generic-api-key:77
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1185/B1185InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1185/Payload.php:generic-api-key:44
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1186/B1186InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1186/Payload.php:generic-api-key:53
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1187/B1187InstallCoordinator.php:generic-api-key:272
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1187/Payload.php:generic-api-key:41
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1188/B1188InstallCoordinator.php:generic-api-key:272
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1188/Payload.php:generic-api-key:80
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1189/B1189InstallCoordinator.php:generic-api-key:272
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1189/Payload.php:generic-api-key:54
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1190/B1190InstallCoordinator.php:generic-api-key:272
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1190/Payload.php:generic-api-key:46
-/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1191/Payload.php:generic-api-key:50
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1191/B1191InstallCoordinator.php:generic-api-key:274
-/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1192/Payload.php:generic-api-key:97
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1191/Payload.php:generic-api-key:50
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1192/B1192InstallCoordinator.php:generic-api-key:276
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1192/Payload.php:generic-api-key:97
 # History scan:
 01bd48b66471c3c214ede185211a9f0e1adbe5b4:tools/storefront/b1180/B1180InstallCoordinator.php:generic-api-key:272
 01bd48b66471c3c214ede185211a9f0e1adbe5b4:tools/storefront/b1180/Payload.php:generic-api-key:51
