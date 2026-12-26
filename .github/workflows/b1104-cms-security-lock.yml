@@ -106,9 +106,9 @@ jobs:
               git -C candidate diff --exit-code 1ad0c4832496d2ea31ed5a92a8774c8c8c2667ca HEAD -- apps/cms/current/app apps/cms/current/resources apps/cms/current/routes apps/cms/current/config apps/cms/current/database apps/cms/current/tests apps/cms/current/composer.json apps/mobile packages
               ;;
             false)
-              # Reviewed lock (28.11.2026): Symfony http-foundation 8.2.0, http-kernel 8.1.13, mailer 8.1.12, mime 8.2.0, routing 8.1.12, serializer 8.1.13 + polyfill-deepclone (7 advisories closed). The baseline is the PR base, so this guard no longer freezes on an old main; the PR may change composer.lock only.
+              # Reviewed lock (26.12.2026): guzzle 7.19.2 (promises 2.6.5, psr7 2.13.9), serializable-closure 2.0.16, commonmark 2.11.5, carbon 3.17.0, pki-framework 1.7.0, Symfony error-handler/http-kernel/mailer/routing/serializer 8.1.15 and http-foundation/mime 8.2.2; no package added or removed. The baseline is the PR base, so this guard no longer freezes on an old main; the PR may change composer.lock only.
               test "$(git -C baseline rev-parse HEAD)" = "$B1125_EVENT_BASE"
-              echo '687b582195a3b28b16cc8826a0a1c5fa931b0d4d10f2a42bcf51506599f540eb  candidate/apps/cms/current/composer.lock' | sha256sum --check
+              echo '05b800c0f240e01c6fad082aa8ebe22ffcaba8c32484caf1d39aa4f9903f0954  candidate/apps/cms/current/composer.lock' | sha256sum --check
               git -C candidate diff --exit-code "$B1125_EVENT_BASE" HEAD -- apps/cms/current/app apps/cms/current/resources apps/cms/current/routes apps/cms/current/config apps/cms/current/database apps/cms/current/tests apps/cms/current/composer.json apps/mobile
               ;;
             *) exit 46 ;;

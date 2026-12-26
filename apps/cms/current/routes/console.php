@@ -27,6 +27,11 @@ Schedule::command('app:automation-run --digest')
 
 
 
+Schedule::command('app:shipment-overdue-reminders')
+    ->dailyAt('08:30')
+    ->timezone('Europe/Belgrade')
+    ->withoutOverlapping(60);
+
 Schedule::command('app:order-email-dispatch')
     ->everyMinute()
     ->withoutOverlapping(5);
