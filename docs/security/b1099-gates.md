@@ -21,6 +21,10 @@ Every entry is rule-scoped (`targetRules`). All entries except the handover repo
 
 The workflow proves the allowlist is not a blanket bypass: a synthetic secret in a non-allowlisted path (`apps/cms/current/app/`), a look-alike test-fixture line in a non-allowlisted path, and a synthetic token of a different rule inside each allowlisted file class (`google-services.json`, `docs/operations/`, a test fixture) must all still make gitleaks exit 10.
 
+### Single findings (`.gitleaksignore`)
+
+Gitleaks also loads `.gitleaksignore` from the scanned source. Each line is the fingerprint of one verified false positive (`commit:path:rule:line` for history, full path for the tracked tree), so any new finding, including on the same line in a later commit, still fails. Use it for one-off digests and fixtures; never ignore a value that could be a credential.
+
 ### Adding an entry
 
 1. Confirm the value is not a credential. If it could be one, rotate it and fix the source instead.
