@@ -1075,9 +1075,9 @@ jobs:
           sed -i 's/public const B1167B_TREE_FILES=8691;/public const B1167B_TREE_FILES=8690;/' "$mut/B1194InstallCoordinator.php"
           refuse B1167_TREE_FILES_CHANGED 'PACKAGE_B1167_LAYER_CONSTANTS\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS'
           mkmut
-          test "$(grep -c 'public const B1192_TREE_FILES=8803;' "$mut/B1194InstallCoordinator.php")" = 1
-          sed -i 's/public const B1192_TREE_FILES=8803;/public const B1192_TREE_FILES=8791;/' "$mut/B1194InstallCoordinator.php"
-          refuse B1192_TREE_FILES_CHANGED 'PACKAGE_B1192_LAYER_CONSTANTS\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS'
+          test "$(grep -c 'public const B1193_TREE_FILES=8804;' "$mut/B1194InstallCoordinator.php")" = 1
+          sed -i 's/public const B1193_TREE_FILES=8804;/public const B1193_TREE_FILES=8791;/' "$mut/B1194InstallCoordinator.php"
+          refuse B1193_TREE_FILES_CHANGED 'PACKAGE_B1193_LAYER_CONSTANTS\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS'
           mkmut
           test "$(grep -c 'public const SHIP_CONFIG=\[\];' "$mut/B1194InstallCoordinator.php")" = 1
           sed -i "s/public const SHIP_CONFIG=\[\];/public const SHIP_CONFIG=['config\/mcp.php'=>['0000000000000000000000000000000000000000000000000000000000000000','1111111111111111111111111111111111111111111111111111111111111111']];/" "$mut/B1194InstallCoordinator.php"
