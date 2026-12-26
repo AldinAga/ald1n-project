@@ -1050,7 +1050,7 @@ jobs:
             test "$(grep -c "^        '$vpath'=>\[" "$mut/Payload.php")" = 1
             sed -i "/^        '${vpath//\//\\/}'=>\[/s/$post/$(printf '%s' "$post" | sed 's/^0/f/;t;s/^./0/')/" "$mut/Payload.php"
             if cmp -s "$s/b1194/Payload.php" "$mut/Payload.php"; then echo "mutation did not change the file"; exit 2; fi
-            refuse "PAYLOAD_DIGEST_${vpath##*/}" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_VENDOR_DIGEST_DIFFERS_FROM_THE_RUNTIMES_\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS\|PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN\|PACKAGE_B1193_STEP_NOT_ALLOWED_'
+            refuse "PAYLOAD_DIGEST_${vpath##*/}" 'PACKAGE_DIGEST_DIFFERS_FROM_THE_REVIEWED_ONE_\|PACKAGE_VENDOR_DIGEST_DIFFERS_FROM_THE_RUNTIMES_\|PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS\|PACKAGE_VENDOR_SHIP_TSV_IS_NOT_THE_PIN\|PACKAGE_VENDOR_RUNTIMES_NOT_BUILT_FROM_THE_PINNED_LOCKS\|PACKAGE_B1193_STEP_NOT_ALLOWED_'
           done
           # 2. The pre digest of a replaced vendor file flipped: it no longer equals the OLD runtime byte.
           mkmut
@@ -1092,7 +1092,7 @@ jobs:
           test "$(grep -c 'public const VENDOR_SHIP_FILES=' "$mut/B1194InstallCoordinator.php")" = 1
           sed -i -E 's/(public const VENDOR_SHIP_FILES=)([0-9]+);/\1\2+1;/' "$mut/B1194InstallCoordinator.php"
           if cmp -s "$s/b1194/B1194InstallCoordinator.php" "$mut/B1194InstallCoordinator.php"; then echo "mutation did not change the file"; exit 2; fi
-          refuse VENDOR_SHIP_FILES_CHANGED 'PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS'
+          refuse VENDOR_SHIP_FILES_CHANGED 'PACKAGE_STEPS_NOT_THE_GENERATED_COUNTS\|PACKAGE_VENDOR_RUNTIMES_DIFFER_FROM_THE_PINNED_SHIP'
           # 5. The pinned B1169 layer: a changed coordinator constant, a changed byte of each of the three pinned B1169 members, a missing B1169 directory and a wrong source argument.
           mkmut
           test "$(grep -c 'public const B1169_FILES=7;' "$mut/B1194InstallCoordinator.php")" = 1
