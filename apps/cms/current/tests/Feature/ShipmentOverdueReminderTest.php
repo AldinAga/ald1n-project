@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\MobilePushOutbox;
 use App\Models\Order;
+use App\Models\OrderDelivery;
 use App\Models\OrderShipment;
 use App\Models\Role;
 use App\Models\User;
@@ -60,6 +61,9 @@ final class ShipmentOverdueReminderTest extends TestCase
         $this->shipped(now()->subDays(2)->subSecond());
         $this->shipped(now()->subDays(5), ['completed_at' => now()]);
         $this->order('new');
+        // Ponovo otvorene poslije isporuke: nisu ni za slanje ni u transportu.
+        $this->delivered($this->shipped(now()->subDays(9)));
+        $this->delivered($this->order('confirmed'));
         $this->shipped(now()->subDays(9), ['supplier_user_id' => $this->super->id]);
         $url = '/api/v1/admin/orders/shipping-summary';
 
@@ -94,6 +98,7 @@ final class ShipmentOverdueReminderTest extends TestCase
         $otherAdmin = $this->user('sr-other-admin', 'admin');
         $this->shipped(now()->subDay());
         $late = $this->shipped(now()->subDays(3));
+        $this->delivered($this->shipped(now()->subDays(9)));
 
         $this->artisan('app:shipment-overdue-reminders')->assertSuccessful();
         $this->artisan('app:shipment-overdue-reminders')->assertSuccessful();
@@ -172,6 +177,33 @@ final class ShipmentOverdueReminderTest extends TestCase
 
         $data = $this->buyer->notifications()->sole()->data;
         self::assertSame([$order->id, '/orders/'.$order->id], [$data['order_id'], $data['route']]);
+    }
+
+    public function test_order_notifications_link_to_the_admin_page_only_for_whoever_manages_the_order(): void
+    {
+        $otherAdmin = $this->user('sr-buying-admin', 'admin');
+        $order = $this->shipped(now(), ['user_id' => $otherAdmin->id]);
+        $service = app(OperationalNotificationService::class);
+
+        foreach ([[$otherAdmin, '/orders/'], [$this->admin, '/admin/orders/'], [$this->super, '/admin/orders/']] as [$recipient, $prefix]) {
+            $service->shipmentTracking($recipient, $order, 'T-2', null, null, null);
+            $service->order($recipient, 'order.status_changed', 'T', 'M', $order);
+
+            $notifications = $recipient->notifications()->get();
+            self::assertCount(2, $notifications);
+            foreach ($notifications as $notification) {
+                self::assertSame($prefix.$order->id, $notification->data['route']);
+                self::assertStringEndsWith($prefix.$order->id, $notification->data['url']);
+            }
+        }
+    }
+
+    private function delivered(Order $order): void
+    {
+        OrderDelivery::query()->create([
+            'order_id' => $order->id, 'delivery_method' => 'own_transport', 'delivered_at' => now(),
+            'recipient_name' => 'Primalac Isporuke', 'confirmed_by' => $this->admin->id,
+        ]);
     }
 
     /** @param array<string,mixed> $attrs */

@@ -172,7 +172,7 @@ final class OrderIndexService
      */
     public static function applyShippingOverdue(Builder $query): Builder
     {
-        return self::applyStatusFilter($query, 'shipped')->whereHas('shipment', static fn (Builder $shipment): Builder => $shipment
+        return self::applyStatusFilter($query, 'shipped')->whereDoesntHave('delivery')->whereHas('shipment', static fn (Builder $shipment): Builder => $shipment
             ->where('shipped_at', '<', now()->subDays(2)->toDateTimeString()));
     }
 
@@ -181,6 +181,8 @@ final class OrderIndexService
     {
         $base = Order::query()->operational();
         $access->applyManagedScope($base, $actor);
+        // Ponovno otvaranje briše completed_at, a zapis isporuke ostaje: ta roba je već kod kupca.
+        $base->whereDoesntHave('delivery');
 
         return [
             'to_ship' => self::applyStatusFilter(clone $base, 'confirmed')->count(),
