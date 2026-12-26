@@ -1,5 +1,5 @@
 # B1194 vendor installer: applies PR 520 (main 4a30101c, after the B1193 payload source 622a794d): the refreshed composer.lock and the vendor files of 14 packages (324 rows of tools/storefront/b1194/vendor-ship.tsv, 27 new).
-# No application file, route, migration, delete or config file. Composer runs in CI only, never on the host. Chained to Report1166 (B1193 PASS), which is not committed and not digest pinned: the host binds the report text, the live pointer and the state file at run time.
+# No application file, route, migration, delete or config file. Composer runs in CI only, never on the host. Chained to Report1166 (B1193 PASS), which is not digest pinned: the host binds the report text, the live pointer and the state file at run time.
 # Trigger: a push to the branch b1194-cms-installer that touches this file or tools/storefront/b1194, or a manual workflow_dispatch run.
 name: B1194 installer, PR 520 composer lock refresh (324 vendor files and composer.lock, no migration) (NO DEPLOY)
 on:
