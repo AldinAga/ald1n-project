@@ -11,6 +11,9 @@ namespace App\Services;
  */
 final class PushEventCategory
 {
+    /** Obavezan događaj (odluka vlasnika): korisnički prekidači kanala i kategorija ga ne gase. */
+    public const SHIPMENT_OVERDUE = 'order.shipment_overdue';
+
     public static function fromEvent(string $event): string
     {
         if (str_contains($event, 'daily_digest')) return 'daily_digest';

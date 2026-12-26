@@ -117,6 +117,7 @@ final class MobilePushPhase3BTest extends TestCase
 
             $order = new \App\Models\Order(['order_number' => 'ALD-134']);
             $order->id = 134;
+            $order->supplier_user_id = $role === 'admin' ? $user->id : null; // admin ruta ide samo onome ko upravlja
             app(OperationalNotificationService::class)->order(
                 $user, 'order.status_changed', 'Status', 'Ažurirana porudžbina', $order,
             );

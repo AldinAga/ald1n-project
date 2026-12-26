@@ -32,7 +32,9 @@ final class OperationalNotificationService
             'event' => 'order.shipment_tracking',
             'title' => 'Pošiljka je poslata',
             'message' => implode(' ', $parts),
-            'url' => route('orders.show', $order),
+            ...$this->orderTarget($recipient, $order),
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
             'action_label' => 'Otvori porudžbinu',
             'severity' => 'success',
             'icon' => 'truck',
@@ -46,6 +48,14 @@ final class OperationalNotificationService
         ]);
     }
 
+    /** Admin stranica samo za onoga ko tom narudžbom upravlja; ostali (i admin kao kupac) idu na svoju. @return array{url:string,route:string} */
+    private function orderTarget(User $recipient, Order $order): array
+    {
+        return (new OrderAccessService())->canManage($order, $recipient)
+            ? ['url' => route('admin.orders.show', $order), 'route' => '/admin/orders/'.$order->id]
+            : ['url' => route('orders.show', $order), 'route' => '/orders/'.$order->id];
+    }
+
     /** @param array<string,mixed> $extra */
     public function order(User $recipient, string $event, string $title, string $message, Order $order, array $extra = []): void
     {
@@ -53,12 +63,7 @@ final class OperationalNotificationService
             'event' => $event,
             'title' => $title,
             'message' => $message,
-            'url' => $recipient->hasRole('admin', 'superadmin')
-                ? route('admin.orders.show', $order)
-                : route('orders.show', $order),
-            'route' => $recipient->hasRole('admin', 'superadmin')
-                ? '/admin/orders/'.$order->id
-                : '/orders/'.$order->id,
+            ...$this->orderTarget($recipient, $order),
             'action_label' => 'Otvori porudžbinu',
             'icon' => 'orders',
             'severity' => 'info',

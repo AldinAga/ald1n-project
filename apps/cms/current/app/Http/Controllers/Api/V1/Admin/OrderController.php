@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderShipment;
 use App\Models\User;
 use App\Services\OrderAccessService;
 use App\Services\OrderDetailPresenter;
@@ -92,6 +93,23 @@ final class OrderController extends Controller
         return $this->jsonNoStore($payload);
     }
 
+    public function shippingSummary(Request $request, OrderIndexService $orders, OrderAccessService $access): JsonResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+        abort_unless($actor->can('orders.manage'), 403);
+
+        try {
+            $summary = $orders->shippingSummary($actor, $access);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->unavailable();
+        }
+
+        return $this->jsonNoStore(['data' => $summary]);
+    }
+
     public function show(
         Request $request,
         Order $order,
@@ -160,6 +178,8 @@ final class OrderController extends Controller
             $primaryName = trim((string) $firstItem->getAttribute('product_sku'));
         }
 
+        $shipment = $order->relationLoaded('shipment') ? $order->getRelation('shipment') : null;
+
         return [
             'id' => (int) $order->getKey(),
             'order_number' => (string) $order->getAttribute('order_number'),
@@ -190,6 +210,11 @@ final class OrderController extends Controller
             'expected_processing_at' => $this->dateValue($order->getAttribute('expected_processing_at')),
             'expected_shipping_at' => $this->dateValue($order->getAttribute('expected_shipping_at')),
             'tracking_number' => $this->nullableString($order->getAttribute('tracking_number')),
+            // Vraćena pošiljka nije "poslata".
+            'shipped_at' => $shipment instanceof OrderShipment && !$shipment->isReturned()
+                ? $this->dateValue($shipment->shipped_at)
+                : null,
+            'shipping_recipient_name' => $this->nullableString($order->getAttribute('shipping_full_name')),
             'created_at' => $this->dateValue($order->getAttribute('created_at')),
             'updated_at' => $this->dateValue($order->getAttribute('updated_at')),
         ];

@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\MobileDevice;
 use App\Models\MobilePushOutbox;
+use App\Models\Order;
 use App\Models\ProductWarranty;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -56,7 +57,14 @@ final class MobilePushDispatcher
                     continue;
                 }
                 $preference = $user->notificationPreference()->first();
-                if ($preference?->push_enabled !== true) {
+                $mandatory = $row->event === PushEventCategory::SHIPMENT_OVERDUE;
+                $order = $mandatory ? Order::query()->find((int) ($row->data_json['order_id'] ?? 0)) : null;
+                if ($mandatory && (!$order instanceof Order || !(new OrderAccessService())->canManage($order, $user))) {
+                    $this->fail($row, 'Primalac vise nema pristup porudzbini.');
+                    $result['failed']++;
+                    continue;
+                }
+                if (!$mandatory && $preference?->push_enabled !== true) {
                     $this->fail($row, 'Push je iskljucen pre slanja.');
                     $result['failed']++;
                     continue;
@@ -76,7 +84,7 @@ final class MobilePushDispatcher
                         $result['failed']++;
                         continue;
                     }
-                } else {
+                } elseif (!$mandatory) {
                     $category = PushEventCategory::fromEvent($event);
                     if ($preference->{$category} !== true) {
                         $this->fail($row, 'Kategorija obavestenja je iskljucena pre push slanja.');

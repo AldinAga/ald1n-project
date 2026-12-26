@@ -42,7 +42,7 @@ function assertConfig(env, expectedVersion, expectedRuntime, expectedPackage) {
 }
 
 test('SDK58 Android UAT profile is internal, isolated and not a release profile', () => {
-  assert.equal(pkg.dependencies.expo, '~58.1.3');
+  assert.equal(pkg.dependencies.expo, '~58.1.5');
   assert.equal(pkg.dependencies['react-native'], '0.88.2');
   assert.equal(pkg.dependencies['react-native-nitro-google-signin'], '2.3.1');
   assert.equal(eas.cli.version, '27.11.0');
@@ -66,9 +66,9 @@ test('SDK58 Android UAT profile is internal, isolated and not a release profile'
 });
 
 test('SDK58 M17 profile resolves identical isolated runtime locally and on remote builder', () => {
-  const local = assertConfig(profile.env, '1.0.0', RUNTIME, 'com.ald1n.mobile.preview');
+  const local = assertConfig(profile.env, '1.2.0', RUNTIME, 'com.ald1n.mobile.preview');
   const remote = assertConfig({...profile.env,EAS_BUILD_PROFILE:PROFILE},
-    '1.0.0', RUNTIME, 'com.ald1n.mobile.preview');
+    '1.2.0', RUNTIME, 'com.ald1n.mobile.preview');
   assert.equal(local.projectId, 'd43b3866-6838-4217-a23e-3dc7f2cc76cc');
   assert.equal(remote.projectId, local.projectId);
   assert.equal(local.iosBundle, 'com.ald1n.mobile.preview');
