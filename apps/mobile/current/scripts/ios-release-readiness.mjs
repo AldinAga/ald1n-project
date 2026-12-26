@@ -33,7 +33,8 @@ function externalFile(pathValue, root) {
     const realRoot = fs.realpathSync(root);
     const relative = path.relative(realRoot, realFile);
     return fs.statSync(realFile).isFile()
-      && (relative === '..' || relative.startsWith('..' + path.sep));
+      // An absolute result means another Windows drive, which is also outside the root.
+      && (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative));
   } catch {
     return false;
   }
