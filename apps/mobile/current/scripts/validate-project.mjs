@@ -1262,8 +1262,8 @@ assert(
 );
 const appLayoutVersionSource = fs.readFileSync(path.join(root, 'src/app/(app)/_layout.tsx'), 'utf8');
 const accountVersionSource = fs.readFileSync(path.join(root, 'src/app/(app)/(tabs)/account.tsx'), 'utf8');
-assert(/nativeApplicationVersion[\s\S]{0,120}\?\?\s*['"]1\.2\.0['"]/.test(appLayoutVersionSource), 'App runtime version fallback je 1.0.0.');
-assert(/nativeApplicationVersion[\s\S]{0,120}\?\?\s*['"]1\.2\.0['"]/.test(accountVersionSource), 'Account version fallback je 1.0.0.');
+assert(/nativeApplicationVersion[\s\S]{0,120}\?\?\s*['"]1\.2\.0['"]/.test(appLayoutVersionSource), 'App runtime version fallback je 1.2.0.');
+assert(/nativeApplicationVersion[\s\S]{0,120}\?\?\s*['"]1\.2\.0['"]/.test(accountVersionSource), 'Account version fallback je 1.2.0.');
 assert(appConfig.includes('google-services.json') && appConfig.includes('googleServicesFile'), 'Android config podržava Firebase google-services.json kada postoji.');
 assert(appConfig.includes('react-native-nitro-google-signin'), 'App config uključuje Google Sign-In plugin kada je Firebase config prisutan.');
 assert(

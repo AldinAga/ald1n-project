@@ -74,15 +74,16 @@ jobs:
           // react-native and @react-native/* may move only by a patch inside the same minor (0.88.x), with an Expo SDK bump, and the declared react-native pin must equal Expo's own SDK table (checked below).
           const rnFamily=n=>n==='react-native'||n.startsWith('@react-native/');
           const minor=v=>num(v).slice(0,2).join('.');
-          const frozen=n=>n==='react'||n==='react-dom'||/^react-native-(nitro|android-liquid-glass|reanimated)/.test(n)||n==='tamagui'||n.startsWith('@tamagui/');
-          // react-native-worklets may move only by a patch inside the same minor, together with an expo bump; the pin must equal Expo's SDK table (checked below).
+          // Only the exact package react-native-worklets may move: a patch upwards inside the same minor, together with an expo bump; the pin must equal Expo's SDK table (checked below). Every other react-native-worklets* stays frozen.
           const worklets=n=>n==='react-native-worklets';
+          const patchUp=(a,b)=>minor(a)===minor(b)&&cmp(b,a)>=0;
+          const frozen=n=>n==='react'||n==='react-dom'||(!worklets(n)&&/^react-native-(nitro|android-liquid-glass|reanimated|worklets)/.test(n))||n==='tamagui'||n.startsWith('@tamagui/');
           const depNames=[...new Set([...Object.keys(od),...Object.keys(nd)])],declChanged=[];
           for(const n of depNames)if(od[n]!==nd[n]){
             assert(od[n]&&nd[n],'dependency added or removed: '+n);
             assert(!frozen(n),'frozen native/runtime dependency changed: '+n);
             if(rnFamily(n))assert(minor(od[n].replace(/^[~^]/,''))===minor(nd[n].replace(/^[~^]/,'')),'react-native minor changed: '+n);
-            if(worklets(n))assert(od.expo!==nd.expo&&minor(od[n].replace(/^[~^]/,''))===minor(nd[n].replace(/^[~^]/,'')),'worklets may move only by a patch with an expo bump');
+            if(worklets(n))assert(od.expo!==nd.expo&&patchUp(od[n].replace(/^[~^]/,''),nd[n].replace(/^[~^]/,'')),'worklets may move only by an upward patch with an expo bump');
             assert(major(od[n].replace(/^[~^]/,''))===major(nd[n].replace(/^[~^]/,'')),'major jump in '+n);
             declChanged.push(n);
           }
@@ -95,7 +96,7 @@ jobs:
             const name=k.split('node_modules/').at(-1);
             assert(!frozen(name),'frozen node changed: '+k);
             if(rnFamily(name)){assert(sdkBump,'react-native family changed without an Expo SDK bump: '+k);if(a&&b)assert(minor(a.version)===minor(b.version),'react-native family minor changed: '+k);}
-            if(worklets(name)){assert(od.expo!==nd.expo&&a&&b&&minor(a.version)===minor(b.version),'worklets may move only by a patch with an expo bump: '+k);}
+            if(worklets(name)){assert(od.expo!==nd.expo&&a&&b&&patchUp(a.version,b.version),'worklets may move only by an upward patch with an expo bump: '+k);}
             if(b){
               assert(typeof b.resolved!=='string'||b.resolved.startsWith('https://registry.npmjs.org/'),'non-npm-registry source: '+k);
               assert(!(b.hasInstallScript&&!(a&&a.hasInstallScript)),'new install script: '+k);
