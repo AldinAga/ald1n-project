@@ -39,6 +39,8 @@ function view(response: AdminOrderDetailResponse) {
     order,
     actions: record(response.data.actions),
     returned: shipment.is_returned === true,
+    // Ponovno otvaranje zadržava zapis isporuke; nova potvrda bi ga prepisala.
+    hasDelivery: Boolean(response.data.delivery),
     version: text(order, 'order_version_token'),
     courierId: Number(courier.id) || 0,
     courierName: text(courier, 'name'),
@@ -51,9 +53,24 @@ export function AdminOrderQuickActions({ target, onClose }: { target: QuickOrder
   const client = useQueryClient();
   const feedback = useAppFeedback();
   const [tracking, setTracking] = useState<{ orderId: number; value: string }>({ orderId: 0, value: '' });
-  // Dugmad prosleđuju svaki dodir; ref zaključava odmah, pre sledećeg rendera.
-  const locked = useRef(false);
+  // Zaključavanje je po porudžbini. Ref hvata drugi dodir pre rendera, stanje osvežava dugme.
+  const locked = useRef(new Set<number>());
+  const [busy, setBusy] = useState<number[]>([]);
+  // Toast je iza Modal-a, pa se greška piše u poruci otvorenog lista.
+  const [notice, setNotice] = useState<{ orderId: number; orderNumber: string; text: string } | null>(null);
   const orderId = target?.orderId ?? 0;
+  const openId = useRef(orderId);
+  openId.current = orderId;
+
+  const close = () => {
+    setNotice(null);
+    onClose();
+  };
+
+  const report = (order: QuickOrderTarget, tone: 'success' | 'danger', text: string) => {
+    if (openId.current) setNotice({ orderId: order.orderId, orderNumber: order.orderNumber, text });
+    else feedback.notify({ tone, title: order.orderNumber, message: text });
+  };
 
   const detail = useQuery({
     queryKey: adminQueryKeys.adminOrder(orderId),
@@ -65,9 +82,10 @@ export function AdminOrderQuickActions({ target, onClose }: { target: QuickOrder
   const trackingValue = tracking.orderId === orderId ? tracking.value : '';
 
   const mutation = useMutation({
-    mutationFn: async (input: { target: QuickOrderTarget; shown: ReturnType<typeof view>; tracking: string }) => {
+    mutationFn: async (input: { target: QuickOrderTarget; shown: ReturnType<typeof view>; tracking: string; sent?: boolean }) => {
       const id = input.target.orderId;
       if (input.target.kind === 'ship') {
+        input.sent = true;
         await apiAdminOrders.shipment(id, {
           order_version_token: input.shown.version,
           shipment_method: 'courier',
@@ -82,28 +100,28 @@ export function AdminOrderQuickActions({ target, onClose }: { target: QuickOrder
       // Ruta za isporuku ne proverava verziju, pa je poredimo ovde pre slanja.
       const latest = await apiAdminOrders.detail(id);
       if (view(latest).version !== input.shown.version) throw new ApiError(409, { message: 'Porudžbina je izmenjena.' });
+      input.sent = true;
       await apiAdminOrders.completeWithDefaults(id);
     },
     onSuccess: (_result, input) => {
-      feedback.notify({
-        tone: 'success',
-        title: input.target.kind === 'ship' ? 'Slanje pošiljke je evidentirano' : 'Isporuka je potvrđena',
-        message: input.target.orderNumber,
-      });
-      onClose();
+      if (openId.current === input.target.orderId) {
+        openId.current = 0;
+        close();
+      }
+      report(input.target, 'success', input.target.kind === 'ship' ? 'Slanje pošiljke je evidentirano.' : 'Isporuka je potvrđena.');
     },
-    onError: (error) => {
-      feedback.notify({
-        tone: 'danger',
-        title: 'Akcija nije uspela',
-        message: error instanceof ApiError && error.status === 409
-          ? 'Porudžbina je u međuvremenu promenjena. Podaci su osveženi, proveri ih pa ponovi.'
-          : friendlyApiErrorMessage(error, 'Server je odbio izmenu. Proveri stanje porudžbine.'),
-      });
+    onError: (error, input) => {
+      const status = error instanceof ApiError ? error.status : null;
+      report(input.target, 'danger',
+        status === 409 ? 'Porudžbina je u međuvremenu promenjena. Podaci su osveženi, proveri ih pa ponovi.'
+        // Zahtev je poslat, a odgovor nije stigao: server ga je možda izvršio.
+        : status === 0 && input.sent ? 'Ishod nije poznat jer odgovor servera nije stigao. Proveri porudžbinu pre ponovnog pokušaja.'
+        : friendlyApiErrorMessage(error, 'Server je odbio izmenu. Proveri stanje porudžbine.'));
     },
-    onSettled: async () => {
+    onSettled: async (_result, _error, input) => {
       await client.invalidateQueries({ queryKey: adminQueryKeys.adminOrdersRoot() });
-      locked.current = false;
+      locked.current.delete(input.target.orderId);
+      setBusy([...locked.current]);
     },
   });
 
@@ -114,7 +132,9 @@ export function AdminOrderQuickActions({ target, onClose }: { target: QuickOrder
     : current.actions[ship ? 'shipment' : 'complete'] !== true ? 'Server trenutno ne dozvoljava ovu radnju.'
     : ship && !current.courierId ? 'Nema aktivne kurirske službe. Otvori više opcija.'
     : !ship && current.returned ? 'Pošiljka je vraćena. Otvori porudžbinu.'
+    : !ship && current.hasDelivery ? 'Isporuka je već jednom zabeležena. Nova potvrda prepisuje datum i primaoca, pa je uradi iz porudžbine.'
     : null;
+  const pending = busy.includes(orderId);
 
   let message = detail.isError ? friendlyApiErrorMessage(detail.error, 'Porudžbina nije učitana.') : 'Učitavanje porudžbine…';
   if (current) {
@@ -130,23 +150,29 @@ export function AdminOrderQuickActions({ target, onClose }: { target: QuickOrder
     }
   }
 
+  if (notice) {
+    message = `${notice.orderId === orderId ? '' : `${notice.orderNumber}: `}${notice.text}\n\n${message}`;
+  }
+
   const submit = () => {
-    if (!current || blocked || locked.current) return;
+    if (!current || blocked || locked.current.has(orderId)) return;
     if (ship && !trackingValue.trim()) {
-      feedback.notify({ tone: 'danger', title: 'Proveri unos', message: 'Unesi broj za praćenje.' });
+      setNotice({ orderId, orderNumber: target.orderNumber, text: 'Unesi broj za praćenje.' });
       return;
     }
-    locked.current = true;
+    locked.current.add(orderId);
+    setBusy([...locked.current]);
+    setNotice(null);
     mutation.mutate({ target, shown: current, tracking: trackingValue.trim() });
   };
 
   const actions: SheetAction[] = [
     {
       key: 'confirm',
-      label: mutation.isPending ? 'Obrada…' : ship ? 'Potvrdi slanje' : 'Potvrdi isporuku',
-      disabled: !current || blocked !== null || mutation.isPending,
+      label: pending ? 'Obrada…' : ship ? 'Potvrdi slanje' : 'Potvrdi isporuku',
+      disabled: !current || blocked !== null || pending,
     },
-    ...(ship ? [{ key: 'more', label: 'Više opcija' }] : []),
+    ...(ship || blocked ? [{ key: 'more', label: ship ? 'Više opcija' : 'Otvori porudžbinu' }] : []),
   ];
 
   return (
@@ -155,10 +181,10 @@ export function AdminOrderQuickActions({ target, onClose }: { target: QuickOrder
       title={`${ship ? 'Pošalji' : 'Isporučeno'}: ${target.orderNumber}`}
       message={message}
       actions={actions}
-      onClose={onClose}
+      onClose={close}
       onSelect={(key) => {
         if (key === 'confirm') return submit();
-        onClose();
+        close();
         router.push({ pathname: '/admin/orders/[id]', params: { id: String(target.orderId) } });
       }}
     >

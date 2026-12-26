@@ -9,10 +9,15 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 test('quick actions lock double taps and respect the order version', () => {
   const s = read('src/features/admin/order-quick-actions.tsx');
-  assert.match(s, /if \(!current \|\| blocked \|\| locked\.current\) return;/);
+  assert.match(s, /if \(!current \|\| blocked \|\| locked\.current\.has\(orderId\)\) return;/);
+  assert.match(s, /locked\.current\.delete\(input\.target\.orderId\)/);
+  assert.match(s, /openId\.current === input\.target\.orderId/);
+  assert.match(s, /status === 0 && input\.sent \? 'Ishod nije poznat/);
+  assert.match(s, /!ship && current\.hasDelivery \?/);
+  assert.equal(s.split('feedback.notify(').length - 1, 1, 'only the no-sheet-open path uses a toast');
   assert.match(s, /order_version_token: input\.shown\.version/);
   assert.match(s, /view\(latest\)\.version !== input\.shown\.version/);
-  assert.match(s, /error\.status === 409/);
+  assert.match(s, /status === 409 \?/);
   assert.match(s, /invalidateQueries\(\{ queryKey: adminQueryKeys\.adminOrdersRoot\(\) \}\)/);
 });
 
