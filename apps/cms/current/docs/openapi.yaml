@@ -2658,6 +2658,8 @@ paths:
                     items:
                       type: object
                       properties:
+                        shipped_at: { type: [string, 'null'], format: date-time, description: Shipment time of the active shipment; null when not shipped or returned. }
+                        shipping_recipient_name: { type: [string, 'null'], description: Delivery recipient from the order. }
                         item_summary:
                           type: object
                           description: First order item (lowest id) and how many more the order has. Read from snapshots, not from the live catalog.
@@ -2668,6 +2670,16 @@ paths:
                               description: product_name of the first item that has a name or an SKU, or its SKU when the name is empty. Null when the order has no such item.
                             additional_count: { type: integer, minimum: 0, description: 'Items besides the one named: count minus 1, never negative.' }
                             count: { type: integer, minimum: 0, description: Number of items on the order. }
+        '401': { description: Authentication required. }
+        '403': { description: orders.manage permission required. }
+  /api/v1/admin/orders/shipping-summary:
+    get:
+      summary: Shipping counters in the managed order scope
+      operationId: adminOrdersShippingSummary
+      security:
+        - bearerAuth: []
+      responses:
+        '200': { description: 'data.to_ship (confirmed, not shipped), data.in_transit (shipped, not delivered), data.overdue (in transit for more than 2 days).' }
         '401': { description: Authentication required. }
         '403': { description: orders.manage permission required. }
   /api/v1/admin/orders/{order}:
