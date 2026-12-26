@@ -56,7 +56,13 @@ final class MobilePushDispatcher
                     continue;
                 }
                 $preference = $user->notificationPreference()->first();
-                if ($preference?->push_enabled !== true) {
+                $mandatory = $row->event === PushEventCategory::SHIPMENT_OVERDUE;
+                if ($mandatory && !$user->hasRole('admin', 'superadmin')) {
+                    $this->fail($row, 'Primalac vise nije administrator.');
+                    $result['failed']++;
+                    continue;
+                }
+                if (!$mandatory && $preference?->push_enabled !== true) {
                     $this->fail($row, 'Push je iskljucen pre slanja.');
                     $result['failed']++;
                     continue;
@@ -76,7 +82,7 @@ final class MobilePushDispatcher
                         $result['failed']++;
                         continue;
                     }
-                } else {
+                } elseif (!$mandatory) {
                     $category = PushEventCategory::fromEvent($event);
                     if ($preference->{$category} !== true) {
                         $this->fail($row, 'Kategorija obavestenja je iskljucena pre push slanja.');

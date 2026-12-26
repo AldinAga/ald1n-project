@@ -164,6 +164,31 @@ final class OrderIndexService
         }
     }
 
+    /**
+     * Poslata, neisporučena pošiljka starija od 2 dana (brojač i podsjetnik dijele isti uslov).
+     *
+     * @param Builder<Order> $query
+     * @return Builder<Order>
+     */
+    public static function applyShippingOverdue(Builder $query): Builder
+    {
+        return self::applyStatusFilter($query, 'shipped')->whereHas('shipment', static fn (Builder $shipment): Builder => $shipment
+            ->where('shipped_at', '<', now()->subDays(2)->toDateTimeString()));
+    }
+
+    /** @return array{to_ship:int,in_transit:int,overdue:int} */
+    public function shippingSummary(User $actor, OrderAccessService $access): array
+    {
+        $base = Order::query()->operational();
+        $access->applyManagedScope($base, $actor);
+
+        return [
+            'to_ship' => self::applyStatusFilter(clone $base, 'confirmed')->count(),
+            'in_transit' => self::applyStatusFilter(clone $base, 'shipped')->count(),
+            'overdue' => self::applyShippingOverdue(clone $base)->count(),
+        ];
+    }
+
     /** @return array{unaccepted:int,overdue:int} */
     public function attentionCounts(User $actor, OrderAccessService $access): array
     {
