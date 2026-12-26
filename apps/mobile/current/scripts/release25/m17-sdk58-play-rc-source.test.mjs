@@ -11,7 +11,7 @@ const read=f=>readFileSync(path.join(mobile,f),'utf8');
 const eas=JSON.parse(read('eas.json'));
 const pkg=JSON.parse(read('package.json'));
 const PROFILE='m17-sdk58-play-rc';
-const RUNTIME='1.0.0-m17-sdk58-play4';
+const RUNTIME='1.0.0-m17-sdk58-play5';
 const profile=eas.build[PROFILE];
 const removeKeys=[
  'EXPO_PUBLIC_APP_ENV','EAS_BUILD_PROFILE',
@@ -43,7 +43,7 @@ function accepted(env, runtime, androidPackage) {
 }
 
 test('Expo58 Play candidate is a source-only AAB identity and never auto-submits',()=>{
- assert.equal(pkg.dependencies.expo,'~58.1.3');
+ assert.equal(pkg.dependencies.expo,'~58.1.5');
  assert.equal(pkg.dependencies['react-native'],'0.88.2');
  assert.equal(pkg.dependencies['react-native-nitro-google-signin'],'2.3.1');
  assert.equal(eas.cli.version,'27.11.0');
@@ -67,7 +67,7 @@ test('local and remote profile use new SDK58 runtime and exact production packag
  const local=accepted(profile.env,RUNTIME,'com.ald1n.mobile');
  const remote=accepted({...profile.env,EAS_BUILD_PROFILE:PROFILE},RUNTIME,'com.ald1n.mobile');
  assert.deepEqual(local,remote);
- assert.equal(local.version,'1.0.0');
+ assert.equal(local.version,'1.2.0');
  assert.equal(local.ios,'com.ald1n.mobile');
  assert.equal(local.env,'production');
  assert.equal(local.owner,'ald1n');
