@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { PageHeader } from '@/components/layout/page-header';
 import { Screen } from '@/components/layout/screen';
@@ -12,6 +12,8 @@ import { radii, spacing, typography, type AppColors } from '@/constants/theme';
 import { hasAdminAccess } from '@/features/admin/admin-access';
 import { apiAdmin } from '@/features/admin/admin-api';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
+import { apiAdminOrders } from '@/features/admin/orders-admin-api';
+import { shouldRetryQuery } from '@/lib/api/query-retry';
 import {
   apiAdminReports,
   type AdminReportTrendPoint,
@@ -42,6 +44,7 @@ export default function HomeScreen() {
   const { formatPrimaryMoney } = useMoneyPresentation();
 
   const { bootstrap, refreshBootstrap, hasFeature, can } = useAuth();
+  const queryClient = useQueryClient();
   const { itemCount } = useCart();
   const unread = useNotificationUnread();
   const user = bootstrap?.user;
@@ -88,6 +91,7 @@ export default function HomeScreen() {
 
   const refreshHome = () => {
     void refreshBootstrap().catch(() => undefined);
+    void queryClient.invalidateQueries({ queryKey: adminQueryKeys.adminShippingSummary() });
     if (reportsAllowed) void reportQuery.refetch();
     if (isSuperAdmin) void foundationQuery.refetch();
   };
@@ -103,6 +107,8 @@ export default function HomeScreen() {
       )}
     >
       <PageHeader title="Početna" eyebrow="Ald1n CMS" name={user?.name} />
+
+      {can('orders.manage') ? <ShippingCards /> : null}
 
       <View style={styles.hero}>
         <View style={styles.heroAccent} />
@@ -130,7 +136,8 @@ export default function HomeScreen() {
         receivablesOpen={reportsAllowed && can('receivables.manage') ? report?.receivables.open_orders ?? null : null}
         notificationsAllowed={hasFeature('notifications')}
         cartAllowed={hasFeature('order_create')}
-        ordersRoute={can('orders.manage') ? '/admin/orders' : hasFeature('orders') ? '/orders' : null}
+        // Broj je iz izveštaja za sve porudžbine, pa pločica ima smisla samo uz admin listu.
+        ordersRoute={can('orders.manage') ? { pathname: '/admin/orders', params: { status: 'completed' } } : null}
       />
 
       {reportsAllowed ? (
@@ -298,6 +305,40 @@ export default function HomeScreen() {
   );
 }
 
+function ShippingCards() {
+  const styles = useThemedStyles(createStyles);
+  const query = useQuery({
+    queryKey: adminQueryKeys.adminShippingSummary(),
+    queryFn: apiAdminOrders.shippingSummary,
+    retry: (failureCount, error) => shouldRetryQuery(failureCount, error),
+  });
+  const summary = query.data?.data;
+  // Server bez ove rute vraća 404: kartice se ne prikazuju.
+  if (!summary || query.isError) return null;
+
+  const cards = [
+    { status: 'confirmed', label: 'Za slanje', count: summary.to_ship, late: 0 },
+    { status: 'shipped', label: 'U isporuci', count: summary.in_transit, late: summary.overdue },
+  ];
+
+  return (
+    <View style={styles.focusGrid}>
+      {cards.map((card) => (
+        <Pressable
+          key={card.status}
+          accessibilityRole="button"
+          accessibilityLabel={`${card.label}: ${card.count}${card.late > 0 ? `, kasni ${card.late}` : ''}. Otvori spisak.`}
+          onPress={() => router.push({ pathname: '/admin/orders', params: { status: card.status } })}
+          style={({ pressed }) => [styles.focusSignal, styles.shippingCard, pressed && styles.pressed]}
+        >
+          <Text style={styles.focusSignalValue}>{card.label} ({card.count})</Text>
+          {card.late > 0 ? <Text style={styles.lateLabel}>Kasni: {card.late}</Text> : null}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function DashboardSkeleton() {
   const styles = useThemedStyles(createStyles);
   return (
@@ -348,7 +389,7 @@ function HomeFocusPanel({
   receivablesOpen: number | null;
   notificationsAllowed: boolean;
   cartAllowed: boolean;
-  ordersRoute: '/admin/orders' | '/orders' | null;
+  ordersRoute: Href | null;
 }) {
   const { colors: themeColors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -358,7 +399,7 @@ function HomeFocusPanel({
     glyph: GlyphName;
     color: string;
     surface: string;
-    route: '/notifications' | '/cart' | '/orders' | '/admin/orders' | '/admin/receivables';
+    route: Href;
   }> = [
     ...(notificationsAllowed ? [{
       label: 'Obaveštenja',
@@ -670,6 +711,8 @@ function createStyles(theme: AppColors) {
       color: theme.muted,
       marginTop: 2,
     },
+    shippingCard: { minHeight: 72, justifyContent: 'center' },
+    lateLabel: { ...typography.small, color: theme.danger, fontWeight: '700' },
     stateCard: { gap: spacing.xs },
     stateTitle: { ...typography.label, color: theme.ink },
     stateCopy: { ...typography.small, color: theme.muted },

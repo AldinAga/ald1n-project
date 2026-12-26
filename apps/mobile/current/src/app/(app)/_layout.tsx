@@ -36,7 +36,7 @@ export default function AppLayout() {
   const platformConfig = Platform.OS === 'ios'
     ? bootstrap?.app.ios
     : bootstrap?.app.android;
-  const version = Application.nativeApplicationVersion ?? '1.0.0';
+  const version = Application.nativeApplicationVersion ?? '1.2.0';
   const blocked = platformConfig
     ? compareVersions(version, platformConfig.minimum_supported_version) < 0
     : false;

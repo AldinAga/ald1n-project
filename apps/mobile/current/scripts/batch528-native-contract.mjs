@@ -12,7 +12,7 @@ export function validateSource(kotlin, gradle) {
   const tail = kotlin.slice(kotlin.indexOf('AsyncFunction("clearRestoreCredential")'));
   if (/return@Coroutine\s+null/.test(tail)) failures.push('CLEAR_NULL_RETURN_FORBIDDEN');
   if (!tail.includes('manager.clearCredentialState(ClearCredentialStateRequest(requestType = TYPE_CLEAR_RESTORE_CREDENTIAL))')) failures.push('CLEAR_NATIVE_CALL_MISSING');
-  if (!/defaultConfig\s*\{[^}]*versionCode\s+1\b[^}]*versionName\s+"1\.0\.0"/s.test(gradle)) failures.push('LIBRARY_VERSION_METADATA_REQUIRED');
+  if (!/defaultConfig\s*\{[^}]*versionCode\s+1\b[^}]*versionName\s+"1\.2\.0"/s.test(gradle)) failures.push('LIBRARY_VERSION_METADATA_REQUIRED');
   for (const marker of ['CreateRestoreCredentialRequest', 'E2eeUnavailableException', 'isCloudBackupEnabled = false', 'GetRestoreCredentialOption']) {
     if (!kotlin.includes(marker)) failures.push('EXISTING_FLOW_REMOVED:' + marker);
   }
@@ -21,7 +21,7 @@ export function validateSource(kotlin, gradle) {
 
 export function validateSnapshot(s) {
   const failures = [];
-  const expected = { agp: '8.12.0', gradle: '9.3.1', kotlin: '2.1.20', ndk: '27.1.12297006', compileSdk: 36, targetSdk: 36, minSdk: 24, applicationId: 'com.ald1n.mobile', versionName: '1.0.0', minify: true, shrinkResources: true, optimizedShrinking: 'true', restoreProject: true };
+  const expected = { agp: '8.12.0', gradle: '9.3.1', kotlin: '2.1.20', ndk: '27.1.12297006', compileSdk: 36, targetSdk: 36, minSdk: 24, applicationId: 'com.ald1n.mobile', versionName: '1.2.0', minify: true, shrinkResources: true, optimizedShrinking: 'true', restoreProject: true };
   for (const [key, value] of Object.entries(expected)) {
     if (s[key] !== value) failures.push(`${key}: expected ${value}, got ${s[key]}`);
   }
