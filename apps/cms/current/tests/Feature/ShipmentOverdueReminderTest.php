@@ -90,7 +90,7 @@ final class ShipmentOverdueReminderTest extends TestCase
     public function test_reminder_is_sent_once_per_shipment_to_administrators_with_the_order_route(): void
     {
         $inactive = $this->user('sr-inactive', 'admin');
-        $inactive->forceFill(['status' => 'inactive'])->save();
+        $inactive->forceFill(['status' => 'blocked'])->save();
         $this->shipped(now()->subDay());
         $late = $this->shipped(now()->subDays(3));
 
