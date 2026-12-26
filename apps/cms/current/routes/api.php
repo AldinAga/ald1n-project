@@ -256,6 +256,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                     ->middleware('permission:payments.manage')->name('payments.pending');
                 Route::middleware('permission:orders.manage')->group(function (): void {
                     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+                    Route::get('/orders/shipping-summary', [AdminOrderController::class, 'shippingSummary'])->name('orders.shipping-summary');
                     // MOBILE_V1_0_ORDER_REPORT_OPS_PARITY_BATCH36
                     Route::get('/orders/archived', [AdminOrderArchiveController::class, 'index'])->name('orders.archived');
                     Route::post('/orders/{order}/archive', [AdminOrderArchiveController::class, 'archive'])->whereNumber('order')->middleware('throttle:admin-write')->name('orders.archive');

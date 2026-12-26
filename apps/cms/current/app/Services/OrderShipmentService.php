@@ -73,7 +73,8 @@ final class OrderShipmentService
                 }
 
                 try {
-                    $shippedAt = Carbon::parse((string) ($data['shipped_at'] ?? now()));
+                    // Aplikacija šalje UTC; kolona se upisuje i čita u zoni aplikacije.
+                    $shippedAt = Carbon::parse((string) ($data['shipped_at'] ?? now()))->setTimezone((string) config('app.timezone'));
                 } catch (Throwable) {
                     throw ValidationException::withMessages(['shipped_at' => 'Datum i vreme slanja nisu ispravni.']);
                 }
