@@ -132,12 +132,11 @@ export default function AdminIndexScreen() {  const styles = useThemedStyles(cre
         <Card style={styles.adminGroupCard}>
           <Text style={styles.sectionTitle}>Prodaja</Text>
           <View style={styles.quickActions}>
-            {can('orders.manage') && adminMatch('Porudžbine') ? <OperatorRow variant="soft" title="Porudžbine" glyph="orders" onPress={() => router.push('/admin/orders')} divider /> : null}
+            {can('orders.manage') && (adminMatch('Porudžbine') || adminMatch('Isporuke')) ? <OperatorRow variant="soft" title="Porudžbine" glyph="orders" onPress={() => router.push('/admin/orders')} divider /> : null}
             {isSuperAdmin && adminMatch('Direktna prodaja') ? <OperatorRow variant="soft" title="Direktna prodaja" glyph="cart" onPress={() => router.push('/admin/catalog' as Href)} divider /> : null}
             {moduleEnabled('commissions') && can('commissions.manage') && adminMatch('Provizije') ? <OperatorRow variant="soft" title="Provizije" glyph="commission" onPress={() => router.push('/admin/commissions')} divider /> : null}
             {can('payments.manage') && can('orders.manage') && adminMatch('Uplate na čekanju') ? <OperatorRow variant="soft" title="Uplate na čekanju" glyph="orders" onPress={() => router.push('/admin/payments' as Href)} divider /> : null}
             {moduleEnabled('receivables') && can('receivables.manage') && adminMatch('Potraživanja') ? <OperatorRow variant="soft" title="Potraživanja" glyph="report" onPress={() => router.push('/admin/receivables')} divider /> : null}
-            {can('orders.manage') && adminMatch('Isporuke') ? <OperatorRow variant="soft" title="Isporuke" glyph="orders" onPress={() => router.push('/admin/orders')} divider /> : null}
           </View>
         </Card>
       ) : null}

@@ -22,6 +22,8 @@ export const adminQueryKeys = {
   adminOrdersRoot: () => ['admin', 'orders'] as const,
   adminOrders: (params: unknown) => ['admin', 'orders', params] as const,
   adminOrder: (orderId: number) => ['admin', 'orders', orderId] as const,
+  // Pod istim korenom kao lista, pa svaka izmena porudžbine osvežava i brojače.
+  adminShippingSummary: () => ['admin', 'orders', 'shipping-summary'] as const,
   adminOrderArchives: (params: unknown) => ['admin', 'orders', 'archived', params] as const,
   afterSalesAdmin: () => ['admin', 'after-sales'] as const,
   afterSalesAdminList: (params: unknown) => ['admin', 'after-sales', 'list', params] as const,
