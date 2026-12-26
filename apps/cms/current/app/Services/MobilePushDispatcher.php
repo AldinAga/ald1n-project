@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\MobileDevice;
 use App\Models\MobilePushOutbox;
+use App\Models\Order;
 use App\Models\ProductWarranty;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -57,8 +58,9 @@ final class MobilePushDispatcher
                 }
                 $preference = $user->notificationPreference()->first();
                 $mandatory = $row->event === PushEventCategory::SHIPMENT_OVERDUE;
-                if ($mandatory && !$user->hasRole('admin', 'superadmin')) {
-                    $this->fail($row, 'Primalac vise nije administrator.');
+                $order = $mandatory ? Order::query()->find((int) ($row->data_json['order_id'] ?? 0)) : null;
+                if ($mandatory && (!$order instanceof Order || !(new OrderAccessService())->canManage($order, $user))) {
+                    $this->fail($row, 'Primalac vise nema pristup porudzbini.');
                     $result['failed']++;
                     continue;
                 }

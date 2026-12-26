@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderShipment;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\OrderAccessService;
 use App\Services\OperationalNotificationService;
 use App\Services\OrderIndexService;
 use App\Services\PushEventCategory;
@@ -22,24 +23,22 @@ final class ShipmentOverdueRemindersCommand extends Command
 
     protected $signature = 'app:shipment-overdue-reminders';
 
-    protected $description = 'Jednom po pošiljci javi administratorima da isporuka kasni duže od 2 dana';
+    protected $description = 'Jednom po pošiljci javi odgovornom administratoru i Super Administratorima da isporuka kasni duže od 2 dana';
 
-    public function handle(OperationalNotificationService $notifications, AuditLogger $audit): int
+    public function handle(OperationalNotificationService $notifications, AuditLogger $audit, OrderAccessService $access): int
     {
         $recipients = User::query()->where('status', 'active')->whereNull('retired_at')
             ->whereHas('role', static fn ($role) => $role->whereIn('slug', ['admin', 'superadmin']))
             ->with('role')->get();
-        if ($recipients->isEmpty()) {
-            return self::SUCCESS;
-        }
-
         $sent = 0;
         foreach (OrderIndexService::applyShippingOverdue(Order::query()->operational())->pluck('id') as $orderId) {
             // Oznaka se upisuje prije slanja (najviše jednom), a red porudžbine ne ostaje zaključan dok radi SMTP.
-            $order = DB::transaction(function () use ($orderId, $audit): ?Order {
+            $order = DB::transaction(function () use ($orderId, $audit, $access, $recipients): ?Order {
                 $order = OrderIndexService::applyShippingOverdue(Order::query()->operational())->whereKey($orderId)->lockForUpdate()->first();
                 $shipment = $order?->shipment()->first();
-                if (!$shipment instanceof OrderShipment || $this->alreadyReminded($shipment)) {
+                // Bez primaoca koji može otvoriti narudžbu oznaka se ne troši.
+                if (!$shipment instanceof OrderShipment || $this->alreadyReminded($shipment)
+                    || !$recipients->contains(static fn (User $user): bool => $access->canManage($order, $user))) {
                     return null;
                 }
                 $audit->log(self::MARKER, 'Podsjetnik za neisporučenu pošiljku '.$order->order_number, $shipment);
@@ -52,7 +51,7 @@ final class ShipmentOverdueRemindersCommand extends Command
 
             $title = 'Isporuka kasni';
             $message = 'Porudžbina '.$order->order_number.' je poslata prije više od 2 dana, a isporuka nije potvrđena.';
-            foreach ($recipients as $recipient) {
+            foreach ($recipients->filter(static fn (User $user): bool => $access->canManage($order, $user)) as $recipient) {
                 $extra = ['severity' => 'warning', 'icon' => 'truck', '_mandatory' => true];
                 // E-mail ide odvojeno: pad SMTP-a ne smije preskočiti push.
                 $notifications->order($recipient, PushEventCategory::SHIPMENT_OVERDUE, $title, $message, $order, $extra + ['_in_app' => true, '_email' => false, '_push' => true]);

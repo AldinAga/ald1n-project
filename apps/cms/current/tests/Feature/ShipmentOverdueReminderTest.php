@@ -91,6 +91,7 @@ final class ShipmentOverdueReminderTest extends TestCase
     {
         $inactive = $this->user('sr-inactive', 'admin');
         $inactive->forceFill(['status' => 'blocked'])->save();
+        $otherAdmin = $this->user('sr-other-admin', 'admin');
         $this->shipped(now()->subDay());
         $late = $this->shipped(now()->subDays(3));
 
@@ -105,6 +106,7 @@ final class ShipmentOverdueReminderTest extends TestCase
             );
             self::assertArrayNotHasKey('_mandatory', $data);
         }
+        self::assertSame(0, $otherAdmin->notifications()->count(), 'admin without access to the order gets nothing');
         self::assertSame(0, $this->buyer->notifications()->count());
         self::assertSame(0, $inactive->notifications()->count());
         self::assertSame('order_updates', PushEventCategory::fromEvent(PushEventCategory::SHIPMENT_OVERDUE));
@@ -145,6 +147,21 @@ final class ShipmentOverdueReminderTest extends TestCase
         $row = MobilePushOutbox::query()->sole();
         self::assertSame(['/admin/orders/'.$order->id, $order->id], [$row->data_json['route'], $row->data_json['order_id']]);
         self::assertSame(1, app(MobilePushDispatcher::class)->dispatch(5)['sent']);
+    }
+
+    public function test_queued_reminder_is_dropped_when_the_recipient_loses_access_to_the_order(): void
+    {
+        config()->set('mobile.push.enabled', true);
+        $order = $this->shipped(now()->subDays(3), ['supplier_user_id' => $this->super->id]);
+        $row = MobilePushOutbox::query()->create([
+            'user_id' => $this->admin->id, 'provider' => 'expo', 'event' => PushEventCategory::SHIPMENT_OVERDUE,
+            'title' => 'T', 'message' => 'M', 'data_json' => ['order_id' => $order->id],
+            'status' => 'pending', 'scheduled_for' => now()->subSecond(),
+        ]);
+
+        self::assertSame(1, app(MobilePushDispatcher::class)->dispatch(5)['failed']);
+        self::assertSame('failed', $row->fresh()->status);
+        Http::assertNothingSent();
     }
 
     public function test_shipment_tracking_notification_opens_the_order(): void
