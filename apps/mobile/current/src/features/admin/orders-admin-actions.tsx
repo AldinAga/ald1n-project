@@ -61,7 +61,7 @@ type Props = {
   data: AdminOrderDetailRecord;
   capabilities: AdminOrderDetailCapabilities;
   onShipmentSuccess?: () => void;
-  requestedAction?: { kind: 'confirm' | 'shipment' | 'complete'; sequence: number } | null;
+  requestedAction?: { kind: 'confirm'; sequence: number } | null;
 };
 
 function asRecord(value: AdminOrderDetailValue | undefined): AdminOrderDetailRecord | null {
@@ -116,7 +116,7 @@ function actionFlag(actions: AdminOrderDetailRecord | null, key: string, fallbac
   return fallback;
 }
 
-function localDateTimeNow(): string {
+export function localDateTimeNow(): string {
   const date = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -177,8 +177,10 @@ export function AdminOrderActions({ orderId, data, capabilities, onShipmentSucce
   const defaultCourier = couriers.find((courier) => recordBool(courier, 'is_default')) ?? couriers[0] ?? null;
   const defaultCourierId = defaultCourier ? String(recordId(defaultCourier) ?? '') : '';
 
-  const customerName = recordText(customer, 'name', recordText(order, 'shipping_full_name', 'Kupac'));
-  const recipientPhone = recordText(shipping, 'phone', recordText(order, 'shipping_phone'));
+  // Primalac za isporuku, ne ime naloga koji je naručio. Server za prazno polje šalje crticu.
+  const filled = (value: string) => (value === '—' ? '' : value);
+  const recipientName = filled(recordText(shipment, 'recipient_name')) || filled(recordText(order, 'shipping_full_name')) || 'Kupac';
+  const recipientPhone = filled(recordText(shipment, 'recipient_phone')) || filled(recordText(shipping, 'phone', recordText(order, 'shipping_phone')));
   const currentTracking = recordText(order, 'tracking_number');
 
   // Potvrda je jedan korak (status confirmed); "processing" je ostao samo u starim redovima i prikazuje se kao Nova.
@@ -192,10 +194,8 @@ export function AdminOrderActions({ orderId, data, capabilities, onShipmentSucce
   useEffect(() => {
     if (!requestedAction || lastRequestedSequence.current === requestedAction.sequence) return;
     lastRequestedSequence.current = requestedAction.sequence;
-    if (requestedAction.kind === 'confirm' && canConfirm) setPanel('confirm');
-    if (requestedAction.kind === 'shipment' && canShipment) setPanel('shipment');
-    if (requestedAction.kind === 'complete' && canComplete) setPanel('complete');
-  }, [requestedAction, canConfirm, canShipment, canComplete]);
+    if (canConfirm) setPanel('confirm');
+  }, [requestedAction, canConfirm]);
   const [statusValue, setStatusValue] = useState<AdminOrderStatus> ('confirmed');
   const [statusNote, setStatusNote] = useState('');
   const [cancelReason, setCancelReason] = useState('');
@@ -221,14 +221,14 @@ export function AdminOrderActions({ orderId, data, capabilities, onShipmentSucce
   const [shipmentMethod, setShipmentMethod] = useState<AdminOrderShipmentMethod> ('courier');
   const [courierServiceId, setCourierServiceId] = useState(defaultCourierId);
   const [shippedAt, setShippedAt] = useState(localDateTimeNow);
-  const [shipmentRecipient, setShipmentRecipient] = useState(customerName);
+  const [shipmentRecipient, setShipmentRecipient] = useState(recipientName);
   const [shipmentPhone, setShipmentPhone] = useState(recipientPhone);
   const [trackingNumber, setTrackingNumber] = useState(currentTracking);
   const [shipmentNote, setShipmentNote] = useState('');
   const [shipmentProof, setShipmentProof] = useState<AdminOrderProofFile | null> (null);
   const [deliveryMethod, setDeliveryMethod] = useState<AdminOrderDeliveryMethod> ('courier');
   const [deliveredAt, setDeliveredAt] = useState(localDateTimeNow);
-  const [deliveryRecipient, setDeliveryRecipient] = useState(customerName);
+  const [deliveryRecipient, setDeliveryRecipient] = useState(recipientName);
   const [deliveryPhone, setDeliveryPhone] = useState(recipientPhone);
   const [deliveryNote, setDeliveryNote] = useState('');
   const [completionNote, setCompletionNote] = useState('');
@@ -314,6 +314,21 @@ export function AdminOrderActions({ orderId, data, capabilities, onShipmentSucce
       note: paymentNote.trim() || null,
       idempotency_key: paymentIdempotencyKey,
     }));
+  }
+
+  // Vreme i primalac se uzimaju pri otvaranju forme, ne pri montiranju ekrana.
+  function openShipment(): void {
+    setShippedAt(localDateTimeNow());
+    setShipmentRecipient(recipientName);
+    setShipmentPhone(recipientPhone);
+    setPanel('shipment');
+  }
+
+  function openCompletion(): void {
+    setDeliveredAt(localDateTimeNow());
+    setDeliveryRecipient(recipientName);
+    setDeliveryPhone(recipientPhone);
+    setPanel('complete');
   }
 
   function openPaymentEntry(): void {
@@ -435,17 +450,15 @@ export function AdminOrderActions({ orderId, data, capabilities, onShipmentSucce
 
   return (
     <View style={styles.section}>
-      {(canShipment || canComplete || (hasShipment && !completed)) ? (
+      {(canShipment || canComplete) ? (
         <Card style={styles.card}>
           <Text style={styles.sectionTitle}>Slanje i isporuka</Text>
           <View style={styles.deliveryActionStack}>
             {canShipment ? (
-              <Button style={styles.deliveryActionButton} onPress={() => setPanel('shipment')}>Potvrdi da je pošiljka poslata</Button>
-            ) : hasShipment && !completed ? (
-              <Button style={styles.deliveryActionButton} variant="secondary" disabled>Pošiljka je poslata</Button>
+              <Button style={styles.deliveryActionButton} onPress={openShipment}>Potvrdi da je pošiljka poslata</Button>
             ) : null}
             {canComplete ? (
-              <Button style={styles.deliveryActionButton} onPress={() => setPanel('complete')}>{deliveryActionLabel}</Button>
+              <Button style={styles.deliveryActionButton} onPress={openCompletion}>{deliveryActionLabel}</Button>
             ) : null}
           </View>
         </Card>

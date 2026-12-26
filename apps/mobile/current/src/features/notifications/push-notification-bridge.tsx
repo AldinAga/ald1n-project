@@ -73,6 +73,9 @@ export function PushNotificationBridge() {
 
     const received = Notifications.addNotificationReceivedListener(() => {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      // Lista porudžbina i brojači slanja (admin) i lista kupca.
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      void queryClient.invalidateQueries({ queryKey: ['orders'] });
       void refreshBootstrap().catch(() => undefined);
     });
     const responded = Notifications.addNotificationResponseReceivedListener(openNotificationResponse);

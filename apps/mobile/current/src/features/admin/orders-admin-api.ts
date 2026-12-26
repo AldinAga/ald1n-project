@@ -30,9 +30,14 @@ export type AdminOrderListItem = {
   expected_processing_at: string | null;
   expected_shipping_at: string | null;
   tracking_number: string | null;
+  // Opciono: stariji server ova polja ne šalje.
+  shipped_at?: string | null;
+  shipping_recipient_name?: string | null;
   created_at: string | null;
   updated_at: string | null;
 };
+
+export type AdminShippingSummary = { to_ship: number; in_transit: number; overdue: number };
 
 export type AdminOrdersRequestParams = {
   q?: string;
@@ -336,6 +341,11 @@ export const apiAdminOrders = {
     apiRequest<AdminOrdersListResponse> (`admin/orders${requestQuery(params)}`),
   detail: (orderId: number) =>
     apiRequest<AdminOrderDetailResponse> (`admin/orders/${orderId}`),
+  shippingSummary: () =>
+    apiRequest<{ data: AdminShippingSummary }> ('admin/orders/shipping-summary'),
+  // Brza isporuka: način, vreme i primaoca popunjava server iz evidencije slanja.
+  completeWithDefaults: (orderId: number) =>
+    apiRequest<AdminOrderMutationResult> (`admin/orders/${orderId}/complete`, { method: 'POST', body: {} }),
   // MOBILE_V1_0_ORDER_REPORT_OPS_PARITY_BATCH36
   archived: (params: Pick<AdminOrdersRequestParams, 'q' | 'page' | 'per_page'> = {}) =>
     apiRequest<AdminArchivedOrdersResponse> (`admin/orders/archived${queryString({ q: params.q, page: params.page, per_page: params.per_page })}`),
