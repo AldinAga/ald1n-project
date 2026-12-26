@@ -562,6 +562,33 @@ final class OrderFlowDeliveryB1121Test extends TestCase
         }
     }
 
+    public function test_payment_and_proof_store_paid_at_in_the_app_timezone(): void
+    {
+        self::assertSame('Europe/Belgrade', config('app.timezone'));
+        \Illuminate\Support\Facades\Storage::fake('local');
+        Sanctum::actingAs($this->admin, ['*']);
+        $order = $this->confirmedOrder(['payment_method' => 'bank_transfer']);
+        $local = now()->subDays(2)->startOfDay()->addMinutes(30); // u UTC je to prethodni datum
+        $png = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', true);
+
+        foreach (['iso-z' => $local->copy()->utc()->toISOString(), 'lokalno' => $local->format('Y-m-d\TH:i')] as $case => $paidAt) {
+            $this->postJson('/api/v1/admin/orders/'.$order->id.'/payments', [
+                'entry_type' => 'payment', 'amount_rsd' => '100.00', 'payment_method' => 'bank_transfer',
+                'paid_at' => $paidAt, 'reference' => 'rucno-'.$case,
+            ])->assertSuccessful();
+            app(OrderPaymentService::class)->submitProof(
+                $order->fresh(),
+                \Illuminate\Http\UploadedFile::fake()->createWithContent('potvrda.png', $png),
+                ['amount_rsd' => 100, 'paid_at' => $paidAt, 'reference' => 'potvrda-'.$case],
+                $this->buyer,
+            );
+
+            foreach (['rucno-', 'potvrda-'] as $prefix) {
+                self::assertSame($local->format('Y-m-d H:i:s'), DB::table('order_payments')->where('reference', $prefix.$case)->value('paid_at'), $prefix.$case);
+            }
+        }
+    }
+
     public function test_service_complete_refuses_delivery_time_in_the_future_or_before_the_order_existed(): void
     {
         $order = $this->confirmedOrder(['payment_method' => 'cash_on_delivery']);
