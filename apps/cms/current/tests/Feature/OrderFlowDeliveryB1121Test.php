@@ -541,6 +541,54 @@ final class OrderFlowDeliveryB1121Test extends TestCase
         $this->postJson($url, ['delivery_method' => 'own_transport', 'delivered_at' => now()->toISOString()])->assertOk();
     }
 
+    public function test_api_complete_stores_delivery_and_cod_time_in_the_app_timezone(): void
+    {
+        self::assertSame('Europe/Belgrade', config('app.timezone'));
+        $this->travelTo(now()->startOfSecond());
+        Sanctum::actingAs($this->admin, ['*']);
+        $local = now()->subDays(2)->startOfDay()->addMinutes(30); // u UTC je to prethodni datum
+
+        foreach ([
+            'ISO sa Z' => [['delivered_at' => $local->copy()->utc()->toISOString()], $local],
+            'lokalno bez zone' => [['delivered_at' => $local->format('Y-m-d\TH:i')], $local],
+            'prazno telo' => [[], now()],
+        ] as $case => [$body, $expected]) {
+            $order = $this->confirmedOrder(['payment_method' => 'cash_on_delivery', 'created_at' => now()->subDays(5)]);
+            $this->postJson('/api/v1/admin/orders/'.$order->id.'/complete', $body)->assertOk();
+
+            $stored = $expected->format('Y-m-d H:i:s');
+            self::assertSame($stored, DB::table('order_deliveries')->where('order_id', $order->id)->value('delivered_at'), $case);
+            self::assertSame($stored, DB::table('order_payments')->where('order_id', $order->id)->value('paid_at'), $case);
+        }
+    }
+
+    public function test_payment_and_proof_store_paid_at_in_the_app_timezone(): void
+    {
+        self::assertSame('Europe/Belgrade', config('app.timezone'));
+        \Illuminate\Support\Facades\Storage::fake('local');
+        Sanctum::actingAs($this->admin, ['*']);
+        $order = $this->confirmedOrder(['payment_method' => 'bank_transfer']);
+        $local = now()->subDays(2)->startOfDay()->addMinutes(30); // u UTC je to prethodni datum
+        $png = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', true);
+
+        foreach (['iso-z' => $local->copy()->utc()->toISOString(), 'lokalno' => $local->format('Y-m-d\TH:i')] as $case => $paidAt) {
+            $this->postJson('/api/v1/admin/orders/'.$order->id.'/payments', [
+                'entry_type' => 'payment', 'amount_rsd' => '100.00', 'payment_method' => 'bank_transfer',
+                'paid_at' => $paidAt, 'reference' => 'rucno-'.$case,
+            ])->assertSuccessful();
+            app(OrderPaymentService::class)->submitProof(
+                $order->fresh(),
+                \Illuminate\Http\UploadedFile::fake()->createWithContent('potvrda.png', $png),
+                ['amount_rsd' => 100, 'paid_at' => $paidAt, 'reference' => 'potvrda-'.$case],
+                $this->buyer,
+            );
+
+            foreach (['rucno-', 'potvrda-'] as $prefix) {
+                self::assertSame($local->format('Y-m-d H:i:s'), DB::table('order_payments')->where('reference', $prefix.$case)->value('paid_at'), $prefix.$case);
+            }
+        }
+    }
+
     public function test_service_complete_refuses_delivery_time_in_the_future_or_before_the_order_existed(): void
     {
         $order = $this->confirmedOrder(['payment_method' => 'cash_on_delivery']);

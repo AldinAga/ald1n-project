@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\CommissionMoney;
 use App\Support\UploadExtension;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +29,12 @@ final class OrderPaymentService
         private readonly WarrantyIssuanceService $issuances,
         private readonly CommissionReversalService $commissionReversal,
     ) {}
+
+    // App clients send UTC; the column is written and read in the application timezone. Zone-less input is unchanged.
+    private function inAppTimezone(mixed $value): Carbon
+    {
+        return Carbon::parse($value)->setTimezone((string) config('app.timezone'));
+    }
 
     /** @param array<string,mixed> $data */
     public function submitProof(Order $order, UploadedFile $file, array $data, User $actor): OrderPayment
@@ -91,7 +98,7 @@ final class OrderPaymentService
                     'status' => 'submitted',
                     'amount_rsd' => (float) $data['amount_rsd'],
                     'payment_method' => 'bank_transfer',
-                    'paid_at' => $data['paid_at'],
+                    'paid_at' => $this->inAppTimezone($data['paid_at']),
                     'reference' => $reference,
                     'note' => trim((string) ($data['note'] ?? '')) ?: null,
                     'proof_path' => $path,
@@ -168,7 +175,7 @@ final class OrderPaymentService
                 'amount_rsd' => (float) $data['amount_rsd'],
                 // Jedna šifra za pouzeće: stari ulaz "cod" (potraživanja) se čuva kao "cash_on_delivery".
                 'payment_method' => (string) $data['payment_method'] === 'cod' ? 'cash_on_delivery' : (string) $data['payment_method'],
-                'paid_at' => $data['paid_at'],
+                'paid_at' => $this->inAppTimezone($data['paid_at']),
                 'reference' => trim((string) ($data['reference'] ?? '')) ?: null,
                 'note' => trim((string) ($data['note'] ?? '')) ?: null,
                 'submitted_by' => $actor->id,
