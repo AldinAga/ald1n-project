@@ -422,7 +422,7 @@ jobs:
           php -d opcache.enable_cli=0 tools/storefront/b1194/probe-test.php | tee "$RUNNER_TEMP/probe-test-opcache-off.txt"
           grep -qx 'B1194_PROBE_TESTS=PASS' "$RUNNER_TEMP/probe-test-opcache-off.txt"
           grep -q '^PAGE_OPCACHE=.*"statusAccess":false' "$RUNNER_TEMP/probe-test-opcache-off.txt"
-      - name: B1194 hardening tests (hardening-test.php) - no Report1165 pin, the 9 payload steps with their pinned digests, the B1172 to B1192 layers, the empty migration set, no config file, the guard group E, the baseline pins, plan() refusals, staged write primitives
+      - name: B1194 hardening tests (hardening-test.php) - no Report1166 pin, the 325 payload steps with their pinned digests, the B1172 to B1193 layers, the empty migration set, no config file, the baseline pins, plan() refusals, staged write primitives
         run: |
           set -euo pipefail
           php tools/storefront/b1194/hardening-test.php | tee "$RUNNER_TEMP/hardening-test.txt"
@@ -660,7 +660,7 @@ jobs:
               assert all((m.isfile() or m.isdir()) and not m.name.startswith('/') and '..' not in pathlib.PurePosixPath(m.name).parts for m in tar.getmembers())
               tar.extractall(work.parent/'stage',filter='data')
           PY
-      - name: Build the accepted host states (composer install with the B1160, then the B1161 composer.lock, as on the host), then the three composer 2.10.2 runtimes (B1161 lock, B1166 lock, B1168 lock) and verify every row of the frozen tools/storefront/b1168/vendor-ship.tsv against the last two (B1194 itself needs no vendor runtime)
+      - name: Build the accepted host states (composer install with the B1160, then the B1161 composer.lock, as on the host), then the three composer 2.10.2 runtimes (B1161 lock, B1166 lock, B1168 lock) and verify every row of the frozen tools/storefront/b1168/vendor-ship.tsv against the last two (the B1194 runtimes are built in the next step)
         if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
         id: hoststate
         run: |
@@ -773,7 +773,7 @@ jobs:
           echo "B1166_VENDOR_NEW=$vn" >> "$GITHUB_ENV"
           echo "B1168_VENDOR_OLD=$vn" >> "$GITHUB_ENV"
           echo "B1168_VENDOR_NEW=$v2" >> "$GITHUB_ENV"
-      - name: Build the post-B1178 vendor tree for the fixture (composer 2.10.2 install of the B1178 composer.lock over a copy of the B1168 runtime, in CI only, never on the host; B1194 itself ships no vendor byte), prove the loader files are untouched, derive the vendor list from the chain pins and compare it with the frozen tools/storefront/b1178/vendor-ship.tsv
+      - name: Build the post-B1178 vendor tree for the fixture (composer 2.10.2 install of the B1178 composer.lock over a copy of the B1168 runtime, in CI only, never on the host; then the B1194 post runtime and the comparison with the frozen tools/storefront/b1194/vendor-ship.tsv), prove the loader files are untouched, derive the vendor list from the chain pins and compare it with the frozen tools/storefront/b1178/vendor-ship.tsv
         if: ${{ !cancelled() && steps.hoststate.outcome == 'success' }}
         id: vendor
         run: |
@@ -823,7 +823,7 @@ jobs:
           cmp "$RUNNER_TEMP/vendor-ship-b1194.tsv" tools/storefront/b1194/vendor-ship.tsv
           echo "B1194_VENDOR_OLD=$v3" >> "$GITHUB_ENV"
           echo "B1194_VENDOR_NEW=$v4" >> "$GITHUB_ENV"
-      - name: Build the B1146 to B1169 ZIPs (fixture predecessors; the B1168 ZIP from git plus the vendor bytes of the T2 runtime, the B1167 and B1169 ZIPs from git) and the B1194 operator ZIP from git (9 payload members, no vendor bytes), then prove that the checks can fail
+      - name: Build the B1146 to B1169 ZIPs (fixture predecessors; the B1168 ZIP from git plus the vendor bytes of the T2 runtime, the B1167 and B1169 ZIPs from git) and the B1194 operator ZIP from git (325 payload members: composer.lock and 324 vendor files), then prove that the checks can fail
         if: ${{ !cancelled() && steps.payload.outcome == 'success' && steps.hoststate.outcome == 'success' && steps.vendor.outcome == 'success' }}
         id: package
         run: |
