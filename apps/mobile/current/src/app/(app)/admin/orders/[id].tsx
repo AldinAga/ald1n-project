@@ -87,7 +87,7 @@ function displayScalar(value: AdminOrderDetailValue | undefined): string {
 
 // MOBILE_V1_0_ADMIN_ORDER_DETAIL_UX_REORGANIZATION_BATCH86
 type OrderWorkspace = 'overview' | 'customer' | 'fulfillment' | 'finance' | 'documents' | 'activity';
-type OrderNextStepAction = 'confirm' | 'shipment' | 'complete';
+type OrderNextStepAction = 'confirm';
 
 const ORDER_WORKSPACE_OPTIONS: Array<{ value: OrderWorkspace; label: string; description: string; glyph: GlyphName }> = [
   { value: 'overview', label: 'Pregled', glyph: 'report', description: 'Status porudžbine, odgovorno lice i readiness upozorenja.' },
@@ -173,26 +173,16 @@ export default function AdminOrdersDetailScreen() {
   const canConfirmNext = response.capabilities.workflow_mutations && boolValue(actions, 'confirm');
   const canShipmentNext = response.capabilities.workflow_mutations && boolValue(actions, 'shipment');
   const canCompleteNext = response.capabilities.confirm_delivery && boolValue(actions, 'complete');
-  const nextStep: { title: string; copy: string; label: string; workspace: OrderWorkspace; action?: OrderNextStepAction } =
+  // Slanje i isporuku nudi samo kartica "Slanje i isporuka"; ovde se ne ponavljaju.
+  const shippingCardShown = !completed && (canShipmentNext || canCompleteNext);
+  const nextStep: { title: string; copy: string; label: string; workspace: OrderWorkspace; action?: OrderNextStepAction } | null =
     !completed && canConfirmNext ? {
       title: 'Potvrdi porudžbinu',
       copy: 'Proveri kontakt kupca i stavke, pa potvrdi porudžbinu. Potvrda ujedno preuzima porudžbinu.',
       label: 'Potvrdi porudžbinu',
       workspace: 'overview',
       action: 'confirm',
-    } : !completed && canShipmentNext ? {
-      title: 'Evidentiraj slanje',
-      copy: 'Proveri uslove plaćanja i evidentiraj samo stvarno slanje pošiljke.',
-      label: 'Otvori slanje',
-      workspace: 'fulfillment',
-      action: 'shipment',
-    } : !completed && canCompleteNext ? {
-      title: 'Potvrdi isporuku',
-      copy: 'Potvrdi stvarnu isporuku; kod pouzeća naplata se evidentira samo po pravilima servera.',
-      label: 'Otvori potvrdu isporuke',
-      workspace: 'fulfillment',
-      action: 'complete',
-    } : delivery && response.capabilities.documents ? {
+    } : shippingCardShown ? null : delivery && response.capabilities.documents ? {
       title: 'Pregledaj dokumente',
       copy: 'Isporuka je evidentirana. Pregledaj dozvoljene dokumente i revizije.',
       label: 'Otvori dokumente',
@@ -205,6 +195,7 @@ export default function AdminOrdersDetailScreen() {
     };
 
   const openNextStep = () => {
+    if (!nextStep) return;
     if (nextStep.action) {
       const kind = nextStep.action;
       setRequestedAction((previous) => ({ kind, sequence: (previous?.sequence ?? 0) + 1 }));
@@ -240,12 +231,14 @@ export default function AdminOrdersDetailScreen() {
         note={text(order, 'customer_note', '—')}
       />
 
-      <Card style={styles.nextStepCard}>
-        <Text style={styles.nextStepEyebrow}>Sledeći korak</Text>
-        <Text style={styles.sectionTitle}>{nextStep.title}</Text>
-        <Text style={styles.muted}>{nextStep.copy}</Text>
-        <Button onPress={openNextStep}>{nextStep.label}</Button>
-      </Card>
+      {nextStep ? (
+        <Card style={styles.nextStepCard}>
+          <Text style={styles.nextStepEyebrow}>Sledeći korak</Text>
+          <Text style={styles.sectionTitle}>{nextStep.title}</Text>
+          <Text style={styles.muted}>{nextStep.copy}</Text>
+          <Button onPress={openNextStep}>{nextStep.label}</Button>
+        </Card>
+      ) : null}
 
       <AdminOrderActions
         orderId={orderId}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PageHeader } from '@/components/layout/page-header';
@@ -21,6 +21,7 @@ import {
   type AdminOrdersPerPage,
   type AdminOrdersRequestParams,
 } from '@/features/admin/orders-admin-api';
+import { AdminOrderQuickActions, type QuickOrderTarget } from '@/features/admin/order-quick-actions';
 import { adminQueryKeys } from '@/features/admin/admin-query-keys';
 import { useAuth } from '@/features/auth/auth-provider';
 import { formatDateTime } from '@/lib/formatters';
@@ -63,6 +64,13 @@ function attentionLabel(value: string): string {
   } as Record<string, string>)[value] ?? value;
 }
 
+function daysSince(value: string | null | undefined): string | null {
+  const then = value ? Date.parse(value) : Number.NaN;
+  if (Number.isNaN(then)) return null;
+  const days = Math.max(0, Math.floor((Date.now() - then) / 86_400_000));
+  return days === 0 ? 'Danas' : days % 10 === 1 && days % 100 !== 11 ? `${days} dan` : `${days} dana`;
+}
+
 // MOBILE_V1_0_ADMIN_ORDERS_LIST_UX_REORGANIZATION_BATCH93
 type OrdersListWorkspace = 'overview' | 'orders' | 'filters' | 'attention' | 'archive';
 
@@ -81,8 +89,13 @@ export default function AdminOrdersIndexScreen() {
   const feedback = useAppFeedback();
   const allowed = can('orders.manage');
 
+  // Kartice sa Početne otvaraju listu odmah filtriranu, bez koraka "Pregled".
+  const params = useLocalSearchParams<{ status?: string }>();
+  const initialStatus = typeof params.status === 'string' ? params.status : '';
+  const [quickTarget, setQuickTarget] = useState<QuickOrderTarget | null>(null);
+
   const [draftQ, setDraftQ] = useState('');
-  const [draftStatus, setDraftStatus] = useState('');
+  const [draftStatus, setDraftStatus] = useState(initialStatus);
   const [draftPayment, setDraftPayment] = useState('');
   const [draftSource, setDraftSource] = useState('');
   const [draftSupplier, setDraftSupplier] = useState('');
@@ -90,8 +103,8 @@ export default function AdminOrdersIndexScreen() {
   const [draftTo, setDraftTo] = useState('');
   const [draftAttention, setDraftAttention] = useState('');
   const [draftPerPage, setDraftPerPage] = useState<AdminOrdersPerPage> (40);
-  const [applied, setApplied] = useState<AdminOrdersRequestParams> ({ page: 1, per_page: 40 });
-  const [workspace, setWorkspace] = useState<OrdersListWorkspace> ('overview');
+  const [applied, setApplied] = useState<AdminOrdersRequestParams> ({ page: 1, per_page: 40, ...(initialStatus ? { status: initialStatus } : {}) });
+  const [workspace, setWorkspace] = useState<OrdersListWorkspace> (initialStatus ? 'orders' : 'overview');
 
   const query = useQuery({
     queryKey: adminQueryKeys.adminOrders(applied),
@@ -319,7 +332,7 @@ export default function AdminOrdersIndexScreen() {
         <>
           <View style={styles.sectionHead}>
             <View>
-              <Text style={styles.sectionTitle}>Porudžbine</Text>
+              <Text style={styles.sectionTitle}>{applied.status === 'confirmed' ? 'Za slanje' : applied.status === 'shipped' ? 'U isporuci' : 'Porudžbine'}</Text>
               <Text style={styles.muted}>{response.pagination.total} ukupno</Text>
             </View>
             <Button variant="secondary" onPress={() => void query.refetch()}>
@@ -337,6 +350,8 @@ export default function AdminOrdersIndexScreen() {
                 key={item.id}
                 item={item}
                 canOpen={response.capabilities.detail}
+                canDeliver={can('orders.confirm_delivery')}
+                onQuickAction={setQuickTarget}
                 styles={styles}
               />
             ))
@@ -373,6 +388,7 @@ export default function AdminOrdersIndexScreen() {
           </Button>
         </Card>
       ) : null}
+      <AdminOrderQuickActions target={quickTarget} onClose={() => setQuickTarget(null)} />
     </Screen>
   );
 }
@@ -380,14 +396,24 @@ export default function AdminOrdersIndexScreen() {
 function OrderCard({
   item,
   canOpen,
+  canDeliver,
+  onQuickAction,
   styles,
 }: {
   item: AdminOrderListItem;
   canOpen: boolean;
+  canDeliver: boolean;
+  onQuickAction: (target: QuickOrderTarget) => void;
   styles: ReturnType<typeof createStyles>;
 }) {
+  const orderNumber = item.order_number || `Porudžbina #${item.id}`;
+  const inTransit = !item.is_completed && item.status === 'shipped';
+  const kind: QuickOrderTarget['kind'] | null = inTransit && canDeliver ? 'deliver'
+    : !item.is_completed && item.status === 'confirmed' && item.source_system === 'laravel' && item.sales_channel !== 'direct_sale' ? 'ship'
+    : null;
+  const days = inTransit ? daysSince(item.shipped_at) : null;
   const content = (
-    <Card style={styles.orderCard}>
+    <View style={styles.orderBody}>
       <View style={styles.rowBetween}>
         <Text style={styles.cardTitle}>{item.order_number || `Porudžbina #${item.id}`}</Text>
         <Pill tone={item.is_completed || item.status === 'completed' ? 'success' : item.status === 'cancelled' ? 'danger' : 'neutral'}>
@@ -403,6 +429,18 @@ function OrderCard({
         ) : null}
       </View>
       <View style={styles.metaGrid}>
+        {inTransit ? (
+          <View style={styles.metaRow}>
+            <Text style={styles.meta}>Primalac</Text>
+            <Text style={styles.metaValue}>{item.shipping_recipient_name || item.customer.name}</Text>
+          </View>
+        ) : null}
+        {days ? (
+          <View style={styles.metaRow}>
+            <Text style={styles.meta}>Na putu</Text>
+            <Text style={styles.metaValue}>{days}</Text>
+          </View>
+        ) : null}
         <View style={styles.metaRow}>
           <Text style={styles.meta}>Plaćanje</Text>
           <Text style={styles.metaValue}>{paymentLabel(item.payment_status)}</Text>
@@ -424,20 +462,32 @@ function OrderCard({
         <Text style={styles.createdAt}>{formatDateTime(item.created_at, 'Vreme nije dostupno')}</Text>
         <Text style={styles.total}>{formatMoney(item.subtotal_rsd)}</Text>
       </View>
-    </Card>
+    </View>
   );
-  if (!canOpen) return content;
 
+  // Dugme je pored, ne unutar dodirne površine kartice, da ga čitač ekrana vidi posebno.
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push({
-        pathname: '/admin/orders/[id]',
-        params: { id: String(item.id) },
-      })}
-    >
-      {content}
-    </Pressable>
+    <Card style={styles.orderCard}>
+      {canOpen ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({
+            pathname: '/admin/orders/[id]',
+            params: { id: String(item.id) },
+          })}
+        >
+          {content}
+        </Pressable>
+      ) : content}
+      {kind ? (
+        <Button
+          accessibilityLabel={`${kind === 'ship' ? 'Pošalji' : 'Isporučeno'}: ${orderNumber}`}
+          onPress={() => onQuickAction({ kind, orderId: item.id, orderNumber })}
+        >
+          {kind === 'ship' ? 'Pošalji' : 'Isporučeno'}
+        </Button>
+      ) : null}
+    </Card>
   );
 }
 
@@ -463,6 +513,7 @@ function createStyles(theme: AppColors) {
     sectionTitle: { ...typography.h3, color: theme.ink },
     card: { gap: spacing.sm },
     orderCard: { gap: spacing.md, borderColor: theme.line },
+    orderBody: { gap: spacing.md },
     cardTitle: { ...typography.label, color: theme.ink, flex: 1 },
     body: { ...typography.body, color: theme.ink },
     customerName: { ...typography.body, color: theme.ink, fontWeight: '700' },

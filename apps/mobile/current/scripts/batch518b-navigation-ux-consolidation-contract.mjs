@@ -17,7 +17,7 @@ check(nav.includes("pathname.startsWith('/after-sales')") && nav.includes("pathn
 check(nav.includes("pathname === '/admin'") && nav.includes("pathname.startsWith('/admin/')") && nav.includes("pathname.startsWith('/admin/catalog/')") && !nav.includes("return 'admin';"), 'Admin routes use Home context while admin catalog keeps Catalog context');
 check(home.includes("adminAllowed ? { title: 'Administracija'") && !home.includes('adminAllowed && !isSuperAdmin'), 'Home exposes Administration entry to all allowed admins including SuperAdmin');
 check(order.includes('MOBILE_BATCH518B_CUSTOMER_ORDER_NEXT_STEP') && order.includes('Sledeći korak') && order.includes('Pošalji potvrdu uplate') && order.includes('Uredi porudžbinu') && order.includes('Pokreni reklamaciju, povrat ili servis'), 'Customer order detail exposes contextual next step');
-check(admin.includes('MOBILE_BATCH518B_ADMIN_ORDER_NEXT_STEP') && admin.includes('Sledeći korak') && admin.includes('Evidentiraj slanje') && admin.includes('Potvrdi isporuku') && admin.includes("setWorkspace(nextStep.workspace)"), 'Admin order detail exposes contextual next step and workspace continuation');
+check(admin.includes('MOBILE_BATCH518B_ADMIN_ORDER_NEXT_STEP') && admin.includes('Sledeći korak') && admin.includes('shippingCardShown ? null') &&admin.includes("setWorkspace(nextStep.workspace)"), 'Admin order detail exposes contextual next step and workspace continuation');
 check(!nav.includes('product_variant_id') && !order.includes('product_variant_id') && !admin.includes('product_variant_id'), 'Product Variants remain decommissioned');
 console.log(`BATCH518B_CONTRACT_FAIL_COUNT=${failures}`);
 process.exit(failures === 0 ? 0 : 1);

@@ -4492,7 +4492,7 @@ assert(
 );
   assert(b518bHome.includes("adminAllowed ? { title: 'Administracija'") && !b518bHome.includes('adminAllowed && !isSuperAdmin'), 'Batch518B Početna izlaže Administraciju svim dozvoljenim admin ulogama.');
   assert(b518bOrder.includes('MOBILE_BATCH518B_CUSTOMER_ORDER_NEXT_STEP') && b518bOrder.includes('Sledeći korak') && b518bOrder.includes('Pošalji potvrdu uplate') && b518bOrder.includes('Uredi porudžbinu') && b518bOrder.includes('Pokreni reklamaciju, povrat ili servis'), 'Batch518B customer order detalj izlaže contextual Sledeći korak.');
-  assert(b518bAdminOrder.includes('MOBILE_BATCH518B_ADMIN_ORDER_NEXT_STEP') && b518bAdminOrder.includes('Evidentiraj slanje') && b518bAdminOrder.includes('Potvrdi isporuku') && b518bAdminOrder.includes('setWorkspace(nextStep.workspace)'), 'Batch518B Admin order detalj izlaže contextual Sledeći korak i workspace continuation.');
+  assert(b518bAdminOrder.includes('MOBILE_BATCH518B_ADMIN_ORDER_NEXT_STEP') && b518bAdminOrder.includes('shippingCardShown ? null') &&b518bAdminOrder.includes('setWorkspace(nextStep.workspace)'), 'Batch518B Admin order detalj izlaže contextual Sledeći korak i workspace continuation.');
 }
 
 // Build25 validator summary moved below all active assertions.
