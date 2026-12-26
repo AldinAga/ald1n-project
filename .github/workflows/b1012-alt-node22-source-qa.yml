@@ -30,4 +30,4 @@ jobs:
           bash -n apps/mobile/current/scripts/build25-release.sh
           node --check apps/mobile/current/scripts/submit-android-production.mjs
       - name: Parse mobile package and preserve production owner gates
-        run: node -e "const p=require('./apps/mobile/current/package.json'); if (p.version!=='1.0.0'||p.scripts['build:android:production']!=='node scripts/build25-release-controller.mjs') process.exit(1)"
+        run: node -e "const p=require('./apps/mobile/current/package.json'); if (p.version!=='1.2.0'||p.scripts['build:android:production']!=='node scripts/build25-release-controller.mjs') process.exit(1)"

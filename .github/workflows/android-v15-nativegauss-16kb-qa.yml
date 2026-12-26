@@ -68,11 +68,11 @@ jobs:
           if(pkg.dependencies['react-native-android-liquid-glass']!=='0.2.1'
              ||eas.build.production.channel!=='production'
              ||eas.build.production.android?.buildType!=='app-bundle'
-             ||app.version!=='1.0.0'||app.runtimeVersion!=='1.0.0-m17-sdk58-play4'
+             ||app.version!=='1.2.0'||app.runtimeVersion!=='1.0.0-m17-sdk58-play5'
              ||app.android?.package!=='com.ald1n.mobile'
              ||app.extra?.eas?.projectId!=='d43b3866-6838-4217-a23e-3dc7f2cc76cc')
              process.exit(41);
-          console.log('RELEASE_IDENTITY=PASS_APP_1.0.0_RUNTIME_m17_sdk58_play3_PROD_PACKAGE');
+          console.log('RELEASE_IDENTITY=PASS_APP_1.2.0_RUNTIME_m17_sdk58_play5_PROD_PACKAGE');
           NODE
       - name: Verify exact JitPack v2.0.11 AAR bytes and 16KB ELF
         shell: bash

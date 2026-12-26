@@ -41,7 +41,7 @@ test('safe on the old production API and keeps Android keyboard fix out of scope
   assert.match(orders, /response\.capabilities\.detail/);
   assert.doesNotMatch(orders, /LiquidGlassAndroidView/);
   const manifest = JSON.parse(read('../../package.json'));
-  assert.equal(manifest.version, '1.0.0');
+  assert.equal(manifest.version, '1.2.0');
   const editor = read('../../src/app/(app)/admin/catalog/create.tsx');
   assert.match(editor, /keyboardAware/);
 });

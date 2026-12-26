@@ -6,7 +6,7 @@ import type { ApiErrorEnvelope } from '@/types/api';
 
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL ?? Constants.expoConfig?.extra?.apiUrl;
 export const API_URL = String(configuredUrl ?? '').replace(/\/+$/, '');
-const MOBILE_CLIENT = `ald1n-mobile/${Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.0'}`;
+const MOBILE_CLIENT = `ald1n-mobile/${Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.2.0'}`;
 
 let unauthorizedHandler: (() => void | Promise<void>) | null = null;
 

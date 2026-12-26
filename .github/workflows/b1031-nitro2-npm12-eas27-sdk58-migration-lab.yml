@@ -42,17 +42,17 @@ jobs:
           node - <<'NODE'
           const cp=require('node:child_process'),p=require('./package.json'),e=require('./eas.json'),lock=require('./package-lock.json');
           const files={
-           'package.json':'66a66273bdffbd69c6725b2d9a9b2ee2ce9dd9af',
+           'package.json':'84ea0565d721e681a4a280c4a405a9fbeeafd4c1',
            'eas.json':'bf06269a1add5497c1fee65c7c51055f1f507fec',
-           'app.config.js':'9cb2963ff0d02885e1e858b5fe7cb9dfafab47f6',
-           'package-lock.json':'5ba667b729d1339ce460c0972091410c726e80bc'
+           'app.config.js':'71d39f12df9694417f9c9813fc899fbe14132f32',
+           'package-lock.json':'46cd7a6ea4308aa0e00a7fa2c2868e33dc3c5779'
           };
           for(const [path,sha] of Object.entries(files)){
             const r=cp.spawnSync('git',['hash-object',path],{encoding:'utf8'});
             if(r.status!==0||r.stdout.trim()!==sha)throw Error('HOLD_B1031_COMMITTED_BLOB_'+path);
           }
           if(p.packageManager!=='npm@12.2.1'||e.cli.version!=='27.11.0'||e.cli.appVersionSource!=='remote'||
-             p.dependencies.expo!=='~58.1.3'||p.dependencies['react-native']!=='0.88.2'||
+             p.dependencies.expo!=='~58.1.5'||p.dependencies['react-native']!=='0.88.2'||
              p.dependencies['react-native-nitro-google-signin']!=='2.3.1'||
              p.dependencies['react-native-nitro-modules']!=='0.37.1'||
              lock.packages['node_modules/react-native-nitro-google-signin'].version!=='2.3.1'||

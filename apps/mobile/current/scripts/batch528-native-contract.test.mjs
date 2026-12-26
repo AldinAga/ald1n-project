@@ -5,8 +5,8 @@ const source = `CreateRestoreCredentialRequest E2eeUnavailableException isCloudB
 AsyncFunction("clearRestoreCredential") Coroutine { ->
 manager.clearCredentialState(ClearCredentialStateRequest(requestType = TYPE_CLEAR_RESTORE_CREDENTIAL))
 }`;
-const gradle = 'defaultConfig { versionCode 1\n versionName "1.0.0" }';
-const snapshot = { agp:'8.12.0', gradle:'9.3.1', kotlin:'2.1.20', ndk:'27.1.12297006', java:'17.0.20', compileSdk:36, targetSdk:36, minSdk:24, applicationId:'com.ald1n.mobile', versionName:'1.0.0', minify:true, shrinkResources:true, optimizedShrinking:'true', restoreProject:true, fullMode:null, proguard:['proguard-android-optimize.txt-8.12.0'], dependencies:['androidx.credentials:credentials:1.6.0','androidx.credentials:credentials-play-services-auth:1.6.0'] };
+const gradle = 'defaultConfig { versionCode 1\n versionName "1.2.0" }';
+const snapshot = { agp:'8.12.0', gradle:'9.3.1', kotlin:'2.1.20', ndk:'27.1.12297006', java:'17.0.20', compileSdk:36, targetSdk:36, minSdk:24, applicationId:'com.ald1n.mobile', versionName:'1.2.0', minify:true, shrinkResources:true, optimizedShrinking:'true', restoreProject:true, fullMode:null, proguard:['proguard-android-optimize.txt-8.12.0'], dependencies:['androidx.credentials:credentials:1.6.0','androidx.credentials:credentials-play-services-auth:1.6.0'] };
 test('source guard accepts explicit zero-argument Unit body', () => assert.deepEqual(validateSource(source,gradle),[]));
 test('source guard rejects original ambiguous lambda', () => assert.ok(validateSource(source.replace('{ ->','{'),gradle).includes('CLEAR_ZERO_ARITY_REQUIRED')));
 test('source guard rejects null even after arrow fix', () => assert.ok(validateSource(source+'\nreturn@Coroutine null',gradle).includes('CLEAR_NULL_RETURN_FORBIDDEN')));

@@ -119,7 +119,7 @@ export default function AccountScreen() {
 
       <View style={styles.versionSurface}>
         <Text style={styles.version}>
-          Ald1n Mobile {Application.nativeApplicationVersion ?? '1.0.0'} · build{' '}
+          Ald1n Mobile {Application.nativeApplicationVersion ?? '1.2.0'} · build{' '}
           {Application.nativeBuildVersion ?? 'dev'}
         </Text>
         <Text style={styles.versionSub}>
