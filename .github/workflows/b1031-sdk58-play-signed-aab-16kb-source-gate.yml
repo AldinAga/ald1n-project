@@ -46,7 +46,7 @@ jobs:
              !sdk58.includes("EXPECTED_RUNTIME = '1.0.0-m17-sdk58-play5'")||
              !sdk58.includes('PAGE_ALIGNMENT_16K')||
              !sdk58.includes("'zipalign'")||
-             !sdk58.includes("Number(out['expected-version-code']) <= 28")||
+             !sdk58.includes("Number(out['expected-version-code']) <= 33")||
              !old.includes("EXPECTED_RUNTIME = '1.5.0-native2'"))
             throw Error('HOLD_B1031_SDK58_16KB_RELEASE_IDENTITY');
           console.log('B1031_SDK58_16KB_AAB_AND_SPLIT_APK_BINARY_AUDIT_SOURCE=PASS');
