@@ -924,6 +924,14 @@ foreach([['AFTER_STEP_1','KILL_AFTER_THE_PAYMENT_SERVICE'],['BEFORE_STEP_2','KIL
 }
 $results['killResume']='FOUR_KILL_POINTS_THE_SAME_COMMAND_RESTORES_EXACT_BYTES_DATABASE_UNCHANGED';
 
+// 12b. SIGKILL inside the acceptance (ACCEPTANCE_INTENT saved, both files in place): the same command resumes forward and passes although there is no migration and so no census; the owner rollback then restores the pre tree.
+foreach([['AFTER_INVALIDATE','THE_INVALIDATION'],['AFTER_SMOKES_INSTALLED','THE_INSTALLED_SMOKES']] as [$point,$label]){
+    [$rc,$o]=$run([$point=>['kill']],'install');check($rc!==0&&$rc!==2&&$tree()==='INSTALLED'&&($stateNow()['phase']??null)==='ACCEPTANCE_INTENT','KILL_IN_THE_ACCEPTANCE_AFTER_'.$label.':'.$rc);
+    [$rc,$o]=$run([],'install');check($rc===0&&lastRaw($o,'B1195_FINAL')===B1195InstallCoordinator::FINAL_PASS&&str_contains($o,'RESUMED_MIGRATION_FORWARD_ONLY=')&&!str_contains($o,'OVERLAY_STEP=')&&!str_contains($o,'CENSUS_BEFORE_MISSING')&&$tree()==='INSTALLED'&&($stateNow()['phase']??null)==='INSTALLED_PASS'&&$dbFacts()===$dbBefore,'THE_ACCEPTANCE_RESUMES_AFTER_'.$label.':'.json_encode([$rc,lastRaw($o,'B1195_FINAL'),lastLine($o,'HOLD_MIGRATION_NOT_RESUMED'),lastLine($o,'INSTALL_OR_ACCEPTANCE_FAILED')]));
+    [$rc,$o]=$run([],'rollback');check($rc===0&&lastRaw($o,'B1195_FINAL')==='PASS_ROLLED_BACK_BY_OWNER'&&$tree()==='PRE'&&$snap()===$before&&$bytesBack()&&$dirsGone(),'THE_OWNER_ROLLBACK_AFTER_THE_RESUMED_'.$label);$reset();
+}
+$results['killInAcceptance']='TWO_KILL_POINTS_THE_SAME_COMMAND_FINISHES_THE_ACCEPTANCE';
+
 // 13. A failure after a step or after the invalidation rolls back by itself: everything comes back exactly.
 foreach([['AFTER_STEP_1','THE_PAYMENT_SERVICE'],['AFTER_STEP_2','THE_WORKFLOW_SERVICE'],['AFTER_INVALIDATE','THE_INVALIDATION']] as [$point,$label]){
     [$rc,$o]=$run([$point=>['fail']],'install');check($rc===2&&lastRaw($o,'B1195_FINAL')==='HOLD_ROLLED_BACK_OLD_STATE_VERIFIED'&&str_contains($o,'INSTALL_OR_ACCEPTANCE_FAILED=')&&$snap()===$before&&$tree()==='PRE'&&$bytesBack()&&$dirsGone()&&$strayTemps()===[]&&$igListed()&&$adsListed()&&$vendorPre()&&$dbFacts()===$dbBefore,'A_FAILURE_AFTER_'.$label.'_ROLLS_BACK_EXACTLY:'.json_encode([$rc,lastRaw($o,'B1195_FINAL')]));$reset();

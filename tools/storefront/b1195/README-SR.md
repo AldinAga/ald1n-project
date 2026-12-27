@@ -31,7 +31,7 @@ pa tek onda pokrenite instalater. Instalater taj keš ne briše sam. Isto važi 
 
 ## Red upisa i vraćanje
 
-Oba fajla se prvo pripreme u privatnim privremenim fajlovima (digest, `php -l`, mod). Prije prvog upisa instalater pravi privatnu kopiju svakog fajla koji mijenja. Poslije upisa provjerava `/up` i `/katalog` sa kratkim rokom; ako ne odgovore 200, fajlovi se vraćaju. `--rollback` i automatsko vraćanje poslije greške vraćaju 2 stara fajla bajt po bajt. Baza se ne dira ni u jednom koraku. Poslije upisa instalater poziva `queue:restart` (i poslije vraćanja). Rezultat vraćanja na zahtjev je `PASS_ROLLED_BACK_BY_OWNER`, a automatskog `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`.
+Fajlovi se upisuju jedan po jedan (grupa B): instalater svaki prvo napiše u privremeni fajl, provjeri SHA-256, zadrži mod i grupu i njime zamijeni stari. `php -l` se na hostu za ova dva fajla ne pokreće. Prije prvog upisa pravi privatnu kopiju svakog fajla koji mijenja. Poslije upisa slijedi provjera: `/up`, `/login` i `/pravne-informacije` moraju vratiti 200, uz uključenu prodavnicu i `/katalog` i prvi proizvod, a `GET /tema` 405; svaki zahtjev ima rok 25 s. Ako provjera padne, instalater čeka puni hold i ponavlja je jednom. Tek drugi pad vraća fajlove; odgovor 429 se ne računa kao pad. `--rollback` i automatsko vraćanje poslije greške vraćaju 2 stara fajla bajt po bajt. Baza se ne dira ni u jednom koraku. Poslije upisa instalater poziva `queue:restart` (i poslije vraćanja). Rezultat vraćanja na zahtjev je `PASS_ROLLED_BACK_BY_OWNER`, a automatskog `HOLD_ROLLED_BACK_OLD_STATE_VERIFIED`.
 
 ## Brojke
 
@@ -83,7 +83,7 @@ Radnik radi odvojeno od SSH sesije, a izvještaj pratite sa `tail -f`. Posljednj
 
 ## Šta je provjereno, a šta nije
 
-Provjere koje workflow radi prije isporuke (fixture sa pravim PHP-om, pravom MariaDB 10.11 i pravim Laravelom, bez hosta): digest 2 koraka, `HOLD` bez izmjene (strani digest, oštećen član, keš ruta i konfiguracije, skup migracija), instalacija, broj ruta 623 prije i poslije, `.env` nepromijenjen, vraćanje tačnih bajtova, prekid i nastavak, greška poslije koraka (potpuno vraćanje). Samo ponašanje vremena pokrivaju testovi CMS-a iz PR 524, ne ovaj workflow.
+Provjere koje workflow radi prije isporuke (fixture sa pravim PHP-om, pravom MariaDB 10.11 i pravim Laravelom, bez hosta): digest 2 koraka, `HOLD` bez izmjene (strani digest, oštećen član, keš ruta i konfiguracije, skup migracija), instalacija, broj ruta 623 prije i poslije, `.env` nepromijenjen, vraćanje tačnih bajtova, prekid i nastavak (i tokom prihvatanja), greška poslije koraka (potpuno vraćanje). Samo ponašanje vremena pokrivaju testovi CMS-a iz PR 524, ne ovaj workflow.
 
 Nije provjereno:
 

@@ -69,7 +69,9 @@ Fajl se zove `<broj>-B1195-INSTALLER-<datum>-<vrijeme>.md` i nalazi se u `docs/o
 
 ## OPcache i red upisa
 
-Fajlovi se prvo pripreme u privatnim privremenim fajlovima uz `php -l` i provjeru digesta, a zatim se upisuju (grupa B). Poslije upisa instalater čeka reviziju OPcache-a, proba da li radnici vide nove bajtove i provjerava `/up` i `/login`. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, instalater čeka 20 s i ponavlja probu najviše 10 puta (oko 200 s). Ako provjera padne, oba fajla se vraćaju automatski. Posljednji korak je `queue:restart`, da radnici reda učitaju novi kod.
+Fajlovi se upisuju jedan po jedan (grupa B): instalater svaki prvo napiše u privremeni fajl, provjeri SHA-256, zadrži mod i grupu i njime zamijeni stari. `php -l` se na hostu za ova dva fajla ne pokreće. Poslije upisa slijedi provjera: `/up`, `/login` i `/pravne-informacije` moraju vratiti 200, uz uključenu prodavnicu i `/katalog` i prvi proizvod, a `GET /tema` 405; svaki zahtjev ima rok 25 s. Ako provjera padne, instalater čeka puni hold i ponavlja je jednom. Tek drugi pad vraća fajlove; odgovor 429 se ne računa kao pad. Zatim poništava OPcache za ta dva fajla i web probom provjerava koje bajtove radnici čitaju. Kada proba vidi `OVERLAY_OPCACHE_RESTARTING`, čeka 20 s i ponavlja je najviše 10 puta (oko 200 s). Posljednji korak je `queue:restart`, da radnici reda učitaju novi kod.
+
+Na hostu se dokazuju bajtovi (SHA-256 oba fajla i stablo) i markeri u instaliranim fajlovima. Ponašanje, to jest upis vremena u lokalnoj zoni, pokrivaju CMS testovi iz PR 524; instalater ga ne provjerava.
 
 ## Trajanje i prozor
 
