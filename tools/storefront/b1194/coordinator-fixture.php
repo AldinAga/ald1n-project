@@ -618,7 +618,7 @@ check(B1194InstallCoordinator::b1193Facts((string)file_get_contents($report1144)
 $tree=static function()use($plan,$active):string{$pre=true;$inst=true;foreach($plan as $s){$t=$active.'/'.$s['path'];$sha=is_file($t)?hash_file('sha256',$t):null;$pre=$pre&&$sha===$s['preSHA256'];$inst=$inst&&$sha===$s['payloadSHA256'];}return $pre?'PRE':($inst?'INSTALLED':'MIXED');};
 $checkPre=static function()use($plan,$active):bool{foreach($plan as $s){$t=$active.'/'.$s['path'];if((is_file($t)?hash_file('sha256',$t):null)!==$s['preSHA256'])return false;}return true;};
 check($checkPre()&&$tree()==='PRE','THE_FIXTURE_TREE_IS_THE_POST_B1193_HOST_STATE');
-$restartServer();sleep(3);check($status('/katalog')===200&&$status('/pravne-informacije')===200&&$status('/registracija')===200&&$status('/notifications/recent')===302&&$status('/ig/NEPOSTOJECI/1.jpg')===404,'POST_B1175_BASELINE_SERVED');
+$restartServer();sleep(3);check($status('/katalog')===200&&$status('/pravne-informacije')===200&&$status('/registracija')===200&&$status('/notifications/recent')===302&&$status('/ig/NEPOSTOJECI/1.jpg')===404,'POST_B1193_BASELINE_SERVED');
 $results['hostBaselineBuilt']=['deletes'=>count(B1194InstallCoordinator::B1167_DELETED),'folders'=>count($folders1167),'realBlobs'=>array_keys($adoptedBytes),'doubles'=>'NONE','fixtureRouteCount'=>$routes1172,'report'=>'1147_WRITTEN_BY_HAND'];
 
 // On the post-B1193 baseline every pre digest of the B1194 plan holds (the 8 replaced files at their layer or baseline digests, the new one absent), Laravel 13.47.0, webauthn-lib 5.3.18, symfony/polyfill-time 1.42.0, the B1178 composer.lock.
@@ -885,6 +885,7 @@ $results['install']=['steps'=>count($plan),'new'=>count($newList),'replaced'=>co
 $st=$stateNow();check(($st['phase']??null)==='INSTALLED_PASS'&&count(array_filter($st['applied'],static fn($v)=>$v==='DONE'))===count($plan),'THE_STATE_IS_INSTALLED_PASS_WITH_EVERY_STEP_DONE');
 $rows=$stepRows();foreach(['GROUP_DONE_A','GROUP_DONE_B','AFTER_INVALIDATE'] as $pt)check(count(array_filter($rows,static fn($r)=>($r['point']??null)===$pt))===1,'THE_SITE_WAS_SMOKED_AT_'.$pt);
 check(array_filter($rows,static fn($r)=>($r['anon']['/up']??0)!==200||($r['anon']['/login']??0)!==200)===[],'EVERY_SMOKED_POINT_SERVES_UP_AND_LOGIN');
+foreach(['"composer":"NOT_RUN_ON_THE_HOST_COMPOSER_LOCK_AND_324_VENDOR_FILES_WERE_REPLACED_FROM_THE_PACKAGE"','"orphansRule":"ORPHANS_STAY_ON_THE_HOST_UNTOUCHED_THIS_PAYLOAD_DELETES_NOTHING"','"stylesheet":"NONE_IN_THIS_PAYLOAD"','DO_NOT_RERUN_B1144_TO_B1193_OR_THEIR_ROLLBACK_AFTER_B1194='] as $line)check(str_contains($o,$line),'THE_REPORT_SAYS_'.$line);
 $report1152=$root.'/docs/operations/1167-B1194-INSTALLER-20261222-100000.md';file_put_contents($report1152,"B1194 fixture report\n".$o."EXIT=0\nREPORT=".$report1152."\n");
 check(preg_match('/^1167-B1194-INSTALLER-\d{8}-\d{6}\.md$/D',basename($report1152))===1&&str_contains((string)file_get_contents($report1152),'B1194_FINAL='.B1194InstallCoordinator::FINAL_PASS),'THE_B1194_REPORT_IS_NUMBER_1167');
 // 10a. The application writes its own status history into storage: the installed tree gate and the rollback both leave it alone.

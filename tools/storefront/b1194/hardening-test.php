@@ -300,4 +300,5 @@ $sp=$scanWith($mixed);$shared=LeanGates::newLogErrors($scanDir,$baseLog);$ok($sp
 $sp=$scanWith($noiseJson.$noiseSingle);$shared=LeanGates::newLogErrors($scanDir,$baseLog);$ok($sp['newErrorLines']+$sp['knownPasskeyNoiseLines']===$shared['newErrorLines']&&$sp['knownPasskeyNoiseLines']===2,'LOGSCAN_PARITY_TOTAL_WITH_THE_KNOWN_LINES:'.json_encode([$sp,$shared]));$reset7();
 try{B1194InstallCoordinator::newLogErrors($scanDir,['dev'=>-1,'ino'=>-1,'files'=>[]]);$e7=null;}catch(RuntimeException $e){$e7=$e->getMessage();}$ok($e7==='LOG_DIRECTORY_IDENTITY','LOGSCAN_REFUSES_A_FOREIGN_LOG_DIRECTORY');
 @unlink($scanDir.'/laravel-2026-12-13.log');@rmdir($scanDir);
+$texts=$src.file_get_contents(__DIR__.'/operator-wrapper.sh');$ok(preg_match('/NO_COMPOSER_LOCK|NO_VENDOR_OR|COMPOSER_CHANGED=NO|PINNED_DELETE_FILES|ADMIN_STYLESHEET_SERVED|B1144_TO_B1169/',$texts)===0&&str_contains($texts,'COMPOSER_RUN_ON_HOST=NO'),'REPORT_TEXTS_SAY_THE_VENDOR_IS_REPLACED_AND_NOTHING_IS_DELETED');
 echo 'B1194_HARDENING_TESTS_RUN=',$n,PHP_EOL,'B1194_HARDENING_TESTS=PASS',PHP_EOL;
