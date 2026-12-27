@@ -1,0 +1,42 @@
+name: B1245 play5 release gate QA
+
+# Author: Ald1n <https://ald1n.com>. Source checks only: no secrets, no EAS, no Play.
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/b1244-*'
+      - '.github/workflows/b124[345]-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  play5-gate-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.4'
+      - name: Attest syntax and negative tests
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/b1244-m17-play5-aab-attest.mjs
+          node --test .github/scripts/b1244-m17-play5-aab-attest.test.mjs
+      - name: Inline node blocks of both release workflows parse
+        run: |
+          set -Eeuo pipefail
+          node - <<'JS'
+          const fs=require('node:fs'),cp=require('node:child_process');
+          for(const f of ['b1243-m17-sdk58-play5-eas27-signed-aab-manual','b1244-m17-play5-aab-postbuild-readonly']){
+            const text=fs.readFileSync('.github/workflows/'+f+'.yml','utf8');
+            const blocks=[...text.matchAll(/<<'NODE'\n([\s\S]*?)\n[ \t]*NODE\n/g)];
+            if(!blocks.length)throw Error('no node blocks in '+f);
+            for(const m of blocks)cp.execFileSync(process.execPath,['--check','-'],{input:m[1],stdio:['pipe','inherit','inherit']});
+            console.log(f+': '+blocks.length+' blocks OK');
+          }
+          JS

@@ -36,7 +36,7 @@ export function parseReleaseArgs(argv) {
   if (!/^[a-fA-F0-9]{40}$/.test(out['source-sha'])) hold('INVALID_SOURCE_SHA');
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(out['eas-build-id'])) hold('INVALID_EAS_BUILD_ID');
   if (out['eas-build-id'].toLowerCase() === REJECTED_BUILD_ID) hold('REJECTED_AAB27_BUILD_ID');
-  if (!/^[0-9]+$/.test(out['expected-version-code']) || !Number.isSafeInteger(Number(out['expected-version-code'])) || Number(out['expected-version-code']) <= 28) hold('VERSION_CODE_NOT_NEWER_THAN_PRODUCTION_28');
+  if (!/^[0-9]+$/.test(out['expected-version-code']) || !Number.isSafeInteger(Number(out['expected-version-code'])) || Number(out['expected-version-code']) <= 33) hold('VERSION_CODE_NOT_NEWER_THAN_PRODUCTION_33');
   if (out['runtime-version'] !== EXPECTED_RUNTIME) hold('SDK58_PLAY_RUNTIME2_REQUIRED');
   if (!out.aab.endsWith('.aab')) hold('INVALID_AAB_EXTENSION');
   for (const k of ['aab', 'bundletool', 'zipalign', 'apksigner']) if (!existsSync(out[k])) hold('MISSING_FILE_' + k.toUpperCase());

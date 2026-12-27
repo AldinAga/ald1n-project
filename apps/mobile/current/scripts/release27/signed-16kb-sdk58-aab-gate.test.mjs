@@ -26,7 +26,7 @@ function fixture(callback) {
     const args={
       ...files,'aab-sha256':'a'.repeat(64),
       'signer-sha256':'b'.repeat(64),
-      'expected-version-code':'29',
+      'expected-version-code':'34',
       'eas-build-id':'123e4567-e89b-42d3-a456-426614174000',
       'source-sha':'c'.repeat(40),'runtime-version':RUNTIME,
     };
@@ -53,14 +53,14 @@ test('SDK58 Play binary gate is distinct from old v1.5 source-only gate',()=>{
 test('accepts valid syntactic postbuild evidence only; this test does not certify an AAB',()=>{
  fixture(a=>{
    const result=parse(a);
-   assert.equal(result['expected-version-code'],'29');
+   assert.equal(result['expected-version-code'],'34');
    assert.equal(result['runtime-version'],RUNTIME);
  });
 });
 
-test('vCode 28 and older or unaudited runtime are rejected',()=>{
+test('vCode 33 and older or unaudited runtime are rejected',()=>{
  fixture(a=>{
-   for(const n of ['28','27','0'])assert.throws(()=>parse({...a,'expected-version-code':n}),/HOLD_VERSION_CODE_NOT_NEWER_THAN_PRODUCTION_28/);
+   for(const n of ['33','29','0'])assert.throws(()=>parse({...a,'expected-version-code':n}),/HOLD_VERSION_CODE_NOT_NEWER_THAN_PRODUCTION_33/);
    assert.throws(()=>parse({...a,'runtime-version':'1.5.0-native2'}),/HOLD_SDK58_PLAY_RUNTIME2_REQUIRED/);
    assert.throws(()=>parse({...a,'runtime-version':'1.0.0-m17-sdk58-play1'}),/HOLD_SDK58_PLAY_RUNTIME2_REQUIRED/);
  });
