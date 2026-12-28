@@ -194,12 +194,12 @@ final class IgSlideRenderer
             IgDeviceType::label($product),
             $this->isPoster($product),
             $this->coverData($product),
-            $this->brandLogo($product),
+            $this->brandLogo($product) !== null, // presence only: the web and cron paths may differ
             $this->cpuBadge($product) !== null,
             $this->specRows($product),
             $photos,
             array_diff_key((array) config('ig_slides'), array_flip(self::FINGERPRINT_IGNORED_CONFIG)),
-            [is_file((string) ($fonts['regular'] ?? '')) && is_file((string) ($fonts['bold'] ?? '')), is_file((string) config('ig_slides.logo'))],
+            [is_file((string) ($fonts['regular'] ?? '')) && is_file((string) ($fonts['bold'] ?? '')), is_file((string) config('ig_slides.logo')), is_file((string) config('ig_slides.instagram'))],
         ])), 0, 20);
     }
 

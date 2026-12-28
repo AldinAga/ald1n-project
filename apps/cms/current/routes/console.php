@@ -77,3 +77,8 @@ Schedule::command('app:account-deletions-process')
 Schedule::command('app:system-health --snapshot')
     ->dailyAt('07:45')
     ->withoutOverlapping(30);
+
+// Draws missing cover slides; cached ones cost a file check. Last, so a long first run delays nothing else.
+Schedule::command('ig:slides --all')
+    ->everyTenMinutes()
+    ->withoutOverlapping(30);

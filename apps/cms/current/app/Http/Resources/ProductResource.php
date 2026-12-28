@@ -19,7 +19,7 @@ final class ProductResource extends JsonResource
         $commission = app(CommissionCalculator::class)->unitEur((float) $this->price_amount, (string) $this->price_currency, $this->manual_commission_eur !== null ? (float) $this->manual_commission_eur : null, $rate);
 
         // All four primary_* fields carry the slide, so the app gallery shows it first and keeps every original after it.
-        $cover = $this->absoluteUrl(\App\Support\ProductCover::path($this->resource));
+        $cover = $canViewPrices ? $this->absoluteUrl(\App\Support\ProductCover::path($this->resource)) : null; // the slide prints the price
 
         return [
             'id' => $this->id,

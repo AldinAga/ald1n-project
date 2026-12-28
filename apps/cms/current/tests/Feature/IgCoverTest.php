@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\{Product, ProductImage, Role, User};
+use App\Models\{Product, ProductImage, Role, User, UserGroup};
 use App\Services\IgSlides\{IgCoverData, IgSlideCache, IgSlideRenderer};
 use App\Services\SettingsService;
 use App\Support\ProductCover;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\{File, Hash, Storage};
+use Illuminate\Support\Facades\{Cache, DB, File, Hash, Storage};
 use Tests\TestCase;
 
 /**
@@ -37,17 +37,22 @@ final class IgCoverTest extends TestCase
         config()->set('app.url', 'https://cms.example.test');
         config()->set('public_storefront.enabled', true);
         app(SettingsService::class)->putMany(['public_storefront_open' => '1', 'eur_rsd_rate' => '117.78'], null);
+        Cache::forget('meta-catalog.csv');
+        File::deleteDirectory(storage_path('app/meta-feed'));
     }
 
     protected function tearDown(): void
     {
         File::deleteDirectory($this->cacheDir);
+        File::deleteDirectory(storage_path('app/meta-feed'));
         parent::tearDown();
     }
 
     public function test_an_eligible_product_has_a_versioned_cover_that_is_cached_for_a_day(): void
     {
-        $path = (string) ProductCover::path($this->product('ok'));
+        $this->product('ok');
+        $this->warm();
+        $path = (string) ProductCover::path($this->bySku('IG-OK'));
         $this->assertMatchesRegularExpression('#\A/ig/IG-OK/1\.jpg\?v=[0-9a-f]{20}\z#', $path);
 
         $response = $this->get($path)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
@@ -62,10 +67,64 @@ final class IgCoverTest extends TestCase
         $this->get('/katalog/ig-empty')->assertDontSee('/ig/IG-EMPTY/', false);
     }
 
+    public function test_without_a_cached_slide_the_original_stays_and_nothing_is_drawn(): void
+    {
+        $product = $this->product('cold');
+
+        $this->assertNull(ProductCover::path($product));
+        $this->get('/katalog/ig-cold')->assertOk()->assertDontSee('/ig/IG-COLD/', false);
+        $this->assertSame([], glob($this->cacheDir.'/*/*.jpg') ?: []);
+
+        // A changed price makes the cached slide stale.
+        $this->warm();
+        $this->assertNotNull(ProductCover::path($this->bySku('IG-COLD')));
+        $product->forceFill(['price_amount' => 249])->save();
+        $this->assertNull(ProductCover::path($this->bySku('IG-COLD')));
+    }
+
+    public function test_the_api_shows_the_cover_only_with_the_price_permission(): void
+    {
+        $this->product('api');
+        $this->warm();
+
+        $with = $this->actingAs($this->subagent(['catalog.view', 'catalog.view_prices']), 'sanctum')
+            ->getJson('/api/v1/products')->assertOk()->json('data.0');
+        $this->assertStringContainsString('/ig/IG-API/1.jpg?v=', (string) $with['primary_image_url']);
+
+        $without = $this->actingAs($this->subagent(['catalog.view']), 'sanctum')
+            ->getJson('/api/v1/products')->assertOk()->json('data.0');
+        $this->assertNotEmpty($without['primary_image_url']);
+        $this->assertStringNotContainsString('/ig/', (string) json_encode($without, JSON_UNESCAPED_SLASHES));
+    }
+
+    public function test_the_meta_feed_lists_a_drawn_cover_as_the_main_image(): void
+    {
+        $this->product('meta');
+        $this->warm();
+
+        $this->assertStringContainsString('https://cms.example.test/ig/IG-META/1.jpg?v=', (string) $this->get('/feed/meta-catalog.csv')->assertOk()->getContent());
+    }
+
+    public function test_a_broken_product_does_not_stop_the_scheduled_run(): void
+    {
+        $path = $this->product('broken')->images()->firstOrFail()->file_path;
+        // A valid PNG header (so the size check passes) followed by garbage: drawing it fails.
+        ob_start();
+        imagepng(imagecreatetruecolor(300, 200));
+        Storage::disk('public')->put($path, substr((string) ob_get_clean(), 0, 41).str_repeat("\x01", 64));
+        $this->product('fine');
+
+        $this->artisan('ig:slides', ['--all' => true]);
+
+        $this->assertNotNull(ProductCover::path($this->bySku('IG-FINE')));
+        $this->assertNull(ProductCover::path($this->bySku('IG-BROKEN')));
+    }
+
     public function test_public_detail_shows_the_cover_first_and_the_original_after_it(): void
     {
         $product = $this->product('shop');
         $image = $product->images()->firstOrFail();
+        $this->warm();
         $html = (string) $this->get('/katalog/ig-shop')->assertOk()->getContent();
 
         $this->assertStringContainsString('/ig/IG-SHOP/1.jpg?v=', $html);
@@ -77,6 +136,7 @@ final class IgCoverTest extends TestCase
         $token = 'cover-test-token-0123456789abcdef0123456789abcdef';
         config()->set('services.ad_feed.trazimnudim_token_sha256', hash('sha256', $token));
         $this->product('feed');
+        $this->warm();
 
         $item = collect($this->withToken($token)->getJson('/feed/trazimnudim.json')->assertOk()->json('artikli'))->keyBy('sku')['IG-FEED'];
 
@@ -114,6 +174,36 @@ final class IgCoverTest extends TestCase
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private function warm(): void
+    {
+        $this->artisan('ig:slides', ['--all' => true]);
+    }
+
+    private function bySku(string $sku): Product
+    {
+        return Product::query()->where('sku', $sku)->firstOrFail();
+    }
+
+    /** @param list<string> $permissions */
+    private function subagent(array $permissions): User
+    {
+        $group = UserGroup::query()->create([
+            'name' => 'G '.uniqid(), 'slug' => 'g-'.uniqid(), 'status' => 'active',
+            'category_access_mode' => 'all', 'include_uncategorized' => true,
+        ]);
+        foreach ($permissions as $slug) {
+            DB::table('user_group_permissions')->insert([
+                'group_id' => $group->id, 'permission_id' => DB::table('permissions')->where('slug', $slug)->value('id'), 'created_at' => now(),
+            ]);
+        }
+
+        return User::query()->create([
+            'role_id' => Role::query()->where('slug', 'user')->valueOrFail('id'), 'user_group_id' => $group->id,
+            'username' => 'u-'.uniqid(), 'email' => uniqid().'@example.test',
+            'password_hash' => Hash::make('Ig-Fake-Only-Not-Production!'), 'status' => 'active',
+        ]);
+    }
 
     private function product(string $suffix, array $overrides = []): Product
     {
