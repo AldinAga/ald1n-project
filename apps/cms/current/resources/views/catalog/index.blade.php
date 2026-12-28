@@ -185,7 +185,7 @@
 @endif
 
 <div class="a1-cat-grid" data-catalog-grid>
-@php(\App\Support\ProductCover::warm($canViewPrices ? $products : []))
+@php \App\Support\ProductCover::warm($canViewPrices ? $products : []); @endphp
 @forelse($products as $product)
     @php
         // The slide prints the price. shortcut: full-size cover in cards; add a small cached size if lists get slow.

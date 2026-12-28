@@ -50,7 +50,7 @@
                     <th scope="col">Artikal</th><th scope="col">Brend / linija</th><th scope="col">Status</th><th scope="col">Kompletnost</th><th scope="col" class="a1-table__num">Cena</th><th scope="col" class="a1-table__num">Lager</th><th scope="col">Izmena</th><th scope="col"><span class="a1-sr">Radnje</span></th>
                 </tr></thead>
                 <tbody>
-                @php(\App\Support\ProductCover::warm($products))
+                @php \App\Support\ProductCover::warm($products); @endphp
                 @forelse($products as $product)
                     @php $statusKey = $product->deleted_at ? 'archived' : $product->status; $cover = \App\Support\ProductCover::path($product); @endphp
                     <tr>

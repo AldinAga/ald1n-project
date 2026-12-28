@@ -128,7 +128,7 @@ final class IgCoverTest extends TestCase
         $html = (string) $this->get('/katalog/ig-shop')->assertOk()->getContent();
 
         $this->assertStringContainsString('/ig/IG-SHOP/1.jpg?v=', $html);
-        $this->assertStringContainsString('/feed/slika/'.$image->id, $html);
+        $this->assertStringContainsString(route('public-shop.media', ['image' => $image->id], false), $html); // the original photo
     }
 
     public function test_the_trazimnudim_feed_keeps_the_original_photo(): void

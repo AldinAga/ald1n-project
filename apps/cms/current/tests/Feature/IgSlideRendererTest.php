@@ -50,7 +50,7 @@ final class IgSlideRendererTest extends TestCase
         config()->set('ig_slides.max_slides', 3);
         $this->assertSame(3, $renderer->slideCount($product));
         config()->set('ig_slides.max_slides', 10);
-        foreach ([0, 11, -1] as $n) {
+        foreach ([11, -1] as $n) { // 0 is IgSlideRenderer::SQUARE, the square cover
             try {
                 $renderer->render($product, $n);
                 $this->fail("slide $n should be refused");
