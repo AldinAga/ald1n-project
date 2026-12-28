@@ -11,6 +11,15 @@ Author: Ald1n (https://ald1n.com)
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
 
+## Status 2026-12-28
+
+- Operational e-mail is enabled. Delivery is not verified.
+- PR 530 is merged: the flock check is skipped on Windows.
+- The owner confirmed the mobile filters and the local time of payment and delivery.
+- Local worktree folders of merged work are cleaned up.
+- The Meta catalog waits for the owner to sign in.
+- Reports 1167 (B1194) and 1168 (B1195) are archived (PR 528); the Production section below does not include them yet.
+
 ## Production (cms.ald1n.com)
 
 - B1193 is installed on the host (2026-12-26 20:38): `B1193_FINAL=PASS_INSTALLED_B1193_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1166 (`docs/operations/1166-B1193-INSTALLER-20261226-203836.md`; EXIT=0; 9 files (1 new, 8 modified, none deleted) for PR 516 (shipment summary API and overdue shipment reminder) through installer PR 519 (main `b1069e93`, payload source `622a794d`); tree 8803 to 8804, routes 622 to 623, 81 migrations and none new). Checked after the install: `/up` returns 200 and a guest gets 401 on the shipment summary API. The reminder command `app:shipment-overdue-reminders` is scheduled daily at 08:30 Europe/Belgrade. The refreshed `composer.lock` (PR 520) is merged but not on the host; its package B1194 is PR 522. Not verified: a run of the reminder on the host, pages behind the login (the installer never logs in) and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1193-installer.sh --rollback`. B1144 to B1193 are never rerun. The next installer is B1194 and the next report number is 1167.
