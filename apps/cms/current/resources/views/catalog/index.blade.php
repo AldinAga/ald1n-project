@@ -185,9 +185,10 @@
 @endif
 
 <div class="a1-cat-grid" data-catalog-grid>
+@php(\App\Support\ProductCover::warm($products))
 @forelse($products as $product)
     @php
-        $primaryImageUrl = $product->primaryImage?->url;
+        $primaryImageUrl = \App\Support\ProductCover::path($product) ?? $product->primaryImage?->url;
         $primaryImageDownload = $product->primaryImage?->download_url;
         $canManageThis = (bool) $product->getAttribute('can_manage');
         $canManageThisImages = (bool) $product->getAttribute('can_manage_images');

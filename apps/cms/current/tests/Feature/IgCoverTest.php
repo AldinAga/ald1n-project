@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\{Product, ProductImage, Role, User};
+use App\Services\IgSlides\{IgCoverData, IgSlideCache, IgSlideRenderer};
+use App\Services\SettingsService;
+use App\Support\ProductCover;
+use Database\Seeders\CoreAccessSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\{File, Hash, Storage};
+use Tests\TestCase;
+
+/**
+ * The slide-1 cover as the product picture: its address, the fallback to the original photo, the
+ * TrazimNudim exception and the square variant.
+ *
+ * @author Ald1n <https://ald1n.com>
+ */
+final class IgCoverTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $cacheDir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(CoreAccessSeeder::class);
+        Storage::fake('public');
+        $this->cacheDir = storage_path('app/ig-cover-'.bin2hex(random_bytes(5)));
+        config()->set('ig_slides.cache_dir', $this->cacheDir);
+        config()->set('ig_slides.driver', 'gd');
+        config()->set('ig_slides.cover', true); // off in phpunit.xml for the older tests
+        config()->set('app.url', 'https://cms.example.test');
+        config()->set('public_storefront.enabled', true);
+        app(SettingsService::class)->putMany(['public_storefront_open' => '1', 'eur_rsd_rate' => '117.78'], null);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->cacheDir);
+        parent::tearDown();
+    }
+
+    public function test_an_eligible_product_has_a_versioned_cover_that_is_cached_for_a_day(): void
+    {
+        $path = (string) ProductCover::path($this->product('ok'));
+        $this->assertMatchesRegularExpression('#\A/ig/IG-OK/1\.jpg\?v=[0-9a-f]{20}\z#', $path);
+
+        $response = $this->get($path)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertStringContainsString('max-age=86400', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_without_slides_the_original_photo_stays(): void
+    {
+        $this->assertNull(ProductCover::path($this->product('empty', ['stock_quantity' => 0])));
+        $this->assertNull(ProductCover::photo($this->product('draft', ['status' => 'draft'])));
+
+        $this->get('/katalog/ig-empty')->assertDontSee('/ig/IG-EMPTY/', false);
+    }
+
+    public function test_public_detail_shows_the_cover_first_and_the_original_after_it(): void
+    {
+        $product = $this->product('shop');
+        $image = $product->images()->firstOrFail();
+        $html = (string) $this->get('/katalog/ig-shop')->assertOk()->getContent();
+
+        $this->assertStringContainsString('/ig/IG-SHOP/1.jpg?v=', $html);
+        $this->assertStringContainsString('/feed/slika/'.$image->id, $html);
+    }
+
+    public function test_the_trazimnudim_feed_keeps_the_original_photo(): void
+    {
+        $token = 'cover-test-token-0123456789abcdef0123456789abcdef';
+        config()->set('services.ad_feed.trazimnudim_token_sha256', hash('sha256', $token));
+        $this->product('feed');
+
+        $item = collect($this->withToken($token)->getJson('/feed/trazimnudim.json')->assertOk()->json('artikli'))->keyBy('sku')['IG-FEED'];
+
+        $this->assertNotEmpty($item['slike']);
+        foreach ($item['slike'] as $url) {
+            $this->assertStringNotContainsString('/ig/', (string) json_encode($url, JSON_UNESCAPED_SLASHES));
+        }
+    }
+
+    public function test_the_square_cover_is_served_cached_and_survives_clean(): void
+    {
+        $product = $this->product('sq');
+        $response = $this->get('/ig/IG-SQ/kvadrat.jpg')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $info = getimagesizefromstring((string) $response->getContent());
+        $this->assertSame([1080, 1080], [$info[0], $info[1]]);
+
+        $files = glob($this->cacheDir.'/IG-SQ/0-*.jpg');
+        $this->assertCount(1, $files);
+        $renderer = app(IgSlideRenderer::class);
+        app(IgSlideCache::class)->prune($product->fresh(), $renderer->slideCount($product), $renderer->fingerprint($product->fresh()));
+        $this->assertFileExists($files[0]);
+
+        $this->product('sq-out', ['stock_quantity' => 0]);
+        $this->get('/ig/IG-SQ-OUT/kvadrat.jpg')->assertNotFound();
+    }
+
+    public function test_cover_data_is_read_from_name_and_specifications(): void
+    {
+        $data = IgCoverData::from('Lenovo ThinkPad T480s Intel Core i5-8350U 16GB', 'Lenovo', '', ['Operativni sistem' => 'Windows 11 Pro']);
+
+        $this->assertSame(['intel', 'CORE', 'i5'], array_values($data['cpu']));
+        $this->assertSame('Lenovo ThinkPad T480s', $data['title']);
+        $this->assertSame('Windows 11 Pro', $data['os']);
+        $this->assertNull(IgCoverData::from('Kingston 8GB DDR4', 'Kingston', '', [])['cpu']);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private function product(string $suffix, array $overrides = []): Product
+    {
+        $owner = User::query()->firstOrCreate(['username' => 'ig-cover-owner'], [
+            'role_id' => Role::query()->where('slug', 'superadmin')->valueOrFail('id'),
+            'email' => 'ig-cover@example.test',
+            'password_hash' => Hash::make('Ig-Fake-Only-Not-Production!'),
+            'status' => 'active',
+        ]);
+        $product = Product::query()->create(array_replace([
+            'created_by' => $owner->id, 'sku' => 'IG-'.strtoupper($suffix), 'slug' => 'ig-'.$suffix,
+            'name' => 'Dell Latitude '.$suffix, 'description' => 'Synthetic', 'price_amount' => 199, 'price_currency' => 'EUR',
+            'stock_quantity' => 2, 'status' => 'active',
+        ], $overrides));
+        $path = 'products/'.$product->id.'/p1.jpg';
+        $im = imagecreatetruecolor(320, 240);
+        ob_start();
+        imagejpeg($im, null, 80);
+        Storage::disk('public')->put($path, (string) ob_get_clean());
+        ProductImage::query()->create([
+            'product_id' => $product->id, 'storage_disk' => 'public', 'file_path' => $path, 'original_filename' => 'p1.jpg',
+            'mime_type' => 'image/jpeg', 'file_size' => 1000, 'file_hash' => hash('sha256', $path), 'sort_order' => 1,
+            'is_primary' => true, 'created_at' => now(),
+        ]);
+
+        return $product;
+    }
+}

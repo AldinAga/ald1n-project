@@ -352,7 +352,7 @@ final class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('ad-feed|'.$request->ip()));
         // IG slides: Meta pulls up to 10 images of a carousel at once; see config/ig_slides.php.
         RateLimiter::for('ig-slides', static fn (Request $request): Limit =>
-            Limit::perMinute(max(1, (int) config('ig_slides.rate_per_minute', 120)))->by('ig-slides|'.$request->ip()));
+            Limit::perMinute(max(1, (int) config('ig_slides.rate_per_minute', 600)))->by('ig-slides|'.$request->ip()));
         RateLimiter::for('public-shop-images', static fn (Request $request): Limit =>
             Limit::perMinute(300)->by('public-shop-images|'.$request->ip()));
         RateLimiter::for('public-shop-cart-write', static fn (Request $request): Limit =>

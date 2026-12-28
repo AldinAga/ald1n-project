@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Support\CsvSafe;
+use App\Support\ProductCover;
 use App\Support\PublicProductImageFiles;
 use App\Support\PublicStorefrontAppearance;
 use Illuminate\Database\Eloquent\Builder;
@@ -58,18 +59,21 @@ final class MetaCatalogFeed
             'brand:id,name',
             'images:id,product_id,storage_disk,file_path,file_hash,is_primary,sort_order',
             'specificationValues.field',
-        ])->lazyById(200);
+        ]);
 
-        foreach ($products as $product) {
-            $row = $this->row($product, $shop);
-            if ($row === null) {
-                continue;
+        $products->chunkById(200, function ($chunk) use ($shop, $max, $out, &$count): void {
+            ProductCover::warm($chunk);
+            foreach ($chunk as $product) {
+                $row = $this->row($product, $shop);
+                if ($row === null) {
+                    continue;
+                }
+                if (++$count > $max) {
+                    throw new \LengthException('Meta feed exceeds the '.$max.' item cap.');
+                }
+                fputcsv($out, CsvSafe::row($row), ',', '"', '');
             }
-            if (++$count > $max) {
-                throw new \LengthException('Meta feed exceeds the '.$max.' item cap.');
-            }
-            fputcsv($out, CsvSafe::row($row), ',', '"', '');
-        }
+        });
         rewind($out);
         $csv = (string) stream_get_contents($out);
         fclose($out);
@@ -149,6 +153,9 @@ final class MetaCatalogFeed
             $rate = $this->settings->eurRsdRate()
                 ?? throw new \UnexpectedValueException('No EUR/RSD rate for an RSD item.');
             $amount /= $rate;
+        }
+        if (($cover = ProductCover::path($product)) !== null) {
+            array_unshift($images, $this->absolute($cover));
         }
         $title = $this->text((string) $product->name) ?: $this->text((string) $product->sku);
         $title = trim(str_replace("\n", ' ', $title));

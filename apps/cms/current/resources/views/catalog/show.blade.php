@@ -12,6 +12,10 @@
         ->map(fn ($image) => ['model' => $image, 'url' => $image->url, 'download_url' => $image->download_url])
         ->filter(fn (array $image) => is_string($image['url']) && $image['url'] !== '')
         ->values();
+    // Cover slide first, then the original photos.
+    if ($displayImages->isNotEmpty() && ($cover = \App\Support\ProductCover::path($product)) !== null) {
+        $displayImages->prepend(['model' => null, 'url' => $cover, 'download_url' => $cover]);
+    }
     $mainImage = $displayImages->first();
     $galleryCount = $displayImages->count();
 @endphp

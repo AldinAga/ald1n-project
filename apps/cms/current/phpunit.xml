@@ -16,6 +16,8 @@
         <env name="CACHE_LIMITER" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
+        <!-- Existing tests assert original photo addresses; IgCoverTest turns the cover on. -->
+        <env name="IG_SLIDES_COVER" value="false"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

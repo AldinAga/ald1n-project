@@ -16,6 +16,7 @@ use Throwable;
 /**
  * GET /ig/{sku}/{n}.jpg: slide n (1..10) of a product as a 1080x1350 JPEG, so
  * Instagram can fetch carousel images straight from the CMS.
+ * GET /ig/{sku}/kvadrat.jpg is the cover as a 1080x1080 JPEG (WhatsApp catalog).
  *
  * The SKU from the URL is only a lookup value: the product is read from the
  * database and no path is built from the request (the cache directory comes
@@ -25,6 +26,7 @@ use Throwable;
  * and no dependence on the public storefront switch. The ETag is the content
  * fingerprint and every response is revalidated (max-age=0), so a changed price
  * or photo is picked up by the next request while an unchanged slide costs a 304.
+ * The exception is a URL whose ?v= equals that fingerprint: cached for a day.
  *
  * Slides keep working when the storefront is switched off: that is the owner's
  * decision (Instagram posts must not break), so the "emergency shutdown" of the
@@ -37,7 +39,7 @@ final class IgSlideController extends Controller
 {
     public function __invoke(Request $request, IgSlideRenderer $renderer, IgSlideCache $cache, string $sku, string $n): Response
     {
-        $slide = (int) $n;
+        $slide = (int) $n; // "kvadrat" is 0 = IgSlideRenderer::SQUARE; the route lets no other non-number in
         if (!mb_check_encoding($sku, 'UTF-8') || str_contains($sku, "\0")) {
             return $this->notFound();
         }
@@ -51,7 +53,7 @@ final class IgSlideController extends Controller
             if ($reason !== null) {
                 return $this->notFound($sku, $reason, $reason === 'no_usable_photo' ? $renderer->photoRejections($product) : null);
             }
-            if ($slide < 1 || $slide > $renderer->slideCount($product)) {
+            if (!$renderer->hasSlide($product, $slide)) {
                 return $this->notFound($sku, 'slide_out_of_range');
             }
             $fingerprint = $renderer->fingerprint($product);
@@ -59,7 +61,8 @@ final class IgSlideController extends Controller
             $response = new Response('', 200, [
                 'Content-Type' => 'image/jpeg',
                 'Content-Disposition' => 'inline',
-                'Cache-Control' => 'public, max-age=0, must-revalidate',
+                // Cover links carry ?v=<fingerprint> and change with the picture, so a day in the cache is safe.
+                'Cache-Control' => $request->query('v') === $fingerprint ? 'public, max-age=86400' : 'public, max-age=0, must-revalidate',
                 'ETag' => '"'.$fingerprint.'-'.$slide.'"',
             ]);
             self::applySecurityHeaders($response);

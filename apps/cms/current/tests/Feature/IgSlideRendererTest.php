@@ -189,14 +189,14 @@ final class IgSlideRendererTest extends TestCase
         $this->assertSame(1, $renderer->slideCount($product)); // a poster is its photos only
     }
 
-    public function test_design_version_is_2_so_slides_cached_by_v1_are_rebuilt(): void
+    public function test_design_version_is_3_so_slides_cached_by_v2_are_rebuilt(): void
     {
-        $this->assertSame('2', (string) config('ig_slides.design_version'));
+        $this->assertSame('3', (string) config('ig_slides.design_version'));
         $product = $this->product(23, [[100, 80]]);
         $renderer = new IgSlideRenderer();
-        $v2 = $renderer->fingerprint($product);
-        config()->set('ig_slides.design_version', '1');
-        $this->assertNotSame($v2, $renderer->fingerprint($product));
+        $v3 = $renderer->fingerprint($product);
+        config()->set('ig_slides.design_version', '2');
+        $this->assertNotSame($v3, $renderer->fingerprint($product));
     }
 
     public function test_usable_photos_are_looked_up_once_per_product_instance(): void
@@ -312,18 +312,28 @@ final class IgSlideRendererTest extends TestCase
         $this->assertStringEndsWith('…', $fitted);
         $this->assertSame('Short', $renderer->fit($canvas, 'Short', 400, 40, true));
 
+        // The photo fills the whole cover, so compare with the same product carrying short text: right of
+        // the text column nothing may differ.
         $slide = imagecreatefromstring($renderer->render($product, 1));
-        // Everything right of the right margin (x >= 1017) must equal the plain background of that row.
-        foreach ([280, 330, 360, 420, 1075, 1100, 1290] as $y) {
-            $ref = imagecolorsforindex($slide, imagecolorat($slide, 1, $y));
-            foreach (range(1017, 1079) as $x) {
-                $px = imagecolorsforindex($slide, imagecolorat($slide, $x, $y));
-                foreach (['red', 'green', 'blue'] as $ch) {
-                    // 1017..1023 shares its 16x16 JPEG chroma block with the last pixels inside the margin.
-                    $this->assertLessThanOrEqual($x < 1024 ? 24 : 4, abs($ref[$ch] - $px[$ch]), "row $y x $x $ch");
-                }
+        $short = $this->product(14, [[300, 200]]);
+        $short->setRelation('specificationValues', collect([$this->spec(1, 'Procesor', 'M')]));
+        $reference = imagecreatefromstring($renderer->render($short, 1));
+        for ($y = 0; $y < 1350; $y += 3) {
+            for ($x = 1048; $x < 1080; $x++) {
+                $this->assertSame(imagecolorat($reference, $x, $y), imagecolorat($slide, $x, $y), "row $y x $x");
             }
         }
+    }
+
+    public function test_square_cover_is_1080x1080_and_a_poster_has_none(): void
+    {
+        $product = $this->product(24, [[300, 200]]);
+        $renderer = new IgSlideRenderer();
+        $info = getimagesizefromstring($renderer->render($product, IgSlideRenderer::SQUARE));
+        $this->assertSame([1080, 1080, IMAGETYPE_JPEG], [$info[0], $info[1], $info[2]]);
+
+        config()->set('ig_slides.poster_skus', ['SKU-24']);
+        $this->assertFalse($renderer->hasSlide($product, IgSlideRenderer::SQUARE));
     }
 
     public function test_device_type_comes_from_type_and_series_and_unknown_has_no_badge(): void

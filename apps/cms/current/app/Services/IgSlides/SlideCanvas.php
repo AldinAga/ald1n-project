@@ -22,6 +22,12 @@ interface SlideCanvas
     /** Loads a photo with EXIF orientation applied by hand plus an extra clockwise rotation. */
     public function loadImage(string $path, int $orientation, int $extraDegrees = 0): object;
 
+    /** @return array{int, int} width and height of a loaded photo */
+    public function size(object $image): array;
+
+    /** @return array<int, array<int, int|float>> brightness of the photo shrunk to $cols x $rows, as [y][x] */
+    public function luminance(object $image, int $cols, int $rows): array;
+
     /** Fills the canvas with a blurred, dimmed "cover" version of the photo. */
     public function blurBackground(object $image, float $dim): void;
 
