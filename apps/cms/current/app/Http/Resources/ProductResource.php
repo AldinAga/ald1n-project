@@ -18,6 +18,9 @@ final class ProductResource extends JsonResource
         $rate =app(SettingsService::class)->eurRsdRate();
         $commission = app(CommissionCalculator::class)->unitEur((float) $this->price_amount, (string) $this->price_currency, $this->manual_commission_eur !== null ? (float) $this->manual_commission_eur : null, $rate);
 
+        // All four primary_* fields carry the slide, so the app gallery shows it first and keeps every original after it.
+        $cover = $canViewPrices ? $this->absoluteUrl(\App\Support\ProductCover::path($this->resource)) : null; // the slide prints the price
+
         return [
             'id' => $this->id,
             'sku' => $this->sku,
@@ -34,10 +37,10 @@ final class ProductResource extends JsonResource
             'price' => $this->when($canViewPrices, ['amount' => (float) $this->price_amount, 'currency' => $this->price_currency]),
             'commission_eur' => $commission,
             'stock_quantity' => $this->stock_quantity,
-            'primary_image_url' => $this->absoluteUrl($this->presentationImage?->url),
-            'primary_image_original_url' => $this->absoluteUrl($this->presentationImage?->original_url),
-            'primary_image_display_url' => $this->absoluteUrl($this->presentationImage?->display_url),
-            'primary_image_thumbnail_url' => $this->absoluteUrl($this->presentationImage?->thumbnail_url),
+            'primary_image_url' => $cover ?? $this->absoluteUrl($this->presentationImage?->url),
+            'primary_image_original_url' => $cover ?? $this->absoluteUrl($this->presentationImage?->original_url),
+            'primary_image_display_url' => $cover ?? $this->absoluteUrl($this->presentationImage?->display_url),
+            'primary_image_thumbnail_url' => $cover ?? $this->absoluteUrl($this->presentationImage?->thumbnail_url),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'id' => $image->id,
                 'url' => $this->absoluteUrl($image->url),

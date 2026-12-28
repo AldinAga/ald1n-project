@@ -185,9 +185,11 @@
 @endif
 
 <div class="a1-cat-grid" data-catalog-grid>
+@php \App\Support\ProductCover::warm($canViewPrices ? $products : []); @endphp
 @forelse($products as $product)
     @php
-        $primaryImageUrl = $product->primaryImage?->url;
+        // The slide prints the price. shortcut: full-size cover in cards; add a small cached size if lists get slow.
+        $primaryImageUrl = ($canViewPrices ? \App\Support\ProductCover::path($product) : null) ?? $product->primaryImage?->url;
         $primaryImageDownload = $product->primaryImage?->download_url;
         $canManageThis = (bool) $product->getAttribute('can_manage');
         $canManageThisImages = (bool) $product->getAttribute('can_manage_images');

@@ -14,8 +14,8 @@ use Throwable;
 /**
  * Draws Instagram carousel slides (1080x1350 JPEG) from a Product.
  *
- * Slide 1 is the title slide (brand, series/model, badge, photo card, specs,
- * price). Slide 2 is the specification table, left out when the product has no
+ * Slide 1 is the cover (IgCoverSlide: photo over the whole slide, title,
+ * brand, CPU, price, specifications). Slide 2 is the specification table, left out when the product has no
  * specification (the photos then follow slide 1 directly). The remaining slides
  * show one whole photo fitted into 4:5 over a blurred copy of itself. Photos come only through PublicProductImageFiles::original(), so
  * no path or URL from a request ever reaches the file system. Slides do not
@@ -35,8 +35,11 @@ final class IgSlideRenderer
     /** Most slides one carousel can have (Instagram); the route pattern is built from it too. */
     public const MAX_SLIDES = 10;
 
+    /** Slide number of the 1:1 cover (/ig/{sku}/kvadrat.jpg), outside the carousel. */
+    public const SQUARE = 0;
+
     /** Keys of config('ig_slides') that do not change a drawn picture (or are covered per product). */
-    private const FINGERPRINT_IGNORED_CONFIG = ['cache_dir', 'rate_per_minute', 'lock_wait', 'http_max_age', 'font', 'logo', 'rotations', 'poster_skus'];
+    private const FINGERPRINT_IGNORED_CONFIG = ['cache_dir', 'cover', 'brand_logo_dir', 'cpu_badge_dir', 'instagram', 'rate_per_minute', 'lock_wait', 'http_max_age', 'font', 'logo', 'rotations', 'poster_skus'];
 
     private ?string $lastDriver = null;
 
@@ -140,6 +143,12 @@ final class IgSlideRenderer
         return min(self::MAX_SLIDES, max(1, (int) config('ig_slides.max_slides')), count($this->plan($product)));
     }
 
+    /** A carousel slide, or the 1:1 cover, which posters (finished artwork) do not have. */
+    public function hasSlide(Product $product, int $n): bool
+    {
+        return $n === self::SQUARE ? !$this->isPoster($product) : $n >= 1 && $n <= $this->slideCount($product);
+    }
+
     /**
      * What each slide shows, in order: title, specifications (only when the product has any; posters have
      * neither), then one slide per photo. The route and the feed both count through slideCount().
@@ -184,16 +193,18 @@ final class IgSlideRenderer
             $product->brand?->name, $product->line?->name, $product->type?->name, $product->type?->slug,
             IgDeviceType::label($product),
             $this->isPoster($product),
-            $this->specs($product),
+            $this->coverData($product),
+            $this->brandLogo($product) !== null, // presence only: the web and cron paths may differ
+            $this->cpuBadge($product) !== null,
             $this->specRows($product),
             $photos,
             array_diff_key((array) config('ig_slides'), array_flip(self::FINGERPRINT_IGNORED_CONFIG)),
-            [is_file((string) ($fonts['regular'] ?? '')) && is_file((string) ($fonts['bold'] ?? '')), is_file((string) config('ig_slides.logo'))],
+            [is_file((string) ($fonts['regular'] ?? '')) && is_file((string) ($fonts['bold'] ?? '')), is_file((string) config('ig_slides.logo')), is_file((string) config('ig_slides.instagram'))],
         ])), 0, 20);
     }
 
     /**
-     * JPEG bytes of slide $n (1-based). IgSlideUnavailable only means "this product has no such slide"
+     * JPEG bytes of slide $n (1-based, or SQUARE). IgSlideUnavailable only means "this product has no such slide"
      * (not eligible, index out of range); a missing FreeType or an undecodable photo is a RuntimeException.
      */
     public function render(Product $product, int $n): string
@@ -201,13 +212,13 @@ final class IgSlideRenderer
         if (!$this->isEligible($product)) {
             throw new IgSlideUnavailable('Product is not eligible.');
         }
-        if ($n < 1 || $n > $this->slideCount($product)) {
+        if (!$this->hasSlide($product, $n)) {
             throw new IgSlideUnavailable('Slide index out of range.');
         }
         $drivers = $this->drivers();
         foreach ($drivers as $i => $driver) {
             try {
-                $bytes = $this->draw($product, $n, $this->canvas($driver));
+                $bytes = $this->draw($product, $n, $this->canvas($driver, $n === self::SQUARE));
                 $this->lastDriver = $driver;
 
                 return $bytes;
@@ -251,10 +262,10 @@ final class IgSlideRenderer
         return $imagick ? ['imagick', 'gd'] : ['gd'];
     }
 
-    private function canvas(string $driver): SlideCanvas
+    private function canvas(string $driver, bool $square): SlideCanvas
     {
         $w = (int) config('ig_slides.width');
-        $h = (int) config('ig_slides.height');
+        $h = $square ? $w : (int) config('ig_slides.height');
         $fonts = $this->fonts();
         $max = (int) config('ig_slides.max_source_pixels');
 
@@ -281,7 +292,7 @@ final class IgSlideRenderer
     private function draw(Product $product, int $n, SlideCanvas $canvas): string
     {
         $photos = $this->usableImages($product);
-        $step = $this->plan($product)[$n - 1];
+        $step = $this->plan($product)[max($n, 1) - 1]; // SQUARE is the title card on a square canvas
         $c = (array) config('ig_slides.colors');
         if ($step['kind'] === 'specs') {
             $canvas->gradient($c['bg_top'], $c['bg_bottom']);
@@ -296,10 +307,10 @@ final class IgSlideRenderer
             ProductImageDerivativeService::exifOrientation($item['path']),
             (int) (config('ig_slides.rotations')[$item['image']->id] ?? 0),
         );
-        $canvas->gradient($c['bg_top'], $c['bg_bottom']);
         if ($step['kind'] === 'title') {
             $this->titleSlide($product, $canvas, $photo);
         } else {
+            $canvas->gradient($c['bg_top'], $c['bg_bottom']);
             $canvas->blurBackground($photo, 0.45);
             $canvas->drawContain($photo, 0, 0, $canvas->width(), $canvas->height());
         }
@@ -307,40 +318,55 @@ final class IgSlideRenderer
         return $canvas->jpeg((int) config('ig_slides.jpeg_quality'));
     }
 
+    /** Slide 1, the cover (IgCoverSlide). Public pictures use the same file. */
     private function titleSlide(Product $product, SlideCanvas $canvas, object $photo): void
     {
-        $product->loadMissing(['brand', 'line', 'type', 'specificationValues.field']);
-        $c = (array) config('ig_slides.colors');
-        $m = self::MARGIN;
-        $inner = $canvas->width() - 2 * $m;
+        IgCoverSlide::draw($canvas, $photo, $this->coverData($product), [
+            'badge' => IgDeviceType::label($product),
+            'brand' => trim((string) $product->brand?->name),
+            'price' => $this->price($product),
+            'logo' => (string) config('ig_slides.logo'),
+            'brand_logo' => $this->brandLogo($product),
+            'cpu_badge' => $this->cpuBadge($product),
+            'instagram' => (string) config('ig_slides.instagram'),
+            'handle' => (string) config('ig_slides.handle'),
+        ]);
+    }
 
-        $this->header($product, $canvas);
-
-        // Eyebrow (brand / series) and gradient title (model or name, at most two lines).
-        $eyebrow = mb_strtoupper(trim(($product->brand?->name ?? '').' '.($product->line?->name ?? '')));
-        if ($eyebrow !== '') {
-            $canvas->text($this->fit($canvas, $eyebrow, $inner, 32, true), $m, 250, 32, true, $c['accent']);
-        }
-        $title = trim((string) ($product->model_name ?: $product->name));
-        [$px, $lines] = $this->titleLines($canvas, $title, $inner);
-        foreach ($lines as $i => $line) {
-            $canvas->gradientText($line, $m, 330 + $i * 96, $px, true, $c['text'], $c['accent_deep']);
-        }
-
-        // Photo card with rounded corners.
-        $canvas->roundRect($m, 470, $inner, 560, 44, $c['card']);
-        $canvas->drawContain($photo, $m + 28, 470 + 28, $inner - 56, 560 - 56);
-
-        // Specification strip: two columns, up to four pills.
-        $pillW = intdiv($inner - 24, 2);
-        foreach ($this->specs($product) as $i => $spec) {
-            $x = $m + ($i % 2) * ($pillW + 24);
-            $y = 1056 + intdiv($i, 2) * 80;
-            $canvas->roundRect($x, $y, $pillW, 68, 34, 'ffffff', 0.09);
-            $canvas->text($this->fit($canvas, $spec, $pillW - 48, 26, false), $x + 24, $y + 44, 26, false, $c['text_secondary']);
+    private function coverData(Product $product): array
+    {
+        $product->loadMissing(['brand', 'specificationValues.field']);
+        $specs = [];
+        foreach ($product->specificationValues as $value) {
+            $text = trim((string) $value->value_text);
+            if ($value->field !== null && $text !== '') {
+                $specs[trim((string) $value->field->name)] = $text;
+            }
         }
 
-        $this->priceRow($product, $canvas);
+        return IgCoverData::from((string) $product->name, trim((string) $product->brand?->name), (string) $product->description, $specs);
+    }
+
+    /** {cpu_badge_dir}/{vendor-line-number}.png, for example intel-core-i5.png, when such a file exists. */
+    private function cpuBadge(Product $product): ?string
+    {
+        $cpu = $this->coverData($product)['cpu'];
+        if ($cpu === null) {
+            return null;
+        }
+        $key = (string) preg_replace('/[^a-z0-9]+/', '-', strtolower(implode(' ', [$cpu['vendor'], $cpu['small'], $cpu['big']])));
+        $path = rtrim((string) config('ig_slides.cpu_badge_dir'), '/\\').DIRECTORY_SEPARATOR.$key.'.png';
+
+        return is_file($path) ? $path : null;
+    }
+
+    /** {brand_logo_dir}/{brand in a-z0-9}.png, when such a file exists; the brand name is written otherwise. */
+    private function brandLogo(Product $product): ?string
+    {
+        $slug = (string) preg_replace('/[^a-z0-9]/', '', strtolower((string) $product->brand?->name));
+        $path = rtrim((string) config('ig_slides.brand_logo_dir'), '/\\').DIRECTORY_SEPARATOR.$slug.'.png';
+
+        return $slug !== '' && is_file($path) ? $path : null;
     }
 
     /** Slide 2: the product's specifications as a two-column table (field name, value). */
@@ -416,58 +442,14 @@ final class IgSlideRenderer
         $canvas->text('AP', self::MARGIN + 18, 124, 44, true, $c['accent']);
     }
 
-    /** @return array{int, list<string>} font size and at most two lines that fit the width */
-    private function titleLines(SlideCanvas $canvas, string $title, int $maxW): array
-    {
-        foreach ([84, 76, 68, 60, 54] as $px) {
-            $lines = $this->wrap($canvas, $title, $maxW, $px);
-            if (count($lines) <= 2) {
-                return [$px, $lines];
-            }
-        }
-        $lines = $this->wrap($canvas, $title, $maxW, 54);
-        $second = $this->fit($canvas, implode(' ', array_slice($lines, 1)), $maxW, 54, true);
-
-        return [54, [$lines[0], $second]];
-    }
-
-    /** @return list<string> greedy word wrap; a single over-long word is ellipsized */
-    private function wrap(SlideCanvas $canvas, string $text, int $maxW, int $px): array
-    {
-        $lines = [];
-        $line = '';
-        foreach (preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
-            $try = $line === '' ? $word : $line.' '.$word;
-            if ($canvas->measure($try, $px, true) <= $maxW) {
-                $line = $try;
-                continue;
-            }
-            if ($line !== '') {
-                $lines[] = $line;
-            }
-            $line = $this->fit($canvas, $word, $maxW, $px, true);
-        }
-        if ($line !== '') {
-            $lines[] = $line;
-        }
-
-        return $lines ?: [''];
-    }
-
-    /** @return list<string> */
-    private function specs(Product $product): array
-    {
-        return array_slice(array_column($this->specRows($product, false), 3), 0, (int) config('ig_slides.specs.count'));
-    }
-
     /**
      * Specification rows in catalog order, same filter as the public catalog (PublicShopController::show):
      * value_text only, so a field that has just a number never reaches a slide. Repeated values are dropped.
-     * Capped for the slide-2 table; $capped = false returns them all (the title pills take their own four).
+     * Capped for the slide-2 table.
      *
      * @return list<array{int, int, string, string}> sort order, field id, field name, text
      */
-    private function specRows(Product $product, bool $capped = true): array
+    private function specRows(Product $product): array
     {
         $product->loadMissing('specificationValues.field');
         $cfg = (array) config('ig_slides.specs');
@@ -486,7 +468,7 @@ final class IgSlideRenderer
             return !($seen[$r[3]] ?? false) && ($seen[$r[3]] = true);
         }));
 
-        return $capped ? array_slice($rows, 0, min(8, max(1, (int) ($cfg['table_rows'] ?? 8)))) : $rows;
+        return array_slice($rows, 0, min(8, max(1, (int) ($cfg['table_rows'] ?? 8))));
     }
 
     private function price(Product $product): string

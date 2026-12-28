@@ -50,13 +50,14 @@
                     <th scope="col">Artikal</th><th scope="col">Brend / linija</th><th scope="col">Status</th><th scope="col">Kompletnost</th><th scope="col" class="a1-table__num">Cena</th><th scope="col" class="a1-table__num">Lager</th><th scope="col">Izmena</th><th scope="col"><span class="a1-sr">Radnje</span></th>
                 </tr></thead>
                 <tbody>
+                @php \App\Support\ProductCover::warm($products); @endphp
                 @forelse($products as $product)
-                    @php $statusKey = $product->deleted_at ? 'archived' : $product->status; @endphp
+                    @php $statusKey = $product->deleted_at ? 'archived' : $product->status; $cover = \App\Support\ProductCover::path($product); @endphp
                     <tr>
                         <td class="a1-table__select" data-label="Izbor"><label class="a1-check"><input class="a1-check__input" type="checkbox" name="product_ids[]" value="{{ $product->id }}" data-product-select aria-label="Izaberi artikal {{ $product->sku }}"><span class="a1-check__box" aria-hidden="true"></span></label></td>
                         <td class="a1-table__primary" data-label="Artikal">
                             <div class="a1-pc-product">
-                                <span class="a1-pc-thumb">@if($product->primaryImage)<img src="{{ $product->primaryImage->url }}" alt="" loading="lazy">@else<x-icon name="image" size="20" />@endif</span>
+                                <span class="a1-pc-thumb">@if($cover)<img class="is-cover" src="{{ $cover }}" alt="" loading="lazy">@elseif($product->primaryImage)<img src="{{ $product->primaryImage->url }}" alt="" loading="lazy">@else<x-icon name="image" size="20" />@endif</span>
                                 <span><strong>{{ $product->name }}</strong><span class="a1-pc-sub">SKU {{ $product->sku }} · {{ $product->images_count }} slika</span></span>
                             </div>
                         </td>

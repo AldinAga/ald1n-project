@@ -39,8 +39,13 @@ final class PublicShopController extends Controller
         // A page past the last one is not an empty listing: answer 404 so it
         // is never indexed as a soft-404 copy of the catalog.
         abort_if($page->currentPage() > max(1, $page->lastPage()), 404);
-        $page->getCollection()->transform(static fn (Product $p) => $catalog->present($p)
-            + ['photo' => PublicProductImages::card($p)]);
+        \App\Support\ProductCover::warm($page->getCollection());
+        $page->getCollection()->transform(static function (Product $p) use ($catalog): array {
+            $photo = PublicProductImages::card($p);
+
+            // No servable photo, no slide either.
+            return $catalog->present($p) + ['photo' => $photo === null ? null : (\App\Support\ProductCover::photo($p) ?? $photo)];
+        });
         $lists = $catalog->filters();
         return view('public-shop.catalog', [
             'page'=>$page,
@@ -85,6 +90,10 @@ final class PublicShopController extends Controller
         $product = $catalog->bySlug($slug);
         $presented = $catalog->present($product);
         $gallery = PublicProductImages::gallery($product);
+        // The cover slide goes first; the original photos follow.
+        if ($gallery !== [] && ($cover = \App\Support\ProductCover::photo($product)) !== null) {
+            array_unshift($gallery, $cover);
+        }
         // Absolute URLs only from a valid https APP_URL, never from the request Host.
         $base = \App\Support\PublicCatalogPresentation::baseUrl();
         return view('public-shop.show', [

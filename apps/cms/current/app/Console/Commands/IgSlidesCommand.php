@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Services\IgSlides\IgSlideCache;
 use App\Services\IgSlides\IgSlideRenderer;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
@@ -62,39 +63,50 @@ final class IgSlidesCommand extends Command
         $stats = ['products' => 0, 'slides' => 0, 'failed' => 0, 'removed' => 0, 'times' => []];
         $keepDirs = [];
         foreach ($products as $product) {
-            $reason = $renderer->ineligibleReason($product);
-            if ($reason !== null) {
-                $detail = $reason === 'no_usable_photo' && $renderer->photoRejections($product) !== []
-                    ? ' ('.implode(', ', array_map(static fn (int $id, string $why): string => '#'.$id.' '.$why, array_keys($renderer->photoRejections($product)), $renderer->photoRejections($product))).')'
-                    : '';
-                $this->line(($product->sku).': not eligible, reason '.$reason.$detail);
-                if ($sku !== null) { // an explicitly named product must be drawable
-                    return self::FAILURE;
-                }
-                continue;
-            }
-            $stats['products']++;
-            $count = $renderer->slideCount($product);
-            $fingerprint = $renderer->fingerprint($product);
-            $keepDirs[] = $cache->dirName((string) $product->sku);
-            if ($clean) {
-                $stats['removed'] += $cache->prune($product, $count, $fingerprint);
-                continue;
-            }
-            $this->line($product->sku.': '.$count.' slides');
-            for ($n = 1; $n <= $count; $n++) {
-                try {
-                    $r = $cache->warm($product, $n, $fingerprint, (bool) $this->option('force'));
-                } catch (Throwable $e) {
-                    $stats['failed']++;
-                    $this->warn('  '.$n.': FAILED '.$e->getMessage());
+            try { // one broken product must not stop the rest
+                $reason = $renderer->ineligibleReason($product);
+                if ($reason !== null) {
+                    $detail = $reason === 'no_usable_photo' && $renderer->photoRejections($product) !== []
+                        ? ' ('.implode(', ', array_map(static fn (int $id, string $why): string => '#'.$id.' '.$why, array_keys($renderer->photoRejections($product)), $renderer->photoRejections($product))).')'
+                        : '';
+                    $this->line(($product->sku).': not eligible, reason '.$reason.$detail);
+                    if ($sku !== null) { // an explicitly named product must be drawable
+                        return self::FAILURE;
+                    }
                     continue;
                 }
-                $stats['slides']++;
-                if (!$r['cached']) {
-                    $stats['times'][] = $r['ms'];
+                $stats['products']++;
+                $count = $renderer->slideCount($product);
+                $fingerprint = $renderer->fingerprint($product);
+                $keepDirs[] = $cache->dirName((string) $product->sku);
+                if ($clean) {
+                    $stats['removed'] += $cache->prune($product, $count, $fingerprint);
+                    continue;
                 }
-                $this->line(sprintf('  %d: %s, %d KB, driver %s', $n, $r['cached'] ? 'cached' : round($r['ms']).' ms', intdiv($r['bytes'], 1024), $r['cached'] ? 'cache' : ($r['driver'] ?? '-')));
+                $this->line($product->sku.': '.$count.' slides');
+                for ($n = 1; $n <= $count; $n++) {
+                    // An out-of-memory draw kills the process and cannot be caught: under --all an
+                    // attempt that left no file is skipped for an hour, so the next run gets past it.
+                    if ($sku === null && !$this->option('force') && !is_file($cache->file($product, $n, $fingerprint))
+                        && !Cache::add($cache->lockKey($product, $n, $fingerprint).':try', 1, 3600)) {
+                        continue;
+                    }
+                    try {
+                        $r = $cache->warm($product, $n, $fingerprint, (bool) $this->option('force'));
+                    } catch (Throwable $e) {
+                        $stats['failed']++;
+                        $this->warn('  '.$n.': FAILED '.$e->getMessage());
+                        continue;
+                    }
+                    $stats['slides']++;
+                    if (!$r['cached']) {
+                        $stats['times'][] = $r['ms'];
+                    }
+                    $this->line(sprintf('  %d: %s, %d KB, driver %s', $n, $r['cached'] ? 'cached' : round($r['ms']).' ms', intdiv($r['bytes'], 1024), $r['cached'] ? 'cache' : ($r['driver'] ?? '-')));
+                }
+            } catch (Throwable $e) {
+                $stats['failed']++;
+                $this->warn($product->sku.': FAILED '.$e->getMessage());
             }
         }
 

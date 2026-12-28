@@ -79,6 +79,26 @@ final class ImagickSlideCanvas implements SlideCanvas
         return $img;
     }
 
+    public function size(object $image): array
+    {
+        /** @var Imagick $image */
+        return [$image->getImageWidth(), $image->getImageHeight()];
+    }
+
+    public function luminance(object $image, int $cols, int $rows): array
+    {
+        /** @var Imagick $image */
+        $small = clone $image;
+        $small->resizeImage($cols, $rows, Imagick::FILTER_BOX, 1);
+        $rgb = $small->exportImagePixels(0, 0, $cols, $rows, 'RGB', Imagick::PIXEL_CHAR);
+        $out = [];
+        for ($i = 0; $i < $cols * $rows; $i++) {
+            $out[intdiv($i, $cols)][$i % $cols] = (299 * $rgb[3 * $i] + 587 * $rgb[3 * $i + 1] + 114 * $rgb[3 * $i + 2]) / 1000;
+        }
+
+        return $out;
+    }
+
     public function blurBackground(object $image, float $dim): void
     {
         /** @var Imagick $image */

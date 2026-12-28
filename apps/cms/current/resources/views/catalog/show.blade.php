@@ -12,6 +12,10 @@
         ->map(fn ($image) => ['model' => $image, 'url' => $image->url, 'download_url' => $image->download_url])
         ->filter(fn (array $image) => is_string($image['url']) && $image['url'] !== '')
         ->values();
+    // Cover slide first, then the original photos. The slide prints the price.
+    if ($canViewPrices && $displayImages->isNotEmpty() && ($cover = \App\Support\ProductCover::path($product)) !== null) {
+        $displayImages->prepend(['model' => null, 'url' => $cover, 'download_url' => $cover]);
+    }
     $mainImage = $displayImages->first();
     $galleryCount = $displayImages->count();
 @endphp
@@ -30,7 +34,7 @@
                     <img data-gallery-main-image src="{{ $mainImage['url'] }}" alt="{{ $product->name }} — slika 1 od {{ $galleryCount }}">
                     <span class="a1-cat-gal__hint"><x-icon name="expand" size="18" /> Uvećaj</span>
                 </button>
-                <a class="a1-cat-gal__download" href="{{ $mainImage['download_url'] }}" data-gallery-download-link aria-label="Preuzmi fotografiju u punoj rezoluciji" title="Preuzmi punu rezoluciju"><x-icon name="download" size="18" /> Preuzmi</a>
+                <a class="a1-cat-gal__download" href="{{ $mainImage['download_url'] }}" data-gallery-download-link download="{{ $product->sku }}.jpg" aria-label="Preuzmi fotografiju u punoj rezoluciji" title="Preuzmi punu rezoluciju"><x-icon name="download" size="18" /> Preuzmi</a>
 
                 @if($galleryCount > 1)
                     <button class="a1-cat-gal__arrow a1-cat-gal__arrow--next" type="button" data-gallery-next aria-label="Sledeća slika">
@@ -98,7 +102,7 @@
                                 <button type="button" data-zoom-reset aria-label="Vrati originalni prikaz"><span data-zoom-value>100%</span></button>
                                 <button type="button" data-zoom-in aria-label="Uvećaj"><x-icon name="zoom-in" size="20" /></button>
                             </div>
-                            <a class="a1-cat-lb__download" href="{{ $mainImage['download_url'] }}" data-lightbox-download><x-icon name="download" size="18" /> Puna rezolucija</a>
+                            <a class="a1-cat-lb__download" href="{{ $mainImage['download_url'] }}" data-lightbox-download download="{{ $product->sku }}.jpg"><x-icon name="download" size="18" /> Puna rezolucija</a>
                         </div>
                     </footer>
                 </div>

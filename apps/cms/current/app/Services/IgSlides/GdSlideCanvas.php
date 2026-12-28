@@ -94,6 +94,28 @@ final class GdSlideCanvas implements SlideCanvas
         return $src;
     }
 
+    public function size(object $image): array
+    {
+        /** @var GdImage $image */
+        return [imagesx($image), imagesy($image)];
+    }
+
+    public function luminance(object $image, int $cols, int $rows): array
+    {
+        /** @var GdImage $image */
+        $small = imagecreatetruecolor($cols, $rows);
+        imagecopyresampled($small, $image, 0, 0, 0, 0, $cols, $rows, imagesx($image), imagesy($image));
+        $out = [];
+        for ($y = 0; $y < $rows; $y++) {
+            for ($x = 0; $x < $cols; $x++) {
+                $rgb = imagecolorat($small, $x, $y);
+                $out[$y][$x] = (299 * (($rgb >> 16) & 255) + 587 * (($rgb >> 8) & 255) + 114 * ($rgb & 255)) / 1000;
+            }
+        }
+
+        return $out;
+    }
+
     public function blurBackground(object $image, float $dim): void
     {
         /** @var GdImage $image */
@@ -140,8 +162,10 @@ final class GdSlideCanvas implements SlideCanvas
         if ($h - 2 * $r > 0) {
             imagefilledrectangle($this->im, $x, $y + $r, $x + $w - 1, $y + $h - $r - 1, $c);
         }
-        imagefilledrectangle($this->im, $x + $r, $y, $x + $w - $r - 1, $y + $r - 1, $c);
-        imagefilledrectangle($this->im, $x + $r, $y + $h - $r, $x + $w - $r - 1, $y + $h - 1, $c);
+        if ($r > 0) { // GD swaps reversed corners, so a zero radius would paint these rows twice
+            imagefilledrectangle($this->im, $x + $r, $y, $x + $w - $r - 1, $y + $r - 1, $c);
+            imagefilledrectangle($this->im, $x + $r, $y + $h - $r, $x + $w - $r - 1, $y + $h - 1, $c);
+        }
         // Corners are drawn pixel by pixel so they are anti-aliased and never overlap (alpha stays exact).
         for ($i = 0; $i < $r; $i++) {
             for ($j = 0; $j < $r; $j++) {

@@ -14,14 +14,17 @@ return [
     'jpeg_quality' => 88,
     'max_slides' => 10,
     // Part of the cache fingerprint: bump it whenever the layout or tokens change.
-    'design_version' => '2',
+    'design_version' => '3',
     // 'auto' = Imagick when the extension is loaded, otherwise GD; 'gd' / 'imagick' force one.
     'driver' => env('IG_SLIDES_DRIVER', 'auto'),
     // Disk cache of drawn slides: {cache_dir}/{sku}/{n}-{fingerprint}.jpg (never under public/).
     'cache_dir' => storage_path('app/ig-slides'),
-    // GET /ig/... per client IP. One Meta publish pulls up to 10 slides at once, so 120/min allows
-    // about a dozen carousels a minute from one address; cache hits cost one DB read and a few file headers.
-    'rate_per_minute' => 120,
+    // Slide 1 is the cover picture in the catalogues, admin lists, mobile API and Meta feed
+    // (App\Support\ProductCover). false = original photos everywhere.
+    'cover' => env('IG_SLIDES_COVER', true),
+    // GET /ig/... per client IP. A catalogue page asks for a few dozen covers at once and the Meta
+    // feed crawler for more; cache hits cost one DB read and a few file headers.
+    'rate_per_minute' => 600,
     // Seconds a request waits for another request drawing the same slide before it draws it itself (uncached).
     'lock_wait' => 5,
     // Photos above this pixel count are left out of the slides (usableImages: slide count, route and feed agree).
@@ -43,6 +46,12 @@ return [
 
     // Read only when the file exists; otherwise a text mark "AP" is drawn.
     'logo' => resource_path('ig/ap-logo-emblem.png'),
+    // Optional brand logos for the cover: {dir}/{brand}.png. Without a file the brand name is written.
+    'brand_logo_dir' => resource_path('ig/brands'),
+    'handle' => '@ap.computers_',
+    'instagram' => resource_path('ig/instagram.png'),
+    // Original processor badges, {dir}/intel-core-i5.png and the like. No file, no badge.
+    'cpu_badge_dir' => resource_path('ig/cpu'),
 
     // Cobalt tokens copied from public/assets/css/ald1n-tokens.css (dark theme).
     'colors' => [
@@ -62,7 +71,6 @@ return [
     'rotations' => [],
 
     'specs' => [
-        'count' => 4,
         'max_length' => 60,
         // specification_fields.slug values never shown on a slide.
         'skip_slugs' => [],

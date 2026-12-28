@@ -112,7 +112,7 @@ final class IgSlideCache
     public function prune(Product $product, int $slides, string $fingerprint): int
     {
         $this->assertCleanable();
-        $keep = [];
+        $keep = [basename($this->file($product, IgSlideRenderer::SQUARE, $fingerprint)) => true];
         for ($n = 1; $n <= $slides; $n++) {
             $keep[basename($this->file($product, $n, $fingerprint))] = true;
         }

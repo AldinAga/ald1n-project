@@ -14,7 +14,10 @@ final class CatalogController extends Controller
 {
     public function index(Request $request, CatalogQueryService $catalog): AnonymousResourceCollection
     {
-        return ProductResource::collection($catalog->paginate($request->user(), $request->query(), (int) $request->integer('per_page', 20)));
+        $page = $catalog->paginate($request->user(), $request->query(), (int) $request->integer('per_page', 20));
+        \App\Support\ProductCover::warm($page->items());
+
+        return ProductResource::collection($page);
     }
 
     public function show(Request $request, string $slug, CatalogQueryService $catalog): ProductResource
