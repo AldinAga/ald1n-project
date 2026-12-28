@@ -47,7 +47,8 @@ test('denies_symlink_state_dir',t=>{
   assert.throws(()=>createJournal({stateDir:root,attemptId:'attempt-1',sourceSha:sha}),/SYMLINK/);
 });
 // Without a POSIX shell the child never prints LOCKED; the timeout turns that hang into a failure.
-test('flock_second_process_fails_and_does_not_delete_lock',{timeout:60_000},t=>{
+// Windows has no POSIX flock (bash resolves to WSL, which hangs or passes vacuously); Linux CI runs it.
+test('flock_second_process_fails_and_does_not_delete_lock',{timeout:60_000,skip:process.platform==='win32'},t=>{
  const p=stateDir(t);fs.mkdirSync(p,{recursive:true});const lock=path.join(p,'release.lock');
  const script='exec 9>"$1"; flock -n -x 9 || exit 73; echo LOCKED; sleep 3';
  const child=spawn('bash',['-c',script,'sh',lock],{stdio:['ignore','pipe','pipe']});
