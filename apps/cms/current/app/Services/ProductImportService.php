@@ -154,7 +154,7 @@ final class ProductImportService
                 'description' => (string) ($cell('description') ?? ''),
                 'notes' => $cell('notes'),
                 'stock_quantity' => 0,
-                'low_stock_threshold' => 1,
+                'low_stock_threshold' => 0,
                 'status' => 'draft',
                 'category_ids' => $type?->category_id !== null ? [(int) $type->category_id] : [],
             ];

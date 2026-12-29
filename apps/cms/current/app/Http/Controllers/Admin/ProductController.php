@@ -59,7 +59,7 @@ final class ProductController extends Controller
         // Zapamćeni izbori iz prethodnog snimanja (flash): tip, brend, linija i valuta.
         $remembered = array_intersect_key((array) session('product_defaults', []), array_flip(['product_type_id', 'brand_id', 'product_line_id', 'price_currency']));
 
-        return $this->formView(new Product($remembered + ['status' => 'draft', 'price_currency' => 'EUR', 'stock_quantity' => 0, 'low_stock_threshold' => 1]), $templates);
+        return $this->formView(new Product($remembered + ['status' => 'draft', 'price_currency' => 'EUR', 'stock_quantity' => 0, 'low_stock_threshold' => 0]), $templates);
     }
 
     public function duplicateCheck(Request $request): JsonResponse

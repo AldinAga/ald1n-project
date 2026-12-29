@@ -357,6 +357,10 @@ button:active{transform:translateY(1px)}
 .shop-reset{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--accent);font-weight:600}
 
 /* ---------- Results bar and chips ---------- */
+.shop-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.shop-tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:999px;background:var(--ghost-bg);color:var(--text-2);font-weight:560;text-decoration:none}
+.shop-tabs a[aria-current=page]{background:var(--surface-solid);color:var(--text);border-color:var(--accent)}
+.shop-tabs a:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .shop-results-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:0 0 18px}
 .shop-results{margin:0;font:600 15px/1.4 var(--font);letter-spacing:0;color:var(--text-2);font-variant-numeric:tabular-nums}
 .shop-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;min-width:0}

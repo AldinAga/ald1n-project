@@ -29,7 +29,7 @@ final class PublicShopController extends Controller
         $filters = $request->validate([
             'q' => ['nullable','string','max:80'],
             'brand_id'=>['nullable','integer','min:1'], 'category_id'=>['nullable','integer','min:1'],
-            'stock'=>['nullable','in:available'], 'sort'=>['nullable','in:name,newest,price_asc,price_desc'],
+            'stock'=>['nullable','in:available,out'], 'sort'=>['nullable','in:name,newest,price_asc,price_desc'],
         ]);
         // Not validated with rules (a bad value falls back instead of failing):
         // both are reduced to whitelist members before anything uses them.
@@ -46,11 +46,12 @@ final class PublicShopController extends Controller
             // No servable photo, no slide either.
             return $catalog->present($p) + ['photo' => $photo === null ? null : (\App\Support\ProductCover::photo($p) ?? $photo)];
         });
-        $lists = $catalog->filters();
+        $out = ($filters['stock'] ?? null) === 'out';
+        $lists = $catalog->filters($out);
         return view('public-shop.catalog', [
             'page'=>$page,
             'filters'=>$lists,
-            'seo'=>\App\Support\PublicCatalogPresentation::build($page, $filters, $lists, $catalog->available()->count()),
+            'seo'=>\App\Support\PublicCatalogPresentation::build($page, $filters, $lists, $catalog->available()->where('stock_quantity', $out ? '<=' : '>', 0)->count()),
         ]);
     }
 

@@ -111,9 +111,11 @@ final class PublicCatalogPresentation
         if ($categoryName !== null) {
             $chips[] = ['label' => 'Kategorija: '.$categoryName, 'url' => $remove('category_id')];
         }
-        if (isset($active['stock'])) {
-            $chips[] = ['label' => 'Samo na lageru', 'url' => $remove('stock')];
-        }
+        // Brand and category lists differ per tab: a carried value could filter invisibly.
+        $carried = array_diff_key($active, ['stock' => true, 'brand_id' => true, 'category_id' => true]);
+        $tabUrls = ['in' => $withQuery($carried + $layout), 'out' => $withQuery($carried + ['stock' => 'out'] + $layout)];
+        // The tab itself is not an applied filter.
+        $tab = array_intersect_key($active, ['stock' => true]);
         if (isset($active['sort']) && $active['sort'] !== 'newest') {
             $chips[] = ['label' => 'Sortiranje: '.(self::SORT_LABELS[$active['sort']] ?? $active['sort']), 'url' => $remove('sort')];
         }
@@ -128,6 +130,9 @@ final class PublicCatalogPresentation
             $title = $brandName.' · Katalog';
         } else {
             $title = 'Katalog artikala';
+        }
+        if (isset($active['stock'])) {
+            $title = 'Nema na lageru · '.$title;
         }
         if ($current > 1) {
             $title .= ' · strana '.$current;
@@ -173,15 +178,17 @@ final class PublicCatalogPresentation
             'prev' => $page->previousPageUrl(),
             'next' => $page->nextPageUrl(),
             'chips' => $chips,
-            'has_filters' => $active !== [],
+            'has_filters' => $active !== $tab,
             'catalog_path' => $catalogPath,
             'active' => $active,
             'layout' => $layout,
-            'reset_url' => $withQuery($layout),
+            'reset_url' => $withQuery($tab + $layout),
             'per_page' => $perPage,
             'per_page_options' => self::PER_PAGE_OPTIONS,
             'view' => $view,
             'view_urls' => $viewUrls,
+            'out_of_stock' => isset($active['stock']),
+            'tab_urls' => $tabUrls,
             'catalog_total' => $catalogTotal,
             'brand_count' => self::countOf($lists['brands']),
             'category_count' => self::countOf($lists['categories']),
@@ -251,8 +258,8 @@ final class PublicCatalogPresentation
                 $active[$key] = (int) $filters[$key];
             }
         }
-        if (($filters['stock'] ?? null) === 'available') {
-            $active['stock'] = 'available';
+        if (($filters['stock'] ?? null) === 'out') {
+            $active['stock'] = 'out';
         }
         $sort = (string) ($filters['sort'] ?? '');
         if ($sort !== '' && $sort !== 'newest' && isset(self::SORT_LABELS[$sort])) {

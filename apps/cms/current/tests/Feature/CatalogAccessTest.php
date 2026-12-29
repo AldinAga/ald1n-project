@@ -106,7 +106,8 @@ final class CatalogAccessTest extends TestCase
         foreach (['draft' => 'Tuđi nacrt artikla', 'inactive' => 'Tuđi neaktivan artikal'] as $status => $name) {
             $product = $this->product('other-'.$status, $name, $author->id, $status);
 
-            $this->get('/catalog')->assertOk()->assertSee($product->name);
+            // Drafts and inactive articles are listed under "Svi artikli" only.
+            $this->get('/catalog?view=all')->assertOk()->assertSee($product->name);
             $this->get('/catalog/'.$product->slug)->assertOk()->assertSee($product->name);
 
             $this->put(route('admin.products.update', $product), [

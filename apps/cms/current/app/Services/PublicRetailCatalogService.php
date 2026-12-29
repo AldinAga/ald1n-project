@@ -51,9 +51,8 @@ final class PublicRetailCatalogService
             $query->whereHas('categories', static fn (Builder $category): Builder => $category
                 ->where('categories.status', 'active')->whereKey($categoryId));
         }
-        if (($filters['stock'] ?? null) === 'available') {
-            $query->where('stock_quantity', '>', 0);
-        }
+        // In stock by default; "out" is the separate "Nema na lageru" tab.
+        $query->where('stock_quantity', ($filters['stock'] ?? null) === 'out' ? '<=' : '>', 0);
         switch ($filters['sort'] ?? '') {
             case 'name':
                 $query->orderBy('name')->orderBy('id'); break;
@@ -153,14 +152,16 @@ final class PublicRetailCatalogService
     }
 
     /** @return array{brands:mixed,categories:mixed} */
-    public function filters(): array
+    public function filters(bool $outOfStock = false): array
     {
+        $operator = $outOfStock ? '<=' : '>';
+
         return [
             'brands' => Brand::query()->where('status','active')->whereHas('products',
-                static fn (Builder $q) => $q->publiclyVisible()->where('price_amount','>',0)
+                fn (Builder $q) => $q->publiclyVisible()->where('price_amount','>',0)->where('stock_quantity', $operator, 0)
             )->orderBy('name')->get(['id','name']),
             'categories' => Category::query()->where('status','active')->whereHas('products',
-                static fn (Builder $q) => $q->publiclyVisible()->where('price_amount','>',0)
+                fn (Builder $q) => $q->publiclyVisible()->where('price_amount','>',0)->where('stock_quantity', $operator, 0)
             )->orderBy('name')->get(['id','name']),
         ];
     }
