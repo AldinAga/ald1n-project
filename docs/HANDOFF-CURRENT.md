@@ -1,15 +1,24 @@
 # ALD1N PROJECT - CURRENT DEVELOPMENT HANDOFF
 
-Updated: 2026-12-26 (state after the B1193 install)
+Updated: 2026-12-29 (state after the B1197 install)
 
 Author: Ald1n (https://ald1n.com)
 
 ## Canonical project
 
 - Repository: `AldinAga/ald1n-project`, public. Everything committed is world-readable.
-- Branch: `main`. This file was last reconciled against `main` at `4a30101c` (after the B1193 install, report 1166). Check the current HEAD with `git` before relying on it.
+- Branch: `main`. This file was last reconciled against `main` at `c1fddb31` (after the B1197 install, report 1171). Check the current HEAD with `git` before relying on it.
 - Laravel CMS: `apps/cms/current`. Mobile: `apps/mobile/current`.
 - Lasting files live on GitHub and Google Drive. A local `D:` copy is not authoritative.
+
+## Open items (2026-12-29)
+
+- WhatsApp catalog covers are not changed yet (needs a visible browser session). The owner asked to remove out-of-stock items there after confirming a list.
+- CPU badges exist only for Intel Core i5 and i7 of the 11th to 13th generation.
+- 12 SKUs keep their original banner photo (config `ig_slides.cover_skip_skus`) until clean photos exist.
+- The mobile app still sends low-stock threshold 1, and its "Svi" filter chip now means in-stock only.
+- Token rotation is planned after 2027-01-01.
+- SSH key renewal is due 2027-01-12.
 
 ## Status 2026-12-28
 
@@ -18,10 +27,14 @@ Author: Ald1n (https://ald1n.com)
 - The owner confirmed the mobile filters and the local time of payment and delivery.
 - Local worktree folders of merged work are cleaned up.
 - The Meta catalog waits for the owner to sign in.
-- Reports 1167 (B1194) and 1168 (B1195) are archived (PR 528); the Production section below does not include them yet.
+- Reports 1167 (B1194) and 1168 (B1195) are archived (PR 528).
 
 ## Production (cms.ald1n.com)
 
+- B1197 is installed on the host (2026-12-29 17:00): `B1197_FINAL=PASS_INSTALLED_B1197_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1171 (`docs/operations/1171-B1197-INSTALLER-20261229-170057.md`), EXIT=0. 126 files (11 new, 114 modified, 1 pinned CPU badge image deleted) for PR 534 (cover badges per CPU generation and Imagick fix), PR 536 (in-stock catalog, separate out-of-stock tab, low-stock threshold 0 for new products) and PR 538 (dependency update, `composer.lock` and vendor files written as pinned bytes, composer not run) through installer PR 535 (main `c1fddb31`, payload source `e9f371ae`); tree 8836 to 8846, routes 623 unchanged, 81 migrations and none new. Not verified: pages behind the login (the installer never logs in). Rollback: `bash $HOME/ald1n-project/incoming/b1197-installer.sh --rollback`. B1144 to B1197 are never rerun. The next installer is B1198 and the next report number is 1172.
+- B1196 is installed on the host (2026-12-29 08:37): `B1196_FINAL=PASS_INSTALLED_B1196_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1170 (`docs/operations/1170-B1196-INSTALLER-20261229-083756.md`), EXIT=0. 24 files (5 new, 19 modified) for PR 532 (one product cover picture in the catalog, admin list, mobile API and Meta feed) through installer PR 533 (main `50f53286`, payload source `f304641e`); tree 8831 to 8836, routes 623 unchanged, 81 migrations and none new. The first run (report 1169, 01:11) was a preflight HOLD with no mutation (scheduled backup window and a failed old-state smoke check). The banner line of both reports still describes the B1195 content; the measured result is `B1196_OVERLAY_24_FILES`.
+- B1195 is installed on the host (2026-12-27 11:48): `B1195_FINAL=PASS_INSTALLED_B1195_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1168 (`docs/operations/1168-B1195-INSTALLER-20261227-114834.md`), EXIT=0. 2 modified files for PR 524 (payment and delivery time stored in the application timezone); tree 8831, routes 623, 81 migrations and none new. Existing rows are not changed.
+- B1194 is installed on the host (2026-12-27 11:43): `B1194_FINAL=PASS_INSTALLED_B1194_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1167 (`docs/operations/1167-B1194-INSTALLER-20261227-114320.md`), EXIT=0. 325 files (27 new, 298 modified): `composer.lock` and vendor files of PR 520, composer not run; tree 8804 to 8831, routes 623, 81 migrations and none new.
 - B1193 is installed on the host (2026-12-26 20:38): `B1193_FINAL=PASS_INSTALLED_B1193_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1166 (`docs/operations/1166-B1193-INSTALLER-20261226-203836.md`; EXIT=0; 9 files (1 new, 8 modified, none deleted) for PR 516 (shipment summary API and overdue shipment reminder) through installer PR 519 (main `b1069e93`, payload source `622a794d`); tree 8803 to 8804, routes 622 to 623, 81 migrations and none new). Checked after the install: `/up` returns 200 and a guest gets 401 on the shipment summary API. The reminder command `app:shipment-overdue-reminders` is scheduled daily at 08:30 Europe/Belgrade. The refreshed `composer.lock` (PR 520) is merged but not on the host; its package B1194 is PR 522. Not verified: a run of the reminder on the host, pages behind the login (the installer never logs in) and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1193-installer.sh --rollback`. B1144 to B1193 are never rerun. The next installer is B1194 and the next report number is 1167.
 - B1192 is installed on the host (2026-12-24 13:56): `B1192_FINAL=PASS_INSTALLED_B1192_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1165 (`docs/operations/1165-B1192-INSTALLER-20261224-135638.md`; EXIT=0; 28 files (6 new, 22 modified, none deleted) for PR 507 (settings on/off switches with auto-save), PR 508 (CMS side of the subagent filter), PR 509 (public Meta catalog feed with JPEG images) and PR 510 (sign-in screen with animated background) through installer PR 512 (main `4b2fd501`, payload source `5889e89d`); tree 8797 to 8803, routes 620 to 622, 81 migrations and none new). Checked by hand after the install: `/feed/meta-catalog.csv` returns 200 (31 rows), one feed image returns `image/jpeg` 1024x1536, the `facebookexternalhit` user agent gets 200, `meta-externalagent` gets 403 (expected, Cloudflare), the `robots.txt` content was checked, and the sign-in background was switched to the live one. The banner line of report 1165 still describes the B1191 content; the measured result is `B1192_OVERLAY_28_FILES`. The OTA for the mobile filters (PR 508 and 511) is not published. Not verified: pages behind the login (the installer never logs in) and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1192-installer.sh --rollback`. B1144 to B1192 are never rerun. The next installer is B1193 and the next report number is 1166.
 - B1191 is installed on the host (2026-12-24 02:45): `B1191_FINAL=PASS_INSTALLED_B1191_OVERLAY_AND_MIGRATIONS_SHOP_STATE_UNCHANGED`, report 1164 (`docs/operations/1164-B1191-INSTALLER-20261224-024505.md`; EXIT=0; 5 replaced files for PR 500 (cart and shop motion) and PR 503 (sales by subagent report API) through installer PR 505 (main `181483b4`, payload source `b6fb3410`); tree 8797, routes 619 to 620, 81 migrations and none new). Checked by hand after the install: `/up` returns 200, a guest gets 401 on `/api/v1/admin/reports/subagents`, and the live `cart-ui.js` has the same bytes as `main`. Not verified: pages behind the login (the installer never logs in), the cart motion in a browser and PDF generation. Rollback: `bash $HOME/ald1n-project/incoming/b1191-installer.sh --rollback`. B1144 to B1191 are never rerun. The next installer is B1192 and the next report number is 1165.
