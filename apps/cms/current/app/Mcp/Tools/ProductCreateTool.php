@@ -255,7 +255,7 @@ final class ProductCreateTool extends ProductWriteTool
                     $product = app(ProductAdminService::class)->create([
                         'product_type_id' => $ids['type_id'], 'brand_id' => $ids['brand_id'], 'product_line_id' => $ids['line_id'],
                         'model_name' => $p['model'], 'manual_sku' => $p['sku'], 'name' => $p['name'], 'description' => $p['description'],
-                        'price_amount' => $p['price'], 'price_currency' => $p['currency'], 'stock_quantity' => $p['stock'], 'low_stock_threshold' => 1,
+                        'price_amount' => $p['price'], 'price_currency' => $p['currency'], 'stock_quantity' => $p['stock'], 'low_stock_threshold' => 0,
                         'status' => $p['status'], 'category_ids' => [$categoryId], 'specs' => $p['specs']['values'], 'images' => $files,
                     ], $ctx->user);
                     $createdId = (int) $product->id;

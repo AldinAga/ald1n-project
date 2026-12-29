@@ -21,6 +21,9 @@ final class Product extends Model
         'supplier_code', 'ean',
     ];
 
+    /** The column default is still 1; new products get 0 without a migration. */
+    protected $attributes = ['low_stock_threshold' => 0];
+
     /** Kolone supplier_code i ean stižu kasnijom migracijom; do tada ih kod preskače (aditivno, bez 500). */
     public static function hasIdentifierColumns(): bool
     {

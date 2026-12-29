@@ -125,6 +125,16 @@ final class CatalogQueryService
             $query->whereHas('categories', static fn (Builder $categoryQuery) => $categoryQuery->where('categories.id', $categoryId));
         }
 
+        // Plain catalog = active and in stock. A management filter (or view=all)
+        // lifts that, so drafts stay reachable for those who manage products.
+        $managementList = $canManage && (($filters['view'] ?? null) === 'all'
+            || array_filter(['status', 'ownership', 'quality'], static fn (string $key): bool => is_string($filters[$key] ?? null) && trim($filters[$key]) !== '') !== []);
+        $stock = trim((string) ($filters['stock'] ?? ''));
+        if (!$managementList) {
+            $query->where('status', 'active');
+            $stock = $stock === '' ? 'available' : $stock;
+        }
+
         if ($canManage) {
             $status = trim((string) ($filters['status'] ?? ''));
             match ($status) {
@@ -159,7 +169,6 @@ final class CatalogQueryService
             };
         }
 
-        $stock = trim((string) ($filters['stock'] ?? ''));
         if ($stock === 'out') {
             $query->where('stock_quantity', 0);
         } elseif ($stock === 'low') {

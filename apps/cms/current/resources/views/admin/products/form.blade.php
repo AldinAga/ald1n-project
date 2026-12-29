@@ -425,7 +425,7 @@
                     @endif
                     @if(!$product->exists || auth()->user()->can('stock.adjust'))
                         <label class="a1-field"><span class="a1-label">Količina</span><input class="a1-input" name="stock_quantity" type="number" min="0" required value="{{ old('stock_quantity',$product->stock_quantity??0) }}"></label>
-                        <label class="a1-field"><span class="a1-label">Prag niskog lagera</span><input class="a1-input" name="low_stock_threshold" type="number" min="0" required value="{{ old('low_stock_threshold',$product->low_stock_threshold??1) }}"></label>
+                        <label class="a1-field"><span class="a1-label">Prag niskog lagera</span><input class="a1-input" name="low_stock_threshold" type="number" min="0" required value="{{ old('low_stock_threshold',$product->low_stock_threshold??0) }}"></label>
                     @else
                         <input type="hidden" name="stock_quantity" value="{{ $product->stock_quantity }}"><input type="hidden" name="low_stock_threshold" value="{{ $product->low_stock_threshold }}">
                         <label class="a1-field"><span class="a1-label">Količina</span><input class="a1-input" type="number" value="{{ $product->stock_quantity }}" disabled><small class="a1-help">Za promenu je potrebna dozvola Korekcija lagera.</small></label>

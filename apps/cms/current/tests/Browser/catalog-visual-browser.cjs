@@ -663,8 +663,8 @@ async function matrix(browserType, engine, {widths, pages, logo, extras}) {
           await measureContrast(page, 'filled cart ' + tag);
         }
         if (extras && mode.cookie === null && width !== 768) {
-          // The default page size is 40; 20 keeps the three-page case and the list view gets its own pass.
-          for (const [key, url] of [['page3', '/katalog?per_page=20&page=3'], ['list', '/katalog?view=list&per_page=20'], ['filtered', '/katalog?q=Synthetic&brand_id=1&stock=available&sort=price_asc'], ['empty', '/katalog?q=nepostojeci-artikal']]) {
+          // The default page size is 40; 20 keeps a multi-page case and the list view gets its own pass.
+          for (const [key, url] of [['page3', '/katalog?per_page=20&page=2'], ['list', '/katalog?view=list&per_page=20'], ['filtered', '/katalog?q=Synthetic&brand_id=1&stock=available&sort=price_asc'], ['empty', '/katalog?q=nepostojeci-artikal']]) {
             const end = await open(page, url, key + ' ' + tag, problems);
             if (key === 'list') {
               const listState = await page.evaluate(() => ({

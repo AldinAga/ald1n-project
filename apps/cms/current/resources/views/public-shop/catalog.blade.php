@@ -26,12 +26,17 @@
 <h1 id="katalog-naslov">Pronađi svoj sledeći uređaj.</h1>
 <p class="shop-hero-lead">Uz svaki artikal prikazujemo punu prodajnu cenu i trenutno stanje lagera.</p>
 <ul class="shop-trust" aria-label="Ukratko o katalogu">
-<li><strong>{{ $seo['catalog_total'] }}</strong> {{ \App\Support\SerbianPlural::choose($seo['catalog_total'], 'artikal', 'artikla', 'artikala') }} u ponudi</li>
+<li><strong>{{ $seo['catalog_total'] }}</strong> {{ \App\Support\SerbianPlural::choose($seo['catalog_total'], 'artikal', 'artikla', 'artikala') }} {{ $seo['out_of_stock'] ? 'nema na lageru' : 'u ponudi' }}</li>
 @if($seo['brand_count'] > 0)<li><strong>{{ $seo['brand_count'] }}</strong> {{ \App\Support\SerbianPlural::choose($seo['brand_count'], 'brend', 'brenda', 'brendova') }}</li>@endif
 @if($seo['category_count'] > 0)<li><strong>{{ $seo['category_count'] }}</strong> {{ \App\Support\SerbianPlural::choose($seo['category_count'], 'kategorija', 'kategorije', 'kategorija') }}</li>@endif
 <li>Cene su pune prodajne cene</li>
 </ul>
 </section>
+
+<nav class="shop-tabs" aria-label="Lager">
+<a href="{{ $seo['tab_urls']['in'] }}"@if(! $seo['out_of_stock']) aria-current="page"@endif>Na lageru</a>
+<a href="{{ $seo['tab_urls']['out'] }}"@if($seo['out_of_stock']) aria-current="page"@endif>Nema na lageru</a>
+</nav>
 
 <section class="shop-filter-panel" aria-labelledby="filteri-naslov">
 <h2 id="filteri-naslov" class="sr-only">Pretraga i filteri</h2>
@@ -61,7 +66,8 @@
 <option value="{{ $sortKey }}" @selected($sortValue === $sortKey)>{{ $sortLabel }}</option>
 @endforeach</select>
 </div>
-<label class="shop-toggle" for="f-stock"><input id="f-stock" type="checkbox" name="stock" value="available" @checked(request('stock')==='available')><span class="shop-toggle-track" aria-hidden="true"></span><span>Samo na lageru</span></label>
+@if($seo['out_of_stock'])<input type="hidden" name="stock" value="out">
+@endif
 <div class="shop-filter-actions">
 <button type="submit" class="shop-button">Prikaži rezultate</button>
 @if($seo['has_filters'])<a class="shop-reset" href="{{ $seo['reset_url'] }}">Poništi filtere</a>@endif

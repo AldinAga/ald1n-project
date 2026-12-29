@@ -97,7 +97,20 @@
 {{-- A3: two columns from 1280 px (results left, always-visible filter sidebar right). Cards carry their own forms, so the filter controls live in the <aside> below and bind to this form through the form="" attribute. --}}
 <div class="a1-cat-body" data-catalog-body data-correlated-spec-filter-form>
 <div class="a1-cat-main">
+@php
+    $viewAll = $canManageCatalog && request('view') === 'all';
+    $outTab = ! $viewAll && request('stock') === 'out';
+    $tabQuery = request()->except(['page', 'stock', 'view', 'status', 'ownership', 'quality']);
+@endphp
+<nav class="a1-pagehead__actions" aria-label="Prikaz kataloga" data-catalog-tabs>
+    <a @class(['a1-btn a1-btn--sm', 'a1-btn--primary' => ! $outTab && ! $viewAll]) href="{{ route('catalog.index', $tabQuery) }}" @if(! $outTab && ! $viewAll) aria-current="page" @endif>Na lageru</a>
+    <a @class(['a1-btn a1-btn--sm', 'a1-btn--primary' => $outTab]) href="{{ route('catalog.index', $tabQuery + ['stock' => 'out']) }}" @if($outTab) aria-current="page" @endif>Nema na lageru</a>
+    @if($canManageCatalog)
+        <a @class(['a1-btn a1-btn--sm', 'a1-btn--primary' => $viewAll]) href="{{ route('catalog.index', $tabQuery + ['view' => 'all']) }}" @if($viewAll) aria-current="page" @endif>Svi artikli</a>
+    @endif
+</nav>
 <form method="get" action="{{ route('catalog.index') }}" id="catalog-filter-form" class="a1-filters a1-cat-filters" role="search" aria-label="Pretraga i filteri kataloga" data-catalog-filter-form>
+    @if($viewAll)<input type="hidden" name="view" value="all">@endif
     <div @class(['a1-cat-bar', 'a1-cat-bar--lean' => ! $canManageCatalog])>
         <div class="a1-field a1-cat-search">
             <label class="a1-label" for="catalog-workspace-search">Pretraga kataloga <kbd class="a1-cat-kbd" aria-hidden="true">/</kbd></label>
@@ -337,7 +350,7 @@
             <label class="a1-field">
                 <span class="a1-label">Lager</span>
                 <select class="a1-select" name="stock" form="catalog-filter-form">
-                    <option value="">Sva stanja</option>
+                    <option value="">{{ request('view') === 'all' ? 'Sva stanja' : 'Podrazumevano' }}</option>
                     <option value="available" @selected(request('stock') === 'available')>Na stanju</option>
                     <option value="low" @selected(request('stock') === 'low')>Nizak lager</option>
                     <option value="out" @selected(request('stock') === 'out')>Bez lagera</option>

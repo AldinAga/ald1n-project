@@ -173,7 +173,7 @@ final class CatalogProductController extends Controller
                 'status' => 'draft',
                 'price_currency' => 'EUR',
                 'stock_quantity' => 0,
-                'low_stock_threshold' => 1,
+                'low_stock_threshold' => 0,
             ],
             'currencies' => [
                 ['value' => 'EUR', 'label' => 'EUR'],

@@ -310,7 +310,7 @@ final class ProductAdminService
                 'description' => $copyDescription ? $source->description : 'Kloniran artikal — dopuniti opis.',
                 'notes' => !empty($options['copy_notes']) ? $source->notes : null,
                 'stock_quantity' => 0,
-                'low_stock_threshold' => $source->low_stock_threshold,
+                'low_stock_threshold' => 0,
                 'status' => 'draft',
                 'source_product_id' => $source->id,
                 'created_by' => $user->id,
@@ -434,7 +434,7 @@ final class ProductAdminService
             'price_amount' => 0,
             'description' => '',
             'stock_quantity' => 0,
-            'low_stock_threshold' => 1,
+            'low_stock_threshold' => 0,
         ];
 
         foreach ($defaults as $key => $default) {

@@ -182,7 +182,7 @@ final class PublicCatalogRedesignTest extends TestCase
         self::assertStringNotContainsString('name="robots"', $html);
 
         // A stock or sort filter has no breadcrumb level of its own.
-        $stock = $this->schemaFrom((string) $this->get('/katalog?stock=available')->assertOk()->getContent());
+        $stock = $this->schemaFrom((string) $this->get('/katalog?stock=out')->assertOk()->getContent());
         self::assertArrayNotHasKey('breadcrumb', $stock);
         self::assertArrayNotHasKey('@id', $stock);
     }
@@ -299,7 +299,7 @@ final class PublicCatalogRedesignTest extends TestCase
     {
         $this->product('ThinkPad Chip Match', 90000, 'RSD', 2, false, true, true);
         $this->product('Other Item', 80000);
-        $html = (string) $this->get('/katalog?q=ThinkPad&brand_id='.$this->brand->id.'&stock=available&sort=price_desc')
+        $html = (string) $this->get('/katalog?q=ThinkPad&brand_id='.$this->brand->id.'&sort=price_desc')
             ->assertOk()->getContent();
 
         self::assertStringContainsString('ThinkPad Chip Match', $html);
@@ -307,9 +307,8 @@ final class PublicCatalogRedesignTest extends TestCase
         self::assertStringContainsString('aria-label="Aktivni filteri"', $html);
         self::assertStringContainsString('Pretraga: „ThinkPad“', $html);
         self::assertStringContainsString('Brend: Lenovo', $html);
-        self::assertStringContainsString('Samo na lageru', $html);
         self::assertStringContainsString('Sortiranje: Cena: od najviše', $html);
-        self::assertStringContainsString('href="/katalog?brand_id='.$this->brand->id.'&amp;stock=available&amp;sort=price_desc"', $html);
+        self::assertStringContainsString('href="/katalog?brand_id='.$this->brand->id.'&amp;sort=price_desc"', $html);
         self::assertStringContainsString('<a class="shop-reset" href="/katalog">Poništi filtere</a>', $html);
         self::assertStringContainsString('<option value="price_desc" selected>', $html);
         // A search view is noindex and carries no canonical.
@@ -336,7 +335,7 @@ final class PublicCatalogRedesignTest extends TestCase
     public function test_out_of_stock_card_has_text_badge_and_no_add_form(): void
     {
         $product = $this->product('Sold Out Laptop', 50000, 'RSD', 0);
-        $html = (string) $this->get('/katalog')->assertOk()->getContent();
+        $html = (string) $this->get('/katalog?stock=out')->assertOk()->getContent();
         self::assertStringContainsString('Trenutno nedostupno', $html);
         self::assertStringNotContainsString('action="/korpa/dodaj/'.$product->id.'"', $html);
         self::assertStringContainsString('Detalji<span class="sr-only"> o artiklu Sold Out Laptop</span>', $html);
