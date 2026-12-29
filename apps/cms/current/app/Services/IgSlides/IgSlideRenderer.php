@@ -39,7 +39,7 @@ final class IgSlideRenderer
     public const SQUARE = 0;
 
     /** Keys of config('ig_slides') that do not change a drawn picture (or are covered per product). */
-    private const FINGERPRINT_IGNORED_CONFIG = ['cache_dir', 'cover', 'brand_logo_dir', 'cpu_badge_dir', 'instagram', 'rate_per_minute', 'lock_wait', 'http_max_age', 'font', 'logo', 'rotations', 'poster_skus'];
+    private const FINGERPRINT_IGNORED_CONFIG = ['cache_dir', 'cover', 'brand_logo_dir', 'cpu_badge_dir', 'instagram', 'tiktok', 'rate_per_minute', 'lock_wait', 'http_max_age', 'font', 'logo', 'rotations', 'poster_skus'];
 
     private ?string $lastDriver = null;
 
@@ -195,7 +195,9 @@ final class IgSlideRenderer
             $this->isPoster($product),
             $this->coverData($product),
             $this->brandLogo($product) !== null, // presence only: the web and cron paths may differ
-            $this->cpuBadge($product) !== null,
+            self::assetHash($this->cpuBadge($product)),
+            self::assetHash((string) config('ig_slides.instagram')),
+            self::assetHash((string) config('ig_slides.tiktok')),
             $this->specRows($product),
             $photos,
             array_diff_key((array) config('ig_slides'), array_flip(self::FINGERPRINT_IGNORED_CONFIG)),
@@ -329,6 +331,7 @@ final class IgSlideRenderer
             'brand_logo' => $this->brandLogo($product),
             'cpu_badge' => $this->cpuBadge($product),
             'instagram' => (string) config('ig_slides.instagram'),
+            'tiktok' => (string) config('ig_slides.tiktok'),
             'handle' => (string) config('ig_slides.handle'),
         ]);
     }
@@ -347,14 +350,19 @@ final class IgSlideRenderer
         return IgCoverData::from((string) $product->name, trim((string) $product->brand?->name), (string) $product->description, $specs);
     }
 
-    /** {cpu_badge_dir}/{vendor-line-number}.png, for example intel-core-i5.png, when such a file exists. */
+    /** Content, not path: the web and cron paths may differ. */
+    private static function assetHash(?string $path): ?string
+    {
+        return $path !== null && is_file($path) ? (string) hash_file('sha256', $path) : null;
+    }
+
+    /** {cpu_badge_dir}/{family}-gen{generation}.png (IgCoverData badge key), when such a file exists. */
     private function cpuBadge(Product $product): ?string
     {
-        $cpu = $this->coverData($product)['cpu'];
-        if ($cpu === null) {
+        $key = $this->coverData($product)['cpu']['badge'] ?? null;
+        if ($key === null) {
             return null;
         }
-        $key = (string) preg_replace('/[^a-z0-9]+/', '-', strtolower(implode(' ', [$cpu['vendor'], $cpu['small'], $cpu['big']])));
         $path = rtrim((string) config('ig_slides.cpu_badge_dir'), '/\\').DIRECTORY_SEPARATOR.$key.'.png';
 
         return is_file($path) ? $path : null;

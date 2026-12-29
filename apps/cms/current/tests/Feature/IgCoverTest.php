@@ -59,6 +59,15 @@ final class IgCoverTest extends TestCase
         $this->assertStringContainsString('max-age=86400', (string) $response->headers->get('Cache-Control'));
     }
 
+    public function test_a_listed_sku_keeps_its_original_photo(): void
+    {
+        $this->product('poster');
+        $this->warm();
+        config(['ig_slides.cover_skip_skus' => ['IG-POSTER']]);
+
+        $this->assertNull(ProductCover::path($this->bySku('IG-POSTER')));
+    }
+
     public function test_without_slides_the_original_photo_stays(): void
     {
         $this->assertNull(ProductCover::path($this->product('empty', ['stock_quantity' => 0])));
@@ -167,10 +176,35 @@ final class IgCoverTest extends TestCase
     {
         $data = IgCoverData::from('Lenovo ThinkPad T480s Intel Core i5-8350U 16GB', 'Lenovo', '', ['Operativni sistem' => 'Windows 11 Pro']);
 
-        $this->assertSame(['intel', 'CORE', 'i5'], array_values($data['cpu']));
+        $this->assertSame(['intel', 'CORE', 'i5', 'intel-core-i5-gen8-9'], array_values($data['cpu']));
         $this->assertSame('Lenovo ThinkPad T480s', $data['title']);
         $this->assertSame('Windows 11 Pro', $data['os']);
         $this->assertNull(IgCoverData::from('Kingston 8GB DDR4', 'Kingston', '', [])['cpu']);
+    }
+
+    public function test_the_badge_is_picked_by_family_and_generation(): void
+    {
+        foreach ([
+            'Intel Core i5 6500' => 'intel-core-i5-gen6-7',
+            'Intel Core i5-8350U' => 'intel-core-i5-gen8-9',
+            'Intel Core i5-10210U' => 'intel-core-i5-gen10',
+            'Intel Core i5-1145G7' => 'intel-core-i5-gen11-13',
+            'Dell Latitude 3520 i5-11Gen' => 'intel-core-i5-gen11-13',
+            'Intel Core i5 1335U' => 'intel-core-i5-gen11-13',
+            'Intel Core i7-1185G7' => 'intel-core-i7-gen11-13',
+            'AMD Ryzen 7 5700' => 'amd-ryzen-7-gen5',
+            'AMD Ryzen 5 PRO 3500U' => 'amd-ryzen-pro-5-gen3',
+            'Intel Core i5' => null, // no generation written, no sticker
+        ] as $name => $badge) {
+            $this->assertSame($badge, IgCoverData::from($name, '', '', [])['cpu']['badge'], $name);
+        }
+
+        // Only the 11th-13th generation design exists; no other generation may borrow it.
+        $dir = (string) config('ig_slides.cpu_badge_dir');
+        $this->assertFileExists($dir.'/intel-core-i5-gen11-13.png');
+        $this->assertFileExists($dir.'/intel-core-i7-gen11-13.png');
+        $this->assertFileDoesNotExist($dir.'/intel-core-i5.png');
+        $this->assertFileExists((string) config('ig_slides.tiktok'));
     }
 
     // ---------------------------------------------------------------- helpers

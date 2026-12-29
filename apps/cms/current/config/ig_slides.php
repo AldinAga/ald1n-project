@@ -14,7 +14,7 @@ return [
     'jpeg_quality' => 88,
     'max_slides' => 10,
     // Part of the cache fingerprint: bump it whenever the layout or tokens change.
-    'design_version' => '3',
+    'design_version' => '4',
     // 'auto' = Imagick when the extension is loaded, otherwise GD; 'gd' / 'imagick' force one.
     'driver' => env('IG_SLIDES_DRIVER', 'auto'),
     // Disk cache of drawn slides: {cache_dir}/{sku}/{n}-{fingerprint}.jpg (never under public/).
@@ -22,6 +22,15 @@ return [
     // Slide 1 is the cover picture in the catalogues, admin lists, mobile API and Meta feed
     // (App\Support\ProductCover). false = original photos everywhere.
     'cover' => env('IG_SLIDES_COVER', true),
+    // Products whose first photo is a ready-made poster keep that photo as the cover: the cover
+    // text would be printed over the poster text. Remove a SKU once it has a clean primary photo.
+    'cover_skip_skus' => [
+        'HP-630-G10', 'HP-000049', 'HP-000084', 'DELL-000036', 'DELL-000040', 'DELL-000070',
+        'LENOVO-000071', 'LENOVO-000082', 'LENOVO-000083',
+        'RYZEN-7-5700-16GB-256GB-GIGABYTE-NVIDIA-RTX-3060TI-AMD-POLOVNO-DESKTOP-RACUNAR',
+        'LENOVO-THINKPAD-INTEL-CORE-I5-7200U-8GB-256GB-POLOVNO-LAPTOP',
+        'DELL-LATITUDE-E5570-INTEL-CORE-I5-6300U-16GB-256GB-POLOVNO-LAPTOP',
+    ],
     // GET /ig/... per client IP. A catalogue page asks for a few dozen covers at once and the Meta
     // feed crawler for more; cache hits cost one DB read and a few file headers.
     'rate_per_minute' => 600,
@@ -50,7 +59,8 @@ return [
     'brand_logo_dir' => resource_path('ig/brands'),
     'handle' => '@ap.computers_',
     'instagram' => resource_path('ig/instagram.png'),
-    // Original processor badges, {dir}/intel-core-i5.png and the like. No file, no badge.
+    'tiktok' => resource_path('ig/tiktok.png'),
+    // Original processor badges, {dir}/intel-core-i5-gen11-13.png and the like. No file, no badge.
     'cpu_badge_dir' => resource_path('ig/cpu'),
 
     // Cobalt tokens copied from public/assets/css/ald1n-tokens.css (dark theme).
