@@ -87,3 +87,8 @@ aeae26fbf9de30d30793164fd62740bc62a7b5b0:tools/storefront/b1195/Payload.php:gene
 6218c6382c53cccc22ffe9a644da15e80ac4ee6b:tools/storefront/b1196/Payload.php:generic-api-key:90
 50f5328637bc2bd3950e45a9bad57db6f591ef2b:tools/storefront/b1196/B1196InstallCoordinator.php:generic-api-key:273
 50f5328637bc2bd3950e45a9bad57db6f591ef2b:tools/storefront/b1196/Payload.php:generic-api-key:90
+# B1197 (public SHA-256 file digests, false positives): tracked tree and branch commit.
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1197/B1197InstallCoordinator.php:generic-api-key:277
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1197/Payload.php:generic-api-key:291
+2f546f4b09386df37cf2d10233ac02f41b3d8f42:tools/storefront/b1197/B1197InstallCoordinator.php:generic-api-key:277
+2f546f4b09386df37cf2d10233ac02f41b3d8f42:tools/storefront/b1197/Payload.php:generic-api-key:291
