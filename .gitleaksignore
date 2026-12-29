@@ -38,6 +38,8 @@
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1194/Payload.php:generic-api-key:689
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1195/B1195InstallCoordinator.php:generic-api-key:267
 /home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1195/Payload.php:generic-api-key:43
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1196/B1196InstallCoordinator.php:generic-api-key:273
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1196/Payload.php:generic-api-key:90
 # History scan:
 b1069e93b7944bf09d250b3d8d908e8a0c09f6e5:tools/storefront/b1193/B1193InstallCoordinator.php:generic-api-key:279
 b1069e93b7944bf09d250b3d8d908e8a0c09f6e5:tools/storefront/b1193/Payload.php:generic-api-key:58
@@ -81,3 +83,5 @@ b4259bfc39238f0565143192d799168df95f95bf:tools/storefront/b1194/Payload.php:gene
 5d9126b2fa21c63fccc20f8d9c57a239a72ee345:tools/storefront/b1195/Payload.php:generic-api-key:43
 aeae26fbf9de30d30793164fd62740bc62a7b5b0:tools/storefront/b1195/B1195InstallCoordinator.php:generic-api-key:267
 aeae26fbf9de30d30793164fd62740bc62a7b5b0:tools/storefront/b1195/Payload.php:generic-api-key:43
+6218c6382c53cccc22ffe9a644da15e80ac4ee6b:tools/storefront/b1196/B1196InstallCoordinator.php:generic-api-key:273
+6218c6382c53cccc22ffe9a644da15e80ac4ee6b:tools/storefront/b1196/Payload.php:generic-api-key:90
