@@ -189,9 +189,9 @@ final class IgSlideRendererTest extends TestCase
         $this->assertSame(1, $renderer->slideCount($product)); // a poster is its photos only
     }
 
-    public function test_design_version_is_3_so_slides_cached_by_v2_are_rebuilt(): void
+    public function test_design_version_is_4_so_slides_cached_by_v2_are_rebuilt(): void
     {
-        $this->assertSame('3', (string) config('ig_slides.design_version'));
+        $this->assertSame('4', (string) config('ig_slides.design_version'));
         $product = $this->product(23, [[100, 80]]);
         $renderer = new IgSlideRenderer();
         $v3 = $renderer->fingerprint($product);
