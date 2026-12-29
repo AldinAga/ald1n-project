@@ -89,7 +89,8 @@ final class ProductCover
     private static function build(IgSlideRenderer $renderer, ?Product $product): string
     {
         try {
-            if ($product === null || !IgSlideRenderer::routeCarries((string) $product->sku) || !$renderer->isEligible($product)) {
+            if ($product === null || in_array((string) $product->sku, (array) config('ig_slides.cover_skip_skus', []), true)
+                || !IgSlideRenderer::routeCarries((string) $product->sku) || !$renderer->isEligible($product)) {
                 return '';
             }
 

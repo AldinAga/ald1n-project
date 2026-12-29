@@ -59,6 +59,15 @@ final class IgCoverTest extends TestCase
         $this->assertStringContainsString('max-age=86400', (string) $response->headers->get('Cache-Control'));
     }
 
+    public function test_a_listed_sku_keeps_its_original_photo(): void
+    {
+        $this->product('poster');
+        $this->warm();
+        config(['ig_slides.cover_skip_skus' => ['IG-POSTER']]);
+
+        $this->assertNull(ProductCover::path($this->bySku('IG-POSTER')));
+    }
+
     public function test_without_slides_the_original_photo_stays(): void
     {
         $this->assertNull(ProductCover::path($this->product('empty', ['stock_quantity' => 0])));
