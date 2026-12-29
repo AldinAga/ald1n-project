@@ -100,10 +100,12 @@
 @php
     $viewAll = $canManageCatalog && request('view') === 'all';
     $outTab = ! $viewAll && request('stock') === 'out';
+    $managementList = $canManageCatalog && \App\Services\CatalogQueryService::isManagementQuery(request()->query());
+    $inTab = ! $outTab && ! $managementList;
     $tabQuery = request()->except(['page', 'stock', 'view', 'status', 'ownership', 'quality']);
 @endphp
 <nav class="a1-pagehead__actions" aria-label="Prikaz kataloga" data-catalog-tabs>
-    <a @class(['a1-btn a1-btn--sm', 'a1-btn--primary' => ! $outTab && ! $viewAll]) href="{{ route('catalog.index', $tabQuery) }}" @if(! $outTab && ! $viewAll) aria-current="page" @endif>Na lageru</a>
+    <a @class(['a1-btn a1-btn--sm', 'a1-btn--primary' => $inTab]) href="{{ route('catalog.index', $tabQuery) }}" @if($inTab) aria-current="page" @endif>Na lageru</a>
     <a @class(['a1-btn a1-btn--sm', 'a1-btn--primary' => $outTab]) href="{{ route('catalog.index', $tabQuery + ['stock' => 'out']) }}" @if($outTab) aria-current="page" @endif>Nema na lageru</a>
     @if($canManageCatalog)
         <a @class(['a1-btn a1-btn--sm', 'a1-btn--primary' => $viewAll]) href="{{ route('catalog.index', $tabQuery + ['view' => 'all']) }}" @if($viewAll) aria-current="page" @endif>Svi artikli</a>
@@ -350,7 +352,7 @@
             <label class="a1-field">
                 <span class="a1-label">Lager</span>
                 <select class="a1-select" name="stock" form="catalog-filter-form">
-                    <option value="">{{ request('view') === 'all' ? 'Sva stanja' : 'Podrazumevano' }}</option>
+                    <option value="">{{ $managementList ? 'Sva stanja' : 'Podrazumevano' }}</option>
                     <option value="available" @selected(request('stock') === 'available')>Na stanju</option>
                     <option value="low" @selected(request('stock') === 'low')>Nizak lager</option>
                     <option value="out" @selected(request('stock') === 'out')>Bez lagera</option>

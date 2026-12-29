@@ -78,6 +78,13 @@ final class CatalogQueryService
     }
 
     /** @param array<string,mixed> $filters */
+    public static function isManagementQuery(array $filters): bool
+    {
+        return ($filters['view'] ?? null) === 'all'
+            || array_filter(['status', 'ownership', 'quality'], static fn (string $key): bool => is_string($filters[$key] ?? null) && trim($filters[$key]) !== '') !== [];
+    }
+
+    /** @param array<string,mixed> $filters */
     public function paginate(User $user, array $filters, int $perPage = 18, bool $all = false, int $maximumPerPage = 60): LengthAwarePaginator
     {
         $query = Product::query()
@@ -127,8 +134,7 @@ final class CatalogQueryService
 
         // Plain catalog = active and in stock. A management filter (or view=all)
         // lifts that, so drafts stay reachable for those who manage products.
-        $managementList = $canManage && (($filters['view'] ?? null) === 'all'
-            || array_filter(['status', 'ownership', 'quality'], static fn (string $key): bool => is_string($filters[$key] ?? null) && trim($filters[$key]) !== '') !== []);
+        $managementList = $canManage && self::isManagementQuery($filters);
         $stock = trim((string) ($filters['stock'] ?? ''));
         if (!$managementList) {
             $query->where('status', 'active');

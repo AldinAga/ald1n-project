@@ -199,7 +199,7 @@ final class OperationalAutomationService
             $lowStock = Product::query()
                 ->where('status', 'active')
                 ->whereNull('deleted_at')
-                ->where('low_stock_threshold', '>', 0)
+                // Threshold 0 still alerts once the article is sold out.
                 ->whereColumn('stock_quantity', '<=', 'low_stock_threshold')
                 ->limit(1000)
                 ->get();

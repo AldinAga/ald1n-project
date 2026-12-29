@@ -111,8 +111,11 @@ final class PublicCatalogPresentation
         if ($categoryName !== null) {
             $chips[] = ['label' => 'Kategorija: '.$categoryName, 'url' => $remove('category_id')];
         }
-        $inStockQuery = array_diff_key($active, ['stock' => true]);
-        $tabUrls = ['in' => $withQuery($inStockQuery + $layout), 'out' => $withQuery($inStockQuery + ['stock' => 'out'] + $layout)];
+        // Brand and category lists differ per tab: a carried value could filter invisibly.
+        $carried = array_diff_key($active, ['stock' => true, 'brand_id' => true, 'category_id' => true]);
+        $tabUrls = ['in' => $withQuery($carried + $layout), 'out' => $withQuery($carried + ['stock' => 'out'] + $layout)];
+        // The tab itself is not an applied filter.
+        $tab = array_intersect_key($active, ['stock' => true]);
         if (isset($active['sort']) && $active['sort'] !== 'newest') {
             $chips[] = ['label' => 'Sortiranje: '.(self::SORT_LABELS[$active['sort']] ?? $active['sort']), 'url' => $remove('sort')];
         }
@@ -175,11 +178,11 @@ final class PublicCatalogPresentation
             'prev' => $page->previousPageUrl(),
             'next' => $page->nextPageUrl(),
             'chips' => $chips,
-            'has_filters' => $active !== [],
+            'has_filters' => $active !== $tab,
             'catalog_path' => $catalogPath,
             'active' => $active,
             'layout' => $layout,
-            'reset_url' => $withQuery($layout),
+            'reset_url' => $withQuery($tab + $layout),
             'per_page' => $perPage,
             'per_page_options' => self::PER_PAGE_OPTIONS,
             'view' => $view,

@@ -157,6 +157,9 @@ Nema rezultata
 <h3>Nema artikala koji odgovaraju filterima.</h3>
 <p>Probaj drugi pojam ili ukloni neki od aktivnih filtera.</p>
 <a class="shop-button" href="{{ $seo['reset_url'] }}">Prikaži sve artikle</a>
+@elseif($seo['out_of_stock'])
+<h3>Trenutno nema artikala bez lagera.</h3>
+<a class="shop-button" href="{{ $seo['tab_urls']['in'] }}">Pogledaj ponudu na lageru</a>
 @else
 <h3>U katalogu trenutno nema artikala.</h3>
 @endif
