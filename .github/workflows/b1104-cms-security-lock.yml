@@ -106,10 +106,29 @@ jobs:
               git -C candidate diff --exit-code 1ad0c4832496d2ea31ed5a92a8774c8c8c2667ca HEAD -- apps/cms/current/app apps/cms/current/resources apps/cms/current/routes apps/cms/current/config apps/cms/current/database apps/cms/current/tests apps/cms/current/composer.json apps/mobile packages
               ;;
             false)
-              # Reviewed lock (26.12.2026): guzzle 7.19.2 (promises 2.6.5, psr7 2.13.9), serializable-closure 2.0.16, commonmark 2.11.5, carbon 3.17.0, pki-framework 1.7.0, Symfony error-handler/http-kernel/mailer/routing/serializer 8.1.15 and http-foundation/mime 8.2.2; no package added or removed. The baseline is the PR base, so this guard no longer freezes on an old main; the PR may change composer.lock only.
+              # Reviewed lock (29.12.2026): doctrine/lexer 3.0.3, egulias/email-validator 4.0.7, league/commonmark 2.12.1, nette/utils 4.1.7, symfony/polyfill-intl-idn 1.43.0; no package added or removed. The baseline is the PR base, so this guard no longer freezes on an old main; the PR may change composer.lock, plus apps/mobile/current/package-lock.json.
               test "$(git -C baseline rev-parse HEAD)" = "$B1125_EVENT_BASE"
-              echo '05b800c0f240e01c6fad082aa8ebe22ffcaba8c32484caf1d39aa4f9903f0954  candidate/apps/cms/current/composer.lock' | sha256sum --check
-              git -C candidate diff --exit-code "$B1125_EVENT_BASE" HEAD -- apps/cms/current/app apps/cms/current/resources apps/cms/current/routes apps/cms/current/config apps/cms/current/database apps/cms/current/tests apps/cms/current/composer.json apps/mobile
+              echo '1f08b4f2a6f29ca4726285e3e53788a6d1ecc399051cee6a4e865edf3ccbbf8a  candidate/apps/cms/current/composer.lock' | sha256sum --check
+              # Isolation: nothing in the CMS application or in apps/mobile may change with the lock. Single exception: the mobile dependency lock file itself (its content is gated by B1099 and B1106).
+              isolated() { git -C "$1" diff --exit-code "$2" HEAD -- apps/cms/current/app apps/cms/current/resources apps/cms/current/routes apps/cms/current/config apps/cms/current/database apps/cms/current/tests apps/cms/current/composer.json apps/mobile ':(exclude,top,literal)apps/mobile/current/package-lock.json'; }
+              # Self-test of that exact rule on a throwaway repository: locks alone pass, any other mobile change next to them is rejected.
+              t="$(mktemp -d)"
+              git -C "$t" init -q
+              git -C "$t" -c user.name=ci -c user.email=ci@example.invalid commit -q --allow-empty -m base
+              base="$(git -C "$t" rev-parse HEAD)"
+              probe() {
+                git -C "$t" reset -q --hard "$base"
+                for f in apps/cms/current/composer.lock apps/mobile/current/package-lock.json "$@"; do mkdir -p "$t/$(dirname "$f")"; echo x > "$t/$f"; done
+                git -C "$t" add -A
+                git -C "$t" -c user.name=ci -c user.email=ci@example.invalid commit -q -m probe
+                isolated "$t" "$base" > /dev/null
+              }
+              probe || { echo 'B1104_SELFTEST_LOCKS_REJECTED'; exit 47; }
+              for extra in apps/mobile/current/src/screen.tsx apps/mobile/current/package.json apps/mobile/current/app.config.js apps/mobile/current/eas.json apps/mobile/current/nested/package-lock.json apps/mobile/other/package-lock.json apps/cms/current/app/Model.php apps/cms/current/composer.json; do
+                if probe "$extra"; then echo "B1104_SELFTEST_ACCEPTED $extra"; exit 47; fi
+              done
+              echo 'B1104_ISOLATION_SELFTEST=PASS'
+              isolated candidate "$B1125_EVENT_BASE"
               ;;
             *) exit 46 ;;
           esac
