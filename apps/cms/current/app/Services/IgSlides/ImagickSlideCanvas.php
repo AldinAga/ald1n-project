@@ -175,7 +175,13 @@ final class ImagickSlideCanvas implements SlideCanvas
     {
         $d = new ImagickDraw();
         $d->setFillColor(new ImagickPixel(self::css($hex, $alpha)));
-        $d->roundRectangle($x, $y, $x + $w - 1, $y + $h - 1, $radius, $radius);
+        // ImageMagick draws nothing for a rounded rectangle with a zero radius.
+        $r = max(0, min($radius, intdiv(min($w, $h), 2)));
+        if ($r === 0) {
+            $d->rectangle($x, $y, $x + $w - 1, $y + $h - 1);
+        } else {
+            $d->roundRectangle($x, $y, $x + $w - 1, $y + $h - 1, $r, $r);
+        }
         $this->im->drawImage($d);
     }
 

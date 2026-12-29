@@ -14,7 +14,7 @@ return [
     'jpeg_quality' => 88,
     'max_slides' => 10,
     // Part of the cache fingerprint: bump it whenever the layout or tokens change.
-    'design_version' => '3',
+    'design_version' => '4',
     // 'auto' = Imagick when the extension is loaded, otherwise GD; 'gd' / 'imagick' force one.
     'driver' => env('IG_SLIDES_DRIVER', 'auto'),
     // Disk cache of drawn slides: {cache_dir}/{sku}/{n}-{fingerprint}.jpg (never under public/).
@@ -50,7 +50,8 @@ return [
     'brand_logo_dir' => resource_path('ig/brands'),
     'handle' => '@ap.computers_',
     'instagram' => resource_path('ig/instagram.png'),
-    // Original processor badges, {dir}/intel-core-i5.png and the like. No file, no badge.
+    'tiktok' => resource_path('ig/tiktok.png'),
+    // Original processor badges, {dir}/intel-core-i5-gen11-13.png and the like. No file, no badge.
     'cpu_badge_dir' => resource_path('ig/cpu'),
 
     // Cobalt tokens copied from public/assets/css/ald1n-tokens.css (dark theme).

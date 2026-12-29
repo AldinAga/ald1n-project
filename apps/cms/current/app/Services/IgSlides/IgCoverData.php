@@ -17,12 +17,15 @@ final class IgCoverData
 
     /**
      * @param array<string,string> $specs specification field name => text
-     * @return array{title: string, os: ?string, cpu: ?array{vendor: string, small: string, big: string}, specs: list<array{string, string}>}
+     * @return array{title: string, os: ?string, cpu: ?array{vendor: string, small: string, big: string, badge: ?string}, specs: list<array{string, string}>}
      */
     public static function from(string $name, string $brand, string $description, array $specs): array
     {
         $name = trim($name);
         [$cpu, $conflict] = self::cpu($name, $specs['Procesor'] ?? '');
+        if ($cpu !== null) {
+            $cpu['badge'] = self::badgeKey($cpu, $name, $specs['Procesor'] ?? '');
+        }
         $computer = $cpu !== null || $conflict || isset($specs['Procesor']);
 
         return [
@@ -46,6 +49,53 @@ final class IgCoverData
         $title = count($words) < 2 ? $name : implode(' ', $words);
 
         return $brand === '' || str_contains(mb_strtolower($title), mb_strtolower($brand)) ? $title : $brand.' '.$title;
+    }
+
+    /**
+     * Badge file name for family AND generation; null when the generation is not written, so that
+     * another generation's sticker is never drawn.
+     */
+    private static function badgeKey(array $cpu, string $name, string $spec): ?string
+    {
+        $found = array_unique(array_filter([self::generation($cpu, $name), self::generation($cpu, $spec)]));
+        if (count($found) !== 1) {
+            return null;
+        }
+        $gen = reset($found);
+        // Intel Core generations that share one sticker design.
+        $design = $cpu['small'] === 'CORE' ? match ($gen) {
+            6, 7 => '6-7',
+            8, 9 => '8-9',
+            11, 12, 13 => '11-13',
+            default => (string) $gen,
+        } : (string) $gen;
+        $family = implode(' ', array_filter([$cpu['vendor'], $cpu['small'], $cpu['big']]));
+
+        return preg_replace('/[^a-z0-9]+/', '-', strtolower($family)).'-gen'.$design;
+    }
+
+    /** Intel Core: the generation. Ryzen and Core Ultra: the series (first digit of the model number). */
+    private static function generation(array $cpu, string $text): ?int
+    {
+        if ($cpu['small'] === 'CORE') {
+            if (preg_match(self::CPU_IN_NAME, $text, $m) === 1 && strtolower($m[1]) === $cpu['big']) {
+                return self::coreGeneration($m[2]);
+            }
+
+            return preg_match('/\b'.$cpu['big'].'[- ](\d{1,2})(?:th)?\.?\s?gen\b|\b(\d{1,2})th\s?gen\b/i', $text, $m) === 1
+                ? (int) ($m[2] ?? $m[1]) : null;
+        }
+        $model = $cpu['small'] === 'CORE ULTRA'
+            ? '/Core\s+Ultra\s+\d[\s-]?(\d)\d{2}/i'
+            : '/Ryzen\s?(?:AI\s)?\d\s(?:PRO\s)?(\d)\d{2,3}/i';
+
+        return preg_match($model, $text, $m) === 1 ? (int) $m[1] : null;
+    }
+
+    /** 8350U is 8th, 10610U is 10th, 1145G7 is 11th. */
+    private static function coreGeneration(string $model): int
+    {
+        return (int) (strlen((string) (int) $model) === 5 || $model[0] === '1' ? substr($model, 0, 2) : $model[0]);
     }
 
     /** @return array{?array{vendor: string, small: string, big: string}, bool} chip, and true when name and specification disagree */
@@ -83,8 +133,7 @@ final class IgCoverData
         if (!$conflict) {
             if (preg_match(self::CPU_IN_NAME, $name, $m) === 1) {
                 $model = strtoupper($m[2]);
-                // Generation from the model number: 8350U is 8th, 10610U is 10th, 1145G7 is 11th.
-                $gen = strlen((string) (int) $model) === 5 || $model[0] === '1' ? substr($model, 0, 2) : $model[0];
+                $gen = self::coreGeneration($model);
                 $out[] = ['Core '.strtolower($m[1]), $gen.'. gen · '.$model];
             } elseif (preg_match('/Ryzen\s?(\d)\s?(PRO\s)?(\d{4}\w*)/i', $name, $m) === 1) {
                 $out[] = ['Ryzen '.$m[1], strtoupper(trim($m[2].$m[3]))];

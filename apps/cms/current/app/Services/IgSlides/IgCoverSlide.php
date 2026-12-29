@@ -24,7 +24,7 @@ final class IgCoverSlide
 
     /**
      * @param array{title: string, os: ?string, cpu: ?array{vendor: string, small: string, big: string}, specs: list<array{string, string}>} $data
-     * @param array{badge: ?string, brand: string, price: string, logo: string, brand_logo: ?string, cpu_badge: ?string, instagram: string, handle: string} $extra
+     * @param array{badge: ?string, brand: string, price: string, logo: string, brand_logo: ?string, cpu_badge: ?string, instagram: string, tiktok: string, handle: string} $extra
      */
     public static function draw(SlideCanvas $canvas, object $photo, array $data, array $extra): void
     {
@@ -219,10 +219,7 @@ final class IgCoverSlide
         $y = $canvas->height() - 78;
         self::picture($canvas, $extra['instagram'], $x, $y, 52, 52);
         $x += 66;
-        $canvas->roundRect($x, $y, 52, 52, 15, '121216');
-        $canvas->roundRect($x + 27, $y + 11, 6, 26, 0, 'ffffff');
-        $canvas->roundRect($x + 17, $y + 28, 16, 14, 7, 'ffffff');
-        $canvas->roundRect($x + 33, $y + 16, 8, 6, 2, 'ffffff');
+        self::picture($canvas, $extra['tiktok'], $x, $y, 52, 52);
         $canvas->text($handle, $x + 66, $y + 39, 34, true, self::INK);
     }
 
