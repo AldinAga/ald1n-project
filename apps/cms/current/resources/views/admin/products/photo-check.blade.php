@@ -39,7 +39,7 @@
                         <form id="primary-{{ $image->id }}" method="post" action="{{ route('admin.products.images.primary', [$product, $image]) }}" data-image-ajax-form data-image-action="primary">
                             @csrf
                             @method('PATCH')
-                            <button class="a1-pc-check__thumb" type="submit" aria-label="Postavi fotografiju {{ $loop->iteration + 1 }} kao glavnu za {{ $product->sku }}">
+                            <button class="a1-pc-check__thumb" type="submit" form="primary-{{ $image->id }}" aria-label="Postavi fotografiju {{ $loop->iteration + 1 }} kao glavnu za {{ $product->sku }}">
                                 <img src="{{ $image->thumbnail_url }}" alt="" loading="lazy">
                             </button>
                         </form>
