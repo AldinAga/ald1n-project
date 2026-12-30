@@ -42,15 +42,16 @@ final class ProductImageMetadataService
      *
      * @param array<int|string,mixed> $info getimagesize() result
      * @param int $copies full-size bitmaps alive at the same time
+     * @param int $reserve bytes the caller will allocate before the decode
      */
-    public static function assertMemoryFor(array $info, int $copies = 1): void
+    public static function assertMemoryFor(array $info, int $copies = 1, int $reserve = 0): void
     {
         $limit = self::memoryLimitBytes();
         if ($limit < 0) {
             return;
         }
         $needed = (int) ((int) $info[0] * (int) $info[1] * 4 * max(1, $copies) * 1.25);
-        if ($needed > $limit - memory_get_usage(true)) {
+        if ($needed + $reserve > $limit - memory_get_usage(true)) {
             throw new RuntimeException('Slika je prevelika za obradu na ovom serveru.');
         }
     }
