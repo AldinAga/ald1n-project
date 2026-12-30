@@ -154,6 +154,10 @@ final class IgSlideRendererTest extends TestCase
         $product->setRelation('specificationValues', collect()); // slide 2 is the first photo
         $renderer = new IgSlideRenderer();
 
+        $this->assertSame([2501 => 'dimensions'], $renderer->photoRejections($product)); // no copy yet, and none is made
+        Storage::disk('public')->assertMissing('products/_optimized/25/2501/display.webp');
+        $this->assertSame([], $renderer->createMissingCopies($product));
+
         $first = $renderer->usableImages($product)[0];
         $this->assertSame(2501, $first['image']->id);
         $this->assertStringEndsWith('display.webp', $first['path']);

@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\{Product, ProductImage, ProductSpecValue, Role, SpecificationField, User};
 use App\Services\IgSlides\{IgSlideCache, IgSlideRenderer};
 use App\Services\SettingsService;
+use App\Support\ProductCover;
 use Database\Seeders\CoreAccessSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Expression;
@@ -195,6 +196,47 @@ final class IgSlideRouteTest extends TestCase
         $this->assertSame(['https://cms.example.test/ig/IG-BIG/1.jpg', 'https://cms.example.test/ig/IG-BIG/2.jpg'], $urls);
         $this->get('/ig/IG-BIG/2.jpg')->assertOk();
         $this->get('/ig/IG-BIG/3.jpg')->assertNotFound();
+    }
+
+    public function test_a_web_request_never_makes_a_display_copy_and_the_command_does(): void
+    {
+        [$product, $copy] = $this->oversizedProduct('huge');
+
+        $this->get('/ig/IG-HUGE/1.jpg')->assertNotFound();
+        $this->assertNull(ProductCover::path($product->fresh()));
+        Storage::disk('public')->assertMissing($copy);
+
+        $this->artisan('ig:slides', ['--all' => true])->assertExitCode(0);
+        Storage::disk('public')->assertExists($copy);
+
+        $cover = (string) ProductCover::path($product->fresh());
+        $response = $this->get($cover)->assertOk();
+        // max-age=86400 only when ?v= equals the route's own fingerprint
+        $this->assertSame('max-age=86400, public', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_a_display_copy_that_cannot_be_made_is_logged_and_the_run_goes_on(): void
+    {
+        [$product] = $this->oversizedProduct('stuck');
+        $this->product('fine', 1);
+        Storage::disk('public')->put('products/_optimized/'.$product->id, 'a file where the directory belongs');
+        Log::spy();
+
+        $this->artisan('ig:slides', ['--all' => true])->assertExitCode(0);
+
+        Log::shouldHaveReceived('warning')->withArgs(static fn (string $m, array $c = []): bool => $m === 'IG slide: display copy not made.' && $c['sku'] === 'IG-STUCK')->once();
+        $this->assertNotSame([], glob($this->cacheDir.'/IG-FINE/1-*.jpg') ?: []);
+    }
+
+    /** @return array{Product, string} a 2000x1000 photo over the limit, and where its display copy goes */
+    private function oversizedProduct(string $suffix): array
+    {
+        config()->set('ig_slides.max_source_pixels', 1_500_000); // the 1600x800 copy is under it
+        $product = $this->product($suffix, 1);
+        $image = ProductImage::query()->where('product_id', $product->id)->firstOrFail();
+        Storage::disk('public')->put($image->file_path, $this->jpeg(2000, 1000));
+
+        return [$product, 'products/_optimized/'.$product->id.'/'.$image->id.'/display.webp'];
     }
 
     public function test_a_cached_file_is_served_without_drawing_again(): void

@@ -111,10 +111,9 @@ final class IgSlideRenderer
             } elseif ($info[0] < 1 || $info[1] < 1) {
                 $rejected[(int) $image->id] = 'dimensions';
             } else {
-                $oversized = $info[0] * $info[1] > $maxPixels;
-                $small = $oversized || !self::fitsMemory($info) ? $this->displayCopy($image, (int) $product->id, $maxPixels) : null;
+                $small = self::needsCopy($info, $maxPixels) ? $this->displayCopy($image, (int) $product->id, $maxPixels) : null;
                 // A photo that only misses the memory check keeps its original: Imagick may still draw it.
-                if ($oversized && $small === null) {
+                if ($small === null && $info[0] * $info[1] > $maxPixels) {
                     $rejected[(int) $image->id] = 'dimensions';
                 } else {
                     $out[] = ['image' => $image, 'path' => $small ?? $path];
@@ -125,29 +124,56 @@ final class IgSlideRenderer
         return $this->usable[$product] = [$key, $out, $rejected];
     }
 
-    /** Same test as GdSlideCanvas::loadImage(): the bitmap, plus a second one while rotating. */
-    private static function fitsMemory(array $info): bool
+    /**
+     * Makes the display renditions that usableImages() would use and that do not exist yet. Only for
+     * ig:slides: decoding a big photo is too heavy for a web request.
+     *
+     * @return array<int, string> ProductImage id => why it could not be made
+     */
+    public function createMissingCopies(Product $product): array
     {
-        try {
-            ProductImageMetadataService::assertMemoryFor($info, 2);
+        $product->loadMissing('images');
+        $maxPixels = (int) config('ig_slides.max_source_pixels');
+        $failed = [];
+        foreach ($product->images as $image) {
+            $path = PublicProductImageFiles::original($image, (int) $product->id);
+            $info = $path === null ? false : @getimagesize($path);
+            if ($info === false || !self::needsCopy($info, $maxPixels)
+                || PublicProductImageFiles::derivative($image, (int) $product->id, 'display') !== null) {
+                continue;
+            }
+            try {
+                (new ProductImageDerivativeService())->ensure($image);
+            } catch (Throwable $e) {
+                $failed[(int) $image->id] = $e->getMessage();
+            }
+        }
+        unset($this->usable[$product]);
 
+        return $failed;
+    }
+
+    /** Over the pixel limit, or too big for GdSlideCanvas to decode once the slide canvas exists. */
+    private static function needsCopy(array $info, int $maxPixels): bool
+    {
+        if ($info[0] * $info[1] > $maxPixels) {
             return true;
-        } catch (RuntimeException) {
+        }
+        $canvas = (int) config('ig_slides.width') * (int) config('ig_slides.height') * 4;
+        try {
+            // Two copies as in GdSlideCanvas::loadImage(); 8 MB for what is allocated between here and there.
+            ProductImageMetadataService::assertMemoryFor($info, 2, $canvas + 8 * 1048576);
+
             return false;
+        } catch (RuntimeException) {
+            return true;
         }
     }
 
-    /**
-     * The 1600px WebP rendition (EXIF already applied), made here when missing; null when it cannot be had.
-     * shortcut: made on first use inside the request; run the image optimize command if lists get slow.
-     */
+    /** The existing 1600px WebP rendition (EXIF already applied), or null when there is none to use. */
     private function displayCopy(ProductImage $image, int $productId, int $maxPixels): ?string
     {
         $path = PublicProductImageFiles::derivative($image, $productId, 'display');
-        if ($path === null) {
-            (new ProductImageDerivativeService())->ensureSafe($image);
-            $path = PublicProductImageFiles::derivative($image, $productId, 'display');
-        }
         $size = PublicProductImageFiles::size($path);
 
         return $size !== null && $size[0] * $size[1] <= $maxPixels ? $path : null;
@@ -220,7 +246,9 @@ final class IgSlideRenderer
         $photos = [];
         foreach ($this->usableImages($product) as $item) {
             $image = $item['image'];
-            $photos[] = [$image->id, $image->file_hash ?: filesize($item['path']).'-'.filemtime($item['path']), (int) ($rotations[$image->id] ?? 0)];
+            // Without a hash, stat the original: whether a copy is drawn depends on the process memory.
+            $file = $image->file_hash ? null : (string) PublicProductImageFiles::original($image, (int) $product->id);
+            $photos[] = [$image->id, $image->file_hash ?: filesize($file).'-'.filemtime($file), (int) ($rotations[$image->id] ?? 0)];
         }
         $fonts = (array) config('ig_slides.font.preferred');
 

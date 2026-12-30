@@ -9,6 +9,7 @@ use App\Services\IgSlides\IgSlideCache;
 use App\Services\IgSlides\IgSlideRenderer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -64,6 +65,11 @@ final class IgSlidesCommand extends Command
         $keepDirs = [];
         foreach ($products as $product) {
             try { // one broken product must not stop the rest
+                // Web requests only read renditions, so the missing ones are made here, before drawing.
+                foreach ($clean ? [] : $renderer->createMissingCopies($product) as $imageId => $why) {
+                    Log::warning('IG slide: display copy not made.', ['sku' => (string) $product->sku, 'image' => $imageId, 'error' => $why]);
+                    $this->warn($product->sku.': photo #'.$imageId.' has no display copy: '.$why);
+                }
                 $reason = $renderer->ineligibleReason($product);
                 if ($reason !== null) {
                     $detail = $reason === 'no_usable_photo' && $renderer->photoRejections($product) !== []
