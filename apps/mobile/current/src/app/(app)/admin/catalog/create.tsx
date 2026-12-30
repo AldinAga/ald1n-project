@@ -164,7 +164,7 @@ export default function AdminCatalogCreateScreen() {
   const [description, setDescription] = useState('');
   const [notes, setNotes] = useState('');
   const [stockQuantity, setStockQuantity] = useState('0');
-  const [lowStockThreshold, setLowStockThreshold] = useState('1');
+  const [lowStockThreshold, setLowStockThreshold] = useState('0');
   const [status, setStatus] = useState<'draft' | 'active' | 'inactive'> ('draft');
   const [specs, setSpecs] = useState<Record<string, string>> ({});
   const [specDetails, setSpecDetails] = useState<Record<string, string>> ({});
@@ -354,7 +354,7 @@ export default function AdminCatalogCreateScreen() {
     setDescription('');
     setNotes('');
     setStockQuantity('0');
-    setLowStockThreshold('1');
+    setLowStockThreshold('0');
     setStatus('draft');
     setSpecs(initial.specs);
     setSpecDetails({});

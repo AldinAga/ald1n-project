@@ -38,7 +38,7 @@ export function ProductCard({
 
   const stockLabel = product.stock_quantity > 0
     ? `${product.stock_quantity} na stanju`
-    : 'Nema na stanju';
+    : 'Nema na lageru';
 
   const metaLabel = [product.brand?.name, product.type?.name]
     .filter(Boolean)
