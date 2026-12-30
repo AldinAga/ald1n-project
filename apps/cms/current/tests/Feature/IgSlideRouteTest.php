@@ -299,14 +299,14 @@ final class IgSlideRouteTest extends TestCase
 
     public function test_slides_cached_with_design_version_2_are_drawn_again_under_a_new_file(): void
     {
-        $this->assertSame('4', (string) config('ig_slides.design_version'));
+        $this->assertSame('5', (string) config('ig_slides.design_version'));
         $this->product('ver', 1);
         config()->set('ig_slides.design_version', '2');
         $this->get('/ig/IG-VER/1.jpg')->assertOk();
         $old = glob($this->cacheDir.'/IG-VER/1-*.jpg');
         $this->assertCount(1, $old);
 
-        config()->set('ig_slides.design_version', '4');
+        config()->set('ig_slides.design_version', '5');
         $this->get('/ig/IG-VER/1.jpg')->assertOk();
         $files = glob($this->cacheDir.'/IG-VER/1-*.jpg');
         $this->assertCount(2, $files); // the v2 file is only removed once it is older than 10 minutes

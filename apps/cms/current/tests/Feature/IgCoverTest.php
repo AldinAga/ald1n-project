@@ -207,6 +207,26 @@ final class IgCoverTest extends TestCase
         $this->assertFileExists((string) config('ig_slides.tiktok'));
     }
 
+    public function test_only_a_dedicated_gpu_has_a_badge_key(): void
+    {
+        foreach ([
+            ['AMD', 'Radeon RX 580', 'amd-rx-500'],
+            ['NVIDIA', 'GeForce RTX 3060 Ti', 'nvidia-rtx-3000'],
+            ['NVIDIA', 'GeForce MX330', 'nvidia-mx-300'],
+            ['AMD', 'Radeon Vega 8', null],
+            ['Intel', 'UHD 620', null],
+        ] as [$maker, $model, $key]) {
+            $data = IgCoverData::from('Dell Latitude i5-8350U', 'Dell', '', ['Proizvođač grafike' => $maker, 'Tačan model grafike' => $model]);
+
+            $this->assertSame($key, $data['gpu_badge'], $model);
+        }
+
+        $this->assertFileExists(config('ig_slides.gpu_badge_dir').'/amd-rx-500.png');
+        foreach (['dell', 'lenovo', 'hp', 'acer', 'samsung'] as $brand) {
+            $this->assertFileExists(config('ig_slides.brand_logo_dir').'/'.$brand.'.png');
+        }
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private function warm(): void
