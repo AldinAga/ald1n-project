@@ -1,3 +1,7 @@
+## Naljepnice na naslovnoj (neobjavljeno)
+
+- naslovna slika prikazuje originalni logo proizvođača (Dell, Lenovo, HP, Acer, Samsung) pored naljepnice procesora, a za Radeon RX 500 i naljepnicu grafike; integrisana grafika je nema. Izvori su u `resources/ig/SOURCES.md`. `design_version` je 5, pa se slajdovi crtaju ponovo. Bez migracija.
+
 ## IP posjetioca iza Cloudflarea (neobjavljeno)
 
 - `request()->ip()` je vraćao adresu Cloudflare servera, pa su ograničenja po IP adresi (prijava, feed oglasa, MCP, javna prodavnica) i audit zapis vidjeli pogrešnu adresu. Sada se `X-Forwarded-For` i `X-Forwarded-Proto` uvažavaju samo kad zahtjev stiže sa Cloudflare opsega iz `config/trustedproxy.php`; `X-Forwarded-Host` se ne uvažava. Opcioni dodatni opsezi idu u `TRUSTED_PROXIES_EXTRA` (zarezom odvojeno, prazno po zadanom). Bez migracija i bez promjene `.env`. Nije provjereno na hostu: koju adresu LiteSpeed daje kao `REMOTE_ADDR`.

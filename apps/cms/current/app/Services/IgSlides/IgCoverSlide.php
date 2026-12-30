@@ -24,7 +24,7 @@ final class IgCoverSlide
 
     /**
      * @param array{title: string, os: ?string, cpu: ?array{vendor: string, small: string, big: string}, specs: list<array{string, string}>} $data
-     * @param array{badge: ?string, brand: string, price: string, logo: string, brand_logo: ?string, cpu_badge: ?string, instagram: string, tiktok: string, handle: string} $extra
+     * @param array{badge: ?string, brand: string, price: string, logo: string, brand_logo: ?string, cpu_badge: ?string, gpu_badge: ?string, instagram: string, tiktok: string, handle: string} $extra
      */
     public static function draw(SlideCanvas $canvas, object $photo, array $data, array $extra): void
     {
@@ -50,7 +50,7 @@ final class IgCoverSlide
         self::title($canvas, $data['title']);
         $canvas->drawContain($photo, self::M, 350, 564, 626);
         $canvas->roundRect(636, 350, 396, 626, 34, self::PANEL, 0.86);
-        self::marks($canvas, $extra, 660, 372);
+        self::marks($canvas, $extra, 660, 372, 1008, $extra['gpu_badge'] === null ? 200 : 96);
         $price = $extra['price'];
         for ($px = 96; $px > 48 && $canvas->measure($price, $px, true) > 348; $px -= 4);
         $canvas->text($price, 1008 - $canvas->measure($price, $px, true), 566, $px, true, self::INK);
@@ -157,7 +157,7 @@ final class IgCoverSlide
         $canvas->roundRect(self::M, $top, $canvas->width() - 2 * self::M, 1238 + $d - $top, 34, self::PANEL, 0.82);
 
         $rowTop = $top + 22;
-        $x = self::marks($canvas, $extra, $left, $rowTop);
+        $x = self::marks($canvas, $extra, $left, $rowTop, $right, 200);
         $price = $extra['price'];
         for ($px = 108; $px > 60 && $canvas->measure($price, $px, true) > $right - $x - 16; $px -= 4);
         $canvas->text($price, $right - $canvas->measure($price, $px, true), $rowTop + 100, $px, true, self::INK);
@@ -190,13 +190,17 @@ final class IgCoverSlide
     }
 
     /**
-     * Brand (logo or name) and the processor badge from $x; returns the x behind them. A badge is only
-     * ever the maker's original file: without one the processor stays in the specification text.
+     * Brand (logo or name), processor badge and graphics badge from $x, none past $right; returns the x
+     * behind them. A badge is only ever the maker's original file: without one the chip stays in the
+     * specification text.
      */
-    private static function marks(SlideCanvas $canvas, array $extra, int $x, int $rowTop): int
+    private static function marks(SlideCanvas $canvas, array $extra, int $x, int $rowTop, int $right, int $logoMax): int
     {
-        if ($extra['brand_logo'] !== null && self::picture($canvas, $extra['brand_logo'], $x, $rowTop + 16, 200, 76)) {
-            $x += 224;
+        $size = $extra['brand_logo'] === null ? false : @getimagesize($extra['brand_logo']);
+        // The logo takes its own width, so a round one sits right next to the processor badge.
+        $logoW = $size === false ? 0 : min($logoMax, (int) round(80 * $size[0] / $size[1]));
+        if ($logoW > 0 && self::picture($canvas, $extra['brand_logo'], $x, $rowTop + 16, $logoW, 80)) {
+            $x += $logoW + 16;
         } elseif ($extra['brand'] !== '') {
             $name = self::fit($canvas, $extra['brand'], 190, 40);
             $w = $canvas->measure($name, 40, true) + 36;
@@ -206,6 +210,10 @@ final class IgCoverSlide
         }
         if ($extra['cpu_badge'] !== null && self::picture($canvas, $extra['cpu_badge'], $x, $rowTop + 2, 108, 108)) {
             $x += 108 + 24;
+        }
+        $gpuW = min(150, $right - $x);
+        if ($extra['gpu_badge'] !== null && self::picture($canvas, $extra['gpu_badge'], $x, $rowTop + 2, $gpuW, 108)) {
+            $x += $gpuW + 24;
         }
 
         return $x;

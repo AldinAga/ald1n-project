@@ -39,7 +39,7 @@ final class IgSlideRenderer
     public const SQUARE = 0;
 
     /** Keys of config('ig_slides') that do not change a drawn picture (or are covered per product). */
-    private const FINGERPRINT_IGNORED_CONFIG = ['cache_dir', 'cover', 'brand_logo_dir', 'cpu_badge_dir', 'instagram', 'tiktok', 'rate_per_minute', 'lock_wait', 'http_max_age', 'font', 'logo', 'rotations', 'poster_skus'];
+    private const FINGERPRINT_IGNORED_CONFIG = ['cache_dir', 'cover', 'brand_logo_dir', 'cpu_badge_dir', 'gpu_badge_dir', 'instagram', 'tiktok', 'rate_per_minute', 'lock_wait', 'http_max_age', 'font', 'logo', 'rotations', 'poster_skus'];
 
     private ?string $lastDriver = null;
 
@@ -196,6 +196,7 @@ final class IgSlideRenderer
             $this->coverData($product),
             $this->brandLogo($product) !== null, // presence only: the web and cron paths may differ
             self::assetHash($this->cpuBadge($product)),
+            self::assetHash($this->gpuBadge($product)),
             self::assetHash((string) config('ig_slides.instagram')),
             self::assetHash((string) config('ig_slides.tiktok')),
             $this->specRows($product),
@@ -330,6 +331,7 @@ final class IgSlideRenderer
             'logo' => (string) config('ig_slides.logo'),
             'brand_logo' => $this->brandLogo($product),
             'cpu_badge' => $this->cpuBadge($product),
+            'gpu_badge' => $this->gpuBadge($product),
             'instagram' => (string) config('ig_slides.instagram'),
             'tiktok' => (string) config('ig_slides.tiktok'),
             'handle' => (string) config('ig_slides.handle'),
@@ -359,13 +361,20 @@ final class IgSlideRenderer
     /** {cpu_badge_dir}/{family}-gen{generation}.png (IgCoverData badge key), when such a file exists. */
     private function cpuBadge(Product $product): ?string
     {
-        $key = $this->coverData($product)['cpu']['badge'] ?? null;
-        if ($key === null) {
-            return null;
-        }
-        $path = rtrim((string) config('ig_slides.cpu_badge_dir'), '/\\').DIRECTORY_SEPARATOR.$key.'.png';
+        return self::badgeFile('ig_slides.cpu_badge_dir', $this->coverData($product)['cpu']['badge'] ?? null);
+    }
 
-        return is_file($path) ? $path : null;
+    /** {gpu_badge_dir}/{maker}-{family}-{series}.png, when such a file exists. */
+    private function gpuBadge(Product $product): ?string
+    {
+        return self::badgeFile('ig_slides.gpu_badge_dir', $this->coverData($product)['gpu_badge']);
+    }
+
+    private static function badgeFile(string $dirKey, ?string $key): ?string
+    {
+        $path = rtrim((string) config($dirKey), '/\\').DIRECTORY_SEPARATOR.$key.'.png';
+
+        return $key !== null && is_file($path) ? $path : null;
     }
 
     /** {brand_logo_dir}/{brand in a-z0-9}.png, when such a file exists; the brand name is written otherwise. */

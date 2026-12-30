@@ -14,7 +14,7 @@ return [
     'jpeg_quality' => 88,
     'max_slides' => 10,
     // Part of the cache fingerprint: bump it whenever the layout or tokens change.
-    'design_version' => '4',
+    'design_version' => '5',
     // 'auto' = Imagick when the extension is loaded, otherwise GD; 'gd' / 'imagick' force one.
     'driver' => env('IG_SLIDES_DRIVER', 'auto'),
     // Disk cache of drawn slides: {cache_dir}/{sku}/{n}-{fingerprint}.jpg (never under public/).
@@ -55,13 +55,15 @@ return [
 
     // Read only when the file exists; otherwise a text mark "AP" is drawn.
     'logo' => resource_path('ig/ap-logo-emblem.png'),
-    // Optional brand logos for the cover: {dir}/{brand}.png. Without a file the brand name is written.
+    // Brand logos for the cover (sources: resources/ig/SOURCES.md): {dir}/{brand}.png. Without a file the brand name is written.
     'brand_logo_dir' => resource_path('ig/brands'),
     'handle' => '@ap.computers_',
     'instagram' => resource_path('ig/instagram.png'),
     'tiktok' => resource_path('ig/tiktok.png'),
     // Original processor badges, {dir}/intel-core-i5-gen11-13.png and the like. No file, no badge.
     'cpu_badge_dir' => resource_path('ig/cpu'),
+    // Original graphics badges, {dir}/amd-rx-500.png and the like. No file, no badge.
+    'gpu_badge_dir' => resource_path('ig/gpu'),
 
     // Cobalt tokens copied from public/assets/css/ald1n-tokens.css (dark theme).
     'colors' => [

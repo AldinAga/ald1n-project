@@ -17,7 +17,7 @@ final class IgCoverData
 
     /**
      * @param array<string,string> $specs specification field name => text
-     * @return array{title: string, os: ?string, cpu: ?array{vendor: string, small: string, big: string, badge: ?string}, specs: list<array{string, string}>}
+     * @return array{title: string, os: ?string, cpu: ?array{vendor: string, small: string, big: string, badge: ?string}, gpu_badge: ?string, specs: list<array{string, string}>}
      */
     public static function from(string $name, string $brand, string $description, array $specs): array
     {
@@ -32,6 +32,7 @@ final class IgCoverData
             'title' => $computer ? self::title($name, $brand) : $name,
             'os' => preg_match('/Windows\s?1[01](?:\s(?:Pro|Home))?(?:\s\d\dH\d)?/i', $specs['Operativni sistem'] ?? '', $m) === 1 ? $m[0] : null,
             'cpu' => $cpu,
+            'gpu_badge' => $computer ? self::gpuBadgeKey($specs) : null,
             'specs' => $computer ? self::computerSpecs($name, $description, $specs, $conflict) : self::otherSpecs($name),
         ];
     }
@@ -182,6 +183,18 @@ final class IgCoverData
         }
 
         return array_slice($out, 0, 5);
+    }
+
+    /** Badge file name of a dedicated GPU by maker, family and series ("amd-rx-500"); integrated graphics have none. */
+    private static function gpuBadgeKey(array $specs): ?string
+    {
+        $gpu = self::discreteGpu($specs);
+        if ($gpu === null || preg_match('/^(RTX|GTX|RX|MX|T)\s?(\d{3,4})/', $gpu[0], $m) !== 1) {
+            return null;
+        }
+        $step = strlen($m[2]) === 4 ? 1000 : 100;
+
+        return strtolower($gpu[1].'-'.$m[1]).'-'.intdiv((int) $m[2], $step) * $step;
     }
 
     /** Only NVIDIA and discrete AMD graphics belong on the cover. @return array{string, string}|null */
