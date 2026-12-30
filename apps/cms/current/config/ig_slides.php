@@ -36,7 +36,8 @@ return [
     'rate_per_minute' => 600,
     // Seconds a request waits for another request drawing the same slide before it draws it itself (uncached).
     'lock_wait' => 5,
-    // Photos above this pixel count are left out of the slides (usableImages: slide count, route and feed agree).
+    // Photos above this pixel count are drawn from their 1600px rendition; left out of the slides only when
+    // there is none and it cannot be made (usableImages: slide count, route and feed agree).
     // GD holds the whole decoded bitmap (4 bytes per pixel, twice with a rotation), so on a small
     // memory_limit (128 MB on the shared host) 16 MP (about 64 MB per bitmap) is already the ceiling.
     'max_source_pixels' => 16_000_000,

@@ -140,6 +140,31 @@ final class IgSlideRendererTest extends TestCase
         $renderer->render($product, 5);
     }
 
+    public function test_an_oversized_primary_photo_is_drawn_from_its_upright_display_copy(): void
+    {
+        config()->set('ig_slides.max_source_pixels', 2_000_000);
+        $product = $this->product(25, []);
+        // 2400x1200 (2.9 MP) with EXIF orientation 6: upright it is red on top, blue at the bottom.
+        Storage::disk('public')->put('products/25/big.jpg', $this->withOrientation($this->twoToneJpeg(2400, 1200), 6));
+        Storage::disk('public')->put('products/25/small.jpg', $this->solidJpeg(300, 200, 128));
+        $product->setRelation('images', collect([
+            $this->image(25, 1, 'products/25/big.jpg'),
+            $this->image(25, 2, 'products/25/small.jpg'),
+        ]));
+        $product->setRelation('specificationValues', collect()); // slide 2 is the first photo
+        $renderer = new IgSlideRenderer();
+
+        $first = $renderer->usableImages($product)[0];
+        $this->assertSame(2501, $first['image']->id);
+        $this->assertStringEndsWith('display.webp', $first['path']);
+        $this->assertSame([], $renderer->photoRejections($product));
+        $this->assertSame(3, $renderer->slideCount($product));
+
+        $slide = imagecreatefromstring($renderer->render($product, 2));
+        $this->assertGreaterThan(200, imagecolorsforindex($slide, imagecolorat($slide, 540, 300))['red']);
+        $this->assertGreaterThan(200, imagecolorsforindex($slide, imagecolorat($slide, 540, 1050))['blue']);
+    }
+
     public function test_slide_two_is_the_specification_table_and_not_a_photo(): void
     {
         $product = $this->product(20, [[300, 200]]);

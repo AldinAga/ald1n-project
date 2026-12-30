@@ -7,8 +7,10 @@ namespace App\Services\IgSlides;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\ProductImageDerivativeService;
+use App\Services\ProductImageMetadataService;
 use App\Support\PublicProductImageFiles;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -17,8 +19,8 @@ use Throwable;
  * Slide 1 is the cover (IgCoverSlide: photo over the whole slide, title,
  * brand, CPU, price, specifications). Slide 2 is the specification table, left out when the product has no
  * specification (the photos then follow slide 1 directly). The remaining slides
- * show one whole photo fitted into 4:5 over a blurred copy of itself. Photos come only through PublicProductImageFiles::original(), so
- * no path or URL from a request ever reaches the file system. Slides do not
+ * show one whole photo fitted into 4:5 over a blurred copy of itself. Photos come only through PublicProductImageFiles (the original,
+ * or its display rendition when the original is too big), so no path or URL from a request ever reaches the file system. Slides do not
  * depend on the public storefront switch.
  *
  * Imagick is used when the extension is loaded, GD otherwise (or when Imagick
@@ -64,7 +66,8 @@ final class IgSlideRenderer
     }
 
     /**
-     * Photos whose file may be served, decodes as jpeg/png/webp and is within max_source_pixels.
+     * Photos whose file may be served, decodes as jpeg/png/webp and is within max_source_pixels
+     * (an oversized one through its display rendition, which is then the path).
      * Computed once per Product instance (isEligible, slideCount, fingerprint and draw all use it).
      *
      * @return list<array{image: ProductImage, path: string}>
@@ -76,7 +79,7 @@ final class IgSlideRenderer
 
     /**
      * Why each discarded photo cannot be used: no_file (not servable or missing), type (not jpeg/png/webp)
-     * or dimensions (empty or above max_source_pixels). Keys are the ProductImage ids.
+     * or dimensions (empty, or above max_source_pixels with no usable rendition). Keys are the ProductImage ids.
      *
      * @return array<int, 'no_file'|'type'|'dimensions'>
      */
@@ -105,14 +108,49 @@ final class IgSlideRenderer
                 $rejected[(int) $image->id] = $path === null ? 'no_file' : 'type';
             } elseif (!in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
                 $rejected[(int) $image->id] = 'type';
-            } elseif ($info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > $maxPixels) {
+            } elseif ($info[0] < 1 || $info[1] < 1) {
                 $rejected[(int) $image->id] = 'dimensions';
             } else {
-                $out[] = ['image' => $image, 'path' => $path];
+                $oversized = $info[0] * $info[1] > $maxPixels;
+                $small = $oversized || !self::fitsMemory($info) ? $this->displayCopy($image, (int) $product->id, $maxPixels) : null;
+                // A photo that only misses the memory check keeps its original: Imagick may still draw it.
+                if ($oversized && $small === null) {
+                    $rejected[(int) $image->id] = 'dimensions';
+                } else {
+                    $out[] = ['image' => $image, 'path' => $small ?? $path];
+                }
             }
         }
 
         return $this->usable[$product] = [$key, $out, $rejected];
+    }
+
+    /** Same test as GdSlideCanvas::loadImage(): the bitmap, plus a second one while rotating. */
+    private static function fitsMemory(array $info): bool
+    {
+        try {
+            ProductImageMetadataService::assertMemoryFor($info, 2);
+
+            return true;
+        } catch (RuntimeException) {
+            return false;
+        }
+    }
+
+    /**
+     * The 1600px WebP rendition (EXIF already applied), made here when missing; null when it cannot be had.
+     * shortcut: made on first use inside the request; run the image optimize command if lists get slow.
+     */
+    private function displayCopy(ProductImage $image, int $productId, int $maxPixels): ?string
+    {
+        $path = PublicProductImageFiles::derivative($image, $productId, 'display');
+        if ($path === null) {
+            (new ProductImageDerivativeService())->ensureSafe($image);
+            $path = PublicProductImageFiles::derivative($image, $productId, 'display');
+        }
+        $size = PublicProductImageFiles::size($path);
+
+        return $size !== null && $size[0] * $size[1] <= $maxPixels ? $path : null;
     }
 
     public function isEligible(Product $product): bool
@@ -234,7 +272,7 @@ final class IgSlideRenderer
                 Log::warning('IG slide: '.$driver.' failed, falling back to GD.', ['error' => $e->getMessage()]);
             }
         }
-        throw new \RuntimeException('No drawing driver.');
+        throw new RuntimeException('No drawing driver.');
     }
 
     public function lastDriver(): ?string

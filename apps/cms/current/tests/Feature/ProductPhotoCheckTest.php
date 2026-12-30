@@ -76,6 +76,15 @@ final class ProductPhotoCheckTest extends TestCase
             ->assertDontSee('PC-CLEAN');
     }
 
+    public function test_a_primary_photo_that_cannot_go_on_a_slide_is_flagged(): void
+    {
+        $product = $this->product($this->user('admin', 'photo-slide'), 'PC-BIG', [], [[800, 600], [800, 600]]);
+        self::assertSame([], ProductPhotoWarnings::of($product));
+
+        config(['ig_slides.max_source_pixels' => 1000]); // the display copy is over the limit too
+        self::assertSame(['Glavna fotografija ne može na slajd'], ProductPhotoWarnings::of($product->fresh('images')));
+    }
+
     public function test_thumbnail_action_sets_the_primary_photo_and_is_audited(): void
     {
         $admin = $this->user('admin', 'photo-set');

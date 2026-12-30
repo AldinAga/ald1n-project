@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\Product;
+use App\Services\IgSlides\IgSlideRenderer;
 
 /**
  * Cheap hints for the main photo check. They do not look at the picture itself,
@@ -24,6 +25,9 @@ final class ProductPhotoWarnings
             $size = PublicProductImageFiles::size($path);
             if ($size !== null && self::looksLikeScreenshot($size[0], $size[1], (int) filesize((string) $path))) {
                 $warnings[] = 'Liči na snimak ekrana';
+            }
+            if (isset(app(IgSlideRenderer::class)->photoRejections($product)[(int) $primary->id])) {
+                $warnings[] = 'Glavna fotografija ne može na slajd';
             }
         }
         if ($product->images->count() === 1) {
