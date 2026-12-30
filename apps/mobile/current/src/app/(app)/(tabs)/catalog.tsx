@@ -90,8 +90,14 @@ export default function CatalogScreen() {
     void refetchFilters();
   }, [allowed, refetchFilters, refetchProducts]));
 
+  // Without `stock` the API returns only in-stock products, so its "available" chip would repeat the first one.
   const stockOptions = useMemo(
-    () => [{ value: undefined, label: 'Svi' }, ...(filters.data?.stock_filters ?? [])],
+    () => [
+      { value: undefined, label: 'Na lageru' },
+      ...(filters.data?.stock_filters ?? [])
+        .filter((option) => option.value !== 'available')
+        .map((option) => (option.value === 'out' ? { ...option, label: 'Nema na lageru' } : option)),
+    ],
     [filters.data?.stock_filters],
   );
 

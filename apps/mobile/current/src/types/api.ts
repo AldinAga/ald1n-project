@@ -867,7 +867,7 @@ export type AdminCatalogCreateOptions = {
     status: 'draft';
     price_currency: 'EUR';
     stock_quantity: 0;
-    low_stock_threshold: 1;
+    low_stock_threshold: 0;
   };
   currencies: Array<{ value: 'EUR' | 'RSD'; label: string }>;
   statuses: Array<{ value: 'draft' | 'active' | 'inactive'; label: string }>;

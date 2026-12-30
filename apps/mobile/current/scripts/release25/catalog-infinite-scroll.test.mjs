@@ -48,6 +48,17 @@ test('catalog uses an infinite query, scroll pagination and a graceful footer', 
   assert.doesNotMatch(catalog, /data=\{query\.data\?\.data/);
 });
 
+test('main catalog is in-stock only, out-of-stock is its own chip, new products default to threshold 0', () => {
+  assert.match(backend, /\$stock = \$stock === '' \? 'available' : \$stock/);
+  assert.match(catalog, /value: undefined, label: 'Na lageru'/);
+  assert.match(catalog, /option\.value !== 'available'/);
+  assert.match(catalog, /'Nema na lageru'/);
+  for (const screen of ['create', '[id]']) {
+    assert.match(read('app/(app)/admin/catalog/' + screen + '.tsx'), /\[lowStockThreshold, setLowStockThreshold\] = useState\('0'\)/);
+  }
+  assert.doesNotMatch(read('app/(app)/admin/catalog/create.tsx'), /setLowStockThreshold\('1'\)/);
+});
+
 test('54 products are shown by progressively loading both 30 + 24 pages', () => {
   const { nextCatalogPage, catalogProductsFromPages } = helpers();
   const first = page(1, 2, Array.from({ length: 30 }, (_, i) => i + 1), 54);

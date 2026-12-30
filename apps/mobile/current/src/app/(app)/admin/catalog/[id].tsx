@@ -149,7 +149,7 @@ export default function AdminCatalogEditScreen() {
   const [description, setDescription] = useState('');
   const [notes, setNotes] = useState('');
   const [stockQuantity, setStockQuantity] = useState('0');
-  const [lowStockThreshold, setLowStockThreshold] = useState('1');
+  const [lowStockThreshold, setLowStockThreshold] = useState('0');
   const [status, setStatus] = useState<'draft' | 'active' | 'inactive'> ('inactive');
   const [specs, setSpecs] = useState<Record<string, string>> ({});
   const [specDetails, setSpecDetails] = useState<Record<string, string>> ({});
