@@ -200,6 +200,7 @@ final class IgSlideRouteTest extends TestCase
 
     public function test_a_web_request_never_makes_a_display_copy_and_the_command_does(): void
     {
+        config()->set('ig_slides.cover', true); // off in phpunit.xml for the older tests
         [$product, $copy] = $this->oversizedProduct('huge');
 
         $this->get('/ig/IG-HUGE/1.jpg')->assertNotFound();
