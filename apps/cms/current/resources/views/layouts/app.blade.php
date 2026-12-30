@@ -210,6 +210,7 @@
                             <div class="a1-nav-dd__panel">
                                 @can('catalog.view'){{ $navItem(route('catalog.index'), 'Katalog artikala') }}@endcan
                                 @can('catalog.manage_products'){{ $navItem(route('admin.products.create'), 'Dodaj artikal') }}{{ $navItem(route('admin.products.bulk'), 'Bulk izmena mojih artikala') }}@endcan
+                                @can('catalog.manage_images'){{ $navItem(route('admin.products.photo-check'), 'Glavne fotografije') }}@endcan
                                 @can('catalog.manage_taxonomy')
                                     <span class="a1-nav-dd__label">Šifarnici</span>
                                     {{ $navItem(route('admin.dictionary.index','categories'), 'Kategorije') }}

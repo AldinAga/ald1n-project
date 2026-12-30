@@ -424,6 +424,7 @@ Route::middleware(['auth', 'active', 'tracked-session'])->group(function (): voi
             Route::delete('/catalog/{product}/total-purge', [AdminProductController::class, 'totalPurge'])->middleware('throttle:admin-write')->name('products.total-purge');
         });
         Route::middleware('permission:catalog.manage_images')->group(function (): void {
+            Route::get('/catalog/photo-check', [ProductImageController::class, 'check'])->name('products.photo-check');
             Route::get('/catalog/{product}/images', [ProductImageController::class, 'index'])->name('products.images.index');
             Route::post('/catalog/{product}/images', [ProductImageController::class, 'store'])->middleware('throttle:uploads')->name('products.images.store');
             Route::patch('/catalog/{product}/images/{image}/primary', [ProductImageController::class, 'primary'])->name('products.images.primary');

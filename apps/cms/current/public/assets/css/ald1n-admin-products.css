@@ -176,6 +176,15 @@
 .a1-pc-brandtype .a1-check>span:last-child,.a1-pc-fieldrow .a1-check>span:last-child{display:grid}
 .a1-pc-brandtype .a1-check small{color:var(--a1-text-tertiary)}
 
+.a1-pc-check{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:var(--a1-space-16);align-items:start}
+.a1-pc-check__item{display:grid;gap:var(--a1-space-8);justify-items:start;min-width:0;overflow-wrap:anywhere}
+.a1-pc-check__main{justify-self:stretch}
+.a1-pc-check__main img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}
+.a1-pc-check__thumbs{display:flex;flex-wrap:wrap;gap:var(--a1-space-8)}
+.a1-pc-check__thumb{width:80px;height:80px;padding:2px;border:1px solid var(--a1-border-control);border-radius:var(--a1-radius-sm);background:transparent;cursor:pointer}
+.a1-pc-check__thumb:hover,.a1-pc-check__thumb:focus-visible{border-color:var(--a1-accent-link)}
+.a1-pc-check__thumb img{display:block;width:100%;height:100%;object-fit:contain}
+
 @media (max-width:640px){
   .a1-pc-storage__row{grid-template-columns:minmax(0,1fr)}
   .a1-pc-complete{min-width:0}
