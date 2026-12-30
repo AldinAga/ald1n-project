@@ -9,9 +9,11 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\CatalogAccessService;
 use App\Services\ProductImageService;
+use App\Support\ProductPhotoWarnings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
@@ -19,6 +21,44 @@ use Throwable;
 final class ProductImageController extends Controller
 {
     public function __construct(private readonly CatalogAccessService $catalogAccess) {}
+
+    /** Main photos of active, in-stock products the user may manage. */
+    public function check(Request $request): View
+    {
+        $query = Product::query()
+            ->where('status', 'active')
+            ->whereNull('deleted_at')
+            ->where('stock_quantity', '>', 0)
+            ->whereHas('images')
+            ->with('images')
+            ->orderByDesc('id');
+        $this->catalogAccess->applyManageable($query, $request->user());
+
+        $perPage = 20;
+        $onlyWarnings = $request->boolean('warnings');
+        if ($onlyWarnings) {
+            // shortcut: reads every main photo header per request; store the flag if the catalog grows into thousands.
+            $warnings = $query->get()->mapWithKeys(fn (Product $p): array => [(int) $p->id => ProductPhotoWarnings::of($p)])->filter();
+            $page = max(1, min((int) $request->query('page', 1), (int) ceil($warnings->count() / $perPage)));
+            $ids = $warnings->keys()->forPage($page, $perPage)->all();
+            $products = new LengthAwarePaginator(
+                Product::query()->with('images')->whereKey($ids)->orderByDesc('id')->get(),
+                $warnings->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()],
+            );
+        } else {
+            $products = $query->paginate($perPage)->withQueryString();
+            $warnings = $products->getCollection()->mapWithKeys(fn (Product $p): array => [(int) $p->id => ProductPhotoWarnings::of($p)]);
+        }
+
+        return view('admin.products.photo-check', [
+            'products' => $products,
+            'warnings' => $warnings->all(),
+            'onlyWarnings' => $onlyWarnings,
+        ]);
+    }
 
     public function index(Product $product): View
     {
