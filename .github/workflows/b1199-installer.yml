@@ -467,7 +467,7 @@ jobs:
           test "$base" = "$B1199_BASE"
           test "$src" = "$B1199_SRC"
           test "$src" != "$base"
-          test "$base" = "$B1197_SRC"
+          test "$base" = "$B1198_SRC"
           grep -q "public const STEPS=\[" <<<"$block"
           grep -q "public const DIGESTS=\[" <<<"$block"
           echo "payload: source=$src base=$base"
@@ -478,7 +478,7 @@ jobs:
           grep -qF 'public const FOLDERS_REMOVED=[];' tools/storefront/b1199/B1199InstallCoordinator.php
           grep -qF 'public const VENDOR_SHIP_FILES=0;' tools/storefront/b1199/B1199InstallCoordinator.php
           grep -qF 'public const VENDOR_SHIP_NEW=0;' tools/storefront/b1199/B1199InstallCoordinator.php
-          # Payload.php is the output of the generator for this source (nothing hand edited). B1197 is the predecessor layer, Report1171 the chain report (not pinned).
+          # Payload.php is the output of the generator for this source (nothing hand edited). B1198 is the predecessor layer, Report1172 the chain report (not pinned).
           # No composer.lock and no vendor file ships in this payload.
           php tools/storefront/b1199/generate.php "$src" --check
       - name: Fetch the B1199 payload source by SHA and prove the ancestry and that the payload is exactly the runtime files of the source diff
