@@ -107,3 +107,8 @@ caeb2aa7e4048f27af233a5450ef9ecd49d25fc5:tools/storefront/b1199/Payload.php:gene
 # B1198 squash commit on main (same verified public SHA-256 file digests).
 a8298cf8ba3d280e0043371a49327fdd918463f3:tools/storefront/b1198/B1198InstallCoordinator.php:generic-api-key:283
 a8298cf8ba3d280e0043371a49327fdd918463f3:tools/storefront/b1198/Payload.php:generic-api-key:75
+# B1200 (public SHA-256 file digests, false positives): tracked tree and branch commit.
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1200/B1200InstallCoordinator.php:generic-api-key:291
+/home/runner/work/_temp/b1099-tracked-tree/tools/storefront/b1200/Payload.php:generic-api-key:45
+48c470b41e1b8118088473294c4b08f74a161cfc:tools/storefront/b1200/B1200InstallCoordinator.php:generic-api-key:291
+48c470b41e1b8118088473294c4b08f74a161cfc:tools/storefront/b1200/Payload.php:generic-api-key:45
