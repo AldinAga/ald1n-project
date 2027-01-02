@@ -22,8 +22,9 @@ return [
     // Slide 1 is the cover picture in the catalogues, admin lists, mobile API and Meta feed
     // (App\Support\ProductCover). false = original photos everywhere.
     'cover' => env('IG_SLIDES_COVER', true),
-    // Products whose first photo is a ready-made poster keep that photo as the cover: the cover
-    // text would be printed over the poster text. Remove a SKU once it has a clean primary photo.
+    // Products whose first photo is a ready-made poster keep that photo as the cover, and /ig slide 1
+    // and the square show it whole: the cover text would be printed over the poster text.
+    // Remove a SKU once it has a clean primary photo.
     'cover_skip_skus' => [
         'HP-630-G10', 'HP-000049', 'HP-000084', 'DELL-000036', 'DELL-000040', 'DELL-000070',
         'LENOVO-000071', 'LENOVO-000082', 'LENOVO-000083',

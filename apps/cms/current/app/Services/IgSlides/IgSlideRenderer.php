@@ -259,6 +259,8 @@ final class IgSlideRenderer
             $product->brand?->name, $product->line?->name, $product->type?->name, $product->type?->slug,
             IgDeviceType::label($product),
             $this->isPoster($product),
+            // Added only for finished posters, so the other products keep their cached slides.
+            ...(self::hasFinishedPoster((string) $product->sku) ? ['poster-as-is'] : []),
             $this->coverData($product),
             $this->brandLogo($product) !== null, // presence only: the web and cron paths may differ
             self::assetHash($this->cpuBadge($product)),
@@ -353,6 +355,15 @@ final class IgSlideRenderer
         return ['regular' => (string) $fallback['regular'], 'bold' => (string) $fallback['bold']];
     }
 
+    /**
+     * The primary photo is a finished poster (cover_skip_skus). Unlike poster_skus the carousel keeps
+     * all its slides; only the title card gives way to the poster itself.
+     */
+    public static function hasFinishedPoster(string $sku): bool
+    {
+        return in_array($sku, (array) config('ig_slides.cover_skip_skus', []), true);
+    }
+
     private function isPoster(Product $product): bool
     {
         return in_array((string) $product->sku, (array) config('ig_slides.poster_skus'), true);
@@ -376,7 +387,10 @@ final class IgSlideRenderer
             ProductImageDerivativeService::exifOrientation($item['path']),
             (int) (config('ig_slides.rotations')[$item['image']->id] ?? 0),
         );
-        if ($step['kind'] === 'title') {
+        // A finished poster already says everything: it is shown like any photo, with nothing on top.
+        // If the primary photo is unusable, the next one is not the poster and gets the title card.
+        $poster = self::hasFinishedPoster((string) $product->sku) && $item['image']->id === $product->images->first()?->id;
+        if ($step['kind'] === 'title' && !$poster) {
             $this->titleSlide($product, $canvas, $photo);
         } else {
             $canvas->gradient($c['bg_top'], $c['bg_bottom']);
