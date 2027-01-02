@@ -68,6 +68,33 @@ final class IgCoverTest extends TestCase
         $this->assertNull(ProductCover::path($this->bySku('IG-POSTER')));
     }
 
+    public function test_a_finished_poster_is_slide_1_and_the_square_with_nothing_drawn_over_it(): void
+    {
+        $product = $this->product('poster');
+        $red = imagecreatetruecolor(320, 240);
+        imagefill($red, 0, 0, imagecolorallocate($red, 255, 0, 0));
+        ob_start();
+        imagejpeg($red, null, 95);
+        Storage::disk('public')->put($product->images()->firstOrFail()->file_path, (string) ob_get_clean());
+        $renderer = app(IgSlideRenderer::class);
+
+        // No specifications, so slide 2 is the photo slide of the same picture.
+        $this->assertNotSame($renderer->render($product, 2), $renderer->render($product, 1)); // title card
+
+        config()->set('ig_slides.cover_skip_skus', ['IG-POSTER']);
+        $this->assertSame(2, $renderer->slideCount($product));
+        $this->assertSame($renderer->render($product, 2), $renderer->render($product, 1));
+
+        // 320x240 fitted into 1080x1080 covers rows 135..944; the title card would darken or write over these.
+        $square = imagecreatefromstring($renderer->render($product, IgSlideRenderer::SQUARE));
+        $this->assertSame(1080, imagesy($square));
+        foreach ([[100, 170], [540, 540], [100, 910]] as [$x, $y]) {
+            $rgb = imagecolorsforindex($square, imagecolorat($square, $x, $y));
+            $this->assertGreaterThan(230, $rgb['red'], "$x,$y");
+            $this->assertLessThan(30, $rgb['green'], "$x,$y");
+        }
+    }
+
     public function test_without_slides_the_original_photo_stays(): void
     {
         $this->assertNull(ProductCover::path($this->product('empty', ['stock_quantity' => 0])));
